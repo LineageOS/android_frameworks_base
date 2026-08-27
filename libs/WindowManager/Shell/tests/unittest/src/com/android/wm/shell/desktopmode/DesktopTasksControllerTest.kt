@@ -54,6 +54,7 @@ import android.content.pm.UserInfo
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_PROFILE
+import android.content.res.Configuration
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Point
@@ -73,9 +74,11 @@ import android.testing.TestableContext
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
+import android.view.DisplayInfo
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.SurfaceControl
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -229,7 +232,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13647,6 +13649,70 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(desktopScrimController, never())
             .trackTransitionToUpdateScrim(eq(transition), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_ON_ROTATION)
+    fun onDisplayChange_rotationBetweenPortraitAndLandscape_updatesTasks() {
+        val displayId = DEFAULT_DISPLAY
+        val task = setUpFreeformTask(displayId = displayId)
+        val wct = mock(WindowContainerTransaction::class.java)
+        val displayAreaInfo = DisplayAreaInfo(MockToken().token(), displayId, 0)
+        val newConfig = Configuration()
+        displayAreaInfo.configuration.setTo(newConfig)
+
+        val displayInfo =
+            DisplayInfo().apply {
+                logicalWidth = 1600
+                logicalHeight = 2560
+                logicalDensityDpi = 160
+                rotation = Surface.ROTATION_90
+            }
+        val display = mock(Display::class.java)
+        whenever(display.displayId).thenReturn(displayId)
+        whenever(display.getDisplayInfo(any())).thenAnswer { i ->
+            (i.arguments.first() as DisplayInfo).copyFrom(displayInfo)
+            true
+        }
+
+        val displayContext = mock(Context::class.java)
+        whenever(displayController.getDisplay(displayId)).thenReturn(display)
+        whenever(displayController.getDisplayContext(displayId)).thenReturn(displayContext)
+        whenever(displayContext.createConfigurationContext(any())).thenReturn(context)
+
+        val oldDisplayLayout = mock(DisplayLayout::class.java)
+        whenever(oldDisplayLayout.width()).thenReturn(2560)
+        whenever(oldDisplayLayout.height()).thenReturn(1600)
+        whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
+        whenever(displayController.getDisplayLayout(displayId)).thenReturn(oldDisplayLayout)
+
+        controller.onDisplayChange(
+            displayId,
+            Surface.ROTATION_0,
+            Surface.ROTATION_90,
+            displayAreaInfo,
+            wct,
+        )
+
+        verify(wct).setBounds(eq(task.token), eq(Rect(59, 168, 259, 368)))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_ON_ROTATION)
+    fun onDisplayChange_flagDisabled_doesNothing() {
+        val displayId = DEFAULT_DISPLAY
+        val wct = mock(WindowContainerTransaction::class.java)
+        val displayAreaInfo = DisplayAreaInfo(MockToken().token(), displayId, 0)
+
+        controller.onDisplayChange(
+            displayId,
+            Surface.ROTATION_0,
+            Surface.ROTATION_90,
+            displayAreaInfo,
+            wct,
+        )
+
+        verify(wct, never()).setBounds(any(), any())
     }
 
     @Test

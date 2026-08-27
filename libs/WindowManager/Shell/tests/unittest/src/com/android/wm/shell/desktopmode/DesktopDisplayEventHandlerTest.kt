@@ -21,6 +21,7 @@ import android.app.KeyguardManager
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display
@@ -39,6 +40,7 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
@@ -76,6 +78,7 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
@@ -120,6 +123,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     fun setUp() {
         shellInit = spy(ShellInit(testExecutor))
         whenever(mockDesktopUserRepositories.current).thenReturn(mockDesktopRepository)
+        whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)
         whenever(mockDesktopRepository.userId).thenReturn(PRIMARY_USER_ID)
         whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any())).thenReturn(true)
         handler =
@@ -146,6 +150,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         verify(displayController)
             .addDisplayWindowListener(onDisplaysChangedListenerCaptor.capture())
         val mockDisplay = mock<Display>()
+        whenever(mockDisplay.displayId).thenReturn(externalDisplayId)
         whenever(mockDisplay.uniqueId).thenReturn(UNIQUE_DISPLAY_ID)
         whenever(mockDisplay.canHostTasks()).thenReturn(true)
         whenever(displayController.getDisplay(externalDisplayId)).thenReturn(mockDisplay)
@@ -1031,6 +1036,154 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
 
         verify(mockDesksOrganizer).warmUpDefaultDesk(DEFAULT_DISPLAY, mockDesktopRepository.userId)
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInEnabled_activeDeskPresent_reactivatesActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController)
+                .activateDesk(
+                    deskId = eq(5),
+                    userId = eq(PRIMARY_USER_ID),
+                    remoteTransition = isNull(),
+                    taskIdToReorderToFront = isNull(),
+                    enterReason = eq(EnterReason.UNKNOWN_ENTER),
+                )
+            verify(mockDesktopTasksController, never())
+                .createDesk(any(), any(), any(), any(), any(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInEnabled_notDesktopFirst_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = false)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInEnabled_noActiveDesk_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(null)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInEnabled_keyguardLocked_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(true)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInEnabled_cannotHostTasks_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            val mockDisplay = displayController.getDisplay(externalDisplayId)
+            whenever(mockDisplay.canHostTasks()).thenReturn(false)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testDisplayEligible_taskRestorationOnSignInDisabled_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testKeyguardUnlock_taskRestorationOnSignInEnabled_reactivatesActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(displayController.allDisplaysByUniqueId)
+                .thenReturn(mapOf(UNIQUE_DISPLAY_ID to externalDisplayId))
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onKeyguardVisibilityChanged(
+                visible = false,
+                occluded = false,
+                animatingDismiss = false,
+            )
+            runCurrent()
+
+            verify(mockDesktopTasksController)
+                .activateDesk(
+                    deskId = eq(5),
+                    userId = eq(PRIMARY_USER_ID),
+                    remoteTransition = isNull(),
+                    taskIdToReorderToFront = isNull(),
+                    enterReason = eq(EnterReason.UNKNOWN_ENTER),
+                )
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun testKeyguardUnlock_taskRestorationOnSignInDisabled_skipsReactivateActiveDesk() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(externalDisplayId, desktopFirst = true)
+            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+            whenever(displayController.allDisplaysByUniqueId)
+                .thenReturn(mapOf(UNIQUE_DISPLAY_ID to externalDisplayId))
+            whenever(mockDesktopRepository.getActiveDeskId(externalDisplayId)).thenReturn(5)
+
+            handler.onKeyguardVisibilityChanged(
+                visible = false,
+                occluded = false,
+                animatingDismiss = false,
+            )
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .activateDesk(any(), any(), anyOrNull(), anyOrNull(), any())
+        }
 
     private fun addDisplay(displayId: Int, withTda: Boolean = false) {
         onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(displayId)

@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.PendingIntent;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
@@ -112,4 +113,14 @@ public abstract class PersonalContextManagerInternal {
             @UserIdInt int userId,
             @NonNull ContextInsight insight,
             @InsightEvent.EventType int eventType);
+
+    /**
+     * Triggers the user feedback prompt flow for a given insight rendering parameters.
+     *
+     * @param userId The user id associated with the flow.
+     * @param params The {@link InsightRenderParams} containing the {@code mFeedbackActivity}.
+     */
+    public abstract void triggerFeedback(
+            @UserIdInt int userId,
+            @NonNull PendingIntent params);
 }

@@ -268,6 +268,13 @@ public class PolicyTopology implements ReadOnlyTopology {
         return result;
     }
 
+    /** Returns all scopes present in the topology. */
+    @Override
+    @NonNull
+    public Set<Scope> getScopes() {
+        return mGraph.getLeftNodes();
+    }
+
     /**
      * Checks if the topology contains the specified scope.
      *

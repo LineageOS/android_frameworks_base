@@ -29,6 +29,7 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.provider.Settings.Secure;
 import android.service.quicksettings.Tile;
+import android.text.TextUtils;
 import android.widget.Switch;
 
 import androidx.annotation.Nullable;
@@ -45,6 +46,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
 import com.android.systemui.qs.UserSettingObserver;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -169,7 +171,13 @@ public class RotationLockTile extends QSTileImpl<BooleanState> implements
         } else {
             state.secondaryLabel = EMPTY_SECONDARY_STRING;
         }
-        state.stateDescription = state.secondaryLabel;
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!TextUtils.isEmpty(state.secondaryLabel)) {
+                state.contentDescription = state.contentDescription + ", " + state.secondaryLabel;
+            }
+        } else {
+            state.stateDescription = state.secondaryLabel;
+        }
 
         state.expandedAccessibilityClassName = Switch.class.getName();
         state.state = state.value ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;
@@ -216,7 +224,7 @@ public class RotationLockTile extends QSTileImpl<BooleanState> implements
      *
      * @param locked Whether or not rotation is locked.
      */
-    private String getAccessibilityString(boolean locked) {
+    protected String getAccessibilityString(boolean locked) {
         return mContext.getString(R.string.accessibility_quick_settings_rotation);
     }
 

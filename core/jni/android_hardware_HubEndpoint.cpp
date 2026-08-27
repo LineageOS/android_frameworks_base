@@ -17,7 +17,9 @@
 #define LOG_TAG "HubEndpointJNI"
 
 #include <android/looper.h>
+#include <linux/dma-buf.h>
 #include <nativehelper/JNIHelp.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 
 #include <cinttypes>
@@ -57,6 +59,7 @@ using android::contexthub::data_flow::ConsumerPolicyBuilder;
 using android::contexthub::data_flow::createRemoteConsumer;
 using android::contexthub::data_flow::DataFlowAllocator;
 using android::contexthub::data_flow::DataNotifier;
+using android::contexthub::data_flow::MemoryAccess;
 using android::contexthub::data_flow::NotificationManager;
 using android::contexthub::data_flow::NotificationPolicy;
 using android::contexthub::data_flow::queueLayout;
@@ -69,6 +72,99 @@ using android::contexthub::data_flow::VariableDataConsumer;
 using android::contexthub::data_flow::VariableDataProducer;
 using android::contexthub::data_flow::internal::BlockHeader;
 using android::contexthub::data_flow::internal::VariableDataBlockHeader;
+
+class HostMemoryAccess : public MemoryAccess {
+public:
+    explicit HostMemoryAccess(ndk::ScopedFileDescriptor primaryRegionFd)
+          : mPrimaryRegionFd(std::move(primaryRegionFd)) {}
+
+    void addMetadataFd(int metadataRegionId, ndk::ScopedFileDescriptor metadataFd) {
+        std::lock_guard lock(mMutex);
+        auto it = mMetadataFds.find(metadataRegionId);
+        if (it != mMetadataFds.end()) {
+            it->second.refCount++;
+        } else {
+            mMetadataFds.emplace(metadataRegionId,
+                                 MetadataFdEntry{.fd = std::move(metadataFd), .refCount = 1});
+        }
+    }
+
+    void removeMetadataFd(int metadataRegionId) {
+        std::lock_guard lock(mMutex);
+        auto it = mMetadataFds.find(metadataRegionId);
+        if (it != mMetadataFds.end()) {
+            if (--it->second.refCount == 0) {
+                mMetadataFds.erase(it);
+            }
+        }
+    }
+
+    int getMetadataFd(int metadataRegionId) const {
+        std::lock_guard lock(mMutex);
+        auto it = mMetadataFds.find(metadataRegionId);
+        if (it != mMetadataFds.end()) {
+            return it->second.fd.get();
+        }
+        return -1;
+    }
+
+    void acquire() override {
+        int pFd = mPrimaryRegionFd.get();
+        if (pFd >= 0 && TEMP_FAILURE_RETRY(ioctl(pFd, DMA_BUF_IOCTL_SYNC, &kSyncAcquire)) < 0) {
+            ALOGE("HostMemoryAccess::acquire: DMA_BUF_IOCTL_SYNC failed for primary "
+                  "regionFd %d: %s",
+                  pFd, strerror(errno));
+        }
+
+        std::lock_guard lock(mMutex);
+        for (const auto& [id, entry] : mMetadataFds) {
+            int mFd = entry.fd.get();
+            if (mFd >= 0 && mFd != pFd) {
+                if (TEMP_FAILURE_RETRY(ioctl(mFd, DMA_BUF_IOCTL_SYNC, &kSyncAcquire)) < 0) {
+                    ALOGE("HostMemoryAccess::acquire: DMA_BUF_IOCTL_SYNC failed for metadataFd %d "
+                          "(regionId=%d): %s",
+                          mFd, id, strerror(errno));
+                }
+            }
+        }
+    }
+
+    void release() override {
+        int pFd = mPrimaryRegionFd.get();
+        if (pFd >= 0 && TEMP_FAILURE_RETRY(ioctl(pFd, DMA_BUF_IOCTL_SYNC, &kSyncRelease)) < 0) {
+            ALOGE("HostMemoryAccess::release: DMA_BUF_IOCTL_SYNC failed for primary "
+                  "regionFd %d: %s",
+                  pFd, strerror(errno));
+        }
+
+        std::lock_guard lock(mMutex);
+        for (const auto& [id, entry] : mMetadataFds) {
+            int mFd = entry.fd.get();
+            if (mFd >= 0 && mFd != pFd) {
+                if (TEMP_FAILURE_RETRY(ioctl(mFd, DMA_BUF_IOCTL_SYNC, &kSyncRelease)) < 0) {
+                    ALOGE("HostMemoryAccess::release: DMA_BUF_IOCTL_SYNC failed for metadataFd %d "
+                          "(regionId=%d): %s",
+                          mFd, id, strerror(errno));
+                }
+            }
+        }
+    }
+
+private:
+    struct MetadataFdEntry {
+        ndk::ScopedFileDescriptor fd;
+        size_t refCount = 0;
+    };
+
+    static constexpr struct dma_buf_sync kSyncAcquire{
+            .flags = DMA_BUF_SYNC_RW | DMA_BUF_SYNC_START};
+    static constexpr struct dma_buf_sync kSyncRelease{
+            .flags = DMA_BUF_SYNC_RW | DMA_BUF_SYNC_END};
+
+    ndk::ScopedFileDescriptor mPrimaryRegionFd;
+    mutable std::mutex mMutex;
+    std::map<int, MetadataFdEntry> mMetadataFds;
+};
 
 static JavaVM* gVm = nullptr;
 
@@ -138,15 +234,19 @@ class SourceWrapper {
 public:
     SourceWrapper(std::variant<UntypedProducer, VariableDataProducer>&& producer,
                   AllocatorRegion allocator,
-                  NotificationManager::NotificationDataHandle notificationDataHandle)
+                  NotificationManager::NotificationDataHandle notificationDataHandle,
+                  std::unique_ptr<HostMemoryAccess> memAccess)
           : mProducer(std::move(producer)),
             mAllocator(allocator),
-            mNotificationDataHandle(notificationDataHandle) {}
+            mNotificationDataHandle(notificationDataHandle),
+            mMemAccess(std::move(memAccess)) {}
 
     SourceWrapper(SourceWrapper&& other)
           : mProducer(std::move(other.mProducer)),
             mAllocator(other.mAllocator),
-            mNotificationDataHandle(other.mNotificationDataHandle) {}
+            mNotificationDataHandle(other.mNotificationDataHandle),
+            mOffloadSinks(std::move(other.mOffloadSinks)),
+            mMemAccess(std::move(other.mMemAccess)) {}
 
     std::variant<UntypedProducer, VariableDataProducer>& getProducer() {
         return *mProducer;
@@ -167,12 +267,26 @@ public:
         mDataFlowId = dataFlowId;
     }
 
-    std::set<EndpointId>& getOffloadSinks() {
+    const std::map<EndpointId, int>& getOffloadSinks() const {
         return mOffloadSinks;
     }
 
-    void removeOffloadSink(EndpointId endpointId) {
-        mOffloadSinks.erase(endpointId);
+    void addOffloadSink(EndpointId endpointId, int metadataRegionId = -1) {
+        mOffloadSinks[endpointId] = metadataRegionId;
+    }
+
+    int removeOffloadSink(EndpointId endpointId) {
+        auto it = mOffloadSinks.find(endpointId);
+        if (it != mOffloadSinks.end()) {
+            int metadataRegionId = it->second;
+            mOffloadSinks.erase(it);
+            return metadataRegionId;
+        }
+        return -1;
+    }
+
+    HostMemoryAccess* getMemoryAccess() {
+        return mMemAccess.get();
     }
 
     void reset() {
@@ -185,18 +299,25 @@ private:
     NotificationManager::NotificationDataHandle mNotificationDataHandle;
     std::optional<DataFlowId> mDataFlowId;
 
-    std::set<EndpointId> mOffloadSinks;
+    std::map<EndpointId, int> mOffloadSinks;
+    std::unique_ptr<HostMemoryAccess> mMemAccess;
 };
 
 class SinkWrapper {
 public:
     SinkWrapper(std::variant<UntypedConsumer, VariableDataConsumer>&& consumer,
-                DataFlowId dataFlowId, EndpointId sourceId)
-          : mConsumer(std::move(consumer)), mDataFlowId(dataFlowId), mSourceId(sourceId) {}
+                DataFlowId dataFlowId, EndpointId sourceId,
+                std::unique_ptr<HostMemoryAccess> memAccess)
+          : mConsumer(std::move(consumer)),
+            mDataFlowId(dataFlowId),
+            mSourceId(sourceId),
+            mMemAccess(std::move(memAccess)) {}
+
     SinkWrapper(SinkWrapper&& other)
           : mConsumer(std::move(other.mConsumer)),
             mDataFlowId(other.mDataFlowId),
-            mSourceId(other.mSourceId) {}
+            mSourceId(other.mSourceId),
+            mMemAccess(std::move(other.mMemAccess)) {}
 
     std::variant<UntypedConsumer, VariableDataConsumer>& getConsumer() {
         return mConsumer;
@@ -208,6 +329,10 @@ public:
 
     EndpointId getSourceId() {
         return mSourceId;
+    }
+
+    HostMemoryAccess* getMemoryAccess() {
+        return mMemAccess.get();
     }
 
     ~SinkWrapper() {
@@ -222,6 +347,7 @@ private:
     std::variant<UntypedConsumer, VariableDataConsumer> mConsumer;
     DataFlowId mDataFlowId;
     EndpointId mSourceId;
+    std::unique_ptr<HostMemoryAccess> mMemAccess;
 };
 
 class HubEndpointResource {
@@ -321,6 +447,22 @@ public:
         return &it->second;
     }
 
+    void addOffloadSinkRef(EndpointId sinkId) {
+        mOffloadSinkRefCounts[sinkId]++;
+    }
+
+    // Decrements the reference count and returns true if this was the last reference.
+    bool removeOffloadSinkRef(EndpointId sinkId) {
+        auto it = mOffloadSinkRefCounts.find(sinkId);
+        if (it != mOffloadSinkRefCounts.end()) {
+            if (--it->second == 0) {
+                mOffloadSinkRefCounts.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+
     void removeSourceWrapper(int regionId, SourceWrapper* sourceWrapper = nullptr,
                              bool doErase = false) {
         if (sourceWrapper == nullptr) {
@@ -328,6 +470,17 @@ public:
             if (sourceWrapper == nullptr) {
                 ALOGE("removeSourceWrapper: sourceWrapper is null, regionId=%d", regionId);
                 return;
+            }
+        }
+
+        // Clean up any offload sinks registered to this source wrapper.
+        for (const auto& [sinkId, metadataRegionId] : sourceWrapper->getOffloadSinks()) {
+            if (metadataRegionId != -1) {
+                sourceWrapper->getMemoryAccess()->removeMetadataFd(metadataRegionId);
+            }
+            if (removeOffloadSinkRef(sinkId)) {
+                mRegionManager.pruneOffloadConsumer(sinkId);
+                mNotificationManager->removeOffloadConsumer(sinkId);
             }
         }
 
@@ -461,6 +614,7 @@ private:
     std::map<DataFlowId, std::unique_ptr<SinkWrapper>> mDataFlowIdToSink;
     // NOTE: This points into mDataFlowIdToSink.
     std::map<EndpointId, SinkWrapper*> mSourceIdToSink;
+    std::map<EndpointId, size_t> mOffloadSinkRefCounts;
 };
 
 static jlong android_hardware_HubEndpoint_init(JNIEnv* env, jobject /* thiz */, jobject queueObject,
@@ -492,6 +646,8 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
     jintArray javaArray = env->NewIntArray(4);
     RETURN_ON_FALSE(javaArray != nullptr, nullptr, "Failed to create int array");
 
+    auto memAccess = std::make_unique<HostMemoryAccess>(scopedRegionFd.dup());
+
     // Map the shared data region.
     SharedDataRegion region = {};
     region.id = regionId;
@@ -507,7 +663,7 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
     RemoteNotifyArgs args = {.fn = pw::bind_member<&HubEndpointResource::notifyOffloadConsumer>(
                                      resource),
                              .id = {.aidlId = {.hubId = endpointId.hubId,
-                                               .endpointId = endpointId.id}}};
+                                                .endpointId = endpointId.id}}};
 
     // Create the producer using pre-calculated config.
     std::optional<std::variant<UntypedProducer, VariableDataProducer>> producer = std::nullopt;
@@ -520,8 +676,7 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
                                               static_cast<size_t>(maxBlockCount),
                                               static_cast<size_t>(minBlockCount),
                                               resource->getNotifier(), std::move(args),
-                                              /* memAccess= */ nullptr,
-                                              &pw::allocator::GetLibCAllocator());
+                                              memAccess.get(), &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
             ALOGE("createDataFlowInfo: Failed to create fixed size producer: %s",
@@ -536,7 +691,7 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
                                                    static_cast<size_t>(maxBlockCount),
                                                    static_cast<size_t>(minBlockCount),
                                                    resource->getNotifier(), std::move(args),
-                                                   /* memAccess= */ nullptr,
+                                                   memAccess.get(),
                                                    &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
@@ -573,7 +728,7 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
 
     resource->addSourceWrapper(regionId,
                                SourceWrapper(std::move(*producer), alloc.value(),
-                                             notificationDataHandle));
+                                             notificationDataHandle, std::move(memAccess)));
 
     return javaArray;
 }
@@ -634,6 +789,11 @@ static jintArray android_hardware_HubEndpoint_enableHostSink(
     jintArray javaArray = env->NewIntArray(2);
     RETURN_ON_FALSE(javaArray != nullptr, nullptr, "Failed to create int array");
 
+    auto memAccess = std::make_unique<HostMemoryAccess>(scopedRegionFd.dup());
+    if (metadataRegionId != -1) {
+        memAccess->addMetadataFd(metadataRegionId, scopedMetadataRegionFd.dup());
+    }
+
     RegionManager::RegionToMap regionToMap = {
             .id = regionId,
             .fd = std::move(scopedRegionFd),
@@ -673,11 +833,12 @@ static jintArray android_hardware_HubEndpoint_enableHostSink(
     RemoteNotifyArgs args = {.fn = pw::bind_member<&HubEndpointResource::notifyOffloadProducer>(
                                      resource),
                              .id = {.aidlId = {.hubId = endpointId.hubId,
-                                               .endpointId = endpointId.id}}};
+                                                .endpointId = endpointId.id}}};
 
     std::optional<std::variant<UntypedConsumer, VariableDataConsumer>> consumer = std::nullopt;
     pw::Result<std::variant<UntypedConsumer, VariableDataConsumer>> consumerRes =
-            createRemoteConsumer(region, descRegion, queueOffset, metadataOffset, std::move(args));
+            createRemoteConsumer(region, descRegion, queueOffset, metadataOffset, std::move(args),
+                                 memAccess.get());
     if (!consumerRes.ok()) {
         resource->getNotificationManager()->disableHostConsumer(id);
         resource->getRegionManager()->unlinkHostConsumerDataFlow(id);
@@ -699,7 +860,7 @@ static jintArray android_hardware_HubEndpoint_enableHostSink(
     EndpointId sourceEndpointId{.id = sourceId, .hubId = dataFlowHubId};
     resource->addSinkWrapper(id, sourceEndpointId,
                              std::make_unique<SinkWrapper>(std::move(*consumer), id,
-                                                           sourceEndpointId));
+                                                           sourceEndpointId, std::move(memAccess)));
 
     return javaArray;
 }
@@ -935,7 +1096,7 @@ static jintArray android_hardware_HubEndpoint_addOffloadSink(JNIEnv* env, jobjec
     out[1] = result->nonWaking.release();
     env->SetIntArrayRegion(javaArray, 0, 2, out);
 
-    sourceWrapper->getOffloadSinks().insert(sinkEndpointId);
+    sourceWrapper->addOffloadSink(sinkEndpointId, /* metadataRegionId= */ -1);
 
     return javaArray;
 }
@@ -993,6 +1154,11 @@ static jint android_hardware_HubEndpoint_mapOffloadSinkRegion(
                     (std::string("Failed to map offload sink region: ") + result.status().str())
                             .c_str());
 
+    sourceWrapper->getMemoryAccess()->addMetadataFd(regionId,
+                                                    ndk::ScopedFileDescriptor(dup(regionFd)));
+    sourceWrapper->addOffloadSink(id, regionId);
+    resource->addOffloadSinkRef(id);
+
     RemoteEndpointId sinkId = {.aidlId = {.hubId = sinkHubId, .endpointId = sinkEndpointId}};
     ConsumerPolicyBuilder policy =
             createConsumerPolicyBuilder(notificationPolicy, notificationPolicyData, canOverwrite);
@@ -1009,7 +1175,12 @@ static jint android_hardware_HubEndpoint_mapOffloadSinkRegion(
     }
 
     if (!consDescOffsetRes.ok()) {
-        resource->getRegionManager()->pruneOffloadConsumer(id);
+        sourceWrapper->getMemoryAccess()->removeMetadataFd(regionId);
+        sourceWrapper->removeOffloadSink(id);
+        if (resource->removeOffloadSinkRef(id)) {
+            resource->getRegionManager()->pruneOffloadConsumer(id);
+            resource->getNotificationManager()->removeOffloadConsumer(id);
+        }
         ALOGE("mapOffloadSinkRegion: Failed to add sink: %s", consDescOffsetRes.status().str());
         return 0;
     }
@@ -1027,6 +1198,10 @@ static jint android_hardware_HubEndpoint_addOffloadSinkInPrimaryRegion(
     SourceWrapper* sourceWrapper = resource->getSourceWrapper(sourceRegionId);
     RETURN_ON_FALSE(sourceWrapper != nullptr, 0, "Source not found for regionId");
 
+    EndpointId id = {.id = sinkEndpointId, .hubId = sinkHubId};
+    sourceWrapper->addOffloadSink(id);
+    resource->addOffloadSinkRef(id);
+
     RemoteEndpointId sinkId = {.aidlId = {.hubId = sinkHubId, .endpointId = sinkEndpointId}};
     ConsumerPolicyBuilder policy =
             createConsumerPolicyBuilder(notificationPolicy, notificationPolicyData, canOverwrite);
@@ -1042,9 +1217,16 @@ static jint android_hardware_HubEndpoint_addOffloadSinkInPrimaryRegion(
         consDescOffsetRes = consumerManager.addConsumer(sinkId, policy);
     }
 
-    RETURN_ON_FALSE(consDescOffsetRes.ok(), 0,
-                    (std::string("Failed to add sink: ") + consDescOffsetRes.status().str())
-                            .c_str());
+    if (!consDescOffsetRes.ok()) {
+        sourceWrapper->removeOffloadSink(id);
+        if (resource->removeOffloadSinkRef(id)) {
+            resource->getRegionManager()->pruneOffloadConsumer(id);
+            resource->getNotificationManager()->removeOffloadConsumer(id);
+        }
+        ALOGE("addOffloadSinkInPrimaryRegion: Failed to add sink: %s",
+              consDescOffsetRes.status().str());
+        return 0;
+    }
 
     return consDescOffsetRes.value();
 }
@@ -1087,8 +1269,14 @@ static void android_hardware_HubEndpoint_removeOffloadSink(JNIEnv* env, jobject 
         SourceWrapper* sourceWrapper = resource->getSourceWrapper(regionId);
         if (sourceWrapper != nullptr) {
             EndpointId id = {.id = sinkEndpointId, .hubId = sinkHubId};
-            sourceWrapper->removeOffloadSink(id);
-            resource->getNotificationManager()->removeOffloadConsumer(id);
+            int metadataRegionId = sourceWrapper->removeOffloadSink(id);
+            if (metadataRegionId != -1) {
+                sourceWrapper->getMemoryAccess()->removeMetadataFd(metadataRegionId);
+            }
+            if (resource->removeOffloadSinkRef(id)) {
+                resource->getRegionManager()->pruneOffloadConsumer(id);
+                resource->getNotificationManager()->removeOffloadConsumer(id);
+            }
         }
     }
 }

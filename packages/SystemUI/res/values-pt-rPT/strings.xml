@@ -1705,8 +1705,7 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Para mudar de rede, desligue a Ethernet"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Para melhorar a experiência do dispositivo, as apps e os serviços podem continuar a procurar redes Wi-Fi em qualquer altura, mesmo quando o Wi-Fi está desativado. Pode alterar esta opção nas definições de procura de Wi-Fi. "<annotation id="link">"Alterar"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Desativar o modo de avião"</string>
-    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
-    <skip />
+    <string name="accessibility_forget_wifi" msgid="6035748234395712568">"Esquecer rede Wi‑Fi"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"A app <xliff:g id="APPNAME">%1$s</xliff:g> quer adicionar o seguinte mosaico às Definições rápidas"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"A app <xliff:g id="APPNAME">%1$s</xliff:g> quer adicionar um mosaico às Definições rápidas. Selecione um tamanho do mosaico para continuar."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Adicionar mosaico"</string>

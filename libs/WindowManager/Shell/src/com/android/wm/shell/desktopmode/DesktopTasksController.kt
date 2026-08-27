@@ -54,7 +54,6 @@ import android.os.IBinder
 import android.os.RemoteException
 import android.os.Trace
 import android.os.UserHandle
-import android.os.UserManager
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
 import android.view.DragEvent
@@ -75,6 +74,7 @@ import android.window.DesktopExperienceFlags
 import android.window.DesktopExperienceFlags.DesktopExperienceFlag
 import android.window.DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY
 import android.window.DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX
+import android.window.DisplayAreaInfo
 import android.window.RemoteTransition
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import android.window.TaskSnapshotManager
@@ -102,6 +102,7 @@ import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.common.DisplayChangeController
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ExternalInterfaceBinder
@@ -316,7 +317,8 @@ class DesktopTasksController(
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
-    UserChangeListener {
+    UserChangeListener,
+    DisplayChangeController.OnDisplayChangingListener {
 
     private var visualIndicator: DesktopModeVisualIndicator? = null
 
@@ -443,6 +445,7 @@ class DesktopTasksController(
         }
         shellCommandHandler.addDumpCallback(this::dump, this)
         shellController.addUserChangeListener(this)
+        displayController.addDisplayChangingController(this)
         context.registerReceiver(
             wallpaperTouchReceiver,
             IntentFilter(DesktopWallpaperActivity.ACTION_WALLPAPER_TOUCH),
@@ -1422,6 +1425,42 @@ class DesktopTasksController(
         )
     }
 
+    /** @see DisplayChangeController.OnDisplayChangingListener.onDisplayChange */
+    override fun onDisplayChange(
+        displayId: Int,
+        fromRotation: Int,
+        toRotation: Int,
+        newDisplayAreaInfo: DisplayAreaInfo?,
+        t: WindowContainerTransaction?,
+    ) {
+        if (!Flags.enableWindowRepositioningOnRotation()) return
+        val wct = t ?: return
+        if (fromRotation % 2 == toRotation % 2) return
+        val display = displayController.getDisplay(displayId) ?: return
+        val newDisplayLayout =
+            if (newDisplayAreaInfo != null) {
+                val displayContext = displayController.getDisplayContext(displayId) ?: return
+                val newContext =
+                    displayContext.createConfigurationContext(newDisplayAreaInfo.configuration)
+                DisplayLayout(newContext, display)
+            } else {
+                displayController.getDisplayLayout(displayId) ?: return
+            }
+        val oldDisplayLayout =
+            DisplayLayout(newDisplayLayout).apply { rotateTo(context.resources, fromRotation) }
+        if (oldDisplayLayout == newDisplayLayout) {
+            return
+        }
+
+        updateTasksOnDisplayLayoutChange(
+            displayId,
+            wct,
+            newDisplayLayout,
+            oldDisplayLayout,
+            newDisplayAreaInfo?.configuration,
+        )
+    }
+
     fun onDisplayLayoutChanging(
         displayId: Int,
         newConfig: Configuration?,
@@ -1435,6 +1474,30 @@ class DesktopTasksController(
         //  Remove this once we remove the cached DisplayLayout on disconnect.
         if (displayController.getDisplay(displayId) == null) return
         if (oldDisplayLayout == null) return
+
+        val wct = WindowContainerTransaction()
+        updateTasksOnDisplayLayoutChange(
+            displayId,
+            wct,
+            newDisplayLayout,
+            oldDisplayLayout,
+            newConfig,
+        )
+        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, null)
+        if (Flags.desktopScrimDisplayLayoutChangeTransitionBugfix()) {
+            // The scrim effect needs to be re-evaluated even without any window change when the
+            // display layout changed. Ignore the aborted flag will ensure the finish update.
+            desktopScrimController.trackTransitionToUpdateScrim(transition, ignoreAborted = true)
+        }
+    }
+
+    private fun updateTasksOnDisplayLayoutChange(
+        displayId: Int,
+        wct: WindowContainerTransaction,
+        newDisplayLayout: DisplayLayout,
+        oldDisplayLayout: DisplayLayout,
+        newConfig: Configuration?,
+    ) {
         val oldStableBounds = Rect()
         oldDisplayLayout.getStableBounds(oldStableBounds)
         val newToOldDpiRatio =
@@ -1445,10 +1508,7 @@ class DesktopTasksController(
             oldStableBounds,
             newToOldDpiRatio,
         )
-        val stableBounds = Rect()
-        newDisplayLayout.getStableBounds(stableBounds)
 
-        val wct = WindowContainerTransaction()
         val userId = userRepositories.current.userId
         userRepositories.forAllRepositories { userRepo ->
             if (userId == userRepo.userId) {
@@ -1475,12 +1535,6 @@ class DesktopTasksController(
                     }
                 }
             }
-        }
-        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, null)
-        if (Flags.desktopScrimDisplayLayoutChangeTransitionBugfix()) {
-            // The scrim effect needs to be re-evaluated even without any window change when the
-            // display layout changed. Ignore the aborted flag will ensure the finish update.
-            desktopScrimController.trackTransitionToUpdateScrim(transition, ignoreAborted = true)
         }
     }
 
@@ -1965,33 +2019,15 @@ class DesktopTasksController(
             )
             return@runBlocking null
         }
-        if (!DesktopExperienceFlags.ENABLE_DEFAULT_DESK_WITHOUT_WARMUP_MIGRATION.isTrue) {
-            val deskId = getOrCreateDefaultDeskId(displayId, userId) ?: return@runBlocking null
-            return@runBlocking moveTaskToDeskAndActivate(
-                taskId = taskId,
-                deskId = deskId,
-                userId = userId,
-                wct = wct,
-                transitionSource = transitionSource,
-                remoteTransition = remoteTransition,
-            )
-        }
-
-        try {
-            val deskId =
-                getOrCreateDefaultDeskIdSuspending(displayId, userId) ?: return@runBlocking null
-            return@runBlocking moveTaskToDeskAndActivate(
-                taskId = taskId,
-                deskId = deskId,
-                userId = userId,
-                wct = wct,
-                transitionSource = transitionSource,
-                remoteTransition = remoteTransition,
-            )
-        } catch (t: Throwable) {
-            ProtoLog.e(WM_SHELL_DESKTOP_MODE, "Failed to move task to default desk: %s", t.message)
-        }
-        return@runBlocking null
+        val deskId = getOrCreateDefaultDeskId(displayId, userId) ?: return@runBlocking null
+        return@runBlocking moveTaskToDeskAndActivate(
+            taskId = taskId,
+            deskId = deskId,
+            userId = userId,
+            wct = wct,
+            transitionSource = transitionSource,
+            remoteTransition = remoteTransition,
+        )
     }
 
     /**
@@ -6063,16 +6099,18 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         task: RunningTaskInfo,
         deskId: Int,
+        minimized: Boolean = false,
     ): Rect? {
         val repository = userRepositories.getProfile(task.userId)
         val targetDisplayId = repository.getDisplayForDesk(deskId)
         val displayLayout = displayController.getDisplayLayout(targetDisplayId) ?: return null
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "addMoveToDeskTaskChanges taskId=%d deskId=%d displayId=%d",
+            "addMoveToDeskTaskChanges taskId=%d deskId=%d displayId=%d minimized=%b",
             task.taskId,
             deskId,
             targetDisplayId,
+            minimized,
         )
 
         val sourceDeskId = repository.getDeskIdForTask(task.taskId)
@@ -6089,7 +6127,12 @@ class DesktopTasksController(
             }
 
         wct.setBounds(task.token, taskBounds)
-        desksOrganizer.moveTaskToDesk(wct = wct, deskId = deskId, task = task)
+        desksOrganizer.moveTaskToDesk(
+            wct = wct,
+            deskId = deskId,
+            task = task,
+            minimized = minimized,
+        )
         if (desktopConfig.useDesktopOverrideDensity) {
             wct.setDensityDpi(task.token, desktopConfig.desktopDensityOverride)
         }
@@ -8173,7 +8216,7 @@ class DesktopTasksController(
                 }
                 else -> error("Invalid indicator type: $indicatorType")
             }
-        val displayLayout = displayController.getDisplayLayout(destinationDisplay) ?: return false
+        displayController.getDisplayLayout(destinationDisplay) ?: return false
 
         val newWindowBounds = Rect()
         when (indicatorType) {

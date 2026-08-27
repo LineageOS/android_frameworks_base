@@ -39,8 +39,10 @@ import android.util.Slog;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.personalcontext.component.Renderer;
 
 import java.io.PrintWriter;
@@ -81,7 +83,9 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
     private boolean mVisualizerViewHostBound;
 
     private record SessionRecord(
-            IInsightVisualizer visualizerBinder, UUID understanderComponentId) {}
+            IInsightVisualizer visualizerBinder,
+            UUID understanderComponentId,
+            InsightRenderParams params) {}
 
     public SurfaceEmbeddedInsightRenderer(
             @NonNull Context context, @NonNull ExecutorService executorService) {
@@ -141,7 +145,34 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
                     mExecutorService.execute(
                             () -> mVisualizerSessions.remove(clientIdParcel.getUuid()));
                 }
+
+                @RequiresNoPermission
+                @Override
+                public void onFeedbackRequested(ParcelUuid clientIdParcel) {
+                    if (clientIdParcel == null) {
+                        Slog.w(TAG, "Received null clientId in onFeedbackRequested");
+                        return;
+                    }
+                    mExecutorService.execute(
+                            () -> onFeedbackRequestedInternal(clientIdParcel.getUuid()));
+                }
             };
+
+    private void onFeedbackRequestedInternal(UUID clientId) {
+        final SessionRecord record = mVisualizerSessions.get(clientId);
+        if (record == null || record.params() == null) {
+            logDebug("Did not find visualizer session or params for feedback, id=" + clientId);
+            return;
+        }
+        final PersonalContextManagerInternal internalService =
+                LocalServices.getService(PersonalContextManagerInternal.class);
+        if (internalService == null) {
+            Slog.e(TAG, "PersonalContextManagerInternal is null");
+            return;
+        }
+        internalService.triggerFeedback(
+                mContext.getUserId(), record.params().getFeedbackActivity());
+    }
 
     private final ServiceConnection mVisualizerHostConnection =
             new ServiceConnection() {
@@ -400,7 +431,8 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         }
 
         mVisualizerSessions.put(
-                client.getId(), new SessionRecord(visualizerBinder, understanderComponentId));
+                client.getId(),
+                new SessionRecord(visualizerBinder, understanderComponentId, params));
         try {
             logDebug(
                     "Forwarding session creation to visualizer view host for client "

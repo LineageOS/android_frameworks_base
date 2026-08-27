@@ -18,11 +18,14 @@ package com.android.systemui.qs.tiles.impl.qr.ui.mapper
 
 import android.content.Intent
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.qr.domain.model.QRCodeScannerTileModel
@@ -33,14 +36,20 @@ import com.android.systemui.util.mockito.mock
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class QRCodeScannerTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class QRCodeScannerTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val config = kosmos.qsQRCodeScannerTileConfig
 
     private lateinit var mapper: QRCodeScannerTileMapper
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Before
     fun setup() {
@@ -84,7 +93,19 @@ class QRCodeScannerTileMapperTest : SysuiTestCase() {
         activationState: QSTileState.ActivationState,
         secondaryLabel: String?,
     ): QSTileState {
-        val label = context.getString(com.android.systemui.res.R.string.qr_code_scanner_title)
+        val label = context.getString(R.string.qr_code_scanner_title)
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
+        val accessibilityClassName =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                Button::class.java.name
+            } else {
+                Switch::class.java.name
+            }
         return QSTileState(
             Icon.Loaded(
                 context.getDrawable(R.drawable.ic_qr_code_scanner)!!,
@@ -95,11 +116,21 @@ class QRCodeScannerTileMapperTest : SysuiTestCase() {
             activationState,
             secondaryLabel,
             setOf(QSTileState.UserAction.CLICK),
-            label,
-            null,
+            contentDescription = contentDescription,
+            stateDescription = null,
             QSTileState.SideViewIcon.Chevron,
             QSTileState.EnabledState.ENABLED,
-            Switch::class.qualifiedName,
+            expandedAccessibilityClassName = accessibilityClassName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

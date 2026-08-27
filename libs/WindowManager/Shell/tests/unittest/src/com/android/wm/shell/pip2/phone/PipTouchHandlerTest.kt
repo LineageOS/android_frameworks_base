@@ -48,6 +48,7 @@ import com.android.wm.shell.pip2.PipSurfaceTransactionHelper
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellInit
 import java.util.Optional
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -461,6 +462,36 @@ class PipTouchHandlerTest : ShellTestCase() {
         pipTouchHandler.handleTouchEvent(realEvent)
 
         verify(mockMenuPhoneController).hasOverlayActions()
+        realEvent.recycle()
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun handleTouchEvent_withOverlayActions_consumesTouchOnMenuClick() {
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+        whenever(mockMenuPhoneController.handlePointerEvent(any())).thenReturn(true)
+
+        val realEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+
+        val consumed = pipTouchHandler.handleTouchEvent(realEvent)
+
+        assertTrue(consumed)
+        verify(mockMenuPhoneController).handlePointerEvent(any())
+        realEvent.recycle()
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun handleTouchEvent_withOverlayActions_doesNotConsumeTouchOnNonMenuClick() {
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+        whenever(mockMenuPhoneController.handlePointerEvent(any())).thenReturn(false)
+
+        val realEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+
+        val consumed = pipTouchHandler.handleTouchEvent(realEvent)
+
+        assertTrue(consumed)
+        verify(mockMenuPhoneController).handlePointerEvent(any())
         realEvent.recycle()
     }
 

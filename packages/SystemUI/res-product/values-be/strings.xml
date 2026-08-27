@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Разблакіравана распазнаваннем твару. Націсніце, каб адкрыць."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Разблакіравана распазнаваннем твару"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Разблакіравана распазнаваннем твару"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Для паўторнага наладжвання разблакіроўкі адбіткам пальца бягучыя відарысы і мадэлі адбіткаў пальцаў будуць выдалены.\n\nКаб выкарыстоўваць адбітак пальца для разблакіроўкі тэлефона ці спраўджання асобы пасля іх выдалення, трэба будзе зноў наладзіць разблакіроўку адбіткам пальца."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Для паўторнага наладжвання разблакіроўкі адбіткам пальца бягучыя відарысы і мадэлі адбіткаў пальцаў будуць выдалены.\n\nКаб выкарыстоўваць адбітак пальца для разблакіроўкі прылады ці спраўджання асобы пасля іх выдалення, трэба будзе зноў наладзіць разблакіроўку адбіткам пальца."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Для паўторнага наладжвання разблакіроўкі адбіткам пальца бягучыя відарысы і мадэль адбіткаў пальцаў будуць выдалены.\n\nКаб выкарыстоўваць адбітак пальца для разблакіроўкі тэлефона ці спраўджання асобы пасля іх выдалення, трэба будзе зноў наладзіць разблакіроўку адбіткам пальца."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Для паўторнага наладжвання разблакіроўкі адбіткам пальца бягучыя відарысы і мадэль адбіткаў пальцаў будуць выдалены.\n\nКаб выкарыстоўваць адбітак пальца для разблакіроўкі прылады ці спраўджання асобы пасля іх выдалення, трэба будзе зноў наладзіць разблакіроўку адбіткам пальца."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Выканайце наладжванне, каб рабіць больш хуткія і бяспечныя куплі з дапамогай тэлефона"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Выканайце наладжванне, каб рабіць больш хуткія і бяспечныя куплі з дапамогай сваёй прылады"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"На экран блакіроўкі можна дадаць элементы кіравання знешнімі прыладамі.\n\nДзякуючы праграме для прылады вы можаце кіраваць некаторымі прыладамі без разблакіроўкі тэлефона ці планшэта.\n\nУнесці змяненні можна ў наладах."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"На экран блакіроўкі можна дадаць элементы кіравання знешнімі прыладамі.\n\nДзякуючы праграме для прылады вы можаце кіраваць некаторымі прыладамі без разблакіроўкі сваёй прылады.\n\nУнесці змяненні можна ў наладах."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Вы можаце кіраваць некаторымі прыладамі без разблакіроўкі тэлефона ці планшэта. Тое, якімі прыладамі можна кіраваць такім спосабам, залежыць ад праграмы для прылады."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Вы можаце кіраваць некаторымі прыладамі без разблакіроўкі сваёй прылады. Тое, якімі прыладамі можна кіраваць такім спосабам, залежыць ад праграмы для прылады."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Дакраніцеся да сканера адбіткаў пальцаў. Гэта кароткая кнопка на баку тэлефона"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Дакраніцеся да сканера адбіткаў пальцаў. Гэта кнопка на баку прылады"</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

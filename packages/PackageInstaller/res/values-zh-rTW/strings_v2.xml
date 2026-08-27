@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"未安裝「<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>」"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"發生錯誤"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"要安裝這個應用程式商店嗎？"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"要更新這個應用程式商店嗎？"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"這個應用程式商店已向 Android 註冊"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"安裝這個商店，即表示允許該商店在裝置安裝及管理應用程式"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"這個商店可在裝置上安裝及管理應用程式"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"應用程式的所有評論、下載和更新均由開發人員 (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) 負責管理"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"應用程式評論、下載和更新均由商店開發人員負責管理"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"查看商店條款、政策和支援服務"</string>

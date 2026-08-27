@@ -32,12 +32,18 @@ constructor(
     private val activityStarter: ActivityStarter,
     private val falsingManager: FalsingManager,
 ) {
-    /** Launches the given intent, filling in [bounds] as source bounds if provided. */
-    fun launchAgentIntent(intent: PendingIntent, bounds: Rect?) {
+    /**
+     * Launches the given intent, filling in [bounds] as source bounds if provided.
+     *
+     * @return true if the intent was launched and false otherwise (e.g. if falsing was active so
+     *   the intent was never launched).
+     */
+    fun launchAgentIntent(intent: PendingIntent, bounds: Rect?): Boolean {
         if (falsingManager.isFalseTap(FalsingManager.LOW_PENALTY)) {
-            return
+            return false
         }
         val fillInIntent = bounds?.let { Intent().apply { sourceBounds = it } }
         activityStarter.postStartActivityDismissingKeyguard(intent, fillInIntent)
+        return true
     }
 }

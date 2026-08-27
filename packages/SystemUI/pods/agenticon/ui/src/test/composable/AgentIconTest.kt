@@ -34,8 +34,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
@@ -63,6 +66,8 @@ class AgentIconTest : SysuiTestCase() {
     fun setup() {
         kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
         kosmos.shortWhisperSceneInteractor = kosmos.fakeShortWhisperSceneInteractor
+        kosmos.iconSceneInteractor = kosmos.fakeIconSceneInteractor
+        kosmos.fakeIconSceneInteractor.icon = kosmos.defaultAgentIcon
     }
 
     @Test

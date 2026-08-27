@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
@@ -45,4 +46,7 @@ constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperS
 
     override val currentTimeout: Duration?
         get() = repository.currentTimeout
+
+    override val instanceId: InstanceId?
+        get() = repository.instanceId
 }

@@ -20,6 +20,7 @@ import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.quicksettings.Tile;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Button;
 
@@ -38,6 +39,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qrcodescanner.controller.QRCodeScannerController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -127,6 +129,11 @@ public class QRCodeScannerTile extends QSTileImpl<QSTile.State> {
         // would go to "Unavailable" state only when GMS core is updating.
         state.secondaryLabel = state.state == Tile.STATE_UNAVAILABLE
                 ? mContext.getString(R.string.qr_code_scanner_updating_secondary_label) : null;
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!TextUtils.isEmpty(state.secondaryLabel)) {
+                state.contentDescription = state.contentDescription + ", " + state.secondaryLabel;
+            }
+        }
         state.expandedAccessibilityClassName = Button.class.getName();
     }
 

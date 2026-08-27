@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,7 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
@@ -196,19 +198,20 @@ private fun AgentUi(
                 mapOf(
                     Swipe.Start to
                         UserActionResult(
-                            AgentIconStl.Scenes.Icon,
+                            viewModel.restingScene(),
                             transitionKey = SwipeStartDismissKey,
                         ),
                     Swipe.End to
                         UserActionResult(
-                            AgentIconStl.Scenes.Icon,
+                            viewModel.restingScene(),
                             transitionKey = SwipeEndDismissKey,
                         ),
                 ),
         ) {
+            val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
             ShortWhisperScene(
                 agentIconViewModel = viewModel,
-                modifier = Modifier.padding(start = insetStart),
+                modifier = Modifier.padding(start = insetStart + iconStartPadding),
             )
         }
     }
@@ -218,7 +221,6 @@ object AgentIconDimensions {
     // All icon-only status bar content uses `sp` as the size so that the status bar icons continue
     // to be readable for users that increase their font size (but not display size).
     val IconSize = 20.sp
-    val IconEndPadding = 2.dp
     val WhisperHeight = StatusBarDimensions.ChipHeight
     val IconInWhisperSize = 20.dp
 

@@ -1293,7 +1293,7 @@
     <string name="right_keycode" msgid="2480715509844798438">"کدکلید راست"</string>
     <string name="left_icon" msgid="5036278531966897006">"نماد چپ"</string>
     <string name="right_icon" msgid="1103955040645237425">"نماد راست"</string>
-    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"کاشی‌ها را برای تغییر ترتیب و اندازه انتخاب کنید"</string>
+    <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"کاشی‌ها را برای بازآرایی و تغییر اندازه انتخاب کنید"</string>
     <string name="drag_to_reorder" msgid="7513498847205344152">"برای تغییر ترتیب چیدمان، بکشید"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ویرایش"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"چیدمان"</string>
@@ -1544,11 +1544,11 @@
     <string name="accessibility_control_move" msgid="8980344493796647792">"انتقال به موقعیت <xliff:g id="NUMBER">%d</xliff:g>"</string>
     <string name="controls_favorite_default_title" msgid="967742178688938137">"کنترل‌ها"</string>
     <string name="controls_favorite_subtitle" msgid="5818709315630850796">"کنترل‌های دستگاه را برای دسترسی سریع انتخاب کنید"</string>
-    <string name="controls_favorite_rearrange" msgid="5616952398043063519">"برای تغییر دادن ترتیب کنترل‌ها، آن‌ها را نگه دارید و بکشید"</string>
+    <string name="controls_favorite_rearrange" msgid="5616952398043063519">"برای بازآرایی کنترل‌ها، آن‌ها را نگه دارید و بکشید"</string>
     <string name="controls_favorite_removed" msgid="5276978408529217272">"همه کنترل‌ها برداشته شده‌اند"</string>
     <string name="controls_favorite_toast_no_changes" msgid="7094494210840877931">"تغییرات ذخیره نشد"</string>
     <string name="controls_favorite_see_other_apps" msgid="7709087332255283460">"دیدن برنامه‌های دیگر"</string>
-    <string name="controls_favorite_rearrange_button" msgid="2942788904364641185">"مرتب‌سازی مجدد"</string>
+    <string name="controls_favorite_rearrange_button" msgid="2942788904364641185">"بازآرایی"</string>
     <string name="controls_favorite_add_controls" msgid="1221420435546694004">"افزودن کنترل‌ها"</string>
     <string name="controls_favorite_back_to_editing" msgid="184125114090062713">"برگشتن به ویرایش"</string>
     <string name="controls_favorite_load_error" msgid="5126216176144877419">"کنترل‌ها بار نشدند. برنامه <xliff:g id="APP">%s</xliff:g> را بررسی کنید تا مطمئن شوید تنظیمات برنامه تغییر نکرده باشد."</string>

@@ -690,6 +690,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Дазвольце праграме вызначаць адноснае месцазнаходжанне прылад паблізу"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Інфармацыя пра прыярытэтны сэрвіс аплаты NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Дазваляе праграме атрымаць доступ да інфармацыі пра прыярытэтны сэрвіс аплаты NFC, напрыклад зарэгістраваныя ідэнтыфікатары праграм і маршруты адпраўкі даных."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"кантроль Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Дазваляе прыкладаннzv спалучацца з тэгамі, картамі і счытваючымі прыладамі Near Field Communication (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Трасанкцыі з выкарыстаннем ахоўнага элемента"</string>
@@ -827,8 +835,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Перамясціце прыладу ўправа"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Глядзіце прама ў камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Не відаць твару. Трымайце тэлефон на ўзроўні вачэй."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Твар не выяўлены. Праверце пераключальнік прыватнасці камеры."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Трымайце прыладу нерухома. Трымайце тэлефон роўна."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Занадта шмат рухаў. Трымайце прыладу нерухома."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Паўтарыце рэгістрацыю твару."</string>
@@ -2748,8 +2755,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Змяніць карыстальніка"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Выключыць гук"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Націсніце, каб выключыць гук"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Гукі ад іншых карыстальнікаў"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Браўзер"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Кантакты"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Электронная пошта"</string>
@@ -2825,8 +2831,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Бяспека і прыватнасць"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Праактыўная дапамога ўключана"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Вы атрымліваеце персаналізаваныя прапановы на аснове змесціва экрана, апавяшчэнняў і месцазнаходжання"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Больш не паказваць"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Давер паміж прыладамі"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Даверчы агент для некалькіх прылад"</string>

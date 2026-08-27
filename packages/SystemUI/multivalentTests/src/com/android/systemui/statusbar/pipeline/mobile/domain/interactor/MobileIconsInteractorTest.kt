@@ -72,38 +72,56 @@ class MobileIconsInteractorTest : MobileIconsInteractorTestBase() {
         )
 
     @Test
-    fun iconInteractor_cachedPerSubId() =
-        kosmos.runTest {
-            connectionsRepository.setSubscriptions(listOf(SUB_1))
-            runCurrent()
+    fun iconInteractor_cachedPerSubId() = kosmos.runTest {
+        connectionsRepository.setSubscriptions(listOf(SUB_1))
+        runCurrent()
 
-            val interactor1 = underTest.getMobileConnectionInteractorForSubId(SUB_1_ID)
-            val interactor2 = underTest.getMobileConnectionInteractorForSubId(SUB_1_ID)
+        val interactor1 = underTest.getMobileConnectionInteractorForSubId(SUB_1_ID)
+        val interactor2 = underTest.getMobileConnectionInteractorForSubId(SUB_1_ID)
 
-            assertThat(interactor1).isNotNull()
-            assertThat(interactor1).isSameInstanceAs(interactor2)
-        }
+        assertThat(interactor1).isNotNull()
+        assertThat(interactor1).isSameInstanceAs(interactor2)
+    }
 
     @Test
-    fun defaultDataIconInteractor_tracksDefaultDataSubId() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.defaultDataIconInteractor)
+    fun defaultDataIconInteractor_tracksDefaultDataSubId() = kosmos.runTest {
+        val latest by collectLastValue(underTest.defaultDataIconInteractor)
 
-            connectionsRepository.setDefaultDataSubId(SUB_1_ID)
-            runCurrent()
+        connectionsRepository.setDefaultDataSubId(SUB_1_ID)
+        runCurrent()
 
-            assertThat(latest?.subscriptionId).isEqualTo(SUB_1_ID)
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_1_ID)
 
-            connectionsRepository.setDefaultDataSubId(SUB_2_ID)
-            runCurrent()
+        connectionsRepository.setDefaultDataSubId(SUB_2_ID)
+        runCurrent()
 
-            assertThat(latest?.subscriptionId).isEqualTo(SUB_2_ID)
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_2_ID)
 
-            connectionsRepository.setDefaultDataSubId(INVALID_SUBSCRIPTION_ID)
-            runCurrent()
+        connectionsRepository.setDefaultDataSubId(INVALID_SUBSCRIPTION_ID)
+        runCurrent()
 
-            assertThat(latest).isNull()
-        }
+        assertThat(latest).isNull()
+    }
+
+    @Test
+    fun activeDataIconInteractor_usesActiveSubIdWhenVcnIsNull() = kosmos.runTest {
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+        kosmos.connectivityRepository.fake.vcnSubId.value = null
+
+        val activeInteractor by collectLastValue(underTest.activeDataIconInteractor)
+
+        assertThat(activeInteractor?.subscriptionId).isEqualTo(SUB_1_ID)
+    }
+
+    @Test
+    fun activeDataIconInteractor_usesVcnSubIdWhenPresent() = kosmos.runTest {
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+        kosmos.connectivityRepository.fake.vcnSubId.value = SUB_2_ID
+
+        val activeInteractor by collectLastValue(underTest.activeDataIconInteractor)
+
+        assertThat(activeInteractor?.subscriptionId).isEqualTo(SUB_2_ID)
+    }
 }
 
 abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
@@ -134,103 +152,96 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
     abstract fun Kosmos.createInteractor(): MobileIconsInteractor
 
     @Test
-    fun filteredSubscriptions_default() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+    fun filteredSubscriptions_default() = kosmos.runTest {
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf<SubscriptionModel>())
-        }
+        assertThat(latest).isEqualTo(listOf<SubscriptionModel>())
+    }
 
     // Based on the logic from the old pipeline, we'll never filter subs when there are more than 2
     @Test
-    fun filteredSubscriptions_moreThanTwo_doesNotFilter() =
-        kosmos.runTest {
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_4_OPP))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_4_ID)
+    fun filteredSubscriptions_moreThanTwo_doesNotFilter() = kosmos.runTest {
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_4_OPP))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_4_ID)
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2, SUB_4_OPP))
-        }
+        assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2, SUB_4_OPP))
+    }
 
     @Test
-    fun filteredSubscriptions_nonOpportunistic_updatesWithMultipleSubs() =
-        kosmos.runTest {
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+    fun filteredSubscriptions_nonOpportunistic_updatesWithMultipleSubs() = kosmos.runTest {
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2))
-        }
+        assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2))
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
-    fun filteredSubscriptions_opportunistic_differentGroups_doesNotFilter() =
-        kosmos.runTest {
-            connectionsRepository.setSubscriptions(listOf(SUB_3_OPP, SUB_4_OPP))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+    fun filteredSubscriptions_opportunistic_differentGroups_doesNotFilter() = kosmos.runTest {
+        connectionsRepository.setSubscriptions(listOf(SUB_3_OPP, SUB_4_OPP))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(SUB_3_OPP, SUB_4_OPP))
-        }
-
-    @Test
-    fun filteredSubscriptions_opportunistic_standalone_active_retains() =
-        kosmos.runTest {
-            val (sub1, sub2) =
-                createSubscriptionPair(
-                    subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
-                    opportunistic = Pair(false, true),
-                    grouped = false,
-                )
-            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_2_ID)
-
-            val latest by collectLastValue(underTest.filteredSubscriptions)
-
-            assertThat(latest).isEqualTo(listOf(sub1, sub2))
-        }
+        assertThat(latest).isEqualTo(listOf(SUB_3_OPP, SUB_4_OPP))
+    }
 
     @Test
-    fun filteredSubscriptions_opportunistic_grouped_configFalse_showsActive_3() =
-        kosmos.runTest {
-            val (sub3, sub4) =
-                createSubscriptionPair(
-                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
-                    opportunistic = Pair(true, true),
-                    grouped = true,
-                )
-            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
-            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
-                .thenReturn(false)
+    fun filteredSubscriptions_opportunistic_standalone_active_retains() = kosmos.runTest {
+        val (sub1, sub2) =
+            createSubscriptionPair(
+                subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
+                opportunistic = Pair(false, true),
+                grouped = false,
+            )
+        connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_2_ID)
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            // Filtered subscriptions should show the active one when the config is false
-            assertThat(latest).isEqualTo(listOf(sub3))
-        }
+        assertThat(latest).isEqualTo(listOf(sub1, sub2))
+    }
 
     @Test
-    fun filteredSubscriptions_opportunistic_grouped_configFalse_showsActive_4() =
-        kosmos.runTest {
-            val (sub3, sub4) =
-                createSubscriptionPair(
-                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
-                    opportunistic = Pair(true, true),
-                    grouped = true,
-                )
-            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_4_ID)
-            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
-                .thenReturn(false)
+    fun filteredSubscriptions_opportunistic_grouped_configFalse_showsActive_3() = kosmos.runTest {
+        val (sub3, sub4) =
+            createSubscriptionPair(
+                subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                opportunistic = Pair(true, true),
+                grouped = true,
+            )
+        connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+        whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+            .thenReturn(false)
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            // Filtered subscriptions should show the active one when the config is false
-            assertThat(latest).isEqualTo(listOf(sub4))
-        }
+        // Filtered subscriptions should show the active one when the config is false
+        assertThat(latest).isEqualTo(listOf(sub3))
+    }
+
+    @Test
+    fun filteredSubscriptions_opportunistic_grouped_configFalse_showsActive_4() = kosmos.runTest {
+        val (sub3, sub4) =
+            createSubscriptionPair(
+                subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                opportunistic = Pair(true, true),
+                grouped = true,
+            )
+        connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_4_ID)
+        whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+            .thenReturn(false)
+
+        val latest by collectLastValue(underTest.filteredSubscriptions)
+
+        // Filtered subscriptions should show the active one when the config is false
+        assertThat(latest).isEqualTo(listOf(sub4))
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
@@ -376,88 +387,85 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    fun filteredSubscriptions_vcnSubId_disagreesWithActiveSubId_usesVcnSub() =
-        kosmos.runTest {
-            val (sub1, sub3) =
-                createSubscriptionPair(
-                    subscriptionIds = Pair(SUB_1_ID, SUB_3_ID),
-                    opportunistic = Pair(false, true),
-                    grouped = true,
-                )
-            connectionsRepository.setSubscriptions(listOf(sub1, sub3))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
-            kosmos.connectivityRepository.fake.vcnSubId.value = SUB_1_ID
-            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
-                .thenReturn(false)
+    fun filteredSubscriptions_vcnSubId_disagreesWithActiveSubId_usesVcnSub() = kosmos.runTest {
+        val (sub1, sub3) =
+            createSubscriptionPair(
+                subscriptionIds = Pair(SUB_1_ID, SUB_3_ID),
+                opportunistic = Pair(false, true),
+                grouped = true,
+            )
+        connectionsRepository.setSubscriptions(listOf(sub1, sub3))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+        kosmos.connectivityRepository.fake.vcnSubId.value = SUB_1_ID
+        whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+            .thenReturn(false)
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(sub1))
-        }
+        assertThat(latest).isEqualTo(listOf(sub1))
+    }
 
     @Test
-    fun filteredSubscriptions_filtersOutProvisioningSubs() =
-        kosmos.runTest {
-            val sub1 =
-                SubscriptionModel(
-                    subscriptionId = SUB_1_ID,
-                    isOpportunistic = false,
-                    carrierName = "Carrier 1",
-                    profileClass = PROFILE_CLASS_UNSET,
-                )
-            val sub2 =
-                SubscriptionModel(
-                    subscriptionId = SUB_2_ID,
-                    isOpportunistic = false,
-                    carrierName = "Carrier 2",
-                    profileClass = PROFILE_CLASS_PROVISIONING,
-                )
+    fun filteredSubscriptions_filtersOutProvisioningSubs() = kosmos.runTest {
+        val sub1 =
+            SubscriptionModel(
+                subscriptionId = SUB_1_ID,
+                isOpportunistic = false,
+                carrierName = "Carrier 1",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
+        val sub2 =
+            SubscriptionModel(
+                subscriptionId = SUB_2_ID,
+                isOpportunistic = false,
+                carrierName = "Carrier 2",
+                profileClass = PROFILE_CLASS_PROVISIONING,
+            )
 
-            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+        connectionsRepository.setSubscriptions(listOf(sub1, sub2))
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(sub1))
-        }
+        assertThat(latest).isEqualTo(listOf(sub1))
+    }
 
     /** Note: I'm not sure if this will ever be the case, but we can test it at least */
     @Test
     @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
-    fun filteredSubscriptions_filtersOutProvisioningSubsBeforeOpportunistic() =
-        kosmos.runTest {
-            // This is a contrived test case, where the active subId is the one that would
-            // also be filtered by opportunistic filtering.
+    fun filteredSubscriptions_filtersOutProvisioningSubsBeforeOpportunistic() = kosmos.runTest {
+        // This is a contrived test case, where the active subId is the one that would
+        // also be filtered by opportunistic filtering.
 
-            // GIVEN grouped, opportunistic subscriptions
-            val groupUuid = ParcelUuid(UUID.randomUUID())
-            val sub1 =
-                SubscriptionModel(
-                    subscriptionId = 1,
-                    isOpportunistic = true,
-                    groupUuid = groupUuid,
-                    carrierName = "Carrier 1",
-                    profileClass = PROFILE_CLASS_PROVISIONING,
-                )
+        // GIVEN grouped, opportunistic subscriptions
+        val groupUuid = ParcelUuid(UUID.randomUUID())
+        val sub1 =
+            SubscriptionModel(
+                subscriptionId = 1,
+                isOpportunistic = true,
+                groupUuid = groupUuid,
+                carrierName = "Carrier 1",
+                profileClass = PROFILE_CLASS_PROVISIONING,
+            )
 
-            val sub2 =
-                SubscriptionModel(
-                    subscriptionId = 2,
-                    isOpportunistic = true,
-                    groupUuid = groupUuid,
-                    carrierName = "Carrier 2",
-                    profileClass = PROFILE_CLASS_UNSET,
-                )
+        val sub2 =
+            SubscriptionModel(
+                subscriptionId = 2,
+                isOpportunistic = true,
+                groupUuid = groupUuid,
+                carrierName = "Carrier 2",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
 
-            // GIVEN active subId is 1
-            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
-            connectionsRepository.setActiveMobileDataSubscriptionId(1)
+        // GIVEN active subId is 1
+        connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+        connectionsRepository.setActiveMobileDataSubscriptionId(1)
 
-            // THEN filtering of provisioning subs takes place first, and we result in sub2
+        // THEN filtering of provisioning subs takes place first, and we result in sub2
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(sub2))
-        }
+        assertThat(latest).isEqualTo(listOf(sub2))
+    }
 
     @Test
     fun filteredSubscriptions_groupedPairAndNonProvisioned_groupedFilteringStillHappens() =
@@ -490,40 +498,38 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    fun filteredSubscriptions_subNotExclusivelyNonTerrestrial_hasSub() =
-        kosmos.runTest {
-            val notExclusivelyNonTerrestrialSub =
-                SubscriptionModel(
-                    isExclusivelyNonTerrestrial = false,
-                    subscriptionId = 5,
-                    carrierName = "Carrier 5",
-                    profileClass = PROFILE_CLASS_UNSET,
-                )
+    fun filteredSubscriptions_subNotExclusivelyNonTerrestrial_hasSub() = kosmos.runTest {
+        val notExclusivelyNonTerrestrialSub =
+            SubscriptionModel(
+                isExclusivelyNonTerrestrial = false,
+                subscriptionId = 5,
+                carrierName = "Carrier 5",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
 
-            connectionsRepository.setSubscriptions(listOf(notExclusivelyNonTerrestrialSub))
+        connectionsRepository.setSubscriptions(listOf(notExclusivelyNonTerrestrialSub))
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(notExclusivelyNonTerrestrialSub))
-        }
+        assertThat(latest).isEqualTo(listOf(notExclusivelyNonTerrestrialSub))
+    }
 
     @Test
-    fun filteredSubscriptions_subExclusivelyNonTerrestrial_doesNotHaveSub() =
-        kosmos.runTest {
-            val exclusivelyNonTerrestrialSub =
-                SubscriptionModel(
-                    isExclusivelyNonTerrestrial = true,
-                    subscriptionId = 5,
-                    carrierName = "Carrier 5",
-                    profileClass = PROFILE_CLASS_UNSET,
-                )
+    fun filteredSubscriptions_subExclusivelyNonTerrestrial_doesNotHaveSub() = kosmos.runTest {
+        val exclusivelyNonTerrestrialSub =
+            SubscriptionModel(
+                isExclusivelyNonTerrestrial = true,
+                subscriptionId = 5,
+                carrierName = "Carrier 5",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
 
-            connectionsRepository.setSubscriptions(listOf(exclusivelyNonTerrestrialSub))
+        connectionsRepository.setSubscriptions(listOf(exclusivelyNonTerrestrialSub))
 
-            val latest by collectLastValue(underTest.filteredSubscriptions)
+        val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEmpty()
-        }
+        assertThat(latest).isEmpty()
+    }
 
     @Test
     fun filteredSubscription_mixOfExclusivelyNonTerrestrialAndOther_hasOtherSubsOnly() =
@@ -591,406 +597,378 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    fun activeDataConnection_turnedOn() =
-        kosmos.runTest {
-            (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
-                    as FakeMobileConnectionRepository)
-                .dataEnabled
-                .value = true
+    fun activeDataConnection_turnedOn() = kosmos.runTest {
+        (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
+                as FakeMobileConnectionRepository)
+            .dataEnabled
+            .value = true
 
-            val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
+        val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
 
-            assertThat(latest).isTrue()
-        }
-
-    @Test
-    fun activeDataConnection_turnedOff() =
-        kosmos.runTest {
-            (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
-                    as FakeMobileConnectionRepository)
-                .dataEnabled
-                .value = true
-
-            val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
-
-            (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
-                    as FakeMobileConnectionRepository)
-                .dataEnabled
-                .value = false
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun activeDataConnection_invalidSubId() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
+    fun activeDataConnection_turnedOff() = kosmos.runTest {
+        (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
+                as FakeMobileConnectionRepository)
+            .dataEnabled
+            .value = true
 
-            connectionsRepository.setActiveMobileDataSubscriptionId(INVALID_SUBSCRIPTION_ID)
+        val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
 
-            // An invalid active subId should tell us that data is off
-            assertThat(latest).isFalse()
-        }
+        (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
+                as FakeMobileConnectionRepository)
+            .dataEnabled
+            .value = false
 
-    @Test
-    fun failedConnection_default_validated_notFailed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
-
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun failedConnection_notDefault_notValidated_notFailed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+    fun activeDataConnection_invalidSubId() = kosmos.runTest {
+        val latest by collectLastValue(underTest.activeDataConnectionHasDataEnabled)
 
-            connectionsRepository.mobileIsDefault.value = false
-            connectionsRepository.defaultConnectionIsValidated.value = false
+        connectionsRepository.setActiveMobileDataSubscriptionId(INVALID_SUBSCRIPTION_ID)
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun failedConnection_default_notValidated_failed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
-
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = false
-
-            assertThat(latest).isTrue()
-        }
+        // An invalid active subId should tell us that data is off
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun failedConnection_carrierMergedDefault_notValidated_failed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+    fun failedConnection_default_validated_notFailed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            connectionsRepository.hasCarrierMergedConnection.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = false
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun failedConnection_notDefault_notValidated_notFailed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+
+        connectionsRepository.mobileIsDefault.value = false
+        connectionsRepository.defaultConnectionIsValidated.value = false
+
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun failedConnection_default_notValidated_failed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = false
+
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun failedConnection_carrierMergedDefault_notValidated_failed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+
+        connectionsRepository.hasCarrierMergedConnection.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = false
+
+        assertThat(latest).isTrue()
+    }
 
     /** Regression test for b/275076959. */
     @Test
-    fun failedConnection_dataSwitchInSameGroup_notFailed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+    fun failedConnection_dataSwitchInSameGroup_notFailed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-            runCurrent()
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
+        runCurrent()
 
-            // WHEN there's a data change in the same subscription group
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
-            connectionsRepository.defaultConnectionIsValidated.value = false
-            runCurrent()
+        // WHEN there's a data change in the same subscription group
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
+        connectionsRepository.defaultConnectionIsValidated.value = false
+        runCurrent()
 
-            // THEN the default connection is *not* marked as failed because of forced validation
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun failedConnection_dataSwitchNotInSameGroup_isFailed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
-
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-            runCurrent()
-
-            // WHEN the connection is invalidated without a activeSubChangedInGroupEvent
-            connectionsRepository.defaultConnectionIsValidated.value = false
-
-            // THEN the connection is immediately marked as failed
-            assertThat(latest).isTrue()
-        }
+        // THEN the default connection is *not* marked as failed because of forced validation
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun alwaysShowDataRatIcon_configHasTrue() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.alwaysShowDataRatIcon)
+    fun failedConnection_dataSwitchNotInSameGroup_isFailed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            val config = MobileMappings.Config()
-            config.alwaysShowDataRatIcon = true
-            connectionsRepository.defaultDataSubRatConfig.value = config
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
+        runCurrent()
 
-            assertThat(latest).isTrue()
-        }
+        // WHEN the connection is invalidated without a activeSubChangedInGroupEvent
+        connectionsRepository.defaultConnectionIsValidated.value = false
 
-    @Test
-    fun alwaysShowDataRatIcon_configHasFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.alwaysShowDataRatIcon)
-
-            val config = MobileMappings.Config()
-            config.alwaysShowDataRatIcon = false
-            connectionsRepository.defaultDataSubRatConfig.value = config
-
-            assertThat(latest).isFalse()
-        }
+        // THEN the connection is immediately marked as failed
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun alwaysUseCdmaLevel_configHasTrue() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.alwaysUseCdmaLevel)
+    fun alwaysShowDataRatIcon_configHasTrue() = kosmos.runTest {
+        val latest by collectLastValue(underTest.alwaysShowDataRatIcon)
 
-            val config = MobileMappings.Config()
-            config.alwaysShowCdmaRssi = true
-            connectionsRepository.defaultDataSubRatConfig.value = config
+        val config = MobileMappings.Config()
+        config.alwaysShowDataRatIcon = true
+        connectionsRepository.defaultDataSubRatConfig.value = config
 
-            assertThat(latest).isTrue()
-        }
-
-    @Test
-    fun alwaysUseCdmaLevel_configHasFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.alwaysUseCdmaLevel)
-
-            val config = MobileMappings.Config()
-            config.alwaysShowCdmaRssi = false
-            connectionsRepository.defaultDataSubRatConfig.value = config
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun isSingleCarrier_zeroSubscriptions_false() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isSingleCarrier)
+    fun alwaysShowDataRatIcon_configHasFalse() = kosmos.runTest {
+        val latest by collectLastValue(underTest.alwaysShowDataRatIcon)
 
-            connectionsRepository.setSubscriptions(emptyList())
+        val config = MobileMappings.Config()
+        config.alwaysShowDataRatIcon = false
+        connectionsRepository.defaultDataSubRatConfig.value = config
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun isSingleCarrier_oneSubscription_true() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isSingleCarrier)
-
-            connectionsRepository.setSubscriptions(listOf(SUB_1))
-
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isSingleCarrier_twoSubscriptions_false() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isSingleCarrier)
+    fun alwaysUseCdmaLevel_configHasTrue() = kosmos.runTest {
+        val latest by collectLastValue(underTest.alwaysUseCdmaLevel)
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        val config = MobileMappings.Config()
+        config.alwaysShowCdmaRssi = true
+        connectionsRepository.defaultDataSubRatConfig.value = config
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun isSingleCarrier_twoOpportunisticSubscriptions_true() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isSingleCarrier)
-
-            val (sub3, sub4) =
-                createSubscriptionPair(
-                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
-                    opportunistic = Pair(true, true),
-                    grouped = true,
-                )
-            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
-            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
-                .thenReturn(false)
-
-            assertThat(latest).isEqualTo(true)
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun isSingleCarrier_updates() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isSingleCarrier)
+    fun alwaysUseCdmaLevel_configHasFalse() = kosmos.runTest {
+        val latest by collectLastValue(underTest.alwaysUseCdmaLevel)
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1))
-            assertThat(latest).isTrue()
+        val config = MobileMappings.Config()
+        config.alwaysShowCdmaRssi = false
+        connectionsRepository.defaultDataSubRatConfig.value = config
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun mobileIsDefault_mobileFalseAndCarrierMergedFalse_false() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.mobileIsDefault)
-
-            connectionsRepository.mobileIsDefault.value = false
-            connectionsRepository.hasCarrierMergedConnection.value = false
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun mobileIsDefault_mobileTrueAndCarrierMergedFalse_true() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.mobileIsDefault)
+    fun isSingleCarrier_zeroSubscriptions_false() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isSingleCarrier)
 
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.hasCarrierMergedConnection.value = false
+        connectionsRepository.setSubscriptions(emptyList())
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun isSingleCarrier_oneSubscription_true() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isSingleCarrier)
+
+        connectionsRepository.setSubscriptions(listOf(SUB_1))
+
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun isSingleCarrier_twoSubscriptions_false() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isSingleCarrier)
+
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun isSingleCarrier_twoOpportunisticSubscriptions_true() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isSingleCarrier)
+
+        val (sub3, sub4) =
+            createSubscriptionPair(
+                subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                opportunistic = Pair(true, true),
+                grouped = true,
+            )
+        connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+        whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+            .thenReturn(false)
+
+        assertThat(latest).isEqualTo(true)
+    }
+
+    @Test
+    fun isSingleCarrier_updates() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isSingleCarrier)
+
+        connectionsRepository.setSubscriptions(listOf(SUB_1))
+        assertThat(latest).isTrue()
+
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun mobileIsDefault_mobileFalseAndCarrierMergedFalse_false() = kosmos.runTest {
+        val latest by collectLastValue(underTest.mobileIsDefault)
+
+        connectionsRepository.mobileIsDefault.value = false
+        connectionsRepository.hasCarrierMergedConnection.value = false
+
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun mobileIsDefault_mobileTrueAndCarrierMergedFalse_true() = kosmos.runTest {
+        val latest by collectLastValue(underTest.mobileIsDefault)
+
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.hasCarrierMergedConnection.value = false
+
+        assertThat(latest).isTrue()
+    }
 
     /** Regression test for b/272586234. */
     @Test
-    fun mobileIsDefault_mobileFalseAndCarrierMergedTrue_true() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.mobileIsDefault)
+    fun mobileIsDefault_mobileFalseAndCarrierMergedTrue_true() = kosmos.runTest {
+        val latest by collectLastValue(underTest.mobileIsDefault)
 
-            connectionsRepository.mobileIsDefault.value = false
-            connectionsRepository.hasCarrierMergedConnection.value = true
+        connectionsRepository.mobileIsDefault.value = false
+        connectionsRepository.hasCarrierMergedConnection.value = true
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun mobileIsDefault_updatesWhenRepoUpdates() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.mobileIsDefault)
+    fun mobileIsDefault_updatesWhenRepoUpdates() = kosmos.runTest {
+        val latest by collectLastValue(underTest.mobileIsDefault)
 
-            connectionsRepository.mobileIsDefault.value = true
-            runCurrent()
-            assertThat(latest).isTrue()
+        connectionsRepository.mobileIsDefault.value = true
+        runCurrent()
+        assertThat(latest).isTrue()
 
-            connectionsRepository.mobileIsDefault.value = false
-            runCurrent()
-            assertThat(latest).isFalse()
+        connectionsRepository.mobileIsDefault.value = false
+        runCurrent()
+        assertThat(latest).isFalse()
 
-            connectionsRepository.hasCarrierMergedConnection.value = true
-            runCurrent()
-            assertThat(latest).isTrue()
-        }
+        connectionsRepository.hasCarrierMergedConnection.value = true
+        runCurrent()
+        assertThat(latest).isTrue()
+    }
 
     // The data switch tests are mostly testing the [forcingCellularValidation] flow, but that flow
     // is private and can only be tested by looking at [isDefaultConnectionFailed].
 
     @Test
-    fun dataSwitch_inSameGroup_validatedMatchesPreviousValue_expiresAfter2s() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+    fun dataSwitch_inSameGroup_validatedMatchesPreviousValue_expiresAfter2s() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-            runCurrent()
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
+        runCurrent()
 
-            // Trigger a data change in the same subscription group that's not yet validated
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
-            connectionsRepository.defaultConnectionIsValidated.value = false
-            runCurrent()
+        // Trigger a data change in the same subscription group that's not yet validated
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
+        connectionsRepository.defaultConnectionIsValidated.value = false
+        runCurrent()
 
-            // After 1s, the force validation bit is still present, so the connection is not marked
-            // as failed
-            testScope.advanceTimeBy(1000)
-            assertThat(latest).isFalse()
+        // After 1s, the force validation bit is still present, so the connection is not marked
+        // as failed
+        testScope.advanceTimeBy(1000)
+        assertThat(latest).isFalse()
 
-            // After 2s, the force validation expires so the connection updates to failed
-            testScope.advanceTimeBy(1001)
-            assertThat(latest).isTrue()
-        }
-
-    @Test
-    fun dataSwitch_inSameGroup_notValidated_immediatelyMarkedAsFailed() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
-
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = false
-            runCurrent()
-
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
-
-            assertThat(latest).isTrue()
-        }
+        // After 2s, the force validation expires so the connection updates to failed
+        testScope.advanceTimeBy(1001)
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun dataSwitch_loseValidation_thenSwitchHappens_clearsForcedBit() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+    fun dataSwitch_inSameGroup_notValidated_immediatelyMarkedAsFailed() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            // GIVEN the network starts validated
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-            runCurrent()
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = false
+        runCurrent()
 
-            // WHEN a data change happens in the same group
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
 
-            // WHEN the validation bit is lost
-            connectionsRepository.defaultConnectionIsValidated.value = false
-            runCurrent()
-
-            // WHEN another data change happens in the same group
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
-
-            // THEN the forced validation bit is still used...
-            assertThat(latest).isFalse()
-
-            testScope.advanceTimeBy(1000)
-            assertThat(latest).isFalse()
-
-            // ... but expires after 2s
-            testScope.advanceTimeBy(1001)
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun dataSwitch_whileAlreadyForcingValidation_resetsClock() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isDefaultConnectionFailed)
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultConnectionIsValidated.value = true
-            runCurrent()
+    fun dataSwitch_loseValidation_thenSwitchHappens_clearsForcedBit() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
 
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
+        // GIVEN the network starts validated
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
+        runCurrent()
 
-            testScope.advanceTimeBy(1000)
+        // WHEN a data change happens in the same group
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
 
-            // WHEN another change in same group event happens
-            connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
-            connectionsRepository.defaultConnectionIsValidated.value = false
-            runCurrent()
+        // WHEN the validation bit is lost
+        connectionsRepository.defaultConnectionIsValidated.value = false
+        runCurrent()
 
-            // THEN the forced validation remains for exactly 2 more seconds from now
+        // WHEN another data change happens in the same group
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
 
-            // 1.500s from second event
-            testScope.advanceTimeBy(1500)
-            assertThat(latest).isFalse()
+        // THEN the forced validation bit is still used...
+        assertThat(latest).isFalse()
 
-            // 2.001s from the second event
-            testScope.advanceTimeBy(501)
-            assertThat(latest).isTrue()
-        }
+        testScope.advanceTimeBy(1000)
+        assertThat(latest).isFalse()
 
-    @Test
-    fun isForceHidden_repoHasMobileHidden_true() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isForceHidden)
-
-            kosmos.connectivityRepository.fake.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
-
-            assertThat(latest).isTrue()
-        }
+        // ... but expires after 2s
+        testScope.advanceTimeBy(1001)
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun isForceHidden_repoDoesNotHaveMobileHidden_false() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isForceHidden)
+    fun dataSwitch_whileAlreadyForcingValidation_resetsClock() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isDefaultConnectionFailed)
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultConnectionIsValidated.value = true
+        runCurrent()
 
-            kosmos.connectivityRepository.fake.setForceHiddenIcons(setOf(ConnectivitySlot.WIFI))
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
 
-            assertThat(latest).isFalse()
-        }
+        testScope.advanceTimeBy(1000)
+
+        // WHEN another change in same group event happens
+        connectionsRepository.activeSubChangedInGroupEvent.emit(Unit)
+        connectionsRepository.defaultConnectionIsValidated.value = false
+        runCurrent()
+
+        // THEN the forced validation remains for exactly 2 more seconds from now
+
+        // 1.500s from second event
+        testScope.advanceTimeBy(1500)
+        assertThat(latest).isFalse()
+
+        // 2.001s from the second event
+        testScope.advanceTimeBy(501)
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun isForceHidden_repoHasMobileHidden_true() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isForceHidden)
+
+        kosmos.connectivityRepository.fake.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
+
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun isForceHidden_repoDoesNotHaveMobileHidden_false() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isForceHidden)
+
+        kosmos.connectivityRepository.fake.setForceHiddenIcons(setOf(ConnectivitySlot.WIFI))
+
+        assertThat(latest).isFalse()
+    }
 
     @Test
     fun deviceBasedEmergencyMode_emergencyCallsOnly_followsDeviceServiceStateFromRepo() =
@@ -1007,88 +985,83 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    fun defaultDataSubId_tracksRepo() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.defaultDataSubId)
+    fun defaultDataSubId_tracksRepo() = kosmos.runTest {
+        val latest by collectLastValue(underTest.defaultDataSubId)
 
-            connectionsRepository.defaultDataSubId.value = 1
+        connectionsRepository.defaultDataSubId.value = 1
 
-            assertThat(latest).isEqualTo(1)
+        assertThat(latest).isEqualTo(1)
 
-            connectionsRepository.defaultDataSubId.value = 2
+        connectionsRepository.defaultDataSubId.value = 2
 
-            assertThat(latest).isEqualTo(2)
-        }
+        assertThat(latest).isEqualTo(2)
+    }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun isStackable_tracksNumberOfSubscriptions() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isStackable)
+    fun isStackable_tracksNumberOfSubscriptions() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isStackable)
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1))
-            assertThat(latest).isFalse()
+        connectionsRepository.setSubscriptions(listOf(SUB_1))
+        assertThat(latest).isFalse()
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
-            assertThat(latest).isTrue()
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        assertThat(latest).isTrue()
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_3_OPP))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
-            assertThat(latest).isFalse()
-        }
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_3_OPP))
+        connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+        assertThat(latest).isFalse()
+    }
 
     /** Regression test for b/431929674 */
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun isStackable_removeAllSubscriptions() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isStackable)
+    fun isStackable_removeAllSubscriptions() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isStackable)
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
-            assertThat(latest).isTrue()
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        assertThat(latest).isTrue()
 
-            connectionsRepository.setSubscriptions(emptyList())
-            assertThat(latest).isFalse()
-        }
+        connectionsRepository.setSubscriptions(emptyList())
+        assertThat(latest).isFalse()
+    }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun isStackable_checksForTerrestrialConnections() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isStackable)
+    fun isStackable_checksForTerrestrialConnections() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isStackable)
 
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
-            setNumberOfLevelsForSubId(SUB_1_ID, 5)
-            setNumberOfLevelsForSubId(SUB_2_ID, 5)
-            assertThat(latest).isTrue()
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        setNumberOfLevelsForSubId(SUB_1_ID, 5)
+        setNumberOfLevelsForSubId(SUB_2_ID, 5)
+        assertThat(latest).isTrue()
 
-            (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
-                    as FakeMobileConnectionRepository)
-                .isNonTerrestrial
-                .value = true
+        (fakeMobileConnectionsRepository.getRepoForSubId(SUB_1_ID)
+                as FakeMobileConnectionRepository)
+            .isNonTerrestrial
+            .value = true
 
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun isStackable_checksForNumberOfBars() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isStackable)
+    fun isStackable_checksForNumberOfBars() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isStackable)
 
-            // Number of levels is the same for both
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
-            setNumberOfLevelsForSubId(SUB_1_ID, 5)
-            setNumberOfLevelsForSubId(SUB_2_ID, 5)
+        // Number of levels is the same for both
+        connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2))
+        setNumberOfLevelsForSubId(SUB_1_ID, 5)
+        setNumberOfLevelsForSubId(SUB_2_ID, 5)
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isTrue()
 
-            // Change the number of levels to be different than SUB_2
-            setNumberOfLevelsForSubId(SUB_1_ID, 6)
+        // Change the number of levels to be different than SUB_2
+        setNumberOfLevelsForSubId(SUB_1_ID, 6)
 
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     private fun setNumberOfLevelsForSubId(subId: Int, numberOfLevels: Int) {
         with(kosmos) {

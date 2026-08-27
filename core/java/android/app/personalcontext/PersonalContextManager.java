@@ -55,16 +55,18 @@ import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
-import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.R;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -191,12 +193,27 @@ public final class PersonalContextManager {
             "android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION";
 
     /**
+     * Activity Action: Prompt the user to confirm providing feedback to an application.
+     */
+    @Hide
+    public static final String ACTION_REQUEST_FEEDBACK_CONFIRMATION =
+            "android.service.personalcontext.action.REQUEST_FEEDBACK_CONFIRMATION";
+
+    /**
      * Intent Extra: The name of the extra storing the {@link AttributionRequest} in the bundle
      * that the attribution activity is started with.
      */
     @Hide
     public static final String EXTRA_ATTRIBUTION_REQUEST =
             "android.app.personalcontext.extra.ATTRIBUTION_REQUEST";
+
+    /**
+     * Intent Extra: The {@link ResultReceiver} used to send the user's feedback confirmation
+     * response.
+     */
+    @Hide
+    public static final String EXTRA_FEEDBACK_RESULT_RECEIVER =
+            "android.service.personalcontext.extra.FEEDBACK_RESULT_RECEIVER";
 
     /**
      * Intent Extra: The name of the extra storing the {@link FeedbackRequest} in the bundle that
@@ -252,66 +269,14 @@ public final class PersonalContextManager {
     private final Context mContext;
     private final IPersonalContextManager mService;
     private final PersonalContextManagerMetadata mMetadata;
-    private final ArrayList<UnderstanderCallbackWrapper> mUnderstanderCallbacks =
-            new ArrayList<>();
-    private ContentObserver mUnderstanderObserver;
+    private final ArrayMap<Runnable, Executor> mUnderstanderCallbacks = new ArrayMap<>();
+    private IUnderstanderCallback mUnderstanderCallback;
     private final List<PersonalContextEnabledChangedListenerWrapper>
             mEnabledChangedListeners = new ArrayList<>();
     private ContentObserver mEnabledChangedObserver;
     private final List<PersonalContextModeChangedListenerWrapper>
             mModeChangedListeners = new ArrayList<>();
     private BroadcastReceiver mModeChangedReceiver;
-    private final SettingsProvider mDefaultSettingsProvider = new SettingsProvider() {
-        @Override
-        public String getString(String name) {
-            return Settings.Secure.getStringForUser(
-                    mContext.getContentResolver(), name, mContext.getUserId());
-        }
-
-        @Override
-        public void registerContentObserver(Uri uri, ContentObserver observer) {
-            mContext.getContentResolver().registerContentObserver(
-                    uri, false, observer, mContext.getUserId());
-        }
-
-        @Override
-        public void unregisterContentObserver(ContentObserver observer) {
-            mContext.getContentResolver().unregisterContentObserver(observer);
-        }
-    };
-    private SettingsProvider mSettingsProvider = mDefaultSettingsProvider;
-
-    @Hide
-    @VisibleForTesting
-    public interface SettingsProvider {
-        /**
-         * Returns the string value for the given setting.
-         */
-        String getString(String name);
-
-        /**
-         * Registers a content observer for the given URI.
-         */
-        void registerContentObserver(Uri uri, ContentObserver observer);
-
-        /**
-         * Unregisters a content observer.
-         */
-        void unregisterContentObserver(ContentObserver observer);
-    }
-
-    /**
-     * Sets the SettingsProvider for testing.
-     */
-    @Hide
-    @VisibleForTesting
-    public void setSettingsProviderForTesting(@Nullable SettingsProvider settingsProvider) {
-        if (settingsProvider == null) {
-            mSettingsProvider = mDefaultSettingsProvider;
-        } else {
-            mSettingsProvider = settingsProvider;
-        }
-    }
 
     @Hide
     public PersonalContextManager(
@@ -1237,16 +1202,6 @@ public final class PersonalContextManager {
         }
     }
 
-    private static final class UnderstanderCallbackWrapper {
-        final Executor mExecutor;
-        final Runnable mCallback;
-
-        UnderstanderCallbackWrapper(Executor executor, Runnable callback) {
-            mExecutor = executor;
-            mCallback = callback;
-        }
-    }
-
     /**
      * Registers a callback to be notified when the list of enabled personal context understanders
      * changes.
@@ -1265,25 +1220,21 @@ public final class PersonalContextManager {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         synchronized (mUnderstanderCallbacks) {
-            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
-                if (wrapper.mCallback == callback) {
-                    return;
+            mUnderstanderCallbacks.put(callback, executor);
+
+            if (mUnderstanderCallback == null) {
+                mUnderstanderCallback =
+                        new IUnderstanderCallback.Stub() {
+                            @Override
+                            public void onEnabledUnderstandersChanged() {
+                                handleUnderstanderCallbacksChanged();
+                            }
+                        };
+                try {
+                    mService.registerUnderstanderCallback(mMetadata, mUnderstanderCallback);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
                 }
-            }
-
-            mUnderstanderCallbacks.add(new UnderstanderCallbackWrapper(executor, callback));
-
-            if (mUnderstanderObserver == null) {
-                mUnderstanderObserver = new ContentObserver(null) {
-                    @Override
-                    public void onChange(boolean selfChange, Uri uri) {
-                        handleUnderstanderCallbacksChanged();
-                    }
-                };
-                mSettingsProvider.registerContentObserver(
-                        Settings.Secure.getUriFor(
-                                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS),
-                        mUnderstanderObserver);
             }
         }
     }
@@ -1298,33 +1249,25 @@ public final class PersonalContextManager {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         synchronized (mUnderstanderCallbacks) {
-            UnderstanderCallbackWrapper toRemove = null;
-            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
-                if (wrapper.mCallback == callback) {
-                    toRemove = wrapper;
-                    break;
+            mUnderstanderCallbacks.remove(callback);
+
+            if (mUnderstanderCallbacks.isEmpty() && mUnderstanderCallback != null) {
+                try {
+                    mService.unregisterUnderstanderCallback(mMetadata, mUnderstanderCallback);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
                 }
-            }
-
-            if (toRemove != null) {
-                mUnderstanderCallbacks.remove(toRemove);
-            }
-
-            if (mUnderstanderCallbacks.isEmpty() && mUnderstanderObserver != null) {
-                mSettingsProvider.unregisterContentObserver(mUnderstanderObserver);
-                mUnderstanderObserver = null;
+                mUnderstanderCallback = null;
             }
         }
     }
 
     private void handleUnderstanderCallbacksChanged() {
-        final List<UnderstanderCallbackWrapper> callbacksCopy;
+        final ArrayMap<Runnable, Executor> copy;
         synchronized (mUnderstanderCallbacks) {
-            callbacksCopy = new ArrayList<>(mUnderstanderCallbacks);
+            copy = new ArrayMap<>(mUnderstanderCallbacks);
         }
-        for (UnderstanderCallbackWrapper wrapper : callbacksCopy) {
-            wrapper.mExecutor.execute(wrapper.mCallback);
-        }
+        copy.forEach((cb, exec) -> exec.execute(cb));
     }
 
     /**
@@ -1359,7 +1302,6 @@ public final class PersonalContextManager {
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, understanderType);
         return intent;
     }
-
     /**
      * Returns an {@link android.content.Intent} to launch the attribution activity.
      *
@@ -1374,5 +1316,37 @@ public final class PersonalContextManager {
         Intent intent = new Intent(ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION);
         intent.putExtra(EXTRA_ATTRIBUTION_REQUEST, request);
         return intent;
+    }
+
+    /**
+     * Returns an {@link Intent} to launch the feedback confirmation dialog in SystemUI.
+     */
+    @Hide
+    @NonNull
+    public static Intent createRequestFeedbackConfirmationIntent(
+            @NonNull Context context,
+            @NonNull String targetPackageName,
+            @NonNull ResultReceiver resultReceiver) {
+        Objects.requireNonNull(targetPackageName, "targetPackageName cannot be null");
+        Objects.requireNonNull(resultReceiver, "resultReceiver cannot be null");
+
+        Intent intent = new Intent(ACTION_REQUEST_FEEDBACK_CONFIRMATION);
+        intent.setPackage(context.getString(R.string.config_systemUi));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.putExtra(Intent.EXTRA_PACKAGE_NAME, targetPackageName);
+        intent.putExtra(
+                EXTRA_FEEDBACK_RESULT_RECEIVER, toIpcFriendlyResultReceiver(resultReceiver));
+        return intent;
+    }
+
+    private static ResultReceiver toIpcFriendlyResultReceiver(ResultReceiver resultReceiver) {
+        final Parcel parcel = Parcel.obtain();
+        resultReceiver.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final ResultReceiver ipcFriendly = ResultReceiver.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        return ipcFriendly;
     }
 }

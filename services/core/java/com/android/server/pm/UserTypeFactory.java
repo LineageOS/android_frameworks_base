@@ -29,7 +29,7 @@ import static android.content.pm.UserInfo.FLAG_RESTRICTED;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
 import static android.os.UserManager.USER_TYPE_FULL_DEMO;
 import static android.os.UserManager.USER_TYPE_FULL_GUEST;
-import static android.os.UserManager.USER_TYPE_FULL_KIOSK;
+import static android.os.UserManager.USER_TYPE_FULL_DEDICATED_TASK;
 import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
 import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
@@ -121,7 +121,7 @@ public final class UserTypeFactory {
         builders.put(USER_TYPE_FULL_DEMO, getDefaultTypeFullDemo());
         builders.put(USER_TYPE_FULL_RESTRICTED, getDefaultTypeFullRestricted());
         if (android.multiuser.Flags.kioskUser()) {
-            builders.put(USER_TYPE_FULL_KIOSK, getDefaultTypeFullKiosk());
+            builders.put(USER_TYPE_FULL_DEDICATED_TASK, getDefaultTypeFullDedicatedTask());
         }
         builders.put(USER_TYPE_SYSTEM_HEADLESS, getDefaultTypeSystemHeadless());
         builders.put(USER_TYPE_PROFILE_CLONE, getDefaultTypeProfileClone());
@@ -435,15 +435,16 @@ public final class UserTypeFactory {
     }
 
     /**
-     * Returns the Builder for the default {@link UserManager#USER_TYPE_FULL_KIOSK} configuration.
+     * Returns the Builder for the default {@link UserManager#USER_TYPE_FULL_DEDICATED_TASK}
+     * configuration.
      */
-    private static UserTypeDetails.Builder getDefaultTypeFullKiosk() {
+    private static UserTypeDetails.Builder getDefaultTypeFullDedicatedTask() {
         return new UserTypeDetails.Builder()
-                .setName(USER_TYPE_FULL_KIOSK)
+                .setName(USER_TYPE_FULL_DEDICATED_TASK)
                 .setBaseType(FLAG_FULL)
                 .setMaxAllowed(1)
                 .setIsSubjectToSwitchableUserMax(false)
-                .setDefaultRestrictions(getDefaultKioskUserRestrictions())
+                .setDefaultRestrictions(getDefaultDedicatedTaskUserRestrictions())
                 .setDefaultUserProperties(new UserProperties.Builder()
                         .setItemsRestrictedOnHomeScreen(true)
                         .setShowInUserSwitcher(UserProperties.SHOW_IN_USER_SWITCHER_NO));
@@ -583,7 +584,7 @@ public final class UserTypeFactory {
         return restrictions;
     }
 
-    private static Bundle getDefaultKioskUserRestrictions() {
+    private static Bundle getDefaultDedicatedTaskUserRestrictions() {
         final Bundle restrictions = new Bundle();
         restrictions.putBoolean(UserManager.DISALLOW_MODIFY_ACCOUNTS, true);
         restrictions.putBoolean(UserManager.DISALLOW_OUTGOING_CALLS, true);

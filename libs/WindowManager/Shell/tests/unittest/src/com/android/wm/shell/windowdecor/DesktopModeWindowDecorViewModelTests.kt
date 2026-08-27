@@ -809,6 +809,19 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
             .setAppHandleEducationTooltipCallbacks(any(), any())
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP)
+    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    fun testDecor_appHandleEduPopupEnabled_setsAppHandleEducationTooltipClickCallbacks() {
+        desktopState.canEnterDesktopMode = true
+
+        shellInit.init()
+
+        verify(mockAppHandleEducationController, times(1))
+            .setAppHandleEducationTooltipCallbacks(any(), any())
+    }
+
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
     fun testDecor_invokeOpenHandleMenuCallback_openHandleMenu() {
@@ -834,7 +847,10 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
+    @DisableFlags(
+        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION,
+        com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP,
+    )
     fun testDecor_openTaskWithFlagDisabled_doNotOpenHandleMenu() {
         desktopState.canEnterDesktopMode = true
         val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)

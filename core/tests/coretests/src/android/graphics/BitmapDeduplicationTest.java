@@ -27,9 +27,11 @@ import android.os.ParcelFileDescriptor.AutoCloseInputStream;
 import android.os.ParcelFileDescriptor.AutoCloseOutputStream;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import androidx.test.filters.LargeTest;
@@ -59,6 +61,12 @@ import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Tests for process-local deduplication of shared ashmem and hardware bitmaps.
@@ -82,6 +90,9 @@ public class BitmapDeduplicationTest {
     // Thresholds for deduplication validation
     private static final long MAX_ALLOWED_DEDUPE_SIZE_BYTES = 20 * 1024 * 1024;
     private static final long MIN_EXPECTED_DEDUPE_SIZE_BYTES = 5 * 1024 * 1024;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -479,6 +490,145 @@ public class BitmapDeduplicationTest {
 
         int finalSize = getSharedAllocationsMapSize();
         assertEquals("Memory should be reclaimed immediately", initialSize, finalSize);
+    }
+
+    /**
+     * Stress test to verify that concurrent shared bitmap creation, unmarshaling,
+     * recycling, and GC do not trigger race conditions or NPE in SharedAllocationHolder.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
+    public void testSharedBitmapConcurrentGCRace() throws Exception {
+        final int numWorkers = 6;
+        final int durationMs = 10_000;
+        final AtomicBoolean running = new AtomicBoolean(true);
+        final AtomicReference<Throwable> firstError = new AtomicReference<>();
+
+        // Pool size: numWorkers for parcel clones + 2 GC churn threads + 1 shared Bitmap generator
+        ExecutorService executor = Executors.newFixedThreadPool(numWorkers + 3);
+        CountDownLatch startLatch = new CountDownLatch(1);
+
+        // Capture uncaught exceptions on background threads (such as
+        // ReferenceQueueDaemon/Cleaner)
+        Thread.UncaughtExceptionHandler originalHandler =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            Log.e(TAG, "Uncaught exception on thread " + thread.getName(), throwable);
+            firstError.compareAndSet(null, throwable);
+            if (originalHandler != null) {
+                originalHandler.uncaughtException(thread, throwable);
+            }
+        });
+
+        try {
+            // 1. Dedicated GC & allocation churn threads
+            executor.execute(() -> {
+                try {
+                    startLatch.await();
+                    while (running.get() && firstError.get() == null) {
+                        for (int i = 0; i < 20; i++) {
+                            byte[] unusedJunk = new byte[16 * 1024];
+                        }
+                        System.gc();
+                        System.runFinalization();
+                        SystemClock.sleep(1);
+                    }
+                } catch (Throwable t) {
+                    firstError.compareAndSet(null, t);
+                }
+            });
+            executor.execute(() -> {
+                try {
+                    startLatch.await();
+                    while (running.get() && firstError.get() == null) {
+                        for (int i = 0; i < 20; i++) {
+                            byte[] unusedJunk = new byte[32 * 1024];
+                        }
+                        Runtime.getRuntime().gc();
+                        SystemClock.sleep(2);
+                    }
+                } catch (Throwable t) {
+                    firstError.compareAndSet(null, t);
+                }
+            });
+
+            // 2. Dedicated shared Bitmap generator thread (creating new shared IDs continuously)
+            executor.execute(() -> {
+                try {
+                    startLatch.await();
+                    int w = 32;
+                    while (running.get() && firstError.get() == null) {
+                        Bitmap b = Bitmap.createBitmap(w, 32, Bitmap.Config.ARGB_8888).asShared();
+                        if ((w & 1) == 0) {
+                            b.recycle();
+                        } else {
+                            b = null;
+                        }
+                        w = (w >= 64) ? 32 : w + 1;
+                        SystemClock.sleep(1);
+                    }
+                } catch (Throwable t) {
+                    firstError.compareAndSet(null, t);
+                }
+            });
+
+            // 3. Worker threads creating and cloning shared Bitmaps via Parcel
+            for (int i = 0; i < numWorkers; i++) {
+                final int workerId = i;
+                executor.execute(() -> {
+                    try {
+                        startLatch.await();
+                        while (running.get() && firstError.get() == null) {
+                            Bitmap src = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+                                    .asShared();
+                            Parcel p = Parcel.obtain();
+                            try {
+                                src.writeToParcel(p, 0);
+                                p.setDataPosition(0);
+                                Bitmap clone = Bitmap.CREATOR.createFromParcel(p);
+                                if ((workerId & 1) == 0) {
+                                    clone.recycle();
+                                } else {
+                                    clone = null;
+                                }
+                            } finally {
+                                p.recycle();
+                                src.recycle();
+                            }
+                            SystemClock.sleep(1);
+                        }
+                    } catch (Throwable t) {
+                        firstError.compareAndSet(null, t);
+                    }
+                });
+            }
+
+            // Start all workers simultaneously
+            startLatch.countDown();
+
+            // Run for the duration or until an error is encountered
+            long deadline = SystemClock.uptimeMillis() + durationMs;
+            while (SystemClock.uptimeMillis() < deadline && firstError.get() == null) {
+                SystemClock.sleep(200);
+            }
+            running.set(false);
+
+            executor.shutdown();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+
+            // Final cleanup to release any un-recycled Bitmaps
+            System.gc();
+            System.runFinalization();
+
+            if (firstError.get() != null) {
+                throw new AssertionError(
+                        "Encountered exception during concurrent Bitmap stress test",
+                        firstError.get());
+            }
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(originalHandler);
+            executor.shutdownNow();
+        }
     }
 
     private int getSharedAllocationsMapSize() throws Exception {

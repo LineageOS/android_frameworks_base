@@ -21,6 +21,7 @@ import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.internal.logging.InstanceId
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
@@ -93,6 +94,8 @@ constructor(
     private val isAgentIconSettingEnabled by agentIconRepository::isAgentIconSettingEnabled
 
     private val supportsClick by agentIconRepository::doesAgentIconSupportClicks
+
+    private val instanceIdSequence by agentIconRepository::instanceIdSequence
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
@@ -427,5 +430,9 @@ constructor(
         }
 
         return null
+    }
+
+    override fun generateInstanceId(): InstanceId {
+        return instanceIdSequence.newInstanceId()
     }
 }

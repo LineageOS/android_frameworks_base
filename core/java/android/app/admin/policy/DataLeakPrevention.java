@@ -20,11 +20,14 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CONTENT_CAPTURE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD;
@@ -158,6 +161,66 @@ public class DataLeakPrevention {
                             mostRestrictive = {ASSIST_CONTENT_DISALLOWED, ASSIST_CONTENT_ALLOWED}))
     public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
             new PolicyIdentifier<>("ASSIST_CONTENT");
+
+    /** Content capture is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_CAPTURE)
+    public static final int CONTENT_CAPTURE_DISALLOWED = 1;
+
+    /** Content capture is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_CAPTURE)
+    public static final int CONTENT_CAPTURE_ALLOWED = 2;
+
+    /** Possible values for {@link #CONTENT_CAPTURE}. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"CONTENT_CAPTURE_"},
+            value = {
+                CONTENT_CAPTURE_DISALLOWED,
+                CONTENT_CAPTURE_ALLOWED,
+            })
+    public @interface ContentCaptureValue {}
+
+    /**
+     * Policy that controls whether content capture is allowed or disallowed. Disallowing content
+     * capture prevents the contents of a user's screen from being captured for artificial
+     * intelligence / screen intelligence purposes.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_CONTENT_CAPTURE}. Using both simultaneously will cause
+     * undefined behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_CAPTURE)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {
+                                POLICY_SCOPE_USER,
+                                POLICY_SCOPE_DEVICE,
+                                POLICY_SCOPE_PARENT_USER
+                            },
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_SCREEN_CONTENT,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
+            intDef = ContentCaptureValue.class,
+            defaultValue = CONTENT_CAPTURE_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                CONTENT_CAPTURE_DISALLOWED,
+                                CONTENT_CAPTURE_ALLOWED
+                            }))
+    public static final PolicyIdentifier<Integer> CONTENT_CAPTURE =
+            new PolicyIdentifier<>("CONTENT_CAPTURE");
 
     /** Universal Clipboard is disallowed, preventing clip data being shared user's other devices */
     @FlaggedApi(FLAG_UNIVERSAL_CLIPBOARD)

@@ -2652,9 +2652,10 @@ class UserController implements Handler.Callback {
         final long timeout = getUserSwitchTimeoutMs();
         mHandler.postDelayed(() -> {
             if (isFirst.getAndSet(false)) {
-                String unresponsiveObservers;
+                final String unresponsiveObservers;
                 synchronized (mLock) {
-                    unresponsiveObservers = String.join(", ", mCurWaitingUserSwitchCallbacks);
+                    unresponsiveObservers = mCurWaitingUserSwitchCallbacks == null ? null :
+                            String.join(", ", mCurWaitingUserSwitchCallbacks);
                 }
                 Slogf.e(TAG, "Timeout on dispatchOnBeforeUserSwitching. These UserSwitchObservers "
                         + "did not respond in " + timeout + "ms: " + unresponsiveObservers + ".");
@@ -3367,9 +3368,30 @@ class UserController implements Handler.Callback {
                 Binder.getCallingUid(), Binder.getCallingPid(), parentId);
     }
 
+    @Deprecated
     @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId, boolean allowAll,
             int allowMode, String name, String callerPackage) {
+        if (android.multiuser.Flags.consolidateCrossUserPermissionChecks()) {
+            final int accessMode = switch (allowMode) {
+                case ActivityManagerInternal.ALLOW_NON_FULL ->
+                        UserManagerInternal.ACCESS_MODE_IAU_ANY;
+                case ActivityManagerInternal.ALLOW_NON_FULL_IN_PROFILE ->
+                        UserManagerInternal.ACCESS_MODE_IAU_IN_PROFILE;
+                case ActivityManagerInternal.ALLOW_FULL_ONLY ->
+                        // ALLOW_FULL translates to FULL+SINGLETON to maintain the legacy behaviour
+                        UserManagerInternal.ACCESS_MODE_IAU_FULL_OR_SINGLETON;
+                case ActivityManagerInternal.ALLOW_PROFILES_OR_NON_FULL ->
+                        UserManagerInternal.ACCESS_MODE_IAP_OR_IAU;
+                default -> throw new IllegalArgumentException("Unknown mode: " + allowMode);
+            };
+            final int checkFlags = allowAll
+                    ? UserManagerInternal.FLAG_ALLOW_ALL
+                    : UserManagerInternal.FLAG_NONE;
+            return mInjector.getUserManagerInternal().resolveIncomingUser(
+                    callingPid, callingUid, userId, accessMode, checkFlags, name, callerPackage);
+        }
+
         final int callingUserId = UserHandle.getUserId(callingUid);
         if (callingUserId == userId) {
             return userId;

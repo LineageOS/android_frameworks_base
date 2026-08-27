@@ -61,19 +61,19 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     private val kosmos by lazy {
         testKosmos().apply {
             useUnconfinedTestDispatcher()
-            mobileConnectionsRepositoryKairos =
-                fakeMobileConnectionsRepositoryKairos.apply {
-                    setActiveMobileDataSubscriptionId(SUB_1_ID)
-                    subscriptions.setValue(listOf(SUB_1, SUB_2, SUB_3_OPP, SUB_4_OPP))
-                }
+            mobileConnectionsRepositoryKairos = fakeMobileConnectionsRepositoryKairos.apply {
+                setActiveMobileDataSubscriptionId(SUB_1_ID)
+                subscriptions.setValue(listOf(SUB_1, SUB_2, SUB_3_OPP, SUB_4_OPP))
+            }
         }
     }
 
     private val Kosmos.underTest
         get() = mobileIconsInteractorKairos
 
-    private fun runTest(block: suspend KairosTestScope.() -> Unit) =
-        kosmos.run { runKairosTest { block() } }
+    private fun runTest(block: suspend KairosTestScope.() -> Unit) = kosmos.run {
+        runKairosTest { block() }
+    }
 
     @Test
     fun filteredSubscriptions_default() = runTest {
@@ -445,6 +445,26 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
             // leaving only sub3.
             assertThat(latest).isEqualTo(listOf(sub3))
         }
+
+    @Test
+    fun activeDataIconInteractor_usesActiveSubIdWhenVcnIsNull() = runTest {
+        val latest by underTest.activeDataIconInteractor.collectLastValue()
+
+        mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_1_ID)
+        connectivityRepository.fake.vcnSubId.value = null
+
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_1_ID)
+    }
+
+    @Test
+    fun activeDataIconInteractor_usesVcnSubIdWhenPresent() = runTest {
+        val latest by underTest.activeDataIconInteractor.collectLastValue()
+
+        mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_1_ID)
+        connectivityRepository.fake.vcnSubId.value = SUB_2_ID
+
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_2_ID)
+    }
 
     @Test
     fun defaultDataIconInteractor_tracksDefaultDataSubId() = runTest {

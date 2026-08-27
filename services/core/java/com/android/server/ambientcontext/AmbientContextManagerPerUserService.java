@@ -365,6 +365,29 @@ abstract class AmbientContextManagerPerUserService extends
     }
 
     /**
+     * Restores detection for the specified request and package name on the remote service.
+     */
+    void restoreDetection(AmbientContextEventRequest request, String packageName) {
+        synchronized (mLock) {
+            ensureRemoteServiceInitiated();
+            RemoteAmbientDetectionService remoteService = getRemoteService();
+            if (remoteService != null) {
+                remoteService.startDetection(
+                        request,
+                        packageName,
+                        createDetectionResultRemoteCallback(),
+                        getServerStatusCallback(
+                                statusCode -> Slog.i(TAG,
+                                        "Restore detection status for "
+                                                + packageName
+                                                + ": " + statusCode)));
+            } else {
+                Slog.w(TAG, "Remote service not available for restoring client " + packageName);
+            }
+        }
+    }
+
+    /**
      * Notifies the observer the status of the registration.
      *
      * @param observer the observer to notify
@@ -451,7 +474,7 @@ abstract class AmbientContextManagerPerUserService extends
      */
     @GuardedBy("mLock")
     @VisibleForTesting
-    private boolean setUpServiceIfNeeded() {
+    boolean setUpServiceIfNeeded() {
         if (Flags.ambientContextCheckRemoteService() && getRemoteService() != null) {
             // Remote service is already set up.
             return true;

@@ -35,5 +35,6 @@ oneway interface IScreenWhisperBridge {
     @RequiresNoPermission
     void showWhisper(
         in ContextInsightWrapper insight,
+        in int taskId,
         in IScreenWhisperBridgeCallback callback);
 }

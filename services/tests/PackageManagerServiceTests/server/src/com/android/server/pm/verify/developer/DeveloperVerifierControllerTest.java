@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -41,6 +42,7 @@ import static org.testng.Assert.expectThrows;
 import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.Flags;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.SigningInfo;
 import android.content.pm.VersionedPackage;
@@ -53,6 +55,10 @@ import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -64,6 +70,7 @@ import com.android.server.pm.Computer;
 import com.android.server.pm.PackageInstallerSession;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -115,6 +122,9 @@ public class DeveloperVerifierControllerTest {
     private final PersistableBundle mTestExtensionParams = new PersistableBundle();
     private final int mUserId = ActivityManager.getCurrentUser();
     private final int mSecondUserId = mUserId + 1;
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Mock
     Context mContext;
@@ -336,6 +346,24 @@ public class DeveloperVerifierControllerTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void testNotifyPackageNameAvailableForUser() throws Exception {
+        // Test that the remote service has received the notification
+        mDeveloperVerifierController.bindToVerifierServiceIfNeeded(mSnapshotSupplier, mUserId,
+                () -> {
+                });
+        mDeveloperVerifierController.notifyPackageNameAvailable(
+                TEST_ID, TEST_PACKAGE_NAME, mUserId);
+        verify(mMockService, times(1)).onPackageNameAvailableForUser(
+                eq(TEST_PACKAGE_NAME), eq(UserHandle.of(mUserId)));
+        verify(mMockService, never()).onPackageNameAvailable(any());
+        // Verify reaper started
+        Object token = getReaperToken();
+        assertThat(token).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
     public void testNotifyPackageNameAvailable() throws Exception {
         // Test that the remote service has received the notification
         mDeveloperVerifierController.bindToVerifierServiceIfNeeded(mSnapshotSupplier, mUserId,
@@ -344,12 +372,36 @@ public class DeveloperVerifierControllerTest {
         mDeveloperVerifierController.notifyPackageNameAvailable(
                 TEST_ID, TEST_PACKAGE_NAME, mUserId);
         verify(mMockService, times(1)).onPackageNameAvailable(eq(TEST_PACKAGE_NAME));
+        verify(mMockService, never()).onPackageNameAvailableForUser(any(), any());
         // Verify reaper started
         Object token = getReaperToken();
         assertThat(token).isNotNull();
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void testNotifyVerificationCancelledForUser() throws Exception {
+        // Test that the remote service has received the notification
+        mDeveloperVerifierController.bindToVerifierServiceIfNeeded(mSnapshotSupplier, mUserId,
+                () -> {
+                });
+        // Add a pre-warmed session first
+        mDeveloperVerifierController.notifyPackageNameAvailable(
+                TEST_ID, TEST_PACKAGE_NAME, mUserId);
+
+        mDeveloperVerifierController.notifyVerificationCancelled(
+                TEST_ID, TEST_PACKAGE_NAME, mUserId);
+        verify(mMockService, times(1)).onVerificationCancelledForUser(
+                eq(TEST_PACKAGE_NAME), eq(UserHandle.of(mUserId)));
+        verify(mMockService, never()).onVerificationCancelled(any());
+
+        // Canceling the only pre-warmed session should trigger auto-disconnect
+        Runnable autoDisconnectRunnable = getAutoDisconnectRunnable();
+        assertThat(autoDisconnectRunnable).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
     public void testNotifyVerificationCancelled() throws Exception {
         // Test that the remote service has received the notification
         mDeveloperVerifierController.bindToVerifierServiceIfNeeded(mSnapshotSupplier, mUserId,
@@ -362,6 +414,7 @@ public class DeveloperVerifierControllerTest {
         mDeveloperVerifierController.notifyVerificationCancelled(
                 TEST_ID, TEST_PACKAGE_NAME, mUserId);
         verify(mMockService, times(1)).onVerificationCancelled(eq(TEST_PACKAGE_NAME));
+        verify(mMockService, never()).onVerificationCancelledForUser(any(), any());
 
         // Canceling the only pre-warmed session should trigger auto-disconnect
         Runnable autoDisconnectRunnable = getAutoDisconnectRunnable();
@@ -418,10 +471,10 @@ public class DeveloperVerifierControllerTest {
                 .isEqualTo(TEST_SHARED_LIBRARY_INFO2.toString());
         assertThat(session.getExtensionParams().getString(TEST_KEY))
                 .isEqualTo(mTestExtensionParams.getString(TEST_KEY));
-        if (android.content.pm.Flags.verificationServiceAdb()) {
+        if (Flags.verificationServiceAdb()) {
             assertThat(session.getVerificationFlags()).isEqualTo(mTestVerificationFlags);
         }
-        if (android.content.pm.Flags.verificationServiceMultiuser()) {
+        if (Flags.verificationServiceMultiuser()) {
             assertThat(session.getUser()).isEqualTo(UserHandle.of(mUserId));
         }
     }
@@ -453,12 +506,30 @@ public class DeveloperVerifierControllerTest {
                 .isEqualTo(TEST_SHARED_LIBRARY_INFO2.toString());
         assertThat(session.getExtensionParams().getString(TEST_KEY))
                 .isEqualTo(mTestExtensionParams.getString(TEST_KEY));
-        if (android.content.pm.Flags.verificationServiceMultiuser()) {
+        if (Flags.verificationServiceMultiuser()) {
             assertThat(session.getUser()).isEqualTo(UserHandle.of(mUserId));
         }
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void testNotifyVerificationTimeoutForUser() throws Exception {
+        assertThat(mDeveloperVerifierController.startVerificationSession(
+                mSnapshotSupplier, mUserId, TEST_ID, TEST_PACKAGE_NAME, TEST_PACKAGE_URI,
+                TEST_SIGNING_INFO, mTestDeclaredLibraries, TEST_POLICY, mTestExtensionParams,
+                mSessionCallback, mOnConnectionEstablished, /* retry= */ true,
+                mTestVerificationFlags)).isTrue();
+        // Test the auto-disconnect job is canceled when the request is sent out
+        verify(mInjector, atLeastOnce()).removeCallbacks(eq(mHandler), any(Runnable.class));
+        // Test that the remote service has received the notification
+        mDeveloperVerifierController.notifyVerificationTimeout(TEST_ID, mUserId);
+        verify(mMockService, times(1)).onVerificationTimeoutForUser(
+                eq(TEST_ID), eq(UserHandle.of(mUserId)));
+        verify(mMockService, never()).onVerificationTimeout(anyInt());
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
     public void testNotifyVerificationTimeout() throws Exception {
         assertThat(mDeveloperVerifierController.startVerificationSession(
                 mSnapshotSupplier, mUserId, TEST_ID, TEST_PACKAGE_NAME, TEST_PACKAGE_URI,
@@ -469,7 +540,8 @@ public class DeveloperVerifierControllerTest {
         verify(mInjector, atLeastOnce()).removeCallbacks(eq(mHandler), any(Runnable.class));
         // Test that the remote service has received the notification
         mDeveloperVerifierController.notifyVerificationTimeout(TEST_ID, mUserId);
-        verify(mMockService).onVerificationTimeout(eq(TEST_ID));
+        verify(mMockService, times(1)).onVerificationTimeout(eq(TEST_ID));
+        verify(mMockService, never()).onVerificationTimeoutForUser(anyInt(), any());
     }
 
     private DeveloperVerificationSession setUpSession() throws Exception {

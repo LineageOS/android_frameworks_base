@@ -44,8 +44,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.insight.PromptRequest;
 import android.app.personalcontext.insight.PromptResponse;
@@ -77,6 +79,9 @@ import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -113,6 +118,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.modules.utils.testing.TestableDeviceConfig.TestableDeviceConfigRule;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
@@ -122,6 +128,8 @@ import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -165,6 +173,8 @@ public class PersonalContextManagerServiceTest {
     @Rule public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule public final TestableDeviceConfigRule mDeviceConfigRule = new TestableDeviceConfigRule();
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
     public final PersonalContextTestableContext mContext =
@@ -213,7 +223,6 @@ public class PersonalContextManagerServiceTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
         setUpUnderstanderSettingsMock();
 
         when(mShellInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
@@ -1361,6 +1370,61 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void
+            testPublishTriggeringHint_recentViewHint_derivesTaskIdAndMintsScreenWhisperSurface()
+                    throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getInterestedHintClusters(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        componentManager.register(mockUnderstander);
+
+        final ComponentName testComponent = new ComponentName("com.test.app", "TestActivity");
+        final ActivityTaskManagerInternal mockAtmInternal =
+                mock(ActivityTaskManagerInternal.class);
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getComponentName()).thenReturn(testComponent);
+        when(mockAssistInfo.getTaskId()).thenReturn(42);
+        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAtmInternal.getTopVisibleActivities()).thenReturn(List.of(mockAssistInfo));
+        LocalServices.addService(ActivityTaskManagerInternal.class, mockAtmInternal);
+
+        try {
+            final RecentViewHint hint =
+                    new RecentViewHint.Builder()
+                            .setSourceAppActivityComponentName(testComponent)
+                            .build();
+
+            final List<android.app.personalcontext.hint.ContextHintWrapper> hints =
+                    List.of(
+                            new android.app.personalcontext.hint.ContextHintWrapper(
+                                    HintConversionUtils.toApp(hint)));
+
+            mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+
+            ArgumentCaptor<Set<ContextDestination>> destinationsCaptor =
+                    ArgumentCaptor.forClass(Set.class);
+            verify(mockUnderstander)
+                    .understand(any(), destinationsCaptor.capture(), any());
+
+            assertThat(
+                    destinationsCaptor.getValue().stream()
+                            .anyMatch(
+                                    d ->
+                                            d.getDestinationType()
+                                                    == PersonalContextManager
+                                                            .DESTINATION_SCREEN_WHISPER))
+                    .isTrue();
+        } finally {
+            LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        }
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS)
     public void testPublishInsight_permissionDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
@@ -1589,16 +1653,34 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testGetEnabledUnderstanders_returnsEnabledComponents() {
-        mService.onUserStarting(mUser1);
+    public void testGetEnabledUnderstanders_returnsEnabledComponents() throws Exception {
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                1,
+                USER_ID_1);
         final ComponentName comp1 = new ComponentName("test.pkg1", "Service1");
         final ComponentName comp2 = new ComponentName("test.pkg2", "Service2");
+        final ServiceInfo serviceInfo1 = new ServiceInfo();
+        serviceInfo1.packageName = comp1.getPackageName();
+        serviceInfo1.name = comp1.getClassName();
+        serviceInfo1.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo1).when(mPackageManager).getServiceInfo(eq(comp1), anyInt());
+
+        final ServiceInfo serviceInfo2 = new ServiceInfo();
+        serviceInfo2.packageName = comp2.getPackageName();
+        serviceInfo2.name = comp2.getClassName();
+        serviceInfo2.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo2).when(mPackageManager).getServiceInfo(eq(comp2), anyInt());
+
         mEnabledUnderstanders.add(
                 new UnderstanderSettings.EnabledUnderstander(
                         comp1, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
         mEnabledUnderstanders.add(
                 new UnderstanderSettings.EnabledUnderstander(
                         comp2, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
 
         List<ComponentName> result = mBinderService.getEnabledUnderstanders(mMetadataUser1);
 
@@ -1614,6 +1696,56 @@ public class PersonalContextManagerServiceTest {
                 mBinderService.getEnabledUnderstanders(mMetadataUser1);
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanderCallback_flagDisabled_throwsException() {
+        IUnderstanderCallback callback = new IUnderstanderCallback.Stub() {
+            @Override
+            public void onEnabledUnderstandersChanged() {}
+        };
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.registerUnderstanderCallback(mMetadataUser1, callback));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.unregisterUnderstanderCallback(mMetadataUser1, callback));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanderCallback_notifiedOnUnderstanderChanges() throws Exception {
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                1,
+                USER_ID_1);
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final java.util.concurrent.atomic.AtomicInteger callCount =
+                new java.util.concurrent.atomic.AtomicInteger(0);
+        IUnderstanderCallback callback = new IUnderstanderCallback.Stub() {
+            @Override
+            public void onEnabledUnderstandersChanged() {
+                callCount.incrementAndGet();
+            }
+        };
+        mBinderService.registerUnderstanderCallback(mMetadataUser1, callback);
+
+        assertThat(callCount.get()).isEqualTo(0);
+
+        // Trigger change
+        mService.handleIsEnabledSettingChanged(USER_ID_1);
+
+        assertThat(callCount.get()).isEqualTo(1);
+
+        // Unregister callback
+        mBinderService.unregisterUnderstanderCallback(mMetadataUser1, callback);
+
+        mService.handleIsEnabledSettingChanged(USER_ID_1);
+        assertThat(callCount.get()).isEqualTo(1);
     }
 
     @Test
@@ -1936,6 +2068,108 @@ public class PersonalContextManagerServiceTest {
 
         // Exception is caught inside runOnExecutor and does not throw
         mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_1);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_serviceNotEnabledForUser_doesNothing() {
+        mBinderService.setEnabled(mMetadataUser1, false);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).isEmpty();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_nullFeedbackActivity_doesNothing() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        mLocalService.triggerFeedback(USER_ID_1, null);
+
+        assertThat(mContext.getStartedIntents()).isEmpty();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_validParams_launchesConfirmationActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        assertThat(intent.getAction())
+                .isEqualTo(
+                        android.app.personalcontext.PersonalContextManager
+                                .ACTION_REQUEST_FEEDBACK_CONFIRMATION);
+        assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo("com.example.app");
+        assertThat(
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class))
+                .isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_userAgrees_executesFeedbackActivity()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        ResultReceiver receiver =
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class);
+        assertThat(receiver).isNotNull();
+
+        receiver.send(Activity.RESULT_OK, null);
+
+        verify(feedbackIntent).send();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_userDeclines_doesNotExecuteFeedbackActivity()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        ResultReceiver receiver =
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class);
+        assertThat(receiver).isNotNull();
+
+        receiver.send(Activity.RESULT_CANCELED, null);
+
+        verify(feedbackIntent, never()).send();
     }
 
     @Test

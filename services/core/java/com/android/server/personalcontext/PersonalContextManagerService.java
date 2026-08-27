@@ -20,15 +20,19 @@ import static android.app.personalcontext.PersonalContextManager.createAttributi
 
 import static java.util.Collections.emptySet;
 
+import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.Activity;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
@@ -76,7 +80,9 @@ import android.service.personalcontext.hint.NotificationEvent;
 import android.service.personalcontext.hint.NotificationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.hint.TextClassificationHint;
+import android.service.personalcontext.hint.UserInputHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightConversionUtils;
@@ -96,6 +102,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.util.DumpUtils;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -117,6 +124,8 @@ import com.android.server.personalcontext.notifications.NotificationActionRender
 import com.android.server.personalcontext.textclassifier.TextClassificationActionRenderer;
 import com.android.server.personalcontext.util.ExecutorUtils;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -233,6 +242,7 @@ public class PersonalContextManagerService extends SystemService {
         void cleanup() {
             monitor.unregister();
             observer.unregister();
+            componentManager.cleanup();
         }
 
         Set<PackageMonitor> monitors() {
@@ -851,12 +861,16 @@ public class PersonalContextManagerService extends SystemService {
                 // a remote autofill surface for the input-anchored remote autofill UI instead
                 // of the general screen whisper surface.
                 boolean addedRemoteAutofillSurface = false;
+                int candidateTaskId = ActivityTaskManager.INVALID_TASK_ID;
                 for (ContextHint hint : hints) {
                     if (hint instanceof ContentCaptureConversationHint convHint
                             && convHint.getConversationEvent()
                                     instanceof ContentCaptureConversationEvent
                                             .ConversationUpdateEvent updateEvent) {
                         ConversationData data = updateEvent.getConversationData();
+                        if (data.getActivityId() != null) {
+                            candidateTaskId = data.getActivityId().getTaskId();
+                        }
                         if (data.getInputBoxAutofillId() != null && data.getActivityId() != null) {
                             allSurfaces.add(
                                     userState.screenWhisperRenderer()
@@ -865,10 +879,27 @@ public class PersonalContextManagerService extends SystemService {
                                                     data.getActivityId()));
                             addedRemoteAutofillSurface = true;
                         }
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof RecentViewHint recentViewHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        recentViewHint.getSourceAppActivityComponentName());
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof UserInputHint userInputHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        userInputHint.getSourceAppActivityComponentName());
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof AutofillInlineRequestHint autofillHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        autofillHint.getActivityComponent());
                     }
                 }
                 if (!addedRemoteAutofillSurface) {
-                    allSurfaces.add(userState.screenWhisperRenderer().mintWhisperSurface());
+                    allSurfaces.add(
+                            userState.screenWhisperRenderer()
+                                    .mintWhisperSurface(candidateTaskId));
                 }
             }
         }
@@ -880,6 +911,23 @@ public class PersonalContextManagerService extends SystemService {
                 mLogger,
                 mExecutor,
                 renderParams -> startPublishedInsightWorkflow(userId, renderParams));
+    }
+
+    private int deriveTaskIdFromComponent(@NonNull ComponentName componentName) {
+        final ActivityTaskManagerInternal atmInternal =
+                LocalServices.getService(ActivityTaskManagerInternal.class);
+        if (atmInternal == null) {
+            return ActivityTaskManager.INVALID_TASK_ID;
+        }
+        final List<ActivityAssistInfo> topActivities = atmInternal.getTopVisibleActivities();
+        if (topActivities != null) {
+            for (ActivityAssistInfo info : topActivities) {
+                if (componentName.equals(info.getComponentName())) {
+                    return info.getTaskId();
+                }
+            }
+        }
+        return ActivityTaskManager.INVALID_TASK_ID;
     }
 
     @VisibleForTesting
@@ -1464,8 +1512,31 @@ public class PersonalContextManagerService extends SystemService {
         if (!Flags.allowUnderstanderRegistration()) {
             return Collections.emptyList();
         }
-        final UnderstanderSettings settings = getSettingsForUser(userId);
-        return settings.getEnabledUnderstanderComponentNames();
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState == null) {
+            return Collections.emptyList();
+        }
+        return userState.componentManager().getRegisteredUnderstanders();
+    }
+
+    void registerUnderstanderCallback(int userId, IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState != null) {
+            userState.componentManager().registerUnderstanderCallback(callback);
+        }
+    }
+
+    void unregisterUnderstanderCallback(int userId, IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState != null) {
+            userState.componentManager().unregisterUnderstanderCallback(callback);
+        }
     }
 
     private void setUnderstanderEnabled(
@@ -1593,12 +1664,70 @@ public class PersonalContextManagerService extends SystemService {
         getContext().startActivityAsUser(intent, UserHandle.of(userId));
     }
 
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
+    private void handleTriggerFeedback(
+            @UserIdInt int userId,
+            @NonNull PendingIntent feedbackIntent) {
+        if (!Flags.surfaceBasedWorkflows()) {
+            Slog.w(TAG, "Cannot trigger feedback: surface_based_workflows flag is disabled");
+            return;
+        }
+
+        if (!isEnabledForUser(userId)) {
+            Slog.w(TAG, "Can't trigger feedback because personal context is not enabled.");
+            return;
+        }
+
+        if (feedbackIntent == null) {
+            Slog.w(TAG, "Cannot trigger feedback: feedbackIntent is null");
+            return;
+        }
+
+        final String targetPackage = feedbackIntent.getCreatorPackage();
+        if (TextUtils.isEmpty(targetPackage)) {
+            Slog.w(TAG, "Cannot trigger feedback: targetPackage is empty for feedbackActivity");
+            return;
+        }
+
+        Slog.i(TAG, "Launching feedbackActivity");
+
+        final ResultReceiver resultReceiver = new ResultReceiver(null) {
+            @Override
+            protected void onReceiveResult(int resultCode, Bundle resultData) {
+                if (resultCode == Activity.RESULT_OK) {
+                    Slog.i(TAG, "User accepted feedback request");
+
+                    mExecutor.execute(() -> {
+                        try {
+                            Binder.withCleanCallingIdentity(() -> {
+                                try {
+                                    feedbackIntent.send();
+                                } catch (PendingIntent.CanceledException e) {
+                                    Slog.e(TAG, "Failed to launch feedback activity", e);
+                                }
+                            });
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to launch feedback activity", e);
+                        }
+                    });
+                } else {
+                    Slog.i(TAG, "User rejected feedback request");
+                }
+            }
+        };
+
+        final Intent intent =
+                android.app.personalcontext.PersonalContextManager
+                        .createRequestFeedbackConfirmationIntent(
+                                getContext(), targetPackage, resultReceiver);
+        Binder.withCleanCallingIdentity(() ->
+                getContext().startActivityAsUser(intent, UserHandle.of(userId)));
+    }
     private void reloadComponentsFromPackage(String packageName, int userId) {
         // Reload components for this package to apply new filter
         final UserState userState = getUserStateSynchronized(userId);
         if (userState != null) {
-            userState.componentManager().unregisterComponentsForPackage(packageName);
-            userState.componentManager().registerComponentsForPackage(packageName);
+            userState.componentManager().reloadComponentsForPackage(packageName);
         }
     }
 
@@ -1619,7 +1748,7 @@ public class PersonalContextManagerService extends SystemService {
         });
     }
 
-    @VisibleForTesting
+    @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
     static final class ServiceInvocation {
         private final PersonalContextManagerMetadata mMetadata;
         private final int mCallingPid;
@@ -1652,7 +1781,7 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
-    @VisibleForTesting
+    @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
     static final class BinderProxy {
         private static final String TAG = "PersonalContext";
 
@@ -2413,6 +2542,52 @@ public class PersonalContextManagerService extends SystemService {
             }
         }
 
+        public void registerUnderstanderCallback(
+                ServiceInvocation invocation, IUnderstanderCallback callback) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "registerUnderstanderCallback is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        invocation,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.registerUnderstanderCallback(
+                                        invocation.getUserId(), callback));
+            } else {
+                verifyMetadata(invocation);
+                Binder.withCleanCallingIdentity(
+                        () ->
+                                getService()
+                                        .registerUnderstanderCallback(
+                                                invocation.getUserId(), callback));
+            }
+        }
+
+        public void unregisterUnderstanderCallback(
+                ServiceInvocation invocation, IUnderstanderCallback callback) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "unregisterUnderstanderCallback is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        invocation,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.unregisterUnderstanderCallback(
+                                        invocation.getUserId(), callback));
+            } else {
+                verifyMetadata(invocation);
+                Binder.withCleanCallingIdentity(
+                        () ->
+                                getService()
+                                        .unregisterUnderstanderCallback(
+                                                invocation.getUserId(), callback));
+            }
+        }
+
         void onShellCommand(Binder target, FileDescriptor in, FileDescriptor out,
                 FileDescriptor err, String[] args, ShellCallback callback,
                 ResultReceiver resultReceiver) throws RemoteException {
@@ -2747,9 +2922,8 @@ public class PersonalContextManagerService extends SystemService {
                         Process.myUid(),
                         SYSTEM_PACKAGE,
                         Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
+                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
                         Collections.emptySet(),
-                        Set.of(userState.textClassificationActionRenderer().mintSurface(
-                                sessionId, request)),
                         Collections.emptySet());
             } else {
                 startLegacyRefinerWorkflow(
@@ -2933,6 +3107,16 @@ public class PersonalContextManagerService extends SystemService {
                         SYSTEM_PACKAGE,
                         insight,
                         event));
+        }
+
+        @RequiresPermission(Manifest.permission.INTERACT_ACROSS_USERS)
+        @Override
+        public void triggerFeedback(
+                @UserIdInt int userId,
+                @NonNull PendingIntent feedbackIntent) {
+            if (Flags.surfaceBasedWorkflows()) {
+                runOnExecutor(() ->handleTriggerFeedback(userId, feedbackIntent));
+            }
         }
     }
 }

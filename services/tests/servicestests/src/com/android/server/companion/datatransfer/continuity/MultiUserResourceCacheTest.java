@@ -97,4 +97,18 @@ public class MultiUserResourceCacheTest {
         assertThat(states.get(userId1)).isTrue();
         assertThat(states.get(userId2)).isFalse();
     }
+
+    @Test
+    public void testRemoveResource_removesAndDisablesResource() {
+        int userId = 1;
+        FakeMultiUserResourceCache cache = new FakeMultiUserResourceCache();
+        FakeFeatureController controller = cache.getOrCreateResource(userId);
+        controller.enable();
+        assertThat(controller.isEnabled()).isTrue();
+
+        cache.removeResource(userId);
+
+        assertThat(controller.isEnabled()).isFalse();
+        assertThat(cache.getControllerStates()).isEmpty();
+    }
 }

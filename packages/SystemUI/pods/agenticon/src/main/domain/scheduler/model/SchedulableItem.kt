@@ -138,7 +138,7 @@ interface SchedulableItem {
         override val onAnimationCompleted = CompletableDeferred<Unit>()
 
         override val category = ItemCategory.STATE_ICON
-        override val duration = AgentIconConfig.Icon.maxAnimationDuration
+        override val duration = AgentIconConfig.Icon.maxSingleLoopAnimationDuration
         override val timeout = AgentIconConfig.Icon.timeout
         override val minActiveDurationToBeConsideredShown = Duration.ZERO
         override val interruptionBehavior = InterruptionBehavior.DROP

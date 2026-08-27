@@ -780,15 +780,15 @@ public class PhonePipMenuController implements PipMenuController,
     /**
      * Handles a pointer event sent from pip input consumer.
      */
-    void handlePointerEvent(MotionEvent ev) {
+    boolean handlePointerEvent(MotionEvent ev) {
         if (mPipMenuView == null) {
-            return;
+            return false;
         }
 
         if (ev.isTouchEvent()) {
-            mPipMenuView.dispatchTouchEvent(ev);
+            return mPipMenuView.dispatchTouchEvent(ev);
         } else {
-            mPipMenuView.dispatchGenericMotionEvent(ev);
+            return mPipMenuView.dispatchGenericMotionEvent(ev);
         }
     }
 

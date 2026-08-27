@@ -17,6 +17,7 @@
 package com.android.server.power.hint;
 
 
+import static com.android.graphics.surfaceflinger.flags.Flags.FLAG_ADPF_TIMELINE_API;
 import static com.android.server.power.hint.HintManagerService.CLEAN_UP_UID_DELAY_MILLIS;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -42,6 +43,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.adpf.ISessionManager;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -210,6 +212,7 @@ public class HintManagerServiceTest {
         mSupportInfo.headroom.isGpuSupported = true;
         mSupportInfo.headroom.gpuMinIntervalMillis = 1000;
         mSupportInfo.compositionData = new SupportInfo.CompositionDataSupportInfo();
+        mSupportInfo.compositionData.isSupported = true;
         return mSupportInfo;
     }
 
@@ -1722,5 +1725,150 @@ public class HintManagerServiceTest {
         assertEquals(data.supportInfo.sessionTags, 0);
         assertEquals(data.powerHalVersion, 5);
         assertEquals(data.preferredRateNanos, -1);
+    }
+
+    static class TestSessionManager extends ISessionManager.Stub {
+        List<Integer> mAssociatedSessionIds = new ArrayList<>();
+        List<Integer> mAssociatedUids = new ArrayList<>();
+        List<IBinder[]> mAssociatedLayerTokens = new ArrayList<>();
+        List<int[]> mDiedSessionIds = new ArrayList<>();
+
+        @Override
+        public void associateSessionToLayers(int sessionId, int uid, IBinder[] layers) {
+            mAssociatedSessionIds.add(sessionId);
+            mAssociatedUids.add(uid);
+            mAssociatedLayerTokens.add(layers);
+        }
+
+        @Override
+        public void trackedSessionsDied(int[] sessionIds) {
+            mDiedSessionIds.add(sessionIds);
+        }
+    }
+
+    @Test
+    public void testAssociateToLayers_withSessionManager() throws Exception {
+        mSetFlagsRule.enableFlags(FLAG_ADPF_TIMELINE_API);
+        HintManagerService service = createService();
+        TestSessionManager sessionManager = new TestSessionManager();
+        service.getBinderServiceInstance().passSessionManagerBinder(sessionManager);
+
+        IBinder token = new Binder();
+        SessionCreationConfig creationConfig =
+                makeSessionCreationConfig(SESSION_TIDS_A, DEFAULT_TARGET_DURATION);
+        AppHintSession session = (AppHintSession) service.getBinderServiceInstance()
+                .createHintSessionWithConfig(token, SessionTag.OTHER,
+                        creationConfig, new SessionConfig()).session;
+
+        IBinder layerToken = new Binder();
+        session.associateToLayers(new IBinder[]{layerToken});
+
+        assertEquals(1, sessionManager.mAssociatedSessionIds.size());
+        assertEquals((int) SESSION_IDS[0], (int) sessionManager.mAssociatedSessionIds.get(0));
+        assertEquals(UID, (int) sessionManager.mAssociatedUids.get(0));
+        assertArrayEquals(new IBinder[]{layerToken},
+                sessionManager.mAssociatedLayerTokens.get(0));
+        assertFalse(session.hasLayerTokens());
+    }
+
+    @Test
+    public void testAssociateToLayers_buffersTokensBeforeSessionManagerAndDrains()
+            throws Exception {
+        mSetFlagsRule.enableFlags(FLAG_ADPF_TIMELINE_API);
+        HintManagerService service = createService();
+
+        IBinder token = new Binder();
+        SessionCreationConfig creationConfig =
+                makeSessionCreationConfig(SESSION_TIDS_A, DEFAULT_TARGET_DURATION);
+        AppHintSession session = (AppHintSession) service.getBinderServiceInstance()
+                .createHintSessionWithConfig(token, SessionTag.OTHER,
+                        creationConfig, new SessionConfig()).session;
+
+        IBinder layerToken = new Binder();
+        session.associateToLayers(new IBinder[]{layerToken});
+
+        assertTrue(session.hasLayerTokens());
+
+        TestSessionManager sessionManager = new TestSessionManager();
+        service.getBinderServiceInstance().passSessionManagerBinder(sessionManager);
+
+        assertEquals(1, sessionManager.mAssociatedSessionIds.size());
+        assertEquals((int) SESSION_IDS[0], (int) sessionManager.mAssociatedSessionIds.get(0));
+        assertEquals(UID, (int) sessionManager.mAssociatedUids.get(0));
+        assertArrayEquals(new IBinder[]{layerToken},
+                sessionManager.mAssociatedLayerTokens.get(0));
+        assertFalse(session.hasLayerTokens());
+    }
+
+    @Test
+    public void testCloseHintSession_cleansUpSfTracking() throws Exception {
+        mSetFlagsRule.enableFlags(FLAG_ADPF_TIMELINE_API);
+        HintManagerService service = createService();
+        TestSessionManager sessionManager = new TestSessionManager();
+        service.getBinderServiceInstance().passSessionManagerBinder(sessionManager);
+
+        IBinder token = new Binder();
+        SessionCreationConfig creationConfig =
+                makeSessionCreationConfig(SESSION_TIDS_A, DEFAULT_TARGET_DURATION);
+        AppHintSession session = (AppHintSession) service.getBinderServiceInstance()
+                .createHintSessionWithConfig(token, SessionTag.OTHER,
+                        creationConfig, new SessionConfig()).session;
+
+        IBinder layerToken = new Binder();
+        session.associateToLayers(new IBinder[]{layerToken});
+
+        session.close();
+
+        assertEquals(1, sessionManager.mDiedSessionIds.size());
+        assertArrayEquals(new int[]{(int) SESSION_IDS[0]}, sessionManager.mDiedSessionIds.get(0));
+        assertFalse(session.hasLayerTokens());
+    }
+
+    @Test
+    public void testAssociateToLayers_flagDisabledIsNoOp() throws Exception {
+        mSetFlagsRule.disableFlags(FLAG_ADPF_TIMELINE_API);
+        HintManagerService service = createService();
+        TestSessionManager sessionManager = new TestSessionManager();
+        service.getBinderServiceInstance().passSessionManagerBinder(sessionManager);
+
+        IBinder token = new Binder();
+        SessionCreationConfig creationConfig =
+                makeSessionCreationConfig(SESSION_TIDS_A, DEFAULT_TARGET_DURATION);
+        AppHintSession session = (AppHintSession) service.getBinderServiceInstance()
+                .createHintSessionWithConfig(token, SessionTag.OTHER,
+                        creationConfig, new SessionConfig()).session;
+
+        IBinder layerToken = new Binder();
+        session.associateToLayers(new IBinder[]{layerToken});
+
+        assertEquals(0, sessionManager.mAssociatedSessionIds.size());
+        assertFalse(session.hasLayerTokens());
+    }
+
+    @Test
+    public void testUidGone_cleansUpSfTrackedSessions() throws Exception {
+        mSetFlagsRule.enableFlags(FLAG_ADPF_TIMELINE_API);
+        HintManagerService service = createService();
+        TestSessionManager sessionManager = new TestSessionManager();
+        service.getBinderServiceInstance().passSessionManagerBinder(sessionManager);
+
+        IBinder token = new Binder();
+        SessionCreationConfig creationConfig =
+                makeSessionCreationConfig(SESSION_TIDS_A, DEFAULT_TARGET_DURATION);
+        AppHintSession session = (AppHintSession) service.getBinderServiceInstance()
+                .createHintSessionWithConfig(token, SessionTag.OTHER,
+                        creationConfig, new SessionConfig()).session;
+
+        IBinder layerToken = new Binder();
+        session.associateToLayers(new IBinder[]{layerToken});
+
+        // Trigger UID gone
+        service.mUidObserver.onUidGone(UID, true);
+
+        // Run all posted tasks on FgThread
+        FgThread.getHandler().runWithScissors(() -> {}, 500);
+
+        assertEquals(1, sessionManager.mDiedSessionIds.size());
+        assertArrayEquals(new int[]{(int) SESSION_IDS[0]}, sessionManager.mDiedSessionIds.get(0));
     }
 }

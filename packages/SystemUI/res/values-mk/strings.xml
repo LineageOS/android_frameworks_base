@@ -398,7 +398,7 @@
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Функцијата „Проверка на идентитетот“ е вклучена и може да потврди дека сте вие само со вашиот отпечаток или лик. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Се проценува ризикот…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Недостапно"</string>
-    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Користи PIN"</string>
+    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Користете PIN"</string>
     <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Користи шема"</string>
     <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Користи лозинка"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"Внесете го PIN-кодот"</string>
@@ -1705,8 +1705,7 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"За промена на мрежата, прекинете ја врската со етернетот"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"За да се подобри доживувањето на уредот, апликациите и услугите може сѐ уште да скенираат за Wi‑Fi мрежи во секое време, дури и кога Wi‑Fi е исклучено. Може да го промените ова во поставките за „Скенирање за Wi-Fi“. "<annotation id="link">"Промени"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Исклучи „Авионски режим“"</string>
-    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
-    <skip />
+    <string name="accessibility_forget_wifi" msgid="6035748234395712568">"Заборави ја Wi‑Fi мрежата"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> сака да ја додаде следнава плочка на „Брзите поставки“"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> сака да додаде плочка во „Брзи поставки“. Изберете големина на плочката за да продолжите."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Додајте плочка"</string>

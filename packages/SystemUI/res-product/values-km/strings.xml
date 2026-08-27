@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"បានដោះសោដោយប្រើមុខ។ សូមចុច ដើម្បីបើក។"</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"បានដោះសោដោយប្រើមុខ"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"បានដោះសោដោយប្រើមុខ"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"ដើម្បីរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត គំរូ និងរូបភាពស្នាមម្រាមដៃបច្ចុប្បន្នរបស់អ្នកនឹងត្រូវបានលុប។\n\nបន្ទាប់ពីលុបគំរូ និងរូបភាពទាំងនោះ អ្នកនឹងត្រូវរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត ដើម្បីដោះសោទូរសព្ទរបស់អ្នក ឬផ្ទៀងផ្ទាត់ថាជាអ្នក។"</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"ដើម្បីរៀបចំការដោះសោ​ដោយស្គែន​ស្នាមម្រាមដៃម្ដងទៀត គំរូ និងរូបភាពស្នាមម្រាមដៃបច្ចុប្បន្នរបស់អ្នកនឹងត្រូវបានលុប។\n\nបន្ទាប់ពីលុបគំរូ និងរូបភាពទាំងនោះ អ្នកនឹងត្រូវរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត ដើម្បីប្រើស្នាមម្រាមដៃរបស់អ្នកសម្រាប់ដោះសោឧបករណ៍របស់អ្នក ឬផ្ទៀងផ្ទាត់ថាជាអ្នក។"</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"ដើម្បីរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត គំរូ និងរូបភាពស្នាមម្រាមដៃបច្ចុប្បន្នរបស់អ្នកនឹងត្រូវបានលុប។\n\nបន្ទាប់ពីលុបគំរូ និងរូបភាពទាំងនោះ អ្នកនឹងត្រូវរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត ដើម្បីដោះសោទូរសព្ទរបស់អ្នក ឬផ្ទៀងផ្ទាត់ថាជាអ្នក។"</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"ដើម្បីរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត គំរូ និងរូបភាពស្នាមម្រាមដៃបច្ចុប្បន្នរបស់អ្នកនឹងត្រូវបានលុប។\n\nបន្ទាប់ពីលុបគំរូ និងរូបភាពទាំងនោះ អ្នកនឹងត្រូវរៀបចំការដោះសោដោយស្គែនស្នាមម្រាមដៃម្ដងទៀត ដើម្បីប្រើស្នាមម្រាមដៃរបស់អ្នកសម្រាប់ដោះសោឧបករណ៍របស់អ្នក ឬផ្ទៀងផ្ទាត់ថាជាអ្នក។"</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"ធ្វើការរៀបចំ ដើម្បី​ទិញ​កាន់តែលឿន និងកាន់តែមានសុវត្ថិភាពដោយ​ប្រើ​ទូរសព្ទ​របស់អ្នក"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"ធ្វើការរៀបចំ ដើម្បី​ទិញ​កាន់តែលឿន និងកាន់តែមានសុវត្ថិភាព​ដោយ​ប្រើ​ឧបករណ៍​របស់​អ្នក"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"អ្នកអាចបញ្ចូល​ការគ្រប់គ្រង​សម្រាប់ឧបករណ៍​ខាងក្រៅ​របស់អ្នក​ទៅក្នុងអេក្រង់ចាក់សោបាន។\n\nកម្មវិធីឧបករណ៍​របស់អ្នក​អាចអនុញ្ញាតឱ្យអ្នក​គ្រប់គ្រង​ឧបករណ៍​មួយចំនួនដោយមិនចាំបាច់​ដោះសោ​ទូរសព្ទ ឬ​ថេប្លេត​របស់អ្នក។\n\nអ្នកអាចធ្វើការផ្លាស់ប្ដូរ​នៅពេលណាក៏បាន​នៅក្នុង \"ការកំណត់\"។"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"អ្នកអាចបញ្ចូល​ការគ្រប់គ្រង​សម្រាប់ឧបករណ៍​ខាងក្រៅ​របស់អ្នក​ទៅក្នុងអេក្រង់ចាក់សោបាន។\n\nកម្មវិធីឧបករណ៍​របស់អ្នក​អាចអនុញ្ញាតឱ្យអ្នក​គ្រប់គ្រង​ឧបករណ៍​មួយចំនួនដោយមិនចាំបាច់​ដោះសោ​ឧបករណ៍​របស់អ្នក។\n\nអ្នកអាចធ្វើការផ្លាស់ប្ដូរ​នៅពេលណាក៏បាន​នៅក្នុង \"ការកំណត់\"។"</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"អ្នកអាចគ្រប់គ្រង​ឧបករណ៍​មួយចំនួនដោយមិនចាំបាច់​ដោះសោ​ទូរសព្ទ ឬថេប្លេត​របស់អ្នក។ កម្មវិធីឧបករណ៍​របស់អ្នក​កំណត់ឧបករណ៍​ដែលអាចត្រូវបានគ្រប់គ្រង​តាមវិធីនេះ។"</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"អ្នកអាចគ្រប់គ្រងឧបករណ៍មួយចំនួនដោយមិនចាំបាច់ដោះសោឧបករណ៍របស់អ្នក។ កម្មវិធីឧបករណ៍​របស់អ្នក​កំណត់ឧបករណ៍​ដែលអាចត្រូវបានគ្រប់គ្រង​តាមវិធីនេះ។"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"ប៉ះ​សេនស័រចាប់ស្នាមម្រាមដៃ។ វាជាប៊ូតុងខ្លីនៅចំហៀងទូរសព្ទ"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"ប៉ះ​សេនស័រចាប់ស្នាមម្រាមដៃ។ វាជាប៊ូតុងនៅចំហៀងឧបករណ៍"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"រំកិលឱ្យកាន់តែជិត ដើម្បីចាក់នៅលើ <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"រំកិលឱ្យកាន់តែជិត ដើម្បីចាក់នៅលើ <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
 </resources>

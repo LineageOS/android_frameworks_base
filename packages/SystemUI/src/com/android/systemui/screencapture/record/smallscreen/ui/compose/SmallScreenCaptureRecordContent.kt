@@ -31,7 +31,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -41,6 +40,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -73,6 +73,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -86,6 +87,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -99,7 +102,6 @@ import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.common.shared.model.ContentDescription
-import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ScreenCaptureUi
@@ -108,6 +110,7 @@ import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
 import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
+import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
 import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraTransformationViewModel
@@ -122,6 +125,7 @@ import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -200,8 +204,10 @@ constructor(
             modifier =
                 Modifier.thenIf(!windowState.isBackEnabled) { Modifier.systemGestureExclusion() }
                     .dim(
-                        visibilityTransition = visibilityTransition,
-                        isVisible = { it.shouldShowToolbar && !it.shouldShowOverlay },
+                        isVisible =
+                            with(visibilityTransition.currentState) {
+                                shouldShowToolbar && !shouldShowOverlay
+                            },
                         region = dimBounds,
                         onClick = { viewModel.dismiss() },
                     )
@@ -337,7 +343,7 @@ constructor(
                         iconResource = R.drawable.ic_close,
                     )
                     ToggleToolbarButton(
-                        visible = viewModel.shouldShowSettingsButton(),
+                        visible = viewModel.shouldShowSettingsButton,
                         checked = viewModel.state.details == Details.Settings,
                         onCheckedChange = {
                             if (it) {
@@ -424,6 +430,7 @@ constructor(
                                 }
                             }
                         },
+                        viewModel = viewModel,
                         modifier = Modifier.height(40.dp),
                     )
                 }
@@ -464,15 +471,13 @@ constructor(
                 }
             }
 
-            val detailsStateSurfaceAlpha by
+            val detailsSurfaceVisible =
+                visibilityTransition.targetState.shouldShowToolbar &&
+                    viewModel.state.details != Details.Invisible
+            val detailsSurfaceAlpha by
                 animateFloatAsState(
-                    targetValue = if (viewModel.state.details == Details.Invisible) 0f else 1f,
+                    targetValue = if (detailsSurfaceVisible) 1f else 0f,
                     animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                )
-            val visibilitySurfaceAlpha by
-                visibilityTransition.animateFloat(
-                    transitionSpec = { MaterialTheme.motionScheme.fastEffectsSpec() },
-                    targetValueByState = { if (it.shouldShowToolbar) 1f else 0f },
                 )
             TransientSurface(
                 transient = viewModel.isTransient,
@@ -482,7 +487,7 @@ constructor(
                             region = settingsBounds,
                             condition = shouldFillBounds,
                         )
-                        .graphicsLayer { alpha = detailsStateSurfaceAlpha * visibilitySurfaceAlpha }
+                        .graphicsLayer { alpha = detailsSurfaceAlpha }
                         .padding(top = 4.dp),
             ) {
                 val shouldUseWideLayout =
@@ -537,12 +542,13 @@ constructor(
 
     @Composable
     private fun Window.SetupWindow(@StringRes contentDescriptionRes: Int?, isFocusable: Boolean) {
-        SideEffect(this, isFocusable) {
+        DisposableEffect(this, isFocusable) {
             if (isFocusable) {
                 clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
             } else {
                 addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
             }
+            onDispose { /* do nothing */ }
         }
         val title = stringResource(R.string.screenrecord_title)
         val windowTitle =
@@ -551,10 +557,11 @@ constructor(
             } else {
                 "$title. ${stringResource(contentDescriptionRes)}"
             }
-        SideEffect(this, windowTitle) {
+        DisposableEffect(this, windowTitle) {
             addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
             addPrivateFlags(WindowManager.LayoutParams.PRIVATE_FLAG_UNRESTRICTED_GESTURE_EXCLUSION)
             setTitle(windowTitle)
+            onDispose { /* do nothing */ }
         }
     }
 }
@@ -602,6 +609,7 @@ private fun ToggleToolbarButton(
 @Composable
 private fun ToolbarPrimaryButton(
     recording: Boolean,
+    viewModel: DrawableLoaderViewModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -625,15 +633,17 @@ private fun ToolbarPrimaryButton(
                     }
                 ),
             icon =
-                IconModel.Resource(
-                    resId =
-                        if (isRecording) {
-                            R.drawable.ic_stop
-                        } else {
-                            R.drawable.ic_screenrecord
-                        },
-                    contentDescription = null,
-                ),
+                loadIcon(
+                        viewModel = viewModel,
+                        resId =
+                            if (isRecording) {
+                                R.drawable.ic_stop
+                            } else {
+                                R.drawable.ic_screenrecord
+                            },
+                        contentDescription = null,
+                    )
+                    .value,
             contentPadding = PaddingValues(horizontal = 14.dp),
             iconPadding = 4.dp,
             colors =
@@ -671,16 +681,33 @@ private fun TransientSurface(
 }
 
 @Composable
-private fun SmallScreenCaptureRecordViewModel.shouldShowSettingsButton(): Boolean {
-    // Changes in recording status lead to the whole toolbar animating, so we don't need to
-    // change settings button visibility in the middle of an ongoing animation. Unless
-    // available settings change (for example camera suddenly becomes available).
-    val recording = remember { isRecording }
-    return recording &&
-        with(recordDetailsParametersViewModel) {
-            canUseDeviceAudio ||
-                canUseMicrophoneAudio ||
-                canUseFrontCamera ||
-                recordDetailsTargetViewModel.canShowTouches
-        }
+private fun Modifier.dim(isVisible: Boolean, onClick: () -> Unit, region: Region): Modifier {
+    val backgroundScrim = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
+    val backgroundOpacity by animateFloatAsState(if (isVisible) 1f else 0f)
+    DisposableEffect(isVisible, region) {
+        if (!isVisible) region.setEmpty()
+        onDispose {}
+    }
+    return animatedBackground(color = { backgroundScrim }, alpha = { backgroundOpacity })
+        .clickable(
+            enabled = isVisible,
+            interactionSource = null,
+            indication = null,
+            onClick = onClick,
+        )
+        .fillBoundsInWindowIf(region = region, condition = isVisible)
 }
+
+private fun Modifier.fillBoundsInWindowIf(region: Region, condition: Boolean): Modifier =
+    thenIf(condition) {
+        Modifier.onGloballyPositioned { layoutCoordinates ->
+            with(layoutCoordinates.boundsInWindow()) {
+                region.set(
+                    left.roundToInt(),
+                    top.roundToInt(),
+                    right.roundToInt(),
+                    bottom.roundToInt(),
+                )
+            }
+        }
+    }

@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Lejo që aplikacioni të përcaktojë pozicionin e përafërt mes pajisjeve në afërsi"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informacionet për shërbimin e preferuar të pagesës me NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Lejon aplikacionin të marrë informacione për shërbimin e preferuar të pagesës me NFC si p.sh. ndihmat e regjistruara dhe destinacionin e itinerarit."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"kontrollo \"Komunikimin e fushës në afërsi\" NFC"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Lejon aplikacionin të komunikojë me etiketimet e \"Komunikimit të fushës së afërt (NFC)\", kartat dhe lexuesit."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Ngjarje transaksioni me elementin e sigurt"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Lëvize pajisjen në të djathtën tënde"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Shiko më drejtpërdrejt te kamera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Fytyra s\'mund të shihet. Mbaje telefonin në nivelin e syve."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Fytyra nuk u zbulua. Kontrollo çelësin e privatësisë të kamerës."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Ka shumë lëvizje. Mbaje telefonin të palëvizur."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Ka shumë lëvizje. Mbaje pajisjen të palëvizur."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Regjistroje përsëri fytyrën tënde."</string>
@@ -2746,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Ndërro përdoruesin"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Hiqi zërin"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Trokit për t\'i hequr zërin"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Tingujt nga përdoruesit e tjerë"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Shfletuesi"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontaktet"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Email-i"</string>
@@ -2822,10 +2828,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Shiko kushtet, politikat dhe mbështetjen e dyqanit"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"E kuptova"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Siguria dhe privatësia"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"\"Ndihma proaktive\" është aktive"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Po merr sugjerime të personalizuara bazuar në atë që është në ekranin tënd, njoftimet dhe vendndodhjen"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Mos e shfaq më"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Besimi i pajisjeve të ndërlidhura"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agjenti i besimit për pajisjet e ndërlidhura"</string>

@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.graphics.Rect
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.AgentIconLocation
+import kotlin.time.TimeMark
 
 /** View model for the icon scene. */
 interface IconSceneViewModel {
@@ -42,6 +43,12 @@ interface IconSceneViewModel {
      * STL goes from the Gone scene to the Lockscreen scene.
      */
     val iconAnimatedAtLeastOnce: Boolean
+
+    /**
+     * Returns the existing start [TimeMark] for the current icon animation, or records the current
+     * time if the animation is just beginning.
+     */
+    fun getOrSetAnimationStartTime(): TimeMark
 
     /** Called after the icon has finished animating. */
     fun onIconAnimated(forIcon: UntrustedIconModel?, location: AgentIconLocation)

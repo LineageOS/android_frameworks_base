@@ -41,7 +41,6 @@ import android.widget.Toast
 import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
 import android.window.WindowContext
 import androidx.core.animation.doOnEnd
-import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.applications.InterestingConfigChanges
 import com.android.systemui.Flags.enableScreenshotListener
 import com.android.systemui.Flags.screenshotExcludeLayers
@@ -75,7 +74,7 @@ internal constructor(
     screenshotActionsControllerFactory: ScreenshotActionsController.Factory,
     actionExecutorFactory: ActionExecutor.Factory,
     private val screenshotSoundController: ScreenshotSoundController,
-    private val uiEventLogger: UiEventLogger,
+    private val screenshotLogger: ScreenshotLogger,
     private val imageExporter: ImageExporter,
     private val imageCapture: ImageCapture,
     private val scrollCaptureExecutor: ScrollCaptureExecutor,
@@ -106,7 +105,7 @@ internal constructor(
     private var screenBitmap: Bitmap? = null
     private var screenshotTakenInPortrait = false
     private var screenshotAnimation: Animator? = null
-    private var packageName = ""
+    private var screenshotData: ScreenshotData? = null
 
     /** Tracks config changes that require re-creating UI */
     private val configChanges =
@@ -175,8 +174,8 @@ internal constructor(
         }
 
         screenBitmap = currentBitmap
-        val oldPackageName = packageName
-        packageName = screenshot.packageNameString
+        val oldScreenshotData = screenshotData
+        screenshotData = screenshot
 
         if (!isUserSetupComplete(Process.myUserHandle())) {
             Log.w(TAG, "User setup not complete, displaying toast only")
@@ -203,14 +202,14 @@ internal constructor(
         }
         currentBitmap.prepareToDraw()
 
-        prepareViewForNewScreenshot(screenshot, oldPackageName)
+        prepareViewForNewScreenshot(screenshot, oldScreenshotData)
         val requestId = actionsController.setCurrentScreenshot(screenshot)
         saveScreenshotInBackground(screenshot, requestId, finisher) { result ->
             if (result.uri != null) {
                 val savedScreenshot =
                     ScreenshotSavedResult(result.uri, screenshot.userHandle, result.timestamp)
                 actionsController.setCompletedScreenshot(requestId, savedScreenshot)
-                notifyScreenshotListener(result.uri, screenshot.userHandle, packageName)
+                notifyScreenshotListener(result.uri, screenshot)
             }
         }
 
@@ -262,7 +261,10 @@ internal constructor(
         viewProxy.screenshot = screenshot
     }
 
-    private fun prepareViewForNewScreenshot(screenshot: ScreenshotData, oldPackageName: String?) {
+    private fun prepareViewForNewScreenshot(
+        screenshot: ScreenshotData,
+        oldScreenshotData: ScreenshotData?,
+    ) {
         window.whenWindowAttached {
             announcementResolver.getScreenshotAnnouncement(screenshot.userHandle.identifier) {
                 viewProxy.setSavingAnnouncement(it)
@@ -274,7 +276,7 @@ internal constructor(
         if (viewProxy.isAttachedToWindow) {
             // if we didn't already dismiss for another reason
             if (!viewProxy.isDismissing) {
-                uiEventLogger.log(ScreenshotEvent.SCREENSHOT_REENTERED, 0, oldPackageName)
+                screenshotLogger.log(ScreenshotEvent.SCREENSHOT_REENTERED, oldScreenshotData)
             }
             if (LogConfig.DEBUG_WINDOW) {
                 Log.d(
@@ -285,7 +287,7 @@ internal constructor(
             }
         }
 
-        viewProxy.packageName = packageName
+        viewProxy.screenshotData = screenshotData
     }
 
     /**
@@ -388,10 +390,10 @@ internal constructor(
         scrollCaptureExecutor.requestScrollCapture(display.displayId, window.getWindowToken()) {
             response: ScrollCaptureResponse ->
             Log.i(TAG, "Scroll capture response: $response")
-            uiEventLogger.log(
+            screenshotLogger.log(
                 ScreenshotEvent.SCREENSHOT_LONG_SCREENSHOT_IMPRESSION,
-                0,
                 response.packageName,
+                screenshotData?.sessionId,
             )
             actionsController.onScrollChipReady(requestId) { uri ->
                 onScrollButtonClicked(owner, response, uri)
@@ -407,10 +409,10 @@ internal constructor(
         if (LogConfig.DEBUG_INPUT) {
             Log.d(TAG, "scroll chip tapped")
         }
-        uiEventLogger.log(
+        screenshotLogger.log(
             ScreenshotEvent.SCREENSHOT_LONG_SCREENSHOT_REQUESTED,
-            0,
             response.packageName,
+            screenshotData?.sessionId,
         )
         val newScreenshot =
             if (screenshotExcludeLayers()) {
@@ -477,7 +479,7 @@ internal constructor(
                     Toast.makeText(context, R.string.screenshot_saved_title, Toast.LENGTH_SHORT)
                         .show()
                 }
-                notifyScreenshotListener(result.uri, screenshot.userHandle, packageName)
+                notifyScreenshotListener(result.uri, screenshot)
             }
         }
     }
@@ -586,12 +588,15 @@ internal constructor(
     /** Logs success/failure of the screenshot saving task, and shows an error if it failed. */
     private fun logScreenshotResultStatus(uri: Uri?, owner: UserHandle) {
         if (uri == null) {
-            uiEventLogger.log(ScreenshotEvent.SCREENSHOT_NOT_SAVED, 0, packageName)
+            screenshotLogger.log(ScreenshotEvent.SCREENSHOT_NOT_SAVED, screenshotData)
             notificationController.notifyScreenshotError(R.string.screenshot_failed_to_save_text)
         } else {
-            uiEventLogger.log(ScreenshotEvent.SCREENSHOT_SAVED, 0, packageName)
+            screenshotLogger.log(ScreenshotEvent.SCREENSHOT_SAVED, screenshotData)
             if (userManager.isManagedProfile(owner.identifier)) {
-                uiEventLogger.log(ScreenshotEvent.SCREENSHOT_SAVED_TO_WORK_PROFILE, 0, packageName)
+                screenshotLogger.log(
+                    ScreenshotEvent.SCREENSHOT_SAVED_TO_WORK_PROFILE,
+                    screenshotData,
+                )
             }
         }
     }
@@ -611,12 +616,12 @@ internal constructor(
             return Rect(0, 0, displayMetrics.widthPixels, displayMetrics.heightPixels)
         }
 
-    private fun notifyScreenshotListener(uri: Uri, userHandle: UserHandle, packageName: String) {
+    private fun notifyScreenshotListener(uri: Uri, screenshotData: ScreenshotData) {
         if (!enableScreenshotListener()) {
             return
         }
 
-        screenshotListenerManager.onScreenshotSaved(uri, userHandle, packageName)
+        screenshotListenerManager.onScreenshotSaved(uri, screenshotData)
     }
 
     /** Injectable factory to create screenshot controller instances for a specific display. */

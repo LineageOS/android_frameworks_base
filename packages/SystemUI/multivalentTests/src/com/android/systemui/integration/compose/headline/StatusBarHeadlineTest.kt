@@ -55,19 +55,27 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.notifications.data.model.CallType
 import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
+import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
+import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
+import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModel
+import com.android.systemui.statusbar.notification.stack.ui.viewmodel.windowRootViewVisibilityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarRoot
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.fakeHeadlineItemsAdapter
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.headlineItemsAdapter
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,7 +96,6 @@ class StatusBarHeadlineTest : IntegrationTestBase() {
         kosmos.applicationContext = composeTestRule.activity
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun swipeBetweenChips() = kosmos.runTest {
         headlineItemsAdapter = fakeHeadlineItemsAdapter
@@ -192,6 +199,77 @@ class StatusBarHeadlineTest : IntegrationTestBase() {
         // Verify media chip is not displayed
         composeTestRule
             .onNodeWithTag(resIdToTestTag(mediaChip.key.key.toString()))
+            .assertIsNotDisplayed()
+    }
+
+    @Test
+    fun normalChipOnTap() = kosmos.runTest {
+        setDeviceEntered(true)
+        statusBarNotificationChipsInteractor.start()
+
+        val notifKey = "fake_notifi"
+        val notif =
+            activeNotificationModel(
+                key = notifKey,
+                packageName = "com.google.fake.dialer",
+                appName = "Phone",
+                callType = CallType.Ongoing,
+            )
+        activeNotificationListRepository.addNotif(notif)
+
+        val latestChips by collectLastValue(headlineItemsAdapter.chips)
+        val tappedKey by
+            collectLastValue(statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent)
+        val hasPinnedRows by collectLastValue(headsUpNotificationInteractor.hasPinnedRows)
+        val isWindowVisible by
+            collectLastValue(windowRootViewVisibilityInteractor.isShadeOrHunVisible)
+        runCurrentAndIdle()
+
+        assertThat(latestChips).isNotEmpty()
+        val callChip = latestChips!!.first()
+
+        composeTestRule.setContent {
+            TestContentScope(modifier = Modifier.fillMaxSize(), currentScene = Scenes.Gone) {
+                Box(Modifier.height(48.dp)) { StatusBarRoot(headlineComposer = headlineComposer) }
+            }
+        }
+        runCurrentAndIdle()
+
+        // Verify call chip is displayed, HUN is not pinned, window is not forced visible
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag(callChip.key.key.toString()))
+            .assertIsDisplayed()
+        assertThat(hasPinnedRows).isFalse()
+        assertThat(isWindowVisible).isFalse()
+
+        // Click the call chip in the Status Bar
+        composeTestRule.onNodeWithTag(resIdToTestTag(callChip.key.key.toString())).performClick()
+        runCurrentAndIdle()
+
+        // Verify chip click triggered the tap event for this notification
+        assertThat(tappedKey).isEqualTo(notifKey)
+
+        // Simulate the HeadsUpCoordinator promoting this notification to HUN
+        headsUpNotificationRepository.setNotifications(
+            listOf(
+                FakeHeadsUpRowRepository(
+                    key = notifKey,
+                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
+                )
+            )
+        )
+        headsUpNotificationInteractor.addVisibleHun(notifKey)
+        runCurrentAndIdle()
+
+        // Verify Domain Alert state is pinned
+        assertThat(hasPinnedRows).isTrue()
+
+        // Verify window visibility is active for NSSL
+        assertThat(isWindowVisible).isTrue()
+
+        // Verify the Status Bar chip is dismissed/collapsed!
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag(callChip.key.key.toString()))
             .assertIsNotDisplayed()
     }
 

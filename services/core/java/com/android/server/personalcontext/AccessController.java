@@ -36,14 +36,12 @@ import android.permission.PermissionManager;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.text.TextUtils;
-import android.util.ArraySet;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.R;
 import com.android.server.LocalServices;
-import com.android.server.SystemConfig;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 
@@ -204,9 +202,6 @@ public class AccessController {
         /** Get {@link RoleManager}. */
         RoleManager getRoleManager();
 
-        /** Get {@link SystemConfig}. */
-        SystemConfig getSystemConfig();
-
         /** Get {@link PccSandboxManager}. */
         PccSandboxManager getPccSandboxManager();
 
@@ -244,11 +239,6 @@ public class AccessController {
             @Override
             public RoleManager getRoleManager() {
                 return context.getSystemService(RoleManager.class);
-            }
-
-            @Override
-            public SystemConfig getSystemConfig() {
-                return SystemConfig.getInstance();
             }
 
             @Override
@@ -296,7 +286,6 @@ public class AccessController {
     }
 
     private final Resources mResources;
-    private final boolean mEnableStrictPersonalContextPccNextCheck;
     private final PackageManager mPackageManager;
 
     private final PermissionEnforcer mPermissionEnforcer;
@@ -307,7 +296,6 @@ public class AccessController {
     private final UserHandle mUser;
     private final SparseArray<Set<String>> mAllowLists = new SparseArray<>();
     private final EventListener mEventListener;
-    private final SystemConfig mSystemConfig;
 
     /**
      * Creates an {@link AccessController} from the given {@link Context}, which is used to
@@ -330,11 +318,7 @@ public class AccessController {
         mPccSandboxManager = injector.getPccSandboxManager();
         mPccSandboxManagerInternal = injector.getPccSandboxManagerInternal();
         mEventListener = injector.getEventListener();
-        mSystemConfig = injector.getSystemConfig();
         mUser = user;
-
-        mEnableStrictPersonalContextPccNextCheck = mResources.getBoolean(
-                R.bool.config_enableStrictPersonalContextPccNextCheck);
     }
 
     /**
@@ -363,7 +347,7 @@ public class AccessController {
 
         // We need the service info to check the PCC flag and service permissions.
         if ((accessFlags & ACCESS_PCC_OR_TRUSTED_PACKAGE) != 0) {
-            if (!checkPccFlagOrTrusted(serviceInfo)) {
+            if (!checkPccOrTrusted(serviceInfo)) {
                 result = false;
             }
         }
@@ -519,20 +503,19 @@ public class AccessController {
 
     /** Performs checks for PCC, the auto companion role, or trusted component. */
     private boolean checkPccOrAutoCompanionFlag(ServiceInfo serviceInfo) {
-        return checkPccFlag(serviceInfo)
+        return checkPccComponent(serviceInfo)
                 || checkRoleFlag(serviceInfo.packageName, DEVICE_PROFILE_AUTOMOTIVE_PROJECTION)
                 || checkTrustedComponent(serviceInfo);
     }
 
     /** Checks if the service meets our criteria for participating in PCC. */
-    private boolean checkPccFlagOrTrusted(ServiceInfo serviceInfo) {
-        return checkPccFlag(serviceInfo)
-                || checkAccessRestricted(serviceInfo.packageName)
+    private boolean checkPccOrTrusted(ServiceInfo serviceInfo) {
+        return checkPccComponent(serviceInfo)
                 || checkTrustedComponent(serviceInfo);
     }
 
     /** Performs checks for PCC. */
-    private boolean checkPccFlag(ServiceInfo serviceInfo) {
+    private boolean checkPccComponent(ServiceInfo serviceInfo) {
         boolean hasPccFlag = (serviceInfo.flags & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX) != 0;
         boolean isPccAllowed = mPccSandboxManagerInternal != null
                 && mPccSandboxManagerInternal.isPccAllowedPackage(
@@ -540,34 +523,7 @@ public class AccessController {
         return makeAccessDecision(
                 serviceInfo.packageName,
                 "PCC",
-                (hasPccFlag || isPccAllowed) ? RESULT_ALLOWED : RESULT_DENIED);
-    }
-
-    /**
-     * Checks if the package does not have internet permissions and is also restricted in what
-     * components can connect to it using allowed-associations.
-     *
-     * <p>Check can only pass if {@link R.bool.config_enableStrictPersonalContextPccNextCheck} is
-     * not enabled, components.
-     */
-    private boolean checkAccessRestricted(String packageName) {
-        if (mEnableStrictPersonalContextPccNextCheck) {
-            // Strict PCC check is enabled, fail this check.
-            return makeAccessDecision(packageName, "Access restricted", RESULT_DENIED);
-        }
-        ArraySet<String> allowedAssociations =
-                mSystemConfig.getAllowedAssociations().get(packageName);
-        boolean hasAllowedAssociations =
-                allowedAssociations != null && !allowedAssociations.isEmpty();
-        boolean hasInternetPermission =
-                checkPermission(packageName, Manifest.permission.INTERNET);
-
-        return makeAccessDecision(
-                packageName,
-                "Access restricted",
-                (!hasInternetPermission && hasAllowedAssociations)
-                        ? RESULT_ALLOWED
-                        : RESULT_DENIED);
+                (hasPccFlag && isPccAllowed) ? RESULT_ALLOWED : RESULT_DENIED);
     }
 
     /** Checks if a package is a trusted system component in the PCC sandbox. */

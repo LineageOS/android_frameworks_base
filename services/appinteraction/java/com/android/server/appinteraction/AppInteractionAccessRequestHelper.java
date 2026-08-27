@@ -44,6 +44,13 @@ final class AppInteractionAccessRequestHelper {
             int displayId,
             @NonNull Executor executor,
             @NonNull AccessRequestCallback callback) {
+        if (!internalService.isAppInteractionUserControlSupported()) {
+            // Default to allow if app interaction user control is not supported.
+            executor.execute(
+                    () ->
+                            callback.onSuccess(new ArrayList<String>()));
+            return;
+        }
 
         ArraySet<String> uniqueTargetPackageNames = new ArraySet<>(targetPackageNames);
 
@@ -57,7 +64,8 @@ final class AppInteractionAccessRequestHelper {
             }
             int accessState =
                     internalService.checkAccess(
-                            callingPackageName, targetPackageName, targetUserId);
+                            callingPackageName, targetPackageName, targetUserId,
+                            /* allowCompatGranted= */ true);
             if (accessState == AppInteractionManagerInternal.ACCESS_ALLOWED) {
                 // Do nothing, always allowed.
             } else if (accessState == AppInteractionManagerInternal.ACCESS_REQUESTABLE) {

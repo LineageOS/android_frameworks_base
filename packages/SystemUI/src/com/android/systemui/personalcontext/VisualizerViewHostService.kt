@@ -18,6 +18,7 @@ package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
 import android.app.Service
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
@@ -31,6 +32,7 @@ import android.service.personalcontext.embedded.IVisualizerViewHost
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo
 import android.service.personalcontext.embedded.VisualizerViewAction
 import android.service.personalcontext.hint.ContextHintWrapper
+import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.util.Log
 import android.view.Display
@@ -45,6 +47,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import java.util.UUID
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * This service is used by the personal context framework to host SurfaceControlViewHosts for
@@ -63,6 +66,7 @@ constructor(
     private val personalContextManager: PersonalContextManager?,
     private val displayManager: DisplayManager,
     @Main private val mainExecutor: Executor,
+    private val layoutEngine: VisualizerLayoutEngine,
 ) : Service() {
 
     internal data class ActiveSession(
@@ -71,8 +75,6 @@ constructor(
         val visualizerBinder: IInsightVisualizer?,
         val eventCallback: IVisualizationEventCallback?,
         val windowContext: Context,
-        val width: Int,
-        val height: Int,
         var currentRemoteViews: RemoteViews? = null,
         var currentInteractionHandler: RemoteViews.InteractionHandler? = null,
         val understanderComponentId: UUID? = null,
@@ -116,6 +118,8 @@ constructor(
         visualizerBinder: IInsightVisualizer?,
         systemServerCallback: IVisualizationEventCallback?,
     ) {
+        // Track SCVH so we can release it in case something went wrong.
+        var scvh: SurfaceControlViewHost? = null
         try {
             val display =
                 displayManager.getDisplay(clientInfo.displayId)
@@ -128,12 +132,13 @@ constructor(
                     null,
                 )
 
-            val scvh = scvhFactory(windowContext, display)
+            scvh = scvhFactory(windowContext, display)
             val width = View.MeasureSpec.getSize(clientInfo.measureSpecWidth)
             val height = View.MeasureSpec.getSize(clientInfo.measureSpecHeight)
 
+            // Using AppWidgetHostView allows lists to work in RemoteViews.
             val rootFrame =
-                FrameLayout(windowContext).apply {
+                AppWidgetHostView(windowContext).apply {
                     layoutParams = FrameLayout.LayoutParams(width, height)
                     setBackgroundColor(clientInfo.backgroundColor.toArgb())
                 }
@@ -176,17 +181,16 @@ constructor(
 
             activeSessions[clientId] =
                 ActiveSession(
-                    scvh,
-                    clientInfo,
-                    visualizerBinder,
-                    systemServerCallback,
-                    windowContext,
-                    width,
-                    height,
+                    scvh = scvh,
+                    clientInfo = clientInfo,
+                    visualizerBinder = visualizerBinder,
+                    eventCallback = systemServerCallback,
+                    windowContext = windowContext,
                     understanderComponentId = understanderComponentId,
                     understanderDeathRecipient = understanderDeathRecipient,
                     clientDeathRecipient = clientDeathRecipient,
                 )
+            scvh = null
 
             Log.d(
                 TAG,
@@ -194,6 +198,7 @@ constructor(
             )
         } catch (e: Exception) {
             Log.e(TAG, "Failed creating SCVH for clientId=$clientId", e)
+            scvh?.release()
         }
     }
 
@@ -203,7 +208,7 @@ constructor(
         remoteViews: RemoteViews,
         interactionHandler: RemoteViews.InteractionHandler,
     ) {
-        val rootView = session.scvh.view as? FrameLayout ?: return
+        val rootView = session.scvh.view as? ViewGroup ?: return
         session.currentRemoteViews = remoteViews
         session.currentInteractionHandler = interactionHandler
         val inflatedView =
@@ -218,35 +223,113 @@ constructor(
                 )
                 return
             }
+        bindLongClickListeners(inflatedView, clientId, session)
+        val layoutResult =
+            layoutEngine.computeLayout(
+                view = inflatedView,
+                clientWidthSpec = session.clientInfo.measureSpecWidth,
+                clientHeightSpec = session.clientInfo.measureSpecHeight,
+            )
+
+        val contentView =
+            wrapContentView(
+                context = session.windowContext,
+                clientInfo = session.clientInfo,
+                inflatedView = inflatedView,
+                result = layoutResult,
+            )
         rootView.removeAllViews()
-        val scrollView =
-            EmbeddedHorizontalScrollView(session.windowContext, session.clientInfo).apply {
-                layoutParams =
-                    FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
-            }
-        scrollView.addView(
-            inflatedView,
-            ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-        rootView.addView(scrollView)
-        rootView.measure(session.clientInfo.measureSpecWidth, session.clientInfo.measureSpecHeight)
-        val measuredWidth =
-            if (rootView.measuredWidth > 0) rootView.measuredWidth else session.width
-        val measuredHeight =
-            if (rootView.measuredHeight > 0) rootView.measuredHeight else session.height
+        rootView.addView(contentView)
+
+        // Measure and layout surface to calculated size.
+        val finalWidthSpec =
+            View.MeasureSpec.makeMeasureSpec(layoutResult.surfaceWidth, View.MeasureSpec.EXACTLY)
+        val finalHeightSpec =
+            View.MeasureSpec.makeMeasureSpec(layoutResult.surfaceHeight, View.MeasureSpec.EXACTLY)
+        contentView.measure(finalWidthSpec, finalHeightSpec)
+
+        val density = session.windowContext.resources.displayMetrics.density
         Log.d(
             TAG,
-            "applyRemoteViewsToSession: resizing SCVH from (${session.width}, ${session.height}) to ($measuredWidth, $measuredHeight)",
+            "applyRemoteViewsToSession [clientId=$clientId]: resizing SCVH to (${pxToDp(density, layoutResult.surfaceWidth)}, ${pxToDp(density, layoutResult.surfaceHeight)})",
         )
-        session.scvh.relayout(measuredWidth, measuredHeight)
-        session.clientInfo.onSizeChanged(measuredWidth, measuredHeight)
+        session.scvh.relayout(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
+        session.clientInfo.onSizeChanged(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
         session.clientInfo.client.onSurfaceUpdated(session.scvh.surfacePackage)
+    }
+
+    /**
+     * Recursively bind long click listeners for actions specified with {@link
+     * VisualizerViewAction}.
+     *
+     * <p>RemoteViews does not support long click actions by default, we add support for this by
+     * binding the click listeners directly.
+     */
+    private fun bindLongClickListeners(view: View, clientId: UUID, session: ActiveSession) {
+        // RemoteViews binds its actions using this tag.
+        val pendingIntent =
+            view.getTag(com.android.internal.R.id.pending_intent_tag) as? PendingIntent
+        pendingIntent?.intent?.apply {
+            if (!hasExtra(VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION)) {
+                return@apply
+            }
+            getParcelableExtra(
+                    VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION,
+                    VisualizerViewAction::class.java,
+                )
+                ?.apply {
+                    view.setOnLongClickListener { v ->
+                        Log.d(TAG, "onLongClick triggered on view=${v.id}")
+                        executeVisualizerAction(
+                            clientId,
+                            session.clientInfo,
+                            session.understanderComponentId,
+                            this,
+                            actionType = "long click",
+                        )
+                        true
+                    }
+                }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                bindLongClickListeners(view.getChildAt(i), clientId, session)
+            }
+        }
+    }
+
+    /**
+     * Wraps the inflated view in a container to support nested scrolling and horizontal scrolling
+     * (if needed) based on the computed [result].
+     */
+    @VisibleForTesting
+    internal fun wrapContentView(
+        context: Context,
+        clientInfo: InsightSurfaceClientInfo,
+        inflatedView: View,
+        result: VisualizerLayoutEngine.LayoutResult,
+    ): View {
+        val container: ViewGroup =
+            if (result.needsHorizontalScroll) {
+                EmbeddedHorizontalScrollView(context, clientInfo)
+            } else {
+                EmbeddedScrollLayout(context, clientInfo)
+            }
+
+        return container.apply {
+            layoutParams =
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+            addView(inflatedView, result.childLayoutParams)
+        }
+    }
+
+    private fun pxToDp(density: Float, px: Int): String {
+        if (px == Int.MAX_VALUE) return "UNBOUNDED"
+        if (density <= 0f) return "${px}px"
+        return "${(px / density).roundToInt()}dp"
     }
 
     private fun createInteractionHandler(
@@ -276,58 +359,95 @@ constructor(
                                 VisualizerViewAction::class.java,
                             )
                         if (action != null) {
-                            action.egressInsight?.let { insight ->
-                                val stampedEgressInsight =
-                                    if (understanderComponentId != null) {
-                                        insight.attachPublisherInfo(understanderComponentId)
-                                    } else {
-                                        insight
-                                    }
-                                Log.d(TAG, "Egress action clicked, reporting directly")
-                                clientInfo.onReceiveInsight(stampedEgressInsight)
-                                personalContextManager?.reportInsightEvent(
-                                    stampedEgressInsight,
-                                    InsightEvent.EVENT_USER_EGRESS_REQUESTED,
-                                )
-                            }
-                            action.attributionInsight?.let { insight ->
-                                val stampedAttributionInsight =
-                                    if (understanderComponentId != null) {
-                                        insight.attachPublisherInfo(understanderComponentId)
-                                    } else {
-                                        insight
-                                    }
-                                Log.d(TAG, "Attribution action clicked, reporting directly")
-                                personalContextManager?.reportInsightEvent(
-                                    stampedAttributionInsight,
-                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
-                                )
-                            }
-                            action.feedbackRequest?.let { feedbackRequest ->
-                                // TODO(b/497761490): Implement feedback activity launch path.
-                                Log.d(TAG, "Feedback action clicked (TODO: b/497761490)")
-                            }
-                            if (action.shouldCloseSessionOnTriggered()) {
-                                Log.d(TAG, "Dismiss action clicked, closing session $clientId")
-                                mainExecutor.execute {
-                                    removeAndCleanUpSession(
-                                        clientId,
-                                        reason = "User dismiss action",
-                                        hostInitiated = true,
-                                    )
-                                }
-                            }
+                            executeVisualizerAction(
+                                clientId,
+                                clientInfo,
+                                understanderComponentId,
+                                action,
+                                actionType = "click",
+                            )
                             return true
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error inspecting interaction PendingIntent", e)
+                    Log.e(TAG, "Failed to executeVisualizerAction", e)
                 }
                 // Ignore any default actions not registered with VisualizerViewAction.
                 Log.d(TAG, "Ignoring non-VisualizerViewAction interaction on view ${view.id}")
                 return true
             }
         }
+    }
+
+    private fun executeVisualizerAction(
+        clientId: UUID,
+        clientInfo: InsightSurfaceClientInfo,
+        understanderComponentId: UUID?,
+        action: VisualizerViewAction,
+        actionType: String,
+    ) {
+        action.egressInsight?.apply {
+            clientInfo.onReceiveInsight(
+                reportInsightEvent(
+                    this,
+                    understanderComponentId,
+                    actionType,
+                    InsightEvent.EVENT_USER_EGRESS_REQUESTED,
+                )
+            )
+        }
+        action.attributionInsight?.apply {
+            reportInsightEvent(
+                this,
+                understanderComponentId,
+                actionType,
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+            )
+        }
+        action.feedbackRequest?.let { feedbackRequest ->
+            Log.d(TAG, "Feedback action clicked, notifying systemServerCallback")
+            val session = activeSessions[clientId]
+            try {
+                session?.eventCallback?.onFeedbackRequested(ParcelUuid(clientId))
+            } catch (e: Exception) {
+                Log.e(
+                    TAG,
+                    "Error notifying systemServerCallback " + "onFeedbackRequested for $clientId",
+                    e,
+                )
+            }
+        }
+        if (action.shouldCloseSessionOnTriggered()) {
+            Log.d(TAG, "$actionType: Dismiss action triggered, closing session $clientId")
+            mainExecutor.execute {
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "User $actionType dismiss action",
+                    hostInitiated = true,
+                )
+            }
+        }
+    }
+
+    /**
+     * Reports an insight event for the given insight and returns a version of the insight with
+     * publisher info attached, if [understanderComponentId] was provided.
+     */
+    private fun reportInsightEvent(
+        insight: ContextInsight,
+        understanderComponentId: UUID?,
+        actionType: String,
+        @InsightEvent.EventType eventType: Int,
+    ): ContextInsight {
+        val stampedInsight =
+            if (understanderComponentId != null) {
+                insight.attachPublisherInfo(understanderComponentId)
+            } else {
+                insight
+            }
+        Log.d(TAG, "$actionType: $eventType event triggered, reporting directly")
+        personalContextManager?.reportInsightEvent(stampedInsight, eventType)
+        return stampedInsight
     }
 
     private fun sendHintsInternal(clientId: UUID, hints: List<ContextHintWrapper>) {
@@ -468,7 +588,6 @@ constructor(
                 if (clientId == null || clientInfo == null) {
                     return
                 }
-                Log.d(TAG, "createVisualizerSession: clientId=$clientId.uuid")
                 mainExecutor.execute {
                     createVisualizerSessionInternal(
                         clientId.uuid,
@@ -484,7 +603,7 @@ constructor(
                 if (clientId == null || hints == null) {
                     return
                 }
-                Log.d(TAG, "sendHints: clientId=$clientId.uuid, count=${hints.size}")
+                Log.d(TAG, "sendHints: clientId=${clientId.uuid}, count=${hints.size}")
                 mainExecutor.execute { sendHintsInternal(clientId.uuid, hints) }
             }
 
@@ -492,7 +611,6 @@ constructor(
                 if (clientId == null) {
                     return
                 }
-                Log.d(TAG, "closeSession: clientId=$clientId.uuid")
                 mainExecutor.execute { closeSessionInternal(clientId.uuid) }
             }
 
@@ -503,7 +621,7 @@ constructor(
                 if (clientId == null || clientInfo == null) {
                     return
                 }
-                Log.d(TAG, "updateClientInfo: clientId=$clientId.uuid")
+                Log.d(TAG, "updateClientInfo: clientId=${clientId.uuid}")
                 mainExecutor.execute { updateClientInfoInternal(clientId.uuid, clientInfo) }
             }
         }

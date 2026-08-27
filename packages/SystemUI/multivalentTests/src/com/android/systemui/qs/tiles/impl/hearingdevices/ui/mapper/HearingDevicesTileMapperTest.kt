@@ -16,11 +16,14 @@
 package com.android.systemui.qs.tiles.impl.hearingdevices.ui.mapper
 
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.hearingdevices.domain.model.HearingDevicesTileModel
@@ -29,10 +32,12 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class HearingDevicesTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class HearingDevicesTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val qsTileConfig = kosmos.qsHearingDevicesTileConfig
     private val mapper by lazy {
@@ -42,6 +47,10 @@ class HearingDevicesTileMapperTest : SysuiTestCase() {
                 .resources,
             context.theme,
         )
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
     }
 
     @Test
@@ -101,17 +110,39 @@ class HearingDevicesTileMapperTest : SysuiTestCase() {
     ): QSTileState {
         val label = context.getString(R.string.quick_settings_hearing_devices_label)
         val iconRes = R.drawable.qs_hearing_devices_icon
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
+        val accessibilityClassName =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                Button::class.java.name
+            } else {
+                Switch::class.java.name
+            }
         return QSTileState(
             Icon.Loaded(context.getDrawable(iconRes)!!, null, iconRes),
             label,
             activationState,
             secondaryLabel,
             setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
-            label,
-            null,
+            contentDescription,
+            stateDescription = null,
             QSTileState.SideViewIcon.Chevron,
             QSTileState.EnabledState.ENABLED,
-            Switch::class.qualifiedName,
+            expandedAccessibilityClassName = accessibilityClassName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

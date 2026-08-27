@@ -75,13 +75,16 @@ final class ComputerControlCrossDeviceHostController implements
                     + virtualDeviceId);
             return;
         }
-        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
-                message.getCallingPackage().getPackageName());
-        proto.write(ComputerControlCrossDevicePayloadProto.USER_ID,
-                message.getCallingPackage().getUser().getIdentifier());
+        final String packageName = message.getCallingPackage().getPackageName();
+        final int userId = message.getCallingPackage().getUser().getIdentifier();
+        proto.write(
+                ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME, packageName);
+        proto.write(ComputerControlCrossDevicePayloadProto.USER_ID, userId);
 
         final DeviceId deviceId = message.getSourceDeviceId();
-        Slog.v(TAG, "Sending notification payload to peripheral for CDM DeviceId " + deviceId);
+        Slog.v(TAG, "Sending notification payload to peripheral for CDM DeviceId " + deviceId
+                + " with session state " + sessionState + " and agent package " + packageName
+                + " and agent userId " + userId);
         mPayloadConsumer.accept(deviceId, proto.getBytes());
     }
 }

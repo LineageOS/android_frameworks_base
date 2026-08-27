@@ -462,6 +462,14 @@ flag {
 }
 
 flag {
+  name: "permission_manage_affiliation_ids"
+  namespace: "enterprise"
+  description: "Permission for admins to get and set affiliation ids."
+  bug: "390162247"
+  is_exported: true
+}
+
+flag {
   name: "policy_streamlining_screen_capture"
   namespace: "enterprise"
   description: "Redirect set/getScreenCaptureDisabled to the generic set/getPolicy APIs"
@@ -976,6 +984,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_content_capture"
+  namespace: "enterprise"
+  description: "Policy streamlining for the CONTENT_CAPTURE API."
+  bug: "495250533"
+  is_exported: true
+}
+
+flag {
   name: "global_private_dns_profile_owner"
   namespace: "enterprise"
   description: "Allow profile owner of organization-owned device to set global private DNS."
@@ -1231,4 +1247,11 @@ flag {
   namespace: "enterprise"
   description: "Respects the value of config_disableSingleUserDeviceManagementModes"
   bug: "498559225"
+}
+
+flag {
+  name: "advanced_security_logging_enabled"
+  namespace: "enterprise"
+  description: "Add public API to toggle advanced security logging."
+  bug: "517940640"
 }

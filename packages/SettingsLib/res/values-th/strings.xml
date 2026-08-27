@@ -189,12 +189,9 @@
     <string name="bluetooth_talkback_phone" msgid="868393783858123880">"โทรศัพท์"</string>
     <string name="bluetooth_talkback_imaging" msgid="8781682986822514331">"การถ่ายภาพ"</string>
     <string name="bluetooth_talkback_headphone" msgid="8613073829180337091">"หูฟัง"</string>
-    <!-- no translation found for bluetooth_talkback_speaker (2409109985930986520) -->
-    <skip />
-    <!-- no translation found for bluetooth_talkback_car (3625308100969825695) -->
-    <skip />
-    <!-- no translation found for bluetooth_talkback_watch (3547503486284626211) -->
-    <skip />
+    <string name="bluetooth_talkback_speaker" msgid="2409109985930986520">"ลำโพง"</string>
+    <string name="bluetooth_talkback_car" msgid="3625308100969825695">"รถยนต์"</string>
+    <string name="bluetooth_talkback_watch" msgid="3547503486284626211">"นาฬิกา"</string>
     <string name="bluetooth_talkback_input_peripheral" msgid="5133944817800149942">"อุปกรณ์อินพุต"</string>
     <string name="bluetooth_talkback_hearing_aids" msgid="3983279945542595479">"เครื่องช่วยฟัง"</string>
     <string name="bluetooth_talkback_bluetooth" msgid="1143241359781999989">"บลูทูธ"</string>

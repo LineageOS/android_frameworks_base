@@ -8,3 +8,10 @@ flag{
     description: "Feature flag for permission to Read dropbox data"
     bug: "287512663"
 }
+
+flag {
+    name: "optimize_dropbox_db_trim"
+    namespace: "backstage_power"
+    description: "Optimize DropBoxManagerService database trimming by debouncing trim requests and scoping ContentObservers to prevent ANRs."
+    bug: "526569930"
+}

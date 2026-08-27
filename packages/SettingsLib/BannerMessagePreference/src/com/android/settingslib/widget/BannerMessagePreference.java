@@ -305,6 +305,10 @@ public class BannerMessagePreference
             zombieHelper.cancel();
         }
 
+        // Ensure recycled views start from a clean transformation state
+        bannerView.setScaleX(1f);
+        bannerView.setScaleY(1f);
+
         // Initialize New Helper
         mAnimationHelper = new BannerAnimationHelper(getContext(), bannerView, contentView);
         // Tag the view to track the helper

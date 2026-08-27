@@ -41,7 +41,6 @@ import android.content.pm.IStagedApexObserver;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.StagedApexInfo;
-import android.os.SystemProperties;
 import android.os.storage.IStorageManager;
 import android.platform.test.annotations.Presubmit;
 import android.util.IntArray;
@@ -51,6 +50,7 @@ import com.android.internal.content.InstallLocationUtils;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.Preconditions;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -89,7 +89,7 @@ public class StagingManagerTest {
     @Rule
     public final ExtendedMockitoRule mockitoRule = new ExtendedMockitoRule.Builder(this)
             .mockStatic(InstallLocationUtils.class)
-            .mockStatic(SystemProperties.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
 
     @Before
@@ -100,8 +100,7 @@ public class StagingManagerTest {
         when(mStorageManager.needsCheckpoint()).thenReturn(true);
         when(InstallLocationUtils.getStorageManager()).thenReturn(mStorageManager);
 
-        when(SystemProperties.get(eq("ro.apex.updatable"))).thenReturn("true");
-        when(SystemProperties.get(eq("ro.apex.updatable"), anyString())).thenReturn("true");
+        TestableSystemProperties.set("ro.apex.updatable", "true");
 
         mTmpDir = mTemporaryFolder.newFolder("StagingManagerTest");
         mStagingManager = new StagingManager(mContext, mApexManager);

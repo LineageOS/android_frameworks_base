@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -279,5 +280,44 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
         // Verify that a pointer was lifted mid-gesture, proving our multi-touch
         // scenario actually executed as expected.
         assertThat(capturedActionsMasked).contains(MotionEvent.ACTION_POINTER_UP)
+    }
+
+    @Test
+    fun drag_consumedByChild_doesNotDispatchToLegacyView() {
+        composeTestRule.setContent {
+            Box(
+                modifier =
+                    Modifier.testTag(TEST_TAG)
+                        .size(100.dp)
+                        .forwardVerticalDragAndSwipeToShadeRootView(
+                            view = legacyView,
+                            touchSlop = touchSlop,
+                            onDragStarted = onDragStartedCallback,
+                        )
+            ) {
+                Box(
+                    modifier =
+                        Modifier.testTag(CHILD_TAG).size(100.dp).pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(CHILD_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(touchSlop * 2f, 0f))
+            moveBy(Offset(10f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        verify(onDragStartedCallback, never()).invoke(any(), any())
+        verify(legacyView, never()).dispatchTouchEvent(any())
     }
 }

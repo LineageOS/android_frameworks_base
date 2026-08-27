@@ -127,6 +127,10 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
         return mWeaverConnection.getMockBinder();
     }
 
+    public WeaverConnectionTestable getWeaverConnectionTestable() {
+        return mWeaverConnection;
+    }
+
     public int getSumOfWeaverFailureCounters() {
         return mWeaverConnection.getSumOfFailureCounters();
     }

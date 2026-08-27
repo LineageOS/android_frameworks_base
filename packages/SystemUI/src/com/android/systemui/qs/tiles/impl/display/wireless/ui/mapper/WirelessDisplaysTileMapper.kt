@@ -17,6 +17,8 @@
 package com.android.systemui.qs.tiles.impl.display.wireless.ui.mapper
 
 import android.content.res.Resources
+import android.widget.Button
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
@@ -40,6 +42,10 @@ constructor(
                     QSTileState.ActivationState.INACTIVE
                 }
             supportedActions = setOf(QSTileState.UserAction.CLICK)
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                expandedAccessibilityClass = Button::class
+                contentDescription = label
+            }
         }
     }
 }

@@ -202,16 +202,26 @@ class AudioPortEventHandler {
             return;
         }
 
-        if (eventHandler != null) {
-            Handler handler = eventHandler.handler();
-            if (handler != null) {
-                Message m = handler.obtainMessage(what, arg1, arg2, obj);
-                if (what != AUDIOPORT_EVENT_NEW_LISTENER) {
-                    // Except AUDIOPORT_EVENT_NEW_LISTENER, we can only respect the last message.
+        Handler handler = eventHandler.handler();
+        if (handler != null) {
+            // For port list updates, attach the boxed port type (arg1) as the token.
+            // Integer.valueOf() is guaranteed by JLS (5.1.7) to return cached canonical
+            // instances for small ints (0..3), ensuring removeMessages(what, token) only
+            // coalesces events of the same port type (e.g. MIX updates will not drop pending
+            // DEVICE updates).
+            Object token = (what == AUDIOPORT_EVENT_PORT_LIST_UPDATED)
+                    ? Integer.valueOf(arg1) : obj;
+            Message m = handler.obtainMessage(what, arg1, arg2, token);
+            if (what != AUDIOPORT_EVENT_NEW_LISTENER) {
+                if (what == AUDIOPORT_EVENT_PORT_LIST_UPDATED) {
+                    handler.removeMessages(what, token);
+                } else {
+                    // Except AUDIOPORT_EVENT_NEW_LISTENER, we can only respect the
+                    // last message.
                     handler.removeMessages(what);
                 }
-                handler.sendMessage(m);
             }
+            handler.sendMessage(m);
         }
     }
 

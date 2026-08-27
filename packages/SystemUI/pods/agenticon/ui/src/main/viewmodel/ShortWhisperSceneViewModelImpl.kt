@@ -76,10 +76,17 @@ constructor(
 
     override fun launchAgentClickAction(bounds: Rect?) {
         interactor.clickAction?.let {
-            when (it) {
-                is EventClickAction.PendingIntent ->
-                    agentIconViewModelHelper.launchAgentIntent(it.pendingIntent, bounds)
-                is EventClickAction.Callback -> it.callback.invoke()
+            val clickActionLaunched =
+                when (it) {
+                    is EventClickAction.PendingIntent ->
+                        agentIconViewModelHelper.launchAgentIntent(it.pendingIntent, bounds)
+                    is EventClickAction.Callback -> {
+                        it.callback.invoke()
+                        true
+                    }
+                }
+            if (clickActionLaunched) {
+                dismiss()
             }
         }
     }

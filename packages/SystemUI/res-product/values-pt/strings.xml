@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Desbloqueado com o rosto. Pressione para abrir."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Desbloqueado pelo rosto"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Desbloqueado com o rosto"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Os modelos e as imagens atuais serão excluídos para reconfigurar o desbloqueio por impressão digital.\n\nDepois disso, você vai precisar configurar esse recurso de novo para desbloquear o celular com o dedo ou confirmar sua identidade."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Os modelos e as imagens atuais serão excluídos para reconfigurar o desbloqueio por impressão digital.\n\nDepois disso, você vai precisar configurar esse recurso de novo para desbloquear o dispositivo com o dedo ou confirmar sua identidade."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"O modelo e as imagens atuais serão excluídos para reconfigurar o desbloqueio por impressão digital.\n\nDepois disso, você vai precisar configurar esse recurso de novo para desbloquear o celular com o dedo ou confirmar sua identidade."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"O modelo e as imagens atuais serão excluídos para reconfigurar o desbloqueio por impressão digital.\n\nDepois disso, você vai precisar configurar esse recurso de novo para desbloquear o dispositivo com o dedo ou confirmar sua identidade."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Prepare tudo para fazer compras mais rápidas e seguras com seu celular"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Prepare tudo para fazer compras mais rápidas e seguras com seu dispositivo"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Você pode adicionar controles à tela de bloqueio de dispositivos externos.\n\nO app do dispositivo pode permitir que você controle alguns dispositivos sem desbloquear o celular ou tablet.\n\nÉ possível fazer mudanças a qualquer momento nas Configurações."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Você pode adicionar controles à tela de bloqueio de dispositivos externos.\n\nO app do dispositivo pode permitir que você controle alguns dispositivos sem desbloquear o aparelho.\n\nÉ possível fazer mudanças a qualquer momento nas Configurações."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"É possível controlar alguns dispositivos sem desbloquear o celular ou tablet. O app determina quais dispositivos podem ser controlados dessa maneira."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"É possível controlar alguns dispositivos sem desbloquear o aparelho. O app determina quais dispositivos podem ser controlados dessa maneira."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Toque no sensor de impressão digital. É o menor botão na lateral do celular."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Toque no sensor de impressão digital. É um botão na lateral do dispositivo."</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

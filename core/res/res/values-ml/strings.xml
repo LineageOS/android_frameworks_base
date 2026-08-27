@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"സമീപമുള്ള ഉപകരണങ്ങൾ തമ്മിലുള്ള ആപേക്ഷിക സ്ഥാനം നിർണ്ണയിക്കാൻ ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"തിരഞ്ഞെടുത്ത NFC പേയ്‌മെന്റ് സേവനത്തെ സംബന്ധിച്ച വിവരങ്ങൾ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"റൂട്ട് ലക്ഷ്യസ്ഥാനം, രജിസ്‌റ്റർ ചെയ്തിരിക്കുന്ന സഹായങ്ങൾ എന്നിവ പോലുള്ള, തിരഞ്ഞെടുത്ത NFC പേയ്‌മെന്റ് സേവനത്തെ സംബന്ധിച്ച വിവരങ്ങൾ ലഭിക്കാൻ ആപ്പിനെ അനുവദിക്കുന്നു."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"സമീപ ഫീൽഡുമായുള്ള ആശയവിനിമയം നിയന്ത്രിക്കുക"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"നിയർ ഫീൽഡ് കമ്മ്യൂണിക്കേഷൻ (NFC) ടാഗുകളുമായും കാർഡുകളുമായും റീഡറുകളുമായുള്ള ആശയവിനിമയത്തിന് അപ്ലിക്കേഷനുകളെ അനുവദിക്കുന്നു."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"സുരക്ഷിത ഘടക ഇടപാട് ഇവന്റ്"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ഉപകരണം വലതുവശത്തേക്ക് നീക്കുക"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"കൂടുതൽ കൃത്യമായി ക്യാമറയ്‌ക്ക് നേരെ നോക്കുക"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"മുഖം കാണുന്നില്ല. ഫോൺ കണ്ണിന് നേരെ പിടിക്കുക."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"മുഖം കണ്ടെത്താനായില്ല. ക്യാമറാ സ്വകാര്യതാ സ്വിച്ച് പരിശോധിക്കുക."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"വളരെയധികം ചലനം. ഫോൺ അനക്കാതെ നേരെ പിടിക്കുക."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"വളരെയധികം ചലനം. ഉപകരണം അനക്കാതെ പിടിക്കുക."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"നിങ്ങളുടെ മുഖം വീണ്ടും എൻറോൾ ചെയ്യുക."</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ഇത് സജ്ജമാക്കുന്നതിന് ടാപ്പുചെയ്യുക"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"നിങ്ങളുടെ സമയമേഖല മാറി"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) എന്നതിൽ ആണ്"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) എന്നതിലാണ്, ഇത് നിങ്ങളുടെ ഹോം സമയമേഖലയേക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> മുന്നിലാണ്."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) എന്നതിലാണ്, ഇത് നിങ്ങളുടെ ഹോം സമയമേഖലയെക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> പിന്നിലാണ്."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) എന്നതിലാണ്, ഇത് നിങ്ങളുടെ ഹോം സമയമേഖലയുടെ അതേ സമയം തന്നെയാണ്."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"സമയ മാറ്റം"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> മുന്നിലേക്ക് നീക്കി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിൽ ആണ്."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> മുന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയേക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> മുന്നിലാണ്."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> മുന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയെക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> പിന്നിലാണ്."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> മുന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയുടെ അതേ സമയം തന്നെയാണ്."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> പിന്നിലേക്ക് നീക്കി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിൽ ആണ്."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> പിന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയേക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> മുന്നിലാണ്."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> പിന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയെക്കാൾ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> പിന്നിലാണ്."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"സമയം <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> പിന്നിലേക്ക് മാറ്റി. നിങ്ങൾ ഇപ്പോൾ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) എന്നതിലാണ്, ഇത് ഹോം സമയമേഖലയുടെ അതേ സമയം തന്നെയാണ്."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"സമയം സജ്ജീകരിക്കുക"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ദിവസം സജ്ജീകരിക്കുക"</string>
     <string name="date_time_set" msgid="4603445265164486816">"സജ്ജമാക്കുക"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ഉപയോക്താവിനെ മാറുക"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"മ്യൂട്ടുചെയ്യുക"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ശബ്ദം മ്യൂട്ട് ചെയ്യാൻ ടാപ്പ് ചെയ്യുക"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"മറ്റ് ഉപയോക്താക്കളിൽ നിന്നുള്ള ശബ്ദങ്ങൾ"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ബ്രൗസർ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"കോൺടാക്റ്റുകൾ"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ഇമെയിൽ"</string>
@@ -2831,8 +2828,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"സ്റ്റോർ നിബന്ധനകളും നയങ്ങളും പിന്തുണയും കാണുക"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"മനസ്സിലായി"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"സുരക്ഷയും സ്വകാര്യതയും"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"സ്മാർട്ട് അസിസ്റ്റൻസ് ഓണാണ്"</string>
     <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
     <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"വീണ്ടും കാണിക്കരുത്"</string>

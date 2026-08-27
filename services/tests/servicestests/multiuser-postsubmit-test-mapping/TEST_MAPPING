@@ -11,6 +11,7 @@
         { "include-filter": "com.android.server.pm.UserLifecycleStressTest" },
         { "include-filter": "com.android.server.pm.UserManagerCacheTest" },
         { "include-filter": "com.android.server.pm.UserManagerServiceCreateProfileTest" },
+        { "include-filter": "com.android.server.pm.UserManagerServiceCrossUserCheckTest" },
         { "include-filter": "com.android.server.pm.UserManagerServiceIdRecyclingTest" },
         { "include-filter": "com.android.server.pm.UserManagerServiceShellCommandTest" },
         { "include-filter": "com.android.server.pm.UserManagerServiceTest" },

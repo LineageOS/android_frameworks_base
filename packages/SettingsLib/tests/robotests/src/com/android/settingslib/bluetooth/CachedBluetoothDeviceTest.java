@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.UiModeManager;
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothCsipSetCoordinator;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothLeAudio;
@@ -49,6 +50,7 @@ import android.bluetooth.BluetoothUuid;
 import android.content.Context;
 import android.graphics.drawable.BitmapDrawable;
 import android.media.AudioManager;
+import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -3388,6 +3390,63 @@ public class CachedBluetoothDeviceTest {
                 .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
 
         assertThat(mCachedDevice.isAndroidAuto()).isTrue();
+    }
+
+    @Test
+    public void isCarKitDevice_withCarkitMetadata_returnsTrue() {
+        when(mDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_CARKIT.getBytes());
+
+        assertThat(mCachedDevice.isCarKitDevice()).isTrue();
+    }
+
+    @Test
+    public void isCarKitDevice_withCarAudioCod_returnsTrue() {
+        BluetoothClass btClass = createBtClass(BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+        when(mDevice.getBluetoothClass()).thenReturn(btClass);
+
+        assertThat(mCachedDevice.isCarKitDevice()).isTrue();
+    }
+
+    @Test
+    public void isCarKitDevice_withNullBtClassAndNullMetadata_returnsFalse() {
+        when(mDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE)).thenReturn(null);
+        when(mDevice.getBluetoothClass()).thenReturn(null);
+
+        assertThat(mCachedDevice.isCarKitDevice()).isFalse();
+    }
+
+    @Test
+    public void isCarKitDevice_withNonCarAudioCod_returnsFalse() {
+        BluetoothClass btClass = createBtClass(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
+        when(mDevice.getBluetoothClass()).thenReturn(btClass);
+
+        assertThat(mCachedDevice.isCarKitDevice()).isFalse();
+    }
+
+    private BluetoothClass createBtClass(int deviceClass) {
+        Parcel p = Parcel.obtain();
+        p.writeInt(deviceClass);
+        p.setDataPosition(0);
+        BluetoothClass bluetoothClass = BluetoothClass.CREATOR.createFromParcel(p);
+        p.recycle();
+        return bluetoothClass;
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT,
+            com.android.bluetooth.flags.Flags.FLAG_ADD_FORCE_DISCONNECT_API
+    })
+    public void disconnect_carKitAndAutomotiveProjectionActive_disconnectsBredrAcl() {
+        when(mDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_CARKIT.getBytes());
+        when(mUiModeManager.getActiveProjectionTypes())
+                .thenReturn(UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+
+        mCachedDevice.disconnect();
+
+        verify(mDevice).disconnectAcl(BluetoothDevice.TRANSPORT_BREDR);
     }
 
     private void updateProfileStatus(LocalBluetoothProfile profile, int status) {

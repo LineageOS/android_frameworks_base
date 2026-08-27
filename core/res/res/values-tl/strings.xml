@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Puno na ang storage ng tablet. Magtanggal ng ilang file upang magbakante ng espasyo."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Puno na ang storage ng relo. Magtanggal ng ilang file upang magbakante ng espasyo."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Puno na ang storage ng Android TV device. Mag-delete ng ilang file para magbakante ng space."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Puno na ang storage ng device. Mag-delete ng ilang file para magbakante ng space."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Puno na ang storage ng telepono. Magtanggal ng ilang file upang magbakante ng espasyo."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{May naka-install na awtoridad sa certificate}one{May mga naka-install na certificate authority}other{May mga naka-install na certificate authority}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Ng isang di-kilalang third party"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Mag-shut down ang iyong tablet."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Magsa-shut down ang iyong Android TV device."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Magsa-shut down ang iyong relo."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Magsa-shut down ang iyong device."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Magsa-shut down ang iyong telepono."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Nais mo bang mag-shut down?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Mag-reboot sa safe mode"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Payagan ang app na alamin ang relatibong posisyon sa pagitan ng mga kalapit na device"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Impormasyon sa Gustong NFC na Serbisyo sa Pagbabayad"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Pinapayagan ang app na makakuha ng impormasyon sa gustong nfc na serbisyo sa pagbabayad tulad ng mga nakarehistrong application ID at destinasyon ng ruta."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"kontrolin ang Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Pinapayagan ang app na makipag-ugnay sa Near Field Communication (NFC) na mga tag, card, at reader."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Event ng transaksyon sa Secure na Elemento"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Ilipat ang device sa kanan mo"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Tumingin nang mas direkta sa iyong camera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Hindi makita ang mukha mo. Ipantay ang telepono sa mata."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Walang na-detect na mukha. Tingnan ang switch ng privacy ng camera."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Masyadong magalaw. Hawakang mabuti ang telepono."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Masyadong magalaw. Hawakan nang maayos ang device."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Paki-enroll muli ang iyong mukha."</string>
@@ -1834,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Kumonekta sa device"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"I-cast ang screen sa device"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Naghahanap ng mga device…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Habang nagka-cast, ise-share ang iyong screen at device audio, maliban sa mga sensitibong notification. Maging maingat sa pagpapakita ng personal na impormasyon."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Mga Setting"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Idiskonekta"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Nagsa-scan..."</string>
@@ -2746,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Magpalit ng user"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"I-mute"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"I-tap para i-mute ang tunog"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Mga tunog mula sa iba pang user"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Browser"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Mga Contact"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Email"</string>
@@ -2803,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Nadiskonekta sa <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cross-device na screen automation"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kinopya sa iyong mga naka-sync na device"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Na-paste mula sa iyong clipboard sa <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Na-paste ang <xliff:g id="APP_NAME">%1$s</xliff:g> mula sa iyong clipboard sa <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Nabago ang status ng store"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Hindi na nakarehistro sa Android ang app store na ito. &lt;a href=%1$s&gt;Matuto pa&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Hindi na nakarehistro sa Android ang app store na ito."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Tandaan"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"May pahintulot ang app na ito na mag-install at mamahala ng mga app sa iyong device. Puwede mong i-update ang iyong preference sa "<annotation id="settings_link">"mga setting"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Isara"</string>
@@ -2822,10 +2822,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Tingnan ang mga tuntunin, patakaran, at suporta ng store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad at privacy"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Naka-on ang Proactive na Tulong"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Nakakatanggap ka ng mga naka-personalize na suhestyon batay sa kung ano ang nasa iyong screen, mga notification, lokasyon"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Huwag nang ipakita ulit"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cross-Device Trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cross-device na trust agent"</string>

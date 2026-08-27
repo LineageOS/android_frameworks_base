@@ -50,21 +50,23 @@ constructor(private val uiEventLogger: UiEventLogger, @AgentIconLog logBuffer: L
             is AgentTaskEventModel -> {
                 logger.i({ "log task event appeared for pkg=$str1: $str2" }) {
                     str1 = packageName
-                    str2 = event.mainContent?.text
+                    str2 = event.mainContent.text
                 }
-                uiEventLogger.log(
+                uiEventLogger.logWithInstanceId(
                     AgentIconUiEvent.AGENT_TASK_EVENT_APPEARED,
                     /* uid= */ 0,
                     packageName,
+                    event.instanceId,
                 )
             }
 
             is AgentContextualEventModel -> {
                 logger.i({ "log contextual event appeared for pkg=$str1" }) { str1 = packageName }
-                uiEventLogger.log(
+                uiEventLogger.logWithInstanceId(
                     AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_APPEARED,
                     /* uid= */ 0,
                     packageName,
+                    event.instanceId,
                 )
             }
         }

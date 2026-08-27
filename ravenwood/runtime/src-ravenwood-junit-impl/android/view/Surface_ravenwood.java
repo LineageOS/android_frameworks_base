@@ -22,6 +22,7 @@ import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.on
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
+import android.platform.test.ravenwood.RavenwoodDeviceState;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
@@ -59,9 +60,9 @@ public class Surface_ravenwood {
 
     static long nativeLockCanvas(long nativeObject, Canvas canvas, Rect dirty) {
         onExperimentalApiCalledAutoDetectMethod();
-        var driver = android.app.RavenwoodAppDriver.getInstance();
-        int w = driver.getDisplayLogicalWidth();
-        int h = driver.getDisplayLogicalHeight();
+        var device = RavenwoodDeviceState.getInstance();
+        int w = device.getDisplayLogicalWidth();
+        int h = device.getDisplayLogicalHeight();
         Bitmap bitmap = sBitmapCache.computeIfAbsent(nativeObject, id ->
                 Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         );
@@ -75,12 +76,12 @@ public class Surface_ravenwood {
 
     static int nativeGetWidth(long nativeObject) {
         onExperimentalApiCalledAutoDetectMethod();
-        return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalWidth();
+        return RavenwoodDeviceState.getInstance().getDisplayLogicalWidth();
     }
 
     static int nativeGetHeight(long nativeObject) {
         onExperimentalApiCalledAutoDetectMethod();
-        return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalHeight();
+        return RavenwoodDeviceState.getInstance().getDisplayLogicalHeight();
     }
 
     static void nativeUnlockCanvasAndPost(long nativeObject, Canvas canvas) {

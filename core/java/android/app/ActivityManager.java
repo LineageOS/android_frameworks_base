@@ -5746,7 +5746,12 @@ public class ActivityManager {
      * @return Returns the user ID that the call should run as.  Will always be a concrete
      * user number, unless <var>allowAll</var> is true in which case it could also be
      * USER_ALL.
+     *
+     * @deprecated Cross-user validation has been consolidated in {@code UserManagerInternal}. Use
+     *             {@code UserManagerInternal#resolveIncomingUser} or
+     *             {@code UserManagerInternal#enforceCrossUserCallPermission} in system_server.
      */
+    @Deprecated
     @Hide
     public static @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,

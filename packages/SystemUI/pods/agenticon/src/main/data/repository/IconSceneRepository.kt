@@ -30,9 +30,13 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @SysUISingleton
-class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer) {
+class IconSceneRepository
+@Inject
+constructor(@AgentIconLog logBuffer: LogBuffer, private val timeSource: TimeSource) {
     private val logger = Logger(logBuffer, "IconSceneRepo")
 
     /**
@@ -42,6 +46,24 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
      * STL goes from the Gone scene to the Lockscreen scene.
      */
     var iconAnimatedAtLeastOnce by mutableStateOf(false)
+
+    /** The [TimeMark] when the currently displayed icon began its animation. */
+    var animationStartedAt by mutableStateOf<TimeMark?>(null)
+        private set
+
+    /**
+     * Returns the existing start [TimeMark] for the current icon animation, or records the current
+     * time if the animation is just beginning.
+     *
+     * Different surfaces (Status Bar, Shade Header, Lockscreen) mount and unmount separate Agent
+     * Icon Composables as the user navigates the system. Storing a single start time in this
+     * repository allows every surface to calculate the exact same elapsed time against a shared
+     * timeline.
+     */
+    fun getOrSetAnimationStartTime(): TimeMark =
+        synchronized(this) {
+            animationStartedAt ?: timeSource.markNow().also { animationStartedAt = it }
+        }
 
     var isShowingDefaultState by mutableStateOf(false)
         private set
@@ -101,6 +123,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         shouldPlayAnimation = true
         isShowingDefaultState = false
         iconAnimatedAtLeastOnce = false
+        animationStartedAt = null
     }
 
     fun setToDefaultIcon(defaultState: AgentDefaultStateModel) {
@@ -114,5 +137,6 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         isShowingDefaultState = true
         iconAnimatedAtLeastOnce = false
         onCurrentAnimationFinished = null
+        animationStartedAt = null
     }
 }

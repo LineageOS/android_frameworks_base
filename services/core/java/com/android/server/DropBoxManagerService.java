@@ -66,7 +66,6 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
-
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -76,9 +75,6 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.ObjectUtils;
 import com.android.server.DropBoxManagerInternal.EntrySource;
 import com.android.server.feature.flags.Flags;
-
-import libcore.io.IoUtils;
-
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileDescriptor;
@@ -89,9 +85,12 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPOutputStream;
+import libcore.io.IoUtils;
 
 /**
  * Implementation of {@link IDropBoxManagerService} using the filesystem.
@@ -113,6 +112,16 @@ public final class DropBoxManagerService extends SystemService {
     private static final int DEFAULT_QUOTA_PERCENT = 10;
     private static final int DEFAULT_RESERVE_PERCENT = 0;
     private static final int QUOTA_RESCAN_MILLIS = 5000;
+    @VisibleForTesting
+    long mTrimDebounceDelayMillis = TimeUnit.SECONDS.toMillis(1);
+
+    private static final Uri[] TRIM_SETTINGS_URIS = new Uri[] {
+            Settings.Global.getUriFor(Settings.Global.DROPBOX_AGE_SECONDS),
+            Settings.Global.getUriFor(Settings.Global.DROPBOX_MAX_FILES),
+            Settings.Global.getUriFor(Settings.Global.DROPBOX_QUOTA_PERCENT),
+            Settings.Global.getUriFor(Settings.Global.DROPBOX_QUOTA_KB),
+            Settings.Global.getUriFor(Settings.Global.DROPBOX_RESERVE_PERCENT)
+    };
 
     private static final boolean PROFILE_DUMP = false;
 
@@ -144,7 +153,15 @@ public final class DropBoxManagerService extends SystemService {
     private StatFs mStatFs = null;
     private int mBlockSize = 0;
     private int mCachedQuotaBlocks = 0;  // Space we can use: computed from free space, etc.
-    private long mCachedQuotaUptimeMillis = 0;
+    /**
+     * The uptime timestamp (in milliseconds) at which the dropbox storage quota
+     * sizing was last recalculated and cached.
+     *
+     * <p>This is marked {@code volatile} because it is reset to 0 in {@link #scheduleTrim} from
+     * the main thread (for global setting changes or broadcasts), but read during execution of
+     * background trimming operations (on the background thread / {@link IoThread}).
+     */
+    private volatile long mCachedQuotaUptimeMillis = 0;
 
     private volatile boolean mBooted = false;
 
@@ -153,28 +170,78 @@ public final class DropBoxManagerService extends SystemService {
 
     private int mMaxFiles = -1; // -1 means uninitialized.
 
-    /** Receives events that might indicate a need to clean up files. */
-    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            // For ACTION_DEVICE_STORAGE_LOW:
-            mCachedQuotaUptimeMillis = 0;  // Force a re-check of quota size
+    /**
+     * A content observer that listens to changes in DropBox settings
+     * (e.g., maximum files, quota limit, etc.) and schedules a debounced trim task.
+     */
+    private ContentObserver mContentObserver;
 
+    /**
+     * A debounced trim task posted to the background thread.
+     * When executed, it initializes the database directories and trims the files to fit the quotas.
+     */
+    @VisibleForTesting
+    final Runnable mTrimRunnable = this::initAndTrimToFit;
+
+    /** Receives events that might indicate a need to clean up files. */
+    @VisibleForTesting
+    final BroadcastReceiver mReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (intent == null
+                            || !Intent.ACTION_DEVICE_STORAGE_LOW.equals(intent.getAction())) {
+                        return;
+                    }
+                    // For ACTION_DEVICE_STORAGE_LOW:
+                    scheduleTrim(/* forceQuotaRecheck= */ true);
+                }
+            };
+
+    /**
+     * Initializes the DropBox directory and trims files to fit the global quotas.
+     * Catches and logs any database initialization or filesystem I/O exceptions.
+     */
+    private void initAndTrimToFit() {
+        try {
+            init();
+            trimToFit();
+        } catch (IOException e) {
+            Slog.e(TAG, "Failed to initialize or trim DropBox database", e);
+        }
+    }
+
+    /**
+     * Schedules a Dropbox database trim operation.
+     *
+     * <p>With the optimization flag enabled, the trim task is debounced and posted to the IoThread
+     * with a delay. Without the flag, a new thread is spawned to run the trim immediately.
+     *
+     * @param forceQuotaRecheck {@code true} to force a recheck of the available quotas.
+     */
+    private void scheduleTrim(boolean forceQuotaRecheck) {
+        if (forceQuotaRecheck) {
+            mCachedQuotaUptimeMillis = 0; // Force a re-check of quota size
+        }
+
+        if (Flags.optimizeDropboxDbTrim()) {
+            // Debounce the trim request by posting it to the background thread with
+            // a delay to avoid spawning excessive threads or running duplicate
+            // trim operations if events arrive in rapid succession.
+            IoThread.getHandler().removeCallbacks(mTrimRunnable);
+            IoThread.getHandler().postDelayed(
+                    mTrimRunnable, mTrimDebounceDelayMillis);
+        } else {
             // Run the initialization in the background (not this main thread).
             // The init() and trimToFit() methods are synchronized, so they still
             // block other users -- but at least the onReceive() call can finish.
             new Thread() {
                 public void run() {
-                    try {
-                        init();
-                        trimToFit();
-                    } catch (IOException e) {
-                        Slog.e(TAG, "Can't init", e);
-                    }
+                    initAndTrimToFit();
                 }
             }.start();
         }
-    };
+    }
 
     private static final BundleMerger sDropboxEntryAddedExtrasMerger;
     static {
@@ -436,14 +503,23 @@ public final class DropBoxManagerService extends SystemService {
                 filter.addAction(Intent.ACTION_DEVICE_STORAGE_LOW);
                 getContext().registerReceiver(mReceiver, filter);
 
-                mContentResolver.registerContentObserver(
-                    Settings.Global.CONTENT_URI, true,
-                    new ContentObserver(new Handler(Looper.getMainLooper())) {
-                        @Override
-                        public void onChange(boolean selfChange) {
-                            mReceiver.onReceive(getContext(), (Intent) null);
-                        }
-                    });
+                mContentObserver =
+                        new ContentObserver(new Handler(Looper.getMainLooper())) {
+                            @Override
+                            public void onChange(boolean selfChange) {
+                                scheduleTrim(/* forceQuotaRecheck= */ true);
+                            }
+                        };
+                if (Flags.optimizeDropboxDbTrim()) {
+                    for (Uri uri : TRIM_SETTINGS_URIS) {
+                        mContentResolver.registerContentObserver(uri, false, mContentObserver);
+                    }
+                } else {
+                    mContentResolver.registerContentObserver(
+                            Settings.Global.CONTENT_URI,
+                            true,
+                            mContentObserver);
+                }
 
                 getLowPriorityResourceConfigs();
                 break;
@@ -457,6 +533,25 @@ public final class DropBoxManagerService extends SystemService {
     /** Retrieves the binder stub -- for test instances */
     public IDropBoxManagerService getServiceStub() {
         return mStub;
+    }
+
+    /**
+     * Unregisters the broadcast receiver and content observers.
+     * Used primarily for testing to avoid test pollution/memory leaks.
+     */
+    @VisibleForTesting
+    void destroy() {
+        try {
+            getContext().unregisterReceiver(mReceiver);
+        } catch (IllegalArgumentException e) {
+            Slog.d(TAG, "Receiver not registered", e);
+        }
+        if (mContentObserver != null) {
+            mContentResolver.unregisterContentObserver(mContentObserver);
+        }
+        if (Flags.optimizeDropboxDbTrim()) {
+            IoThread.getHandler().removeCallbacks(mTrimRunnable);
+        }
     }
 
     public void addData(String tag, byte[] data, int flags) {

@@ -483,6 +483,7 @@ import android.util.proto.ProtoUtils;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.SurfaceControl;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.autofill.AutofillManagerInternal;
@@ -5863,7 +5864,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mPlatformCompat.resetReporting(app.info);
             }
             boolean enableOopr = false;
-            if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
+            if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()
+                    && SurfaceControl.isGraphiteEnabled()) {
                 final boolean isSystemApp = (appInfo.flags & (ApplicationInfo.FLAG_SYSTEM
                         | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
                 if (isSystemApp) {
@@ -15315,6 +15317,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
+    @Deprecated
     @Override
     public @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId, boolean allowAll,
@@ -18818,6 +18821,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             return processMemoryStates;
         }
 
+        @Deprecated
         @Override
         public @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
                 @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
@@ -19192,7 +19196,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         public void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
             synchronized(ActivityManagerService.this) {
-                mServices.cleanUpServices(userId, component, baseIntent);
+                mServices.cleanUpServicesLocked(userId, component, baseIntent);
             }
         }
 

@@ -20,4 +20,12 @@
     <!-- TODO(b/534286579) take a parameter for the agent name -->
     <!-- Default content description for a whisper (agent task event) that contains no text or content description [CHAR LIMIT=NONE] -->
     <string name="whisper_default_content_description">Message from agent</string>
+    <!-- This is the icon-only content description for a 'whisper' (when an AI agent sends a message
+         to the user about a task it is performing in the background). This is only used when the
+         message has no text, only one (or more) icons. [CHAR LIMIT=NONE] [SCREENSHOT=screen/23pdno0d8deno] -->
+    <string name="whisper_icon_only_content_description"><xliff:g example="MyAssistantApp" id="agent_name">%s</xliff:g>: icon</string>
+    <!-- This is the content description for a 'whisper' (when an AI agent sends a message to the
+         user about a task it is performing in the background). Please translate it as if it were a
+         chat message from (for example) MyAssistantApp to the user. [CHAR LIMIT=NONE] [SCREENSHOT=screen/6nhv6v7hek7co] -->
+    <string name="whisper_text_content_description"><xliff:g example="MyAssistantApp" id="agent_name">%1$s</xliff:g>: <xliff:g example="Dog sitting application" id="agent_message">%2$s</xliff:g></string>
 </resources>

@@ -18,153 +18,52 @@ package com.android.systemui.personalcontext
 
 import android.content.Context
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo
-import android.util.Log
 import android.view.MotionEvent
-import android.view.ViewConfiguration
 import android.widget.HorizontalScrollView
-import kotlin.math.abs
 
 /**
- * Custom [HorizontalScrollView] used by [VisualizerViewHostService] to hold the inflated
- * [RemoteViews] provided by the visualizer.
+ * Custom [HorizontalScrollView] used by [VisualizerViewHostService] to hold inflated [RemoteViews]
+ * provided by the visualizer when horizontal overflow scrolling is needed.
  *
  * This is needed because [RemoteViews] does not support horizontal scrolling natively.
  *
- * Output scroll events to the given client based on the configured nested scroll axes.
+ * Enables native horizontal panning and uses [NestedScrollTouchHelper] to forward
+ * vertical/horizontal nested scroll events and fling velocities to clients. Only supports one
+ * nested scroll axis at a time.
  */
-class EmbeddedHorizontalScrollView(
-    context: Context,
-    private val clientInfo: InsightSurfaceClientInfo,
-) : HorizontalScrollView(context) {
+class EmbeddedHorizontalScrollView(context: Context, clientInfo: InsightSurfaceClientInfo) :
+    HorizontalScrollView(context) {
 
     init {
         isFillViewport = true
         isHorizontalScrollBarEnabled = false
     }
 
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private var isNestedScrollingToClient = false
-    private var activeNestedScrollAxes = SCROLL_AXIS_NONE
-    private var lastTouchX = 0f
-    private var lastTouchY = 0f
+    private val touchHelper =
+        NestedScrollTouchHelper(
+            hostView = this,
+            clientInfo = clientInfo,
+            canHostScrollHorizontally = { direction -> super.canScrollHorizontally(direction) },
+        )
 
-    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastTouchX = ev.rawX
-                lastTouchY = ev.rawY
-                isNestedScrollingToClient = false
-                activeNestedScrollAxes = SCROLL_AXIS_NONE
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                val dx = ev.rawX - lastTouchX
-                val dy = ev.rawY - lastTouchY
-                lastTouchX = ev.rawX
-                lastTouchY = ev.rawY
-
-                val isHorizontalDrag = abs(dx) >= abs(dy)
-                if (isHorizontalDrag) {
-                    val canScroll =
-                        if (dx > 0) canScrollHorizontally(-1)
-                        else if (dx < 0) canScrollHorizontally(1) else false
-                    if (!canScroll && abs(dx) > touchSlop) {
-                        val supportsHorizontal =
-                            (clientInfo.nestedScrollAxes and SCROLL_AXIS_HORIZONTAL) != 0
-                        if (supportsHorizontal) {
-                            if (!isNestedScrollingToClient) {
-                                isNestedScrollingToClient = true
-                                activeNestedScrollAxes = SCROLL_AXIS_HORIZONTAL
-                                Log.d(
-                                    TAG,
-                                    "Horizontal scroll edge reached: dispatching onScrollStart(SCROLL_AXIS_HORIZONTAL)",
-                                )
-                                try {
-                                    clientInfo.onScrollStart(SCROLL_AXIS_HORIZONTAL)
-                                } catch (e: Exception) {
-                                    Log.e(
-                                        TAG,
-                                        "Failed to send onScrollStart event to client, id=${clientInfo.id}",
-                                        e,
-                                    )
-                                }
-                            }
-                            Log.v(
-                                TAG,
-                                "Dispatching horizontal onScrollDelta(dx=$dx, dy=$dy) to clientInfo",
-                            )
-                            try {
-                                clientInfo.onScrollDelta(dx, dy)
-                            } catch (e: Exception) {
-                                Log.e(
-                                    TAG,
-                                    "Failed to send onScrollDelta event to client, id=${clientInfo.id}",
-                                    e,
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    val supportsVertical =
-                        (clientInfo.nestedScrollAxes and SCROLL_AXIS_VERTICAL) != 0
-                    if (supportsVertical && abs(dy) > touchSlop) {
-
-                        if (!isNestedScrollingToClient) {
-                            isNestedScrollingToClient = true
-                            activeNestedScrollAxes = SCROLL_AXIS_VERTICAL
-                            Log.d(
-                                TAG,
-                                "Vertical scroll edge reached: dispatching onScrollStart(SCROLL_AXIS_VERTICAL)",
-                            )
-                            try {
-                                clientInfo.onScrollStart(SCROLL_AXIS_VERTICAL)
-                            } catch (e: Exception) {
-                                Log.e(
-                                    TAG,
-                                    "Failed to send onScrollStart event to client, id=${clientInfo.id}",
-                                    e,
-                                )
-                            }
-                        }
-                        Log.v(
-                            TAG,
-                            "Dispatching vertical onScrollDelta(dx=$dx, dy=$dy) to clientInfo",
-                        )
-                        try {
-                            clientInfo.onScrollDelta(dx, dy)
-                        } catch (e: Exception) {
-                            Log.e(
-                                TAG,
-                                "Failed to send onScrollDelta event to client, id=${clientInfo.id}",
-                                e,
-                            )
-                        }
-                    }
-                }
-            }
-
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> {
-                if (isNestedScrollingToClient) {
-                    isNestedScrollingToClient = false
-                    Log.d(TAG, "Touch ended at scroll edge: dispatching onScrollStop to clientInfo")
-                    try {
-                        clientInfo.onScrollStop(activeNestedScrollAxes, 0f, 0f)
-                    } catch (e: Exception) {
-                        Log.e(
-                            TAG,
-                            "Failed to send onScrollStop event to client, id=${clientInfo.id}",
-                            e,
-                        )
-                    }
-                    activeNestedScrollAxes = SCROLL_AXIS_NONE
-                }
-            }
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (touchHelper.isLockedToVertical()) {
+            // Block HorizontalScrollView from intercepting touches when gesture is locked to
+            // vertical
+            return false
         }
-        return super.dispatchTouchEvent(ev)
+        return super.onInterceptTouchEvent(ev)
     }
 
-    companion object {
-        private const val TAG = "EmbeddedHorizScrollView"
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (touchHelper.isLockedToVertical()) {
+            // Block HorizontalScrollView from panning horizontally when gesture is locked to
+            // vertical
+            return false
+        }
+        return super.onTouchEvent(ev)
     }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
+        touchHelper.dispatchTouchEvent(ev) { event -> super.dispatchTouchEvent(event) }
 }

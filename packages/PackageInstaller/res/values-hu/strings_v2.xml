@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"A(z) <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> alkalmazás nincs telepítve"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Hiba történt"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Telepíti ezt az alkalmazásboltot?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Frissíti ezt az alkalmazásboltot?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ez az alkalmazásbolt regisztrálva van az Androiddal"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Az alkalmazásbolt telepítésével engedélyezi, hogy az alkalmazásokat telepítsen az eszközére, és kezelje őket"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Ez az alkalmazásbolt alkalmazásokat telepíthet az eszközre, valamint kezelheti az eszközön lévő alkalmazásokat"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Az alkalmazásvéleményeket, a letöltéseket és a frissítéseket a fejlesztő (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) kezeli"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Az alkalmazásvéleményeket, a letöltéseket és a frissítéseket az áruház fejlesztője kezeli"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Boltra vonatkozó feltételek, irányelvek és támogatás megtekintése"</string>

@@ -274,6 +274,22 @@ final class BinderService extends IPersonalContextManager.Stub {
 
     @RequiresNoPermission
     @Override
+    public void registerUnderstanderCallback(
+            PersonalContextManagerMetadata metadata,
+            android.app.personalcontext.IUnderstanderCallback callback) {
+        mProxy.registerUnderstanderCallback(createInvocation(metadata), callback);
+    }
+
+    @RequiresNoPermission
+    @Override
+    public void unregisterUnderstanderCallback(
+            PersonalContextManagerMetadata metadata,
+            android.app.personalcontext.IUnderstanderCallback callback) {
+        mProxy.unregisterUnderstanderCallback(createInvocation(metadata), callback);
+    }
+
+    @RequiresNoPermission
+    @Override
     public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
             @Nullable FileDescriptor err, @NonNull String[] args,
             @Nullable ShellCallback callback, @NonNull ResultReceiver resultReceiver)

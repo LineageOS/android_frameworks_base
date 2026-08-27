@@ -22,7 +22,6 @@ import android.util.Log
 import android.view.Display
 import android.view.WindowManager.ScreenshotSource
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.internal.logging.UiEventLogger
 import com.android.internal.util.ScreenshotRequest
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -80,7 +79,7 @@ constructor(
     private val displayManager: DisplayManager,
     @Application private val mainScope: CoroutineScope,
     private val screenshotRequestProcessor: ScreenshotRequestProcessor,
-    private val uiEventLogger: UiEventLogger,
+    private val screenshotLogger: ScreenshotLogger,
     private val screenshotNotificationControllerFactory: ScreenshotNotificationsController.Factory,
     private val screenshotProxy: ScreenshotProxy,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
@@ -103,7 +102,11 @@ constructor(
         val screenshotHandler = getScreenshotController(display)
         dispatchToController(
             screenshotHandler,
-            ScreenshotData.fromRequest(screenshotRequest, display.displayId),
+            ScreenshotData.fromRequest(
+                screenshotRequest,
+                display.displayId,
+                screenshotLogger.getNewInstanceId(),
+            ),
             onSaved,
             requestCallback,
         )
@@ -126,7 +129,6 @@ constructor(
                     onFailedScreenshotRequest(rawScreenshotData, callback)
                 }
                 .getOrNull() ?: return
-
         logScreenshotRequested(screenshotData)
         Log.d(TAG, "Screenshot request: $screenshotData")
         try {
@@ -143,10 +145,9 @@ constructor(
      * event.
      */
     private fun logScreenshotRequested(screenshotData: ScreenshotData) {
-        uiEventLogger.log(
+        screenshotLogger.log(
             ScreenshotEvent.getScreenshotSource(screenshotData.source),
-            0,
-            screenshotData.packageNameString,
+            screenshotData,
         )
     }
 
@@ -154,7 +155,7 @@ constructor(
         screenshotData: ScreenshotData,
         callback: RequestCallback,
     ) {
-        uiEventLogger.log(SCREENSHOT_CAPTURE_FAILED, 0, screenshotData.packageNameString)
+        screenshotLogger.log(SCREENSHOT_CAPTURE_FAILED, screenshotData)
         getNotificationController(screenshotData.displayId)
             .notifyScreenshotError(R.string.screenshot_failed_to_capture_text)
         callback.reportError()

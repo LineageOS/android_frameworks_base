@@ -43,16 +43,6 @@ flag {
 }
 
 flag {
-    name: "default_desk_without_warmup_migration"
-    namespace: "lse_desktop_experience"
-    description: "Moves desk creation to coroutines to guarantee non-null default desk"
-    bug: "406890311"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "defer_resume_focus_in_non_focused_window"
     namespace: "lse_desktop_experience"
     description: "Gates the logic that prevents the system from restoring focus to a view /n"
@@ -938,6 +928,13 @@ flag {
 }
 
 flag {
+    name: "enable_mime_icon_dynamic_color"
+    namespace: "lse_desktop_experience"
+    description: "Enable dynamic color support for MIME icons."
+    bug: "400263417"
+}
+
+flag {
     name: "enable_multi_display_split"
     namespace: "lse_desktop_experience"
     description: "Enables split screen on multiple displays at the same time"
@@ -1783,6 +1780,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Don't force-kill processes of Desktop tasks closed through core transitions."
     bug: "438483836"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "task_position_child_at_update_top_resumed_activity"
+    namespace: "lse_desktop_experience"
+    description: "Let Task#positionChildAt trigger a call to update the top-resumed activity."
+    bug: "522360876"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -1986,34 +1986,28 @@ private fun UmoLegacy(viewModel: BaseCommunalViewModel, modifier: Modifier = Mod
 /** Container of the glanceable hub grid to enable accessibility actions when focused. */
 @Composable
 fun AccessibilityContainer(viewModel: BaseCommunalViewModel, content: @Composable () -> Unit) {
-    val context = LocalContext.current
     val isFocusable by viewModel.isFocusable.collectAsStateWithLifecycle(initialValue = false)
+    val contentDescription =
+        stringResource(R.string.accessibility_content_description_for_communal_hub)
+    val closeActionLabel = stringResource(R.string.accessibility_action_label_close_communal_hub)
+    val editWidgetsActionLabel = stringResource(R.string.accessibility_action_label_edit_widgets)
     Box(
         modifier =
             Modifier.fillMaxWidth().wrapContentHeight().thenIf(
                 isFocusable && !viewModel.isEditMode
             ) {
                 Modifier.focusable(isFocusable).semantics {
-                    contentDescription =
-                        context.getString(
-                            R.string.accessibility_content_description_for_communal_hub
-                        )
+                    this.contentDescription = contentDescription
                     customActions =
                         listOf(
-                            CustomAccessibilityAction(
-                                context.getString(
-                                    R.string.accessibility_action_label_close_communal_hub
-                                )
-                            ) {
+                            CustomAccessibilityAction(closeActionLabel) {
                                 viewModel.changeScene(
                                     CommunalScenes.Blank,
                                     "closed by accessibility",
                                 )
                                 true
                             },
-                            CustomAccessibilityAction(
-                                context.getString(R.string.accessibility_action_label_edit_widgets)
-                            ) {
+                            CustomAccessibilityAction(editWidgetsActionLabel) {
                                 viewModel.setSelectedKey(null)
                                 viewModel.onOpenWidgetEditor()
                                 true

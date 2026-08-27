@@ -22,6 +22,7 @@ import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.res.R
@@ -60,11 +61,10 @@ constructor(
     private var lastAlarmInfo: AlarmManager.AlarmClockInfo? = null
     private var icon: QSTile.Icon? = null
     @VisibleForTesting internal val defaultIntent = Intent(AlarmClock.ACTION_SHOW_ALARMS)
-    private val callback =
-        NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
-            lastAlarmInfo = nextAlarm
-            refreshState()
-        }
+    private val callback = NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
+        lastAlarmInfo = nextAlarm
+        refreshState()
+    }
 
     init {
         nextAlarmController.observe(this, callback)
@@ -109,6 +109,9 @@ constructor(
                 state.state = Tile.STATE_INACTIVE
             }
         state.contentDescription = TextUtils.concat(state.label, ", ", state.secondaryLabel)
+        if (QsTilesAccessibilityImprovements.isEnabled) {
+            state.expandedAccessibilityClassName = Button::class.java.name
+        }
     }
 
     override fun getTileLabel(): CharSequence {

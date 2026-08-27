@@ -16,15 +16,12 @@
 
 package android.telephony.data;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
-
-import com.android.internal.telephony.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -91,7 +88,6 @@ public final class TrafficDescriptor implements Parcelable {
     public @interface ConnectionCapability {}
 
     /** Unknown connection capability. */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_UNKNOWN = 0b00000000;
 
     /**
@@ -99,53 +95,42 @@ public final class TrafficDescriptor implements Parcelable {
      * networks. Voice, Video and SMS over IMS DNN, as well as RCS (Rich Communication Services)
      * are included in this traffic category.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_IMS = 0b00000001;
 
     /** MMS (Multimedia Messaging Service) */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_MMS = 0b00000010;
 
     /** SUPL (Secure User Plane Location) */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_SUPL = 0b00000100;
 
     /**
      * Internet data traffic with wide availability but no critical requirements on latency or
      * data rates.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_INTERNET = 0b00001000;
 
     /** LCS user plane positioning */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_LCS_USER_PLANE_POSITIONING = 0b00010000;
 
     /** Delay-tolerant, low sustained data rate IoT traffic. */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_IOT_DELAY_TOLERANT = 0b10100001;
 
     /** Non-delay-tolerant, low sustained data rate IoT traffic */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_IOT_NON_DELAY_TOLERANT = 0b10100010;
 
     /** Downlink streaming, characterized as downlink high data rates content and low latency. */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_DOWNLINK_STREAMING = 0b10100011;
 
     /** Uplink streaming, characterized as uplink high data rates content and low latency */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_UPLINK_STREAMING = 0b10100100;
 
     /**
      * Vehicle-to-Everything (V2X) traffic comprising V2X messages,
      * characterized by low latency, high reliability, and high availability.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_VEHICULAR_COMMUNICATIONS = 0b10100101;
 
     /** Real time interactive traffic, for example, for gaming or AR/VR. */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_REAL_TIME_INTERACTIVE = 0b10100110;
 
     /**
@@ -153,7 +138,6 @@ public final class TrafficDescriptor implements Parcelable {
      * interface at the UE, for instance instant messaging, VoIP, and video collaboration through
      * the same application.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_UNIFIED_COMMUNICATIONS = 0b10100111;
 
     /**
@@ -162,21 +146,18 @@ public final class TrafficDescriptor implements Parcelable {
      * should/can be subject of scheduling (e.g., at specific time of day) by the
      * applications/networks.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_BACKGROUND = 0b10101000;
 
     /**
      * Mission-critical communications, may include MC-PTT, MC
      * video, and MC data.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_MISSION_CRITICAL_COMMUNICATIONS = 0b10101001;
 
     /**
      * Time Critical Communications, with bounded, low to very low
      * latency requirements, and high availability.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_TIME_CRITICAL_COMMUNICATIONS = 0b10101010;
 
     /**
@@ -184,7 +165,6 @@ public final class TrafficDescriptor implements Parcelable {
      * un-acknowledged mode at the Radio Link Control (RLC) layer. E.g., for certain real time
      * voice or video traffic.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public static final int CONNECTION_CAPABILITY_LOW_LATENCY_LOSS_TOLERANT_UNACK = 0b10101011;
 
     /**
@@ -447,7 +427,6 @@ public final class TrafficDescriptor implements Parcelable {
      *         Returns {@link #CONNECTION_CAPABILITY_UNKNOWN} if not specified.
      * @see Builder#setConnectionCapability(int)
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
     public @ConnectionCapability int getConnectionCapability() {
         return mConnectionCapability;
     }
@@ -556,7 +535,6 @@ public final class TrafficDescriptor implements Parcelable {
          * @param connectionCapability The connection capability constant to set.
          * @return The same instance of the builder.
          */
-        @FlaggedApi(Flags.FLAG_ENABLE_TRAFFIC_DESCRIPTOR_CONNECTION_CAPABILITY)
         @NonNull
         public Builder setConnectionCapability(@ConnectionCapability int connectionCapability) {
             this.mConnectionCapability = connectionCapability;

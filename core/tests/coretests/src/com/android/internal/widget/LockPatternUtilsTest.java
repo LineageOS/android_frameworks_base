@@ -30,6 +30,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
@@ -60,6 +61,7 @@ import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.test.mock.MockContentResolver;
@@ -85,6 +87,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 @RunWith(AndroidJUnit4.class)
+@Presubmit
 @SmallTest
 @DisabledOnRavenwood(blockedBy = LockPatternUtils.class)
 public class LockPatternUtilsTest {
@@ -127,7 +130,7 @@ public class LockPatternUtilsTest {
         when(mLockSettings.getLong("lockscreen.password_type", PASSWORD_QUALITY_UNSPECIFIED,
                 DEMO_USER_ID)).thenReturn((long) PASSWORD_QUALITY_MANAGED);
         when(mLockSettings.getLockoutEndTime(USER_ID)).thenReturn(asParcel(LOCKOUT_END_TIME));
-        when(mLockSettings.hasSecureLockScreen()).thenReturn(true);
+        when(mLockSettings.hasSecureLockScreen()).thenReturn(isSecure);
         mLockPatternUtils = new LockPatternUtils(context, mLockSettings, mTimeSinceBootSupplier,
                 /* looper= */ null);
 
@@ -636,5 +639,94 @@ public class LockPatternUtilsTest {
 
     private static ParcelDuration asParcel(Duration duration) {
         return new ParcelDuration(duration);
+    }
+
+    @Test
+    public void testSetLockCredential() throws Exception {
+        configureTest(/* isSecure= */ true, false, 2);
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        mLockPatternUtils.setLockCredential(newCredential, oldCredential, USER_ID);
+
+        verify(mLockSettings).setLockCredential(eq(newCredential), eq(oldCredential), eq(USER_ID));
+    }
+
+    @Test
+    public void testSetLockCredential_withFlags() throws Exception {
+        configureTest(/* isSecure= */ true, false, 2);
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        mLockPatternUtils.setLockCredential(newCredential, oldCredential, USER_ID, /* flags= */ 0);
+
+        verify(mLockSettings)
+                .setLockCredentialWithFlags(
+                        eq(newCredential), eq(oldCredential), eq(USER_ID), eq(0));
+    }
+
+    @Test
+    public void testSetLockCredential_noSecureLockScreen_throwsException() throws Exception {
+        configureTest(/* isSecure= */ false, false, 2);
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mLockPatternUtils.setLockCredential(newCredential, oldCredential, USER_ID));
+    }
+
+    @Test
+    public void testSetLockCredential_withFlags_noSecureLockScreen_throwsException()
+            throws Exception {
+        configureTest(/* isSecure= */ false, false, 2);
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () ->
+                        mLockPatternUtils.setLockCredential(
+                                newCredential, oldCredential, USER_ID, /* flags= */ 0));
+    }
+
+    @Test
+    public void testSetLockCredential_remoteException() throws Exception {
+        configureTest(/* isSecure= */ true, false, 2);
+        when(mLockSettings.setLockCredential(any(), any(), anyInt()))
+                .thenThrow(new RemoteException());
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        assertThrows(
+                RuntimeException.class,
+                () -> mLockPatternUtils.setLockCredential(newCredential, oldCredential, USER_ID));
+    }
+
+    @Test
+    public void testSetLockCredential_withFlags_remoteException() throws Exception {
+        configureTest(/* isSecure= */ true, false, 2);
+        when(mLockSettings.setLockCredentialWithFlags(any(), any(), anyInt(), anyInt()))
+                .thenThrow(new RemoteException());
+        final LockscreenCredential newCredential =
+                LockscreenCredential.createPassword("new-password");
+        final LockscreenCredential oldCredential =
+                LockscreenCredential.createPassword("old-password");
+
+        assertThrows(
+                RuntimeException.class,
+                () ->
+                        mLockPatternUtils.setLockCredential(
+                                newCredential, oldCredential, USER_ID, /* flags= */ 0));
     }
 }

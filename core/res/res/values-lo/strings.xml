@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"ອະນຸຍາດໃຫ້ແອັບກຳນົດຕຳແໜ່ງທີ່ກ່ຽວຂ້ອງກັນລະຫວ່າງອຸປະກອນທີ່ຢູ່ໃກ້ຄຽງ"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ຂໍ້ມູນບໍລິການການຈ່າຍເງິນ NFC ທີ່ຕ້ອງການ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"ອະນຸຍາດໃຫ້ແອັບຮັບຂໍ້ມູນບໍລິການການຈ່າຍເງິນ NFC ທີ່ຕ້ອງການໄດ້ ເຊັ່ນ: ການຊ່ວຍເຫຼືອແບບລົງທະບຽນ ແລະ ປາຍທາງເສັ້ນທາງ."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ຄວບຄຸມ Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ອະນຸຍາດໃຫ້ແອັບຯຕິດຕໍ່ສື່ສານກັບປ້າຍກຳກັບ, ບັດ ແລະໂຕອ່ານຂອງການສື່ສານໄລຍະສັ້ນ (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"ເຫດການທຸລະກໍາອົງປະກອບຄວາມປອດໄພ"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ຫຍັບອຸປະກອນໄປທາງຂວາຂອງທ່ານ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ເບິ່ງຊື່ໆໄປຫາກ້ອງຂອງທ່ານໃຫ້ຫຼາຍຂຶ້ນ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ບໍ່ເຫັນໃບໜ້າຂອງທ່ານ. ຖືໂທລະສັບຂອງທ່ານໄວ້ໃນລະດັບສາຍຕາ."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"ບໍ່ພົບໃບໜ້າ. ກວດສອບສະວິດຄວາມເປັນສ່ວນຕົວຂອງກ້ອງ."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ເຄື່ອນໄຫວຫຼາຍເກີນໄປ. ກະລຸນາຖືໂທລະສັບໄວ້ຊື່ໆ."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ມີການເຄື່ອນໄຫວຫຼາຍເກີນໄປ. ຖືອຸປະກອນໃຫ້ທ່ຽງ."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"ກະລຸນາລົງທະບຽນອຸປະກອນຂອງທ່ານອີກເທື່ອໜຶ່ງ."</string>
@@ -2746,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ສະຫຼັບຜູ້ໃຊ້"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ປິດສຽງ"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ແຕະເພື່ອປິດສຽງ"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"ສຽງຈາກຜູ້ໃຊ້ຄົນອື່ນ"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ໂປຣແກຣມທ່ອງເວັບ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"ລາຍຊື່ຜູ້ຕິດຕໍ່"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ອີເມວ"</string>
@@ -2822,10 +2828,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ເບິ່ງຂໍ້ກຳນົດ, ນະໂຍບາຍ ແລະ ການຊ່ວຍເຫຼືອຂອງຮ້ານຄ້າ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ເຂົ້າໃຈແລ້ວ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ຄວາມປອດໄພ ແລະ ຄວາມເປັນສ່ວນຕົວ"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດເປີດຢູ່"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ທ່ານຈະໄດ້ຮັບຄຳແນະນຳທີ່ປັບແຕ່ງສ່ວນຕົວໂດຍອີງຕາມຂໍ້ມູນຢູ່ໜ້າຈໍຂອງທ່ານ, ການແຈ້ງເຕືອນ, ສະຖານທີ່"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ບໍ່ຕ້ອງສະແດງອີກ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ຄວາມໜ້າເຊື່ອຖືຂ້າມອຸປະກອນ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ຕົວແທນທີ່ເຊື່ອຖືໄດ້ແບບຂ້າມອຸປະກອນ"</string>

@@ -45,14 +45,11 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.util.ArrayMap;
-import android.util.ArraySet;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
-import com.android.server.SystemConfig;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 
 import org.junit.Rule;
@@ -322,7 +319,8 @@ public class AccessControllerTest {
         validService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
 
         final AccessController controller = new AccessControllerBuilder()
-                .setStrictPccCheckEnabled(true)
+                .addPccAllowedPackage("com.foo.valid")
+                .addPccAllowedPackage("com.foo.baz")
                 .build();
 
         int multipleFlags = AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -337,24 +335,26 @@ public class AccessControllerTest {
     }
 
     @Test
-    public void testPccOrTrustedCheck_strictCheckEnabled() {
+    public void testPccOrTrustedCheck() {
         final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
         pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
 
-        // This service has restricted access but should not be allowed as the strict check is
-        // enabled.
-        final String accessRestrictedPackage = "com.access.restricted";
-        final ServiceInfo accessRestrictedService =
-                serviceInfo(accessRestrictedPackage, "bad_service_2", null);
+        final ServiceInfo pccFlagOnlyService =
+                serviceInfo("com.foo.flag_only", "bad_service_1", null);
+        pccFlagOnlyService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
+
+        final ServiceInfo pccAllowedOnlyService =
+                serviceInfo("com.foo.allowed_only", "bad_service_2", null);
+
+        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service_3", null);
 
         // Trusted components are always allowed.
         final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
 
         final AccessController controller =
                 new AccessControllerBuilder()
-                        .setStrictPccCheckEnabled(true)
-                        .setHasAllowedAssociationsPackages(List.of(accessRestrictedPackage))
+                        .addPccAllowedPackage("com.foo.baz")
+                        .addPccAllowedPackage("com.foo.allowed_only")
                         .addTrustedService(trustedService)
                         .build();
 
@@ -364,94 +364,21 @@ public class AccessControllerTest {
                 .isTrue();
         assertThat(
                         controller.isServiceAllowed(
-                                nonPccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
+                                pccFlagOnlyService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isFalse();
-
         assertThat(
                         controller.isServiceAllowed(
-                                accessRestrictedService,
+                                pccAllowedOnlyService,
                                 AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
+                .isFalse();
+        assertThat(
+                        controller.isServiceAllowed(
+                                nonPccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isFalse();
 
         assertThat(
                 controller.isServiceAllowed(
                         trustedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isTrue();
-    }
-
-    @Test
-    public void testPccOrTrustedCheck_pccAllowedPackage() {
-        final ServiceInfo pccAllowedService = serviceInfo("com.pcc.allowed", "service", null);
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "service", null);
-
-        final AccessController controller =
-                new AccessControllerBuilder()
-                        .setStrictPccCheckEnabled(true)
-                        .addPccAllowedPackage("com.pcc.allowed")
-                        .build();
-
-        assertThat(
-                        controller.isServiceAllowed(
-                                pccAllowedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isTrue();
-        assertThat(
-                        controller.isServiceAllowed(
-                                nonPccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isFalse();
-    }
-
-    @Test
-    public void testPccOrTrustedCheck_strictCheckDisabled() {
-        final ServiceInfo pccService = serviceInfo("com.foo.baz", "good_service", null);
-        pccService.flags |= ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX;
-        final ServiceInfo nonPccService = serviceInfo("com.foo.bar", "bad_service", null);
-
-        // Restricted access is allowed if strict check is disabled
-        final String accessRestrictedPackage = "com.access.restricted";
-        final ServiceInfo accessRestrictedService =
-                serviceInfo(accessRestrictedPackage, "bad_service_2", null);
-
-        // Having internet permission cancels out restricted access status.
-        final String notAccessRestrictedPackage = "com.access.restricted2";
-        final ServiceInfo notAccessRestrictedService =
-                serviceInfo(notAccessRestrictedPackage, "bad_service_2", null);
-
-        // Trusted components are always allowed.
-        final ServiceInfo trustedService = serviceInfo("com.trusted", "good_service_2", null);
-
-        final AccessController controller =
-                new AccessControllerBuilder()
-                        .setStrictPccCheckEnabled(false)
-                        .setHasAllowedAssociationsPackages(
-                                List.of(accessRestrictedPackage, notAccessRestrictedPackage))
-                        .allowPermission(
-                                Set.of(notAccessRestrictedPackage), Manifest.permission.INTERNET)
-                        .addTrustedService(trustedService)
-                        .build();
-
-        assertThat(
-                        controller.isServiceAllowed(
-                                pccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isTrue();
-        assertThat(
-                        controller.isServiceAllowed(
-                                nonPccService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isFalse();
-
-        assertThat(
-                        controller.isServiceAllowed(
-                                accessRestrictedService,
-                                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isTrue();
-        assertThat(
-                        controller.isServiceAllowed(
-                                notAccessRestrictedService,
-                                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
-                .isFalse();
-
-        assertThat(
-                        controller.isServiceAllowed(
-                                trustedService, AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE))
                 .isTrue();
     }
 
@@ -471,7 +398,7 @@ public class AccessControllerTest {
 
         final AccessController controller =
                 new AccessControllerBuilder()
-                        .setStrictPccCheckEnabled(true)
+                        .addPccAllowedPackage("com.foo.baz")
                         .setRoleHolders(
                                 List.of(autoRolePackageName),
                                 AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION)
@@ -515,7 +442,7 @@ public class AccessControllerTest {
 
         final AccessController controller =
                 new AccessControllerBuilder()
-                        .setStrictPccCheckEnabled(true)
+                        .addPccAllowedPackage("com.foo.baz")
                         .setRoleHolders(
                                 List.of(autoRolePackageName),
                                 AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION)
@@ -785,7 +712,6 @@ public class AccessControllerTest {
         private final PermissionManager mPermissionManager = mock(PermissionManager.class);
         private final RoleManager mRoleManager = mock(RoleManager.class);
         private final PccSandboxManager mPccSandboxManager = mock(PccSandboxManager.class);
-        private final SystemConfig mSystemConfig = mock(SystemConfig.class);
 
         private final PermissionEnforcer mPermissionEnforcer = mock(PermissionEnforcer.class);
 
@@ -823,12 +749,6 @@ public class AccessControllerTest {
                         .checkPackageNamePermission(
                                 eq(permission), eq(packageName), anyInt(), anyInt());
             }
-            return this;
-        }
-
-        public AccessControllerBuilder setStrictPccCheckEnabled(boolean enabled) {
-            when(mResources.getBoolean(R.bool.config_enableStrictPersonalContextPccNextCheck))
-                    .thenReturn(enabled);
             return this;
         }
 
@@ -876,19 +796,6 @@ public class AccessControllerTest {
             setStringsToResource(receivers,
                     R.array.config_allowlistPersonalContextInsightFiltering);
 
-            return this;
-        }
-
-        public AccessControllerBuilder setHasAllowedAssociationsPackages(
-                List<String> packageNames) {
-            ArrayMap<String, ArraySet<String>> allowedAssociations = new ArrayMap<>();
-            for (String packageName : packageNames) {
-                // Just need to put anything in the set so it's not empty.
-                ArraySet<String> associations = new ArraySet<>();
-                associations.add("test association");
-                allowedAssociations.put(packageName, associations);
-            }
-            when(mSystemConfig.getAllowedAssociations()).thenReturn(allowedAssociations);
             return this;
         }
 
@@ -984,11 +891,6 @@ public class AccessControllerTest {
                         @Override
                         public RoleManager getRoleManager() {
                             return mRoleManager;
-                        }
-
-                        @Override
-                        public SystemConfig getSystemConfig() {
-                            return mSystemConfig;
                         }
 
                         @Override

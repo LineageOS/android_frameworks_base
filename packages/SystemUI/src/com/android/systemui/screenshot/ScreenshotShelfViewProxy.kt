@@ -35,7 +35,6 @@ import android.window.OnBackInvokedDispatcher
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
-import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Flags
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
@@ -59,7 +58,7 @@ import dagger.assisted.AssistedInject
 class ScreenshotShelfViewProxy
 @AssistedInject
 constructor(
-    private val logger: UiEventLogger,
+    private val logger: ScreenshotLogger,
     private val viewModel: ScreenshotViewModel,
     shelfViewBinder: ScreenshotShelfViewBinder,
     private val thumbnailObserver: ThumbnailObserver,
@@ -80,7 +79,7 @@ constructor(
     val view: ScreenshotShelfView =
         LayoutInflater.from(context).inflate(R.layout.screenshot_shelf, null) as ScreenshotShelfView
     val screenshotPreview: View
-    var packageName: String = ""
+    var screenshotData: ScreenshotData? = null
     var callbacks: ScreenshotViewCallback? = null
     var screenshot: ScreenshotData? = null
         set(value) {
@@ -179,7 +178,7 @@ constructor(
             debugLog(DEBUG_DISMISS) { "Already dismissing, ignoring duplicate command $event" }
             return
         }
-        event?.let { logger.log(it, 0, packageName) }
+        event?.let { logger.log(it, screenshotData) }
 
         if (SCREENSHOT_DISMISSAL_SPRING.isTrue()) {
             animationController.startDismissal(velocity) {

@@ -330,9 +330,14 @@ public class DataLeakPreventionRulesTest {
                         EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false);
         assertThat(enforcement1.getVerdict()).isEqualTo(EnforcementAction.VERDICT_ALLOWED);
         assertThat(enforcement1.isReportingEnabled()).isFalse();
+        assertThat(enforcement1.getBriefHelpMessage()).isNull();
+        assertThat(enforcement1.getDetailedHelpMessage()).isNull();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction {mVerdict=1, mReportingEnabled=false}");
+                .isEqualTo(
+                        "EnforcementAction {mVerdict=1, mReportingEnabled=false,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -348,9 +353,14 @@ public class DataLeakPreventionRulesTest {
                         EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ true);
         assertThat(enforcement1.getVerdict()).isEqualTo(EnforcementAction.VERDICT_REDACTED);
         assertThat(enforcement1.isReportingEnabled()).isTrue();
+        assertThat(enforcement1.getBriefHelpMessage()).isNull();
+        assertThat(enforcement1.getDetailedHelpMessage()).isNull();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction {mVerdict=3, mReportingEnabled=true}");
+                .isEqualTo(
+                        "EnforcementAction {mVerdict=3, mReportingEnabled=true,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -366,9 +376,14 @@ public class DataLeakPreventionRulesTest {
                         EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
         assertThat(enforcement1.getVerdict()).isEqualTo(EnforcementAction.VERDICT_BLOCKED);
         assertThat(enforcement1.isReportingEnabled()).isTrue();
+        assertThat(enforcement1.getBriefHelpMessage()).isNull();
+        assertThat(enforcement1.getDetailedHelpMessage()).isNull();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction {mVerdict=2, mReportingEnabled=true}");
+                .isEqualTo(
+                        "EnforcementAction {mVerdict=2, mReportingEnabled=true,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -378,19 +393,145 @@ public class DataLeakPreventionRulesTest {
     }
 
     @Test
+    public void testEnforcementAction_withHelpMessages_valid() {
+        EnforcementAction enforcement1 =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        "brief message",
+                        "detailed message");
+        assertThat(enforcement1.getVerdict()).isEqualTo(EnforcementAction.VERDICT_BLOCKED);
+        assertThat(enforcement1.isReportingEnabled()).isTrue();
+        assertThat(enforcement1.getBriefHelpMessage()).isEqualTo("brief message");
+        assertThat(enforcement1.getDetailedHelpMessage()).isEqualTo("detailed message");
+        assertThat(enforcement1.describeContents()).isEqualTo(0);
+        assertThat(enforcement1.toString())
+                .isEqualTo(
+                        "EnforcementAction {mVerdict=2, mReportingEnabled=true, "
+                                + "mBriefHelpMessage=brief message, "
+                                + "mDetailedHelpMessage=detailed message}");
+
+        EnforcementAction enforcement2 =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        "brief message",
+                        "detailed message");
+        assertThat(enforcement1).isEqualTo(enforcement2);
+        assertThat(enforcement1.hashCode()).isEqualTo(enforcement2.hashCode());
+    }
+
+    @Test
+    public void testEnforcementAction_createAllowWithHelpMessage() {
+        EnforcementAction enforcement =
+                EnforcementAction.createAllowWithHelpMessage(
+                        /* reportingEnabled= */ false, "brief", "detailed");
+        assertThat(enforcement.getVerdict()).isEqualTo(EnforcementAction.VERDICT_ALLOWED);
+        assertThat(enforcement.isReportingEnabled()).isFalse();
+        assertThat(enforcement.getBriefHelpMessage()).isEqualTo("brief");
+        assertThat(enforcement.getDetailedHelpMessage()).isEqualTo("detailed");
+    }
+
+    @Test
+    public void testEnforcementAction_helpMessageTruncation() {
+        String longBrief = "A".repeat(60);
+        String longDetailed = "B".repeat(200);
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        longBrief,
+                        longDetailed);
+        assertThat(action.getBriefHelpMessage()).isEqualTo("A".repeat(50));
+        assertThat(action.getDetailedHelpMessage()).isEqualTo("B".repeat(150));
+    }
+
+    @Test
+    public void testEnforcementAction_helpMessageTruncation_surrogatePair() {
+        // High surrogate \uD83D, low surrogate \uDE00
+        String surrogatePair = "\uD83D\uDE00";
+        String briefWithSurrogateAtBoundary = "A".repeat(49) + surrogatePair; // Length 51
+        String detailedWithSurrogateAtBoundary = "B".repeat(149) + surrogatePair; // Length 151
+
+        EnforcementAction action =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        briefWithSurrogateAtBoundary,
+                        detailedWithSurrogateAtBoundary);
+
+        // Truncation should back off by 1 to not split the surrogate pair
+        assertThat(action.getBriefHelpMessage()).isEqualTo("A".repeat(49));
+        assertThat(action.getDetailedHelpMessage()).isEqualTo("B".repeat(149));
+
+        String briefWithSurrogateAfterBoundary = "A".repeat(50) + surrogatePair; // Length 52
+        EnforcementAction action2 =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        briefWithSurrogateAfterBoundary,
+                        null);
+        assertThat(action2.getBriefHelpMessage()).isEqualTo("A".repeat(50));
+    }
+
+    @Test
+    public void testEnforcementAction_parcelConstructorTruncatesAndPreventsSurrogateSplit() {
+        Parcel parcel = Parcel.obtain();
+        try {
+            // Write payload manually bypassing EnforcementAction constructors:
+            // 1. Verdict
+            parcel.writeInt(EnforcementAction.VERDICT_BLOCKED);
+            // 2. Reporting enabled
+            parcel.writeBoolean(true);
+            // 3. Oversized brief message with surrogate pair at boundary
+            String brief = "A".repeat(49) + "\uD83D\uDE00"; // Length 51
+            parcel.writeString8(brief);
+            // 4. Oversized detailed message with surrogate pair at boundary
+            String detailed = "B".repeat(149) + "\uD83D\uDE00"; // Length 151
+            parcel.writeString8(detailed);
+
+            parcel.setDataPosition(0);
+
+            EnforcementAction action = EnforcementAction.CREATOR.createFromParcel(parcel);
+
+            // Verify safe truncation from Parcel
+            assertThat(action.getBriefHelpMessage()).isEqualTo("A".repeat(49));
+            assertThat(action.getDetailedHelpMessage()).isEqualTo("B".repeat(149));
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
     public void testEnforcementAction_invalidVerdict_throws() {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new EnforcementAction(-1, /* reportingEnabled= */ true));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new EnforcementAction(-1, /* reportingEnabled= */ true, "b", "d"));
     }
 
     @Test
     public void testEnforcementAction_parceling() {
-        EnforcementAction original =
+        EnforcementAction originalWithNulls =
                 new EnforcementAction(
                         EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
-        EnforcementAction parceled = parcelAndUnparcel(original, EnforcementAction.CREATOR);
-        assertThat(original).isEqualTo(parceled);
+        EnforcementAction parceledWithNulls =
+                parcelAndUnparcel(originalWithNulls, EnforcementAction.CREATOR);
+        assertThat(originalWithNulls).isEqualTo(parceledWithNulls);
+
+        EnforcementAction originalWithMessages =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        "brief",
+                        "detailed");
+        EnforcementAction parceledWithMessages =
+                parcelAndUnparcel(originalWithMessages, EnforcementAction.CREATOR);
+        assertThat(originalWithMessages).isEqualTo(parceledWithMessages);
+        assertThat(parceledWithMessages.getBriefHelpMessage()).isEqualTo("brief");
+        assertThat(parceledWithMessages.getDetailedHelpMessage()).isEqualTo("detailed");
     }
 
     @Test
@@ -484,6 +625,18 @@ public class DataLeakPreventionRulesTest {
     }
 
     @Test
+    public void testTransferAction_print_valid() {
+        TransferAction action1 = new TransferAction(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1.getActionType()).isEqualTo(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1.describeContents()).isEqualTo(0);
+        assertThat(action1.toString()).isEqualTo("TransferAction {mActionType=3}");
+
+        TransferAction action2 = new TransferAction(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1).isEqualTo(action2);
+        assertThat(action1.hashCode()).isEqualTo(action2.hashCode());
+    }
+
+    @Test
     public void testTransferAction_invalidActionType_throws() {
         assertThrows(IllegalArgumentException.class, () -> new TransferAction(-1));
     }
@@ -561,7 +714,9 @@ public class DataLeakPreventionRulesTest {
                                 + " mTransferActionMatcher=TransferActionMatcher"
                                 + " {mTransferActions=[TransferAction {mActionType=1}]},"
                                 + " mEnforcement=EnforcementAction {mVerdict=2,"
-                                + " mReportingEnabled=true}}");
+                                + " mReportingEnabled=true,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}}");
 
         DataLeakPreventionRule rule2 =
                 new DataLeakPreventionRule.Builder(RULE_ID, enforcement)
@@ -900,7 +1055,9 @@ public class DataLeakPreventionRulesTest {
                                 + " mTransferActionMatcher=TransferActionMatcher"
                                 + " {mTransferActions=[TransferAction {mActionType=1}]},"
                                 + " mEnforcement=EnforcementAction {mVerdict=2,"
-                                + " mReportingEnabled=true}}]}");
+                                + " mReportingEnabled=true,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}}]}");
 
         DataLeakPreventionRules policy2 = new DataLeakPreventionRules(Arrays.asList(rule));
         assertThat(policy1).isEqualTo(policy2);
@@ -936,7 +1093,9 @@ public class DataLeakPreventionRulesTest {
                                 + " mTransferActionMatcher=TransferActionMatcher"
                                 + " {mTransferActions=[TransferAction {mActionType=1}]},"
                                 + " mEnforcement=EnforcementAction {mVerdict=2,"
-                                + " mReportingEnabled=true}}]}}");
+                                + " mReportingEnabled=true,"
+                                + " mBriefHelpMessage=null,"
+                                + " mDetailedHelpMessage=null}}]}}");
 
         DataLeakPreventionRulesPolicyValue policyValue2 =
                 new DataLeakPreventionRulesPolicyValue(policy);

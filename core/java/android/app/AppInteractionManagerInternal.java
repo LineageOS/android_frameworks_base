@@ -67,12 +67,13 @@ public interface AppInteractionManagerInternal {
      * @param interactorPackageName The package name of the interactor app
      * @param targetPackageName The package name of the target app
      * @param userId The user ID to check access for
+     * @param allowCompatGranted Whether compat-granted access is allowed
      * @return The state of the access, one of {@link #ACCESS_ALLOWED}, {@link #ACCESS_REQUESTABLE},
      *     or {@link #ACCESS_DENIED}
      */
     @CheckAccessResult
     int checkAccess(@NonNull String interactorPackageName, @NonNull String targetPackageName,
-            int userId);
+            int userId, boolean allowCompatGranted);
 
     /**
      * Creates an {@link IntentSender} which can be launched to request App Interaction access for
@@ -91,4 +92,11 @@ public interface AppInteractionManagerInternal {
             @NonNull String[] targetPackageNames, @UserIdInt int userId, int displayId,
             @CallbackExecutor @NonNull Executor executor,
             @NonNull Consumer<@AppInteractionManager.RequestAccessResult int[]> callback);
+
+    /**
+     * Checks if App Interaction user control is supported on the device.
+     *
+     * @return {@code true} if App Interaction user control is supported, {@code false} otherwise.
+     */
+    boolean isAppInteractionUserControlSupported();
 }

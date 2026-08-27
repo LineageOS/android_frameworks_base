@@ -20,10 +20,8 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
-import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.settingslib.catalyst.flags.Flags
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.graph.proto.PreconditionStability as PreconditionStabilityProto
 import com.android.settingslib.ipc.ApiPermissionChecker
@@ -34,6 +32,10 @@ import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceScreenMetadataParameterizedFactory
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.SettingsApiCallerSource
+import com.android.settingslib.metadata.SettingsApiOperationType
+import com.android.settingslib.metadata.SettingsApiProviderMetricsLogger
+import com.android.settingslib.metadata.SettingsApiResult
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
@@ -43,8 +45,11 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.safe
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.DisabledByDeviceConfiguration
-import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
-import com.android.settingslib.metadata.preferencesapi.types.*
+import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
+import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.types.GeneratedValue
+import com.android.settingslib.metadata.preferencesapi.types.GeneratedParameterType
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -60,8 +65,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CatalystV2ProviderTest {
-
-    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val application: Application = context.applicationContext as Application
@@ -94,7 +97,6 @@ class CatalystV2ProviderTest {
 
     @Before
     fun setUp() {
-        setFlagsRule.enableFlags(Flags.FLAG_SETTINGS_CATALYST_INFRA_UPDATE_26Q4)
         PreferenceScreenRegistry.clearForTesting()
         originalFactories = PreferenceScreenRegistry.apiPreferenceScreenFactories
         PreferenceScreenRegistry.apiContextGenerator = { _ ->
@@ -1555,19 +1557,6 @@ class CatalystV2ProviderTest {
     }
 
     @Test
-    fun setPreferences_flagDisabled_returnsEmptyList() = runBlocking {
-        setFlagsRule.disableFlags(Flags.FLAG_SETTINGS_CATALYST_INFRA_UPDATE_26Q4)
-        setupFakeScreensForSetPreferences()
-        val setReq =
-            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("new_val"))
-        val request = SetPreferencesRequest(listOf(setReq))
-
-        val response = service.setPreferences(request, 0, 0)
-
-        assertThat(response.results).isEmpty()
-    }
-
-    @Test
     fun setPreferences_emptyRequests_returnsEmptyResult() = runBlocking {
         setupFakeScreensForSetPreferences()
         val request = SetPreferencesRequest(emptyList())
@@ -1795,10 +1784,10 @@ class CatalystV2ProviderTest {
             assertThat(response.results).hasSize(2)
             assertThat(response.results[0].preferenceKey).isEqualTo("pref_1")
             assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[0].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
             assertThat(response.results[1].preferenceKey).isEqualTo("pref_2")
             assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[1].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[1].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
         }
 
     @Test
@@ -1826,7 +1815,7 @@ class CatalystV2ProviderTest {
             assertThat(response.results).hasSize(1)
             assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
             assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[0].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
         }
 
     @Test
@@ -2476,6 +2465,183 @@ class CatalystV2ProviderTest {
                 "unknown_screen",
             )
         assertThat(result).isEmpty()
+    }
+
+    private class TestMetricsLogger : SettingsApiProviderMetricsLogger {
+        data class LogEntry(
+            val callerSource: Int,
+            val callingUid: Int,
+            val operationType: Int,
+            val screenKeys: List<String>,
+            val preferenceKeys: List<String>,
+            val result: Int,
+            val latencyMs: Long,
+        )
+
+        val logs = mutableListOf<LogEntry>()
+
+        override fun logOperation(
+            callerSource: Int,
+            callingUid: Int,
+            operationType: Int,
+            screenKeys: List<String>,
+            preferenceKeys: List<String>,
+            result: Int,
+            latencyMs: Long,
+        ) {
+            logs.add(
+                LogEntry(
+                    callerSource = callerSource,
+                    callingUid = callingUid,
+                    operationType = operationType,
+                    screenKeys = screenKeys,
+                    preferenceKeys = preferenceKeys,
+                    result = result,
+                    latencyMs = latencyMs,
+                )
+            )
+        }
+    }
+
+    @Test
+    fun getScreens_withMetricsLogger_logsOperation() = runBlocking {
+        setupFakeScreens()
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        val request =
+            GetScreensRequest(
+                includeFilters = setOf(GetFilter(key = "screen1")),
+                excludeFilters = emptySet()
+            )
+        customService.getScreens(request, 0, 0)
+
+        assertThat(fakeLogger.logs).hasSize(1)
+        val log = fakeLogger.logs[0]
+        assertThat(log.callerSource).isEqualTo(SettingsApiCallerSource.INTERNAL)
+        assertThat(log.operationType).isEqualTo(SettingsApiOperationType.GET_SCREENS)
+        assertThat(log.screenKeys).containsExactly("screen1")
+        assertThat(log.preferenceKeys).isEmpty()
+        assertThat(log.result).isEqualTo(SettingsApiResult.SUCCESS)
+    }
+
+    @Test
+    fun getPreferences_withMetricsLogger_logsOperation() = runBlocking {
+        setupFakeScreens()
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        val request =
+            GetPreferencesRequest(
+                includeFilters = setOf(GetFilter(key = "pref1")),
+                excludeFilters = emptySet()
+            )
+        customService.getPreferences(request, 0, 0)
+
+        assertThat(fakeLogger.logs).hasSize(1)
+        val log = fakeLogger.logs[0]
+        assertThat(log.callerSource).isEqualTo(SettingsApiCallerSource.INTERNAL)
+        assertThat(log.operationType).isEqualTo(SettingsApiOperationType.GET_PREFERENCES)
+        assertThat(log.screenKeys).isEmpty()
+        assertThat(log.preferenceKeys).containsExactly("pref1")
+        assertThat(log.result).isEqualTo(SettingsApiResult.SUCCESS)
+    }
+
+    @Test
+    fun getTypeSpecs_withMetricsLogger_logsOperation() = runBlocking {
+        setupFakeScreens()
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        val request =
+            GetTypeSpecsRequest(
+                filter = setOf(GetTypeSpecsFilter(screenKey = "screen1", preferenceKey = "pref1"))
+            )
+        customService.getTypeSpecs(request, 0, 0)
+
+        assertThat(fakeLogger.logs).hasSize(1)
+        val log = fakeLogger.logs[0]
+        assertThat(log.callerSource).isEqualTo(SettingsApiCallerSource.INTERNAL)
+        assertThat(log.operationType).isEqualTo(SettingsApiOperationType.GET_TYPE_SPECS)
+        assertThat(log.screenKeys).containsExactly("screen1")
+        assertThat(log.preferenceKeys).containsExactly("pref1")
+        assertThat(log.result).isEqualTo(SettingsApiResult.SUCCESS)
+    }
+
+    @Test
+    fun setPreferences_withMetricsLogger_logsSplitResults() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        // 1 successful request and 1 precondition failed request
+        val successReq =
+            SetPreferenceRequest(
+                "pref_with_set_string",
+                null,
+                BasicValue.ofString("new_val")
+            )
+        val failedPreconditionReq =
+            SetPreferenceRequest(
+                "pref_with_set_string",
+                ParametersMap.ofStatic(mapOf("unexpected_param" to "val")),
+                BasicValue.ofString("new_val")
+            )
+
+        val request =
+            SetPreferencesRequest(
+                listOf(successReq, failedPreconditionReq),
+                SetStrategy.CONTINUE_ON_FAILURE
+            )
+        val response = customService.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(2)
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(response.results[1].status).isEqualTo(
+            SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+        )
+
+        // Verify split logs: 1 for SUCCESS and 1 for PRECONDITION_FAILED
+        assertThat(fakeLogger.logs).hasSize(2)
+        val successLog = fakeLogger.logs.first { it.result == SettingsApiResult.SUCCESS }
+        val failedLog =
+            fakeLogger.logs.first { it.result == SettingsApiResult.PRECONDITION_FAILED }
+
+        assertThat(successLog.operationType).isEqualTo(SettingsApiOperationType.SET_PREFERENCES)
+        assertThat(successLog.preferenceKeys).containsExactly("pref_with_set_string")
+        assertThat(successLog.screenKeys).isEmpty()
+
+        assertThat(failedLog.operationType).isEqualTo(SettingsApiOperationType.SET_PREFERENCES)
+        assertThat(failedLog.preferenceKeys).containsExactly("pref_with_set_string")
+        assertThat(failedLog.screenKeys).isEmpty()
     }
 }
 

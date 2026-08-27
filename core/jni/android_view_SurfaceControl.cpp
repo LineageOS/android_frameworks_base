@@ -2171,6 +2171,10 @@ static jboolean nativeGetProtectedContentSupport(JNIEnv* env, jclass) {
     return static_cast<jboolean>(SurfaceComposerClient::getProtectedContentSupport());
 }
 
+static jboolean nativeIsGraphiteEnabled(JNIEnv* env, jclass) {
+    return static_cast<jboolean>(SurfaceComposerClient::isGraphiteEnabled());
+}
+
 static jboolean nativeGetMultiDisplayModeSetSupport(JNIEnv* env, jclass) {
     return static_cast<jboolean>(SurfaceComposerClient::getMultiDisplayModeSetSupport());
 }
@@ -3191,6 +3195,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetDisplayPowerMode },
     {"nativeGetProtectedContentSupport", "()Z",
             (void*)nativeGetProtectedContentSupport },
+    {"nativeIsGraphiteEnabled", "()Z",
+            (void*)nativeIsGraphiteEnabled },
     {"nativeGetMultiDisplayModeSetSupport", "()Z",
             (void*)nativeGetMultiDisplayModeSetSupport },
     {"nativeReparent", "(JJJ)V",

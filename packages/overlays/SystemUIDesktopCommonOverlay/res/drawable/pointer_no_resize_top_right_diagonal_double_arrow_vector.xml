@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+  <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <group>
+    <clip-path
+        android:pathData="M0,0h24v24h-24z"/>
+    <path
+        android:pathData="M12.868,17.819C13.787,18.738 13.178,20.29 11.918,20.375L11.795,20.379L5.38,20.324C4.442,20.316 3.683,19.558 3.675,18.62L3.621,12.205C3.61,10.863 5.232,10.183 6.181,11.132L7.934,12.885L12.884,7.934L11.132,6.182C10.183,5.233 10.862,3.61 12.205,3.621L18.619,3.676L18.621,3.676C19.558,3.685 20.316,4.443 20.324,5.381L20.379,11.795L20.375,11.918C20.29,13.177 18.738,13.789 17.818,12.869L16.066,11.117L11.116,16.067L12.868,17.819Z"
+        android:fillColor="?androidprv:attr/pointerIconVectorStroke"/>
+    <path
+        android:pathData="M12.161,18.526C12.477,18.842 12.25,19.383 11.803,19.379L5.389,19.325C4.996,19.321 4.679,19.004 4.675,18.611L4.621,12.197C4.617,11.75 5.158,11.523 5.474,11.839L7.934,14.299L14.299,7.934L11.839,5.475C11.523,5.158 11.749,4.617 12.197,4.621L18.611,4.676C19.003,4.679 19.321,4.997 19.324,5.389L19.379,11.803C19.383,12.251 18.841,12.478 18.525,12.162L16.066,9.703L9.702,16.067L12.161,18.526Z"
+        android:fillColor="?androidprv:attr/pointerIconVectorFill"/>
+    <path
+        android:pathData="M6,5.5m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0"
+        android:fillColor="?androidprv:attr/pointerIconVectorStroke"/>
+    <path
+        android:pathData="M6,1.5C8.209,1.5 10,3.291 10,5.5C10,7.709 8.209,9.5 6,9.5C3.791,9.5 2,7.709 2,5.5C2,3.291 3.791,1.5 6,1.5ZM3.556,3.763C3.207,4.253 3,4.852 3,5.5C3,7.157 4.343,8.5 6,8.5C6.648,8.5 7.246,8.292 7.736,7.943L3.556,3.763ZM6,2.5C5.352,2.5 4.753,2.707 4.263,3.056L8.443,7.236C8.792,6.746 9,6.148 9,5.5C9,3.843 7.657,2.5 6,2.5Z"
+        android:fillColor="#B3261E"
+        android:fillType="evenOdd"/>
+  </group>
+</vector>

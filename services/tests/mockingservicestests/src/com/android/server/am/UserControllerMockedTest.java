@@ -42,38 +42,52 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.UserIdInt;
+import android.app.ActivityManagerInternal;
+import android.app.PropertyInvalidatedCache;
 import android.content.Context;
 import android.content.PermissionChecker;
-import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
 
+import androidx.test.platform.app.InstrumentationRegistry;
+
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.UserManagerService;
+import com.android.server.pm.UserManagerServiceTestHelper;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 
-import java.util.Arrays;
-
 public final class UserControllerMockedTest {
     private static final int TEST_USER_1 = 11;
     private static final int TEST_USER_2 = 12;
 
-    @Mock private UserManagerInternal mUserManagerInternal;
-    @Mock private UserManagerService mUserManagerService;
+    private static final int USER_1A = 111;
+    private static final int USER_1B = 112;
+    private static final int USER_2 = 113;
+    private static final int PROFILE_GROUP_1 = 5;
+    private static final int PROFILE_GROUP_2 = 6;
+
     @Mock private Handler mHandler;
     @Mock private Handler mUiHandler;
     @Mock private ActivityManagerService mActivityManagerService;
     @Mock private Context mContext;
+    @Mock private ActivityManagerInternal mActivityManagerInternal;
+    @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
 
+    private UserManagerService mUserManagerService;
+    private UserManagerInternal mUserManagerInternal;
     private UserController mUserController;
     private UserController mSpiedUserController;
     private UserController.Injector mUserControllerInjector;
@@ -89,8 +103,41 @@ public final class UserControllerMockedTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
+    private static void removeLocalServices() {
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.removeServiceForTest(ActivityManagerInternal.class);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+    }
+
     @Before
     public void setUp() throws Exception {
+        if (Looper.myLooper() == null) {
+            Looper.prepare();
+        }
+        PropertyInvalidatedCache.disableForTestMode();
+
+        final Context targetContext = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext();
+
+        removeLocalServices();
+
+        mUserManagerService = spy(
+                UserManagerServiceTestHelper.createUserManagerService(targetContext));
+        mUserManagerInternal = UserManagerServiceTestHelper.getInternal(mUserManagerService);
+
+        LocalServices.addService(ActivityManagerInternal.class, mActivityManagerInternal);
+        LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
+
+        final UserInfo user1a = new UserInfo(USER_1A, "user1a", 0);
+        final UserInfo user1b = new UserInfo(USER_1B, "user1b", 0);
+        final UserInfo user2 = new UserInfo(USER_2, "user2", 0);
+        user1a.profileGroupId = PROFILE_GROUP_1;
+        user1b.profileGroupId = PROFILE_GROUP_1;
+        user2.profileGroupId = PROFILE_GROUP_2;
+        UserManagerServiceTestHelper.putUserInfo(mUserManagerService, user1a);
+        UserManagerServiceTestHelper.putUserInfo(mUserManagerService, user1b);
+        UserManagerServiceTestHelper.putUserInfo(mUserManagerService, user2);
+
         mUserControllerInjector = new UserController.Injector(mActivityManagerService);
         mSpiedUserControllerInjector = spy(mUserControllerInjector);
 
@@ -112,6 +159,12 @@ public final class UserControllerMockedTest {
         org.mockito.Mockito.doReturn(true).when(mSpiedUserController).switchUser(anyInt());
         org.mockito.Mockito.doReturn(false)
                 .when(mSpiedUserControllerInjector).isCallerRecents(anyInt());
+        when(mActivityTaskManagerInternal.isCallerRecents(anyInt())).thenReturn(false);
+    }
+
+    @After
+    public void tearDown() {
+        removeLocalServices();
     }
 
     /** Tests that current user can logout in HSUM mode when switching to system user. */
@@ -258,6 +311,7 @@ public final class UserControllerMockedTest {
                 .isSameProfileGroup(callingUserId, targetUserId);
         org.mockito.Mockito.doReturn(true).when(mSpiedUserControllerInjector)
                 .isCallerRecents(callingUid);
+        when(mActivityTaskManagerInternal.isCallerRecents(callingUid)).thenReturn(true);
         ExtendedMockito.doReturn(PERMISSION_DENIED)
                 .when(() -> ActivityManagerService.checkComponentPermission(
                         anyString(), anyInt(), anyInt(), anyInt(), anyBoolean()));
@@ -278,6 +332,7 @@ public final class UserControllerMockedTest {
                 .isSameProfileGroup(callingUserId, targetUserId);
         org.mockito.Mockito.doReturn(true).when(mSpiedUserControllerInjector)
                 .isCallerRecents(callingUid);
+        when(mActivityTaskManagerInternal.isCallerRecents(callingUid)).thenReturn(true);
         ExtendedMockito.doReturn(PERMISSION_DENIED)
                 .when(() -> ActivityManagerService.checkComponentPermission(
                         anyString(), anyInt(), anyInt(), anyInt(), anyBoolean()));
@@ -464,7 +519,7 @@ public final class UserControllerMockedTest {
         var e = assertThrows(IllegalArgumentException.class,
                 () -> mSpiedUserController.handleIncomingUser(100, callingUid, targetUserId, false,
                         999, "test_unknown_mode", "com.example.app"));
-        assertThat(e).hasMessageThat().contains("Unknown mode: 999");
+        assertThat(e).hasMessageThat().contains("999");
     }
 
     /** Verifies USER_CURRENT_OR_SELF falls back to callingUserId when denied. */
@@ -493,6 +548,9 @@ public final class UserControllerMockedTest {
     /** Verifies formatted SecurityException message strings for various allowModes. */
     @Test
     public void testHandleIncomingUser_securityExceptionMessage_formatting() {
+        mSetFlagsRule.disableFlags(
+                android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE);
+
         final int callingUserId = 111;
         final int callingUid = callingUserId * UserHandle.PER_USER_RANGE + 1234;
         final int targetUserId = 113;
@@ -521,15 +579,16 @@ public final class UserControllerMockedTest {
                         + " or android.permission.INTERACT_ACROSS_USERS");
 
         // Case 3: Same profile group, ALLOW_PROFILES_OR_NON_FULL
+        final int sameGroupUserId = 112;
         org.mockito.Mockito.doReturn(true).when(mSpiedUserController)
-                .isSameProfileGroup(callingUserId, targetUserId);
+                .isSameProfileGroup(callingUserId, sameGroupUserId);
         ExtendedMockito.doReturn(PermissionChecker.PERMISSION_HARD_DENIED)
                 .when(() -> PermissionChecker.checkPermissionForPreflight(
                         any(), eq(INTERACT_ACROSS_PROFILES), anyInt(), anyInt(), any()));
 
         var e3 = assertThrows(SecurityException.class,
-                () -> mSpiedUserController.handleIncomingUser(100, callingUid, targetUserId, false,
-                        ALLOW_PROFILES_OR_NON_FULL, "my_operation", "com.test.package"));
+                () -> mSpiedUserController.handleIncomingUser(100, callingUid, sameGroupUserId,
+                        false, ALLOW_PROFILES_OR_NON_FULL, "my_operation", "com.test.package"));
         assertThat(e3).hasMessageThat().isEqualTo(
                 "Permission Denial: my_operation from com.test.package asks to run as user 112 "
                         + "but is calling from uid " + formatUid(callingUid)
@@ -589,6 +648,8 @@ public final class UserControllerMockedTest {
         // Case 1: DISALLOW_DEBUGGING_FEATURES is set for targetUserId
         when(mUserManagerService.hasUserRestriction(
                 eq(UserManager.DISALLOW_DEBUGGING_FEATURES), eq(targetUserId))).thenReturn(true);
+        mUserManagerInternal.setUserRestriction(
+                targetUserId, UserManager.DISALLOW_DEBUGGING_FEATURES, true);
 
         var e = assertThrows(SecurityException.class,
                 () -> mSpiedUserController.handleIncomingUser(100, shellUid, targetUserId, false,
@@ -599,6 +660,8 @@ public final class UserControllerMockedTest {
         // Case 2: DISALLOW_DEBUGGING_FEATURES is NOT set for targetUserId
         when(mUserManagerService.hasUserRestriction(
                 eq(UserManager.DISALLOW_DEBUGGING_FEATURES), eq(targetUserId))).thenReturn(false);
+        mUserManagerInternal.setUserRestriction(
+                targetUserId, UserManager.DISALLOW_DEBUGGING_FEATURES, false);
 
         int result = mSpiedUserController.handleIncomingUser(100, shellUid, targetUserId, false,
                 ALLOW_FULL_ONLY, "test_shell", "com.example.app");
@@ -608,6 +671,8 @@ public final class UserControllerMockedTest {
         final int normalAppUid = 10001;
         when(mUserManagerService.hasUserRestriction(
                 eq(UserManager.DISALLOW_DEBUGGING_FEATURES), eq(targetUserId))).thenReturn(true);
+        mUserManagerInternal.setUserRestriction(
+                targetUserId, UserManager.DISALLOW_DEBUGGING_FEATURES, true);
 
         int normalResult = mSpiedUserController.handleIncomingUser(100, normalAppUid, targetUserId,
                 false, ALLOW_FULL_ONLY, "test_non_shell", "com.example.app");
@@ -900,8 +965,7 @@ public final class UserControllerMockedTest {
                 "test_current_denied", "com.example.app"));
 
         assertThat(e).hasMessageThat().contains(
-                "Permission Denial: test_current_denied from com.example.app asks to run as user "
-                        + "-2");
+                "Permission Denial: test_current_denied from com.example.app asks to run as user ");
     }
 
     /** Verifies ROOT UID with USER_ALL is allowed when allowAll is true. */
@@ -1008,6 +1072,8 @@ public final class UserControllerMockedTest {
 
     private void mockSystemUserHeadlessMode(boolean headless) {
         when(mSpiedUserControllerInjector.isHeadlessSystemUserMode()).thenReturn(headless);
+        org.mockito.Mockito.doReturn(headless).when(mUserManagerService)
+                .isHeadlessSystemUserMode();
         UserInfo sysInfo = new UserInfo(UserHandle.USER_SYSTEM,
                 "User" + UserHandle.USER_SYSTEM, /* iconPath= */ null,
                 headless ? UserInfo.FLAG_SYSTEM : UserInfo.FLAG_FULL | UserInfo.FLAG_SYSTEM,

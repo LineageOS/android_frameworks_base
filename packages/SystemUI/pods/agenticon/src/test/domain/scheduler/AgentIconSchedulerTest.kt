@@ -80,16 +80,19 @@ class AgentIconSchedulerTest : SysuiTestCase() {
     fun clear_cancelsActiveItemAndDrainsQueue() = kosmos.runTest {
         val taskWhisper = SchedulableItem.TaskWhisper(createTaskEvent("Active Whisper"))
         val stateIcon = SchedulableItem.StateIcon(createStateModel("Queued Icon"))
+        val stateIcon2 = SchedulableItem.StateIcon(createStateModel("Queued Icon2"))
 
         val whisperDeferred = underTest.schedule(taskWhisper)
         val iconDeferred = underTest.schedule(stateIcon)
+        val iconDeferred2 = underTest.schedule(stateIcon2)
 
         assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(taskWhisper))
 
         underTest.clear()
 
         assertThat(whisperDeferred.isCompleted).isTrue()
-        iconDeferred.assertCompletedWithFalse() // Never shown
+        iconDeferred.assertCompletedWithFalse()
+        iconDeferred2.assertCompletedWithFalse()
         assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
     }
 

@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Prostor za pohranu tabletnog računala pun je. Izbrišite nekoliko datoteka kako biste oslobodili prostor."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Memorija sata je puna. Izbrišite neke datoteke da biste oslobodili prostor."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Prostor za pohranu na Android TV uređaju je pun. Izbrišite neke datoteke da biste oslobodili prostor."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Pohrana uređaja je puna. Izbrišite neke datoteke da biste oslobodili prostor."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Prostor za pohranu na telefonu je pun. Izbrišite nekoliko datoteka kako biste oslobodili prostor."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Instalirano je tijelo za izdavanje certifikata}one{Instalirana su tijela za izdavanje certifikata}few{Instalirana su tijela za izdavanje certifikata}other{Instalirana su tijela za izdavanje certifikata}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Od strane nepoznate treće strane"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Vaš tabletni uređaj će se isključiti."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Android TV uređaj će se isključiti."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Sat će se isključiti."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Uređaj će se isključiti."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Vaš će se telefon isključiti."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Želite li isključiti uređaj?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Ponovno pokretanje u sigurnom načinu rada"</string>
@@ -689,6 +687,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Dopustite aplikaciji da odredi relativni položaj između uređaja u blizini"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informacije o preferiranoj usluzi plaćanja NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Omogućuje aplikaciji primanje informacija o preferiranoj usluzi plaćanja NFC kao što su registrirana pomagala i odredište."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"upravljanje beskontaktnom komunikacijom (NFC)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Aplikaciji omogućuje komunikaciju s oznakama, karticama i čitačima komunikacije kratkog dometa (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Događaj transakcije na sigurnosnom elementu"</string>
@@ -826,8 +832,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Pomaknite uređaj udesno"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Gledajte ravno u kameru"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Vaše se lice ne vidi. Držite telefon u razini očiju."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Lice nije prepoznato. Provjerite prekidač za privatnost kamere."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Previše kretanja. Držite telefon mirno."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Previše kretanja. Držite uređaj mirno."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Ponovo registrirajte svoje lice."</string>
@@ -1525,27 +1530,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Dodirnite da biste je postavili"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Vaša je vremenska zona promijenjena"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Trenutačna vremenska zona: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ispred u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> iza u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), u kojoj je isto vrijeme kao u vašoj lokalnoj vremenskoj zoni."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Promjena sata"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Satovi su pomaknuti unaprijed za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Satovi su pomaknuti unaprijed za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ispred u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Satovi su pomaknuti unaprijed za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> iza u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Satovi su pomaknuti unaprijed za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), u kojoj je isto vrijeme kao u vašoj lokalnoj vremenskoj zoni."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Satovi su pomaknuti unatrag za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Satovi su pomaknuti unatrag za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ispred u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Satovi su pomaknuti unatrag za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), koja je <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> iza u odnosu na vašu lokalnu vremensku zonu."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Satovi su pomaknuti unatrag za <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sada ste u vremenskoj zoni <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), u kojoj je isto vrijeme kao u vašoj lokalnoj vremenskoj zoni."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Postavite vrijeme"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Postavi datum"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Postavi"</string>
@@ -1844,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Povezivanje s uređajem"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Emitirajte zaslon na uređaj"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Traženje uređaja…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Tijekom emitiranja dijelit će se vaš zaslon i zvuk uređaja, osim osjetljivih obavijesti. Pripazite na prikazivanje osobnih podataka."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Postavke"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Prekini vezu"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skeniranje..."</string>
@@ -2756,8 +2751,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Promijeni korisnika"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Isključi zvuk"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Dodirnite za isključivanje zvuka"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Zvukovi drugih korisnika"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Preglednik"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontakti"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-pošta"</string>
@@ -2813,14 +2807,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Prekinuta je veza s uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizacija zaslona na različitim uređajima"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano na vaše sinkronizirane uređaje"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Zalijepljeno iz međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> zalijepila je sadržaj iz vašeg međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status trgovine je promijenjen"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ova trgovina aplikacija više nije registrirana na Androidu. &lt;a href=%1$s&gt;Saznajte više&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ova trgovina aplikacija više nije registrirana na Androidu."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Napomena"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ova aplikacija ima dopuštenje za instaliranje aplikacija i upravljanje njima na vašem uređaju. Svoje preferencije uvijek možete ažurirati u "<annotation id="settings_link">"postavkama"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zatvori"</string>

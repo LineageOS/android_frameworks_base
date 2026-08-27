@@ -1947,14 +1947,13 @@ public class AccountManagerService
         final long identityToken = clearCallingIdentity();
         try {
             UserAccounts accounts = getUserAccounts(userId);
-            return updateLastAuthenticatedTime(account);
+            return updateLastAuthenticatedTime(accounts, account);
         } finally {
             restoreCallingIdentity(identityToken);
         }
     }
 
-    private boolean updateLastAuthenticatedTime(Account account) {
-        final UserAccounts accounts = getUserAccountsForCaller();
+    private boolean updateLastAuthenticatedTime(UserAccounts accounts, Account account) {
         synchronized (accounts.dbLock) {
             synchronized (accounts.cacheLock) {
                 return accounts.accountsDb.updateAccountLastAuthenticatedTime(account);
@@ -2534,15 +2533,9 @@ public class AccountManagerService
                 }
             }
         }
-        final long accountId = accounts.accountsDb.findDeAccountId(account);
-        logRecord(
-                AccountsDb.DEBUG_ACTION_CALLED_ACCOUNT_REMOVE,
-                AccountsDb.TABLE_ACCOUNTS,
-                accountId,
-                accounts,
-                callingUid);
         try {
-            new RemoveAccountSession(accounts, response, account, expectActivityLaunch).bind();
+            new RemoveAccountSession(accounts, response, account, expectActivityLaunch,
+                    callingUid).bind();
         } finally {
             restoreCallingIdentity(identityToken);
         }
@@ -2599,12 +2592,15 @@ public class AccountManagerService
 
     private class RemoveAccountSession extends Session {
         final Account mAccount;
+        final int mCallingUid;
+
         public RemoveAccountSession(UserAccounts accounts, IAccountManagerResponse response,
-                Account account, boolean expectActivityLaunch) {
+                Account account, boolean expectActivityLaunch, int callingUid) {
             super(accounts, response, account.type, expectActivityLaunch,
                     true /* stripAuthTokenFromResult */, account.name,
                     false /* authDetailsRequired */);
             mAccount = account;
+            mCallingUid = callingUid;
         }
 
         @Override
@@ -2615,6 +2611,13 @@ public class AccountManagerService
 
         @Override
         public void run() throws RemoteException {
+            final long accountId = mAccounts.accountsDb.findDeAccountId(mAccount);
+            logRecord(
+                    AccountsDb.DEBUG_ACTION_CALLED_ACCOUNT_REMOVE,
+                    AccountsDb.TABLE_ACCOUNTS,
+                    accountId,
+                    mAccounts,
+                    mCallingUid);
             mAuthenticator.getAccountRemovalAllowed(this, mAccount);
         }
 
@@ -2628,7 +2631,7 @@ public class AccountManagerService
                     && !result.containsKey(AccountManager.KEY_INTENT)) {
                 final boolean removalAllowed = result.getBoolean(AccountManager.KEY_BOOLEAN_RESULT);
                 if (removalAllowed) {
-                    removeAccountInternal(mAccounts, mAccount, getCallingUid());
+                    removeAccountInternal(mAccounts, mAccount, mCallingUid);
                 }
                 IAccountManagerResponse response = getResponseAndClose();
                 if (response != null) {
@@ -5477,9 +5480,11 @@ public class AccountManagerService
                 boolean needUpdate = mUpdateLastAuthenticatedTime
                         && (isSuccessfulConfirmCreds || isSuccessfulUpdateCredsOrAddAccount);
                 if (needUpdate || mAuthDetailsRequired) {
-                    boolean accountPresent = isAccountPresentForCaller(mAccountName, mAccountType);
+                    boolean accountPresent = isAccountPresent(mAccounts, mAccountName,
+                            mAccountType);
                     if (needUpdate && accountPresent) {
-                        updateLastAuthenticatedTime(new Account(mAccountName, mAccountType));
+                        updateLastAuthenticatedTime(mAccounts,
+                                new Account(mAccountName, mAccountType));
                     }
                     if (mAuthDetailsRequired) {
                         long lastAuthenticatedTime = -1;
@@ -6148,9 +6153,10 @@ public class AccountManagerService
         return managedAccountTypes;
     }
 
-    private boolean isAccountPresentForCaller(String accountName, String accountType) {
-        if (getUserAccountsForCaller().accountCache.containsKey(accountType)) {
-            for (Account account : getUserAccountsForCaller().accountCache.get(accountType)) {
+    private boolean isAccountPresent(UserAccounts accounts, String accountName,
+            String accountType) {
+        if (accounts.accountCache.containsKey(accountType)) {
+            for (Account account : accounts.accountCache.get(accountType)) {
                 if (account.name.equals(accountName)) {
                     return true;
                 }

@@ -67,7 +67,7 @@ public class AppCompatOverrides {
                 optPropBuilder);
         mLetterboxOverrides = new AppCompatLetterboxOverrides(activityRecord,
                 appCompatConfiguration);
-        mDisplayOverrides = new AppCompatDisplayOverrides(activityRecord);
+        mDisplayOverrides = new AppCompatDisplayOverrides(activityRecord, optPropBuilder);
         mSandboxOverrides = new AppCompatSandboxOverrides(activityRecord, optPropBuilder);
     }
 

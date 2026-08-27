@@ -775,7 +775,8 @@ public class ClipboardService extends SystemService {
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage,
-                                intendingDeviceId)) {
+                                intendingDeviceId,
+                                shouldSuppressAccessNotificationForUidLocked(callingUid))) {
                     Slog.i(TAG, "Clipboard read from "
                             + callingPackage + " is blocked by Data Leak Prevention.");
                     return null;
@@ -847,7 +848,8 @@ public class ClipboardService extends SystemService {
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage,
-                                intendingDeviceId)) {
+                                intendingDeviceId,
+                                shouldSuppressAccessNotificationForUidLocked(callingUid))) {
                     Slog.i(TAG, "Clip description read from "
                             + callingPackage + " is blocked by Data Leak Prevention.");
                     return null;
@@ -884,7 +886,8 @@ public class ClipboardService extends SystemService {
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage,
-                                intendingDeviceId)) {
+                                intendingDeviceId,
+                                shouldSuppressAccessNotificationForUidLocked(callingUid))) {
                     return false;
                 }
                 return true;
@@ -971,7 +974,8 @@ public class ClipboardService extends SystemService {
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
                                 callingPackage,
-                                intendingDeviceId)) {
+                                intendingDeviceId,
+                                shouldSuppressAccessNotificationForUidLocked(callingUid))) {
                     return false;
                 }
                 CharSequence text = clipboard.primaryClip.getItemAt(0).getText();

@@ -305,6 +305,7 @@ public final class SurfaceControl implements Parcelable {
             InputWindowHandle handle);
 
     private static native boolean nativeGetProtectedContentSupport();
+    private static native boolean nativeIsGraphiteEnabled();
     private static native boolean nativeGetMultiDisplayModeSetSupport();
     private static native void nativeSetMetadata(long transactionObj, long nativeObject, int key,
             Parcel data);
@@ -3130,6 +3131,19 @@ public final class SurfaceControl implements Parcelable {
     @Hide
     public static boolean getProtectedContentSupport() {
         return nativeGetProtectedContentSupport();
+    }
+
+    private static class GraphiteEnabledHolder {
+        static final boolean ENABLED = nativeIsGraphiteEnabled();
+    }
+
+    /**
+     * Returns whether Graphite is enabled in SurfaceFlinger.
+     * @hide
+     */
+    @Hide
+    public static boolean isGraphiteEnabled() {
+        return GraphiteEnabledHolder.ENABLED;
     }
 
     /**

@@ -5314,19 +5314,24 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         // animations when exiting
         mWinAnimator.hide(getPendingTransaction(), "onExitAnimationDone");
 
-        // If we have an app token, we ask it to destroy the surface for us, so that it can take
-        // care to ensure the activity has actually stopped and the surface is not still in use.
-        // Otherwise we add the service to mDestroySurface and allow it to be processed in our next
-        // transaction.
-        if (mActivityRecord != null) {
-            if (mAttrs.type == TYPE_BASE_APPLICATION) {
-                mActivityRecord.destroySurfaces();
-            } else {
-                destroySurface(false /* cleanupOnResume */, mActivityRecord.mAppStopped);
+        // Destroy surface if removal is allowed or the activity has stopped.
+        // Otherwise, the surface will be destroyed when the activity stops.
+        if (com.android.window.flags.Flags.unifyDestroySurfaceOnExit()) {
+            final boolean appStopped = mActivityRecord == null || mActivityRecord.mAppStopped;
+            destroySurface(false /* cleanupOnResume */, appStopped);
+        } else {
+            // TODO(b/551717171): Remove WindowManagerService#mDestroySurface.
+            if (mActivityRecord != null) {
+                if (mAttrs.type == TYPE_BASE_APPLICATION) {
+                    mActivityRecord.destroySurfaces();
+                } else {
+                    destroySurface(false /* cleanupOnResume */, mActivityRecord.mAppStopped);
+                }
+            } else if (mHasSurface) {
+                mWmService.mDestroySurface.add(this);
             }
-        } else if (mHasSurface) {
-            mWmService.mDestroySurface.add(this);
         }
+
         mAnimatingExit = false;
         ProtoLog.d(WM_DEBUG_ANIM, "Clear animatingExit: reason=exitAnimationDone win=%s", this);
         getDisplayContent().mWallpaperController.hideWallpapers(this);

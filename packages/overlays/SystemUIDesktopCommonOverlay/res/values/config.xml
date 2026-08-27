@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2025 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<resources>
+    <!-- Whether to use Desktop screen size for tests. -->
+    <bool name="config_testDesktopScreenSize">true</bool>
+
+    <!-- Whether to show the user switcher on the bouncer -->
+    <bool name="config_enableBouncerUserSwitcher">true</bool>
+
+    <!-- Whether to show the full screen user switcher. -->
+    <bool name="config_enableFullscreenUserSwitcher">true</bool>
+
+    <!-- Whether to enable showing the shade header feature. -->
+    <bool name="config_useDesktopStatusBar">true</bool>
+
+    <!-- Whether to dismiss the edit mode tooltip immediately on hover exit. -->
+    <bool name="config_editModeTooltipDismissOnHoverExit">true</bool>
+
+    <!-- Whether to open IME Settings upon activating IME QuickSettings tile. -->
+    <bool name="config_openSettingsOnImeQuickSettingsTileActivation">true</bool>
+
+    <!-- Whether the keyguard surface behind animation is enabled. -->
+    <bool name="config_keyguardSurfaceBehindAnimationEnabled">false</bool>
+
+    <!-- Whether to ignore mouse swipes/gestures in the scene container. -->
+    <bool name="config_ignoreMouseSwipeInSceneContainer">true</bool>
+
+    <!-- Whether to enable Desktop Video Conferencing (VC) Effects. -->
+    <bool name="config_enableDesktopVCEffects">false</bool>
+
+    <!-- Whether to draw BrightnessDialog at the end of the screen -->
+    <bool name="config_endSideBrightnessDialog">true</bool>
+
+    <!-- Whether the falsing feature is on desktop. -->
+    <bool name="config_isDesktopForFalsingPurposes">true</bool>
+
+    <!-- Whether to enable heads up notifications expansion by default. -->
+    <bool name="config_enableHUNExpansion">true</bool>
+
+    <!-- Whether to disable notification shelf on keyguard. -->
+    <bool name="config_disableNotificationShelfOnKeyguard">true</bool>
+
+    <!-- Whether the extended restart dialog is enabled -->
+    <bool name="config_letterboxIsRestartDialogEnabled">true</bool>
+
+    <!-- Whether the additional education about reachability is enabled -->
+    <bool name="config_letterboxIsReachabilityEducationEnabled">true</bool>
+
+    <!-- Whether to show the large screen privacy indicator. -->
+    <bool name="config_largeScreenPrivacyIndicator">true</bool>
+
+    <!-- Whether to enable features improving large screen interaction -->
+    <bool name="config_improveLargeScreenInteractionOnLockscreen">true</bool>
+
+    <!-- Show the accessibility button on the bouncer. -->
+    <bool name="config_showAccessibilityButtonOnBouncer">true</bool>
+
+    <!-- Whether to enable the desktop specific audio tile details view. -->
+    <bool name="config_enableDesktopAudioTileDetailsView">true</bool>
+
+    <!-- Whether to enable audio input routing in desktop mode. -->
+    <bool name="config_enableInputRouting">true</bool>
+
+    <!-- Whether to enable "Sign out" button on keyguard's status bar  -->
+    <bool name="config_enableSignOutButtonOnKeyguardStatusBar">true</bool>
+
+    <!--
+    Whether to enable use brightness mirror in the QuickSettings shade overlay.
+
+    Override to false: The Quick Settings shade overlay will remain visible during brightness
+    adjustments for desktop.
+    -->
+    <bool name="config_useBrightnessMirrorInOverlay">false</bool>
+
+    <!-- Whether to enable tapping to open qs panel -->
+    <bool name="config_statusBarTapToExpandShade">true</bool>
+
+    <!-- Whether to enable 2 finger swipe down systemUi shade (qs/notification). -->
+    <bool name="config_enableTwoFingerSwipeDownShade">false</bool>
+
+    <!--
+    Determines whether notification shade should be in the top end position (e.g. the right
+    side of the screen in an LTR locale). Note that this is only used on wide screens.
+    -->
+    <bool name="config_notificationShadeOnTopEnd">true</bool>
+
+    <!--
+    Whether an inline power menu should be shown instead of the global actions dialog when the
+    power button is clicked in the QS Panel.
+    -->
+    <bool name="config_qsInlinePowerMenu">true</bool>
+
+    <!-- Shows a Night Light button next to the brightness slider. -->
+    <bool name="config_qsShowNightLightButtonNextToBrightnessSlider">true</bool>
+
+    <!--
+    The default tiles to display in QuickSettings
+    Changes here should be added to quick_settings_tiles_default_split as well.
+    -->
+    <string name="quick_settings_tiles_default" translatable="false">
+        internet,bt,cast,screenrecord,dnd,mictoggle,cameratoggle,dark,ime
+    </string>
+
+    <!--
+    The default tiles to display in QuickSettings after the internet tile split
+    Changes here should be added to quick_settings_large_tiles_default_split as well.
+    -->
+    <string name="quick_settings_tiles_default_split" translatable="false">
+        wifi,bt,cast,screenrecord,dnd,mictoggle,cameratoggle,dark,ime
+    </string>
+
+    <!-- The tiles to display in QuickSettings in retail mode -->
+    <string name="quick_settings_tiles_retail_mode" translatable="false">
+        night,dark,flashlight,rotation,location
+    </string>
+
+    <!-- The default large tiles in Quick Settings after the internet tile split -->
+    <string-array name="quick_settings_large_tiles_default_split" translatable="false">
+        <item>wifi</item>
+        <item>bt</item>
+        <item>cast</item>
+        <item>screenrecord</item>
+        <item>dnd</item>
+        <item>mictoggle</item>
+        <item>cameratoggle</item>
+        <item>dark</item>
+        <item>ime</item>
+    </string-array>
+
+    <!-- List of allowed tiles for headless system user's quick settings -->
+    <string-array name="hsu_allow_list_qs_tiles" translatable="false">
+        <item>airplane</item>
+        <item>bt</item>
+        <item>dark</item>
+        <item>internet</item>
+        <item>night</item>
+        <item>reduce_brightness</item>
+        <item>rotation</item>
+    </string-array>
+
+    <!-- Whether new open/owe networks added by WifiEntry.connect() should be shared with other users by default -->
+    <bool name="wifitrackerlib_config_saveOpenNetworksAsShared">true</bool>
+
+    <!-- Whether to show the clipboard confirmation UI (overlay or toast) on copy. -->
+    <bool name="config_showClipboardConfirmation">false</bool>
+
+    <bool name="config_supportBlurredWallpaper">false</bool>
+
+    <!-- Whether wallpaper zoom (e.g. when showing bouncer, communal or shade) is enabled. -->
+    <bool name="config_wallpaperZoomEnabled">false</bool>
+
+    <!-- Whether to show extreme battery saver (EBS) confirmation dialog. EBS is not supported on desktop. -->
+    <bool name="config_extra_battery_saver_confirmation">false</bool>
+
+    <!-- At severe low battery, show or re-alert the standard battery saver reminder, as EBS is not supported on desktop. -->
+    <bool name="config_show_extreme_battery_saver_reminder">false</bool>
+
+    <bool name="config_includeQSAndShadeScenes">false</bool>
+
+    <bool name="config_useInfiniteGridLayoutAsDefault">true</bool>
+
+    <!-- Whether to hide notifications shade when the user presses ALL_APPS key. -->
+    <bool name="config_enableHideNotificationsShadeOnAllAppsKey">true</bool>
+
+    <!-- Whether the status bar input layer should be removed.
+         TODO: b/444730302 - remove config once status bar input layer can be removed for all
+          devices. -->
+    <bool name="config_removeStatusBarInputLayer">false</bool>
+
+    <!-- Whether the status bar connected display chip is enabled -->
+    <bool name="config_isStatusBarConnectedDisplayChipEnabled">false</bool>
+
+    <!-- Whether the status bar battery chip is enabled -->
+    <bool name="config_isStatusBarBatteryChipEnabled">false</bool>
+
+    <!-- Whether the agent task status icon feature is supported by this device configuration. -->
+    <bool name="config_isAgentTaskFeatureSupported">false</bool>
+
+    <!-- Whether to actively prompt user to use web rather than apps. -->
+    <bool name="config_appToWebActivePrompting">true</bool>
+
+    <!-- Whether to disable dual shade educational tooltips -->
+    <bool name="config_disableDualShadeEducationalTooltips">true</bool>
+
+    <!-- The properties of the face auth front camera in pixels.
+         These values are set to -1 because the front camera on desktop devices
+         is not an under-display camera, so sensor location and radius are not
+         applicable.
+         This is only recorded as debug data in Face HAL for now. -->
+    <integer-array name="config_face_auth_props">
+        <item>-1</item> <!-- sensorLocationX -->
+        <item>-1</item> <!-- sensorLocationY -->
+        <item>-1</item> <!-- sensorRadius -->
+    </integer-array>
+
+    <!-- Fully opaque standalone power menu on desktop. -->
+    <bool name="config_translucentStandalonePowerMenu">false</bool>
+
+    <!-- Whether note taking on the lock screen is supported without user consent flow. -->
+    <bool name="config_supportLegacyUnconsentedLockScreenNoteTaking">false</bool>
+
+    <!-- Storage notifications should use the Alerts channel on desktop. -->
+    <bool name="config_storageNotificationsUseAlertsChannel">true</bool>
+
+    <!-- Whether the bad removal notification should be displayed to users to warn them of device damage. -->
+    <bool name="config_storageShowBadRemovalForNonPrimary">true</bool>
+
+    <!-- For how long the lock screen can be on before the display turns off. -->
+    <integer name="config_lockScreenDisplayTimeout">60000</integer>
+
+    <!-- Disable location indicator on desktop (see b/457642419 for the decision) -->
+    <bool name="config_isLocationIndicatorEnabled">false</bool>
+
+    <!-- Icons that don't show in a collapsed non-keyguard statusbar -->
+    <string-array name="config_collapsed_statusbar_icon_blocklist" translatable="false">
+        <item>@*android:string/status_bar_volume</item>
+        <item>@*android:string/status_bar_alarm_clock</item>
+        <item>@*android:string/status_bar_call_strength</item>
+        <item>@*android:string/status_bar_mute</item>
+    </string-array>
+
+    <!-- Whether to use a custom fade animation for SystemUI dialogs (e.g. volume dialog) -->
+    <bool name="config_dialogFadeAnimation">true</bool>
+
+    <!-- Whether to show a warning notification when device's skin temperature is high. -->
+    <integer name="config_showTemperatureWarning">1</integer>
+
+    <!-- Whether to show a scrollbar in the dual shade Quick Settings edit mode. -->
+    <bool name="config_enableScrollbarInDualShadeQSEditMode">true</bool>
+
+    <!-- Which face help messages to ignore to avoid being too chatty. -->
+    <integer-array name="config_face_acquire_device_entry_ignorelist" translatable="false" >
+        <item>1</item> <!-- insufficient -->
+        <item>2</item> <!-- too bright -->
+        <item>4</item> <!-- too close -->
+        <item>5</item> <!-- too far -->
+        <item>12</item> <!-- too much motion -->
+        <item>14</item> <!-- too different -->
+        <item>15</item> <!-- too similar -->
+        <item>19</item> <!-- face obscured -->
+    </integer-array>
+
+    <!-- Which face help messages to defer until face auth times out. -->
+    <integer-array name="config_face_help_msgs_defer_until_timeout">
+        <item>3</item> <!-- TOO_DARK -->
+        <item>11</item> <!-- NOT_DETECTED -->
+    </integer-array>
+
+    <!-- Show statusbar ringer icon in settings -->
+    <bool name="config_statusbar_ringer_icon_supported">false</bool>
+
+    <!-- Delay in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_delay">50</integer>
+
+    <!-- Duration in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_duration">250</integer>
+
+    <!-- Duration in milliseconds for the fade out transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_out_duration">50</integer>
+
+    <!-- Whether to disable the keyguard presentation on displays used for mirroring -->
+    <bool name="config_disableKeyguardPresentationOnMirrorDisplays">true</bool>
+
+    <!-- Status bar icons to exclude -->
+    <string-array name="config_statusBarIconsToExclude" translatable="false">
+        <item>@*android:string/status_bar_rotate</item>
+        <item>@*android:string/status_bar_headset</item>
+        <item>@*android:string/status_bar_bluetooth</item>
+    </string-array>
+
+    <!-- SettingsLib config -->
+    <!-- Threshold in micro watts below which a charger is rated as "slow"; 15W -->
+    <integer name="config_chargingSlowlyThreshold">15000000</integer>
+
+    <!-- Threshold in micro watts above which a charger is rated as "fast"; 45W  -->
+    <integer name="config_chargingFastThreshold">45000000</integer>
+
+    <!-- Whether to enable the insufficient charging warning feature. -->
+    <bool name="config_insufficient_charging_warning_enabled">true</bool>
+
+    <!-- Do not show the bug report button in power menu on keyguard on desktop. -->
+    <bool name="config_showGlobalActionsDialogBugReportButtonOnKeyguard">false</bool>
+</resources>

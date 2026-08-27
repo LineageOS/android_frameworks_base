@@ -19,11 +19,13 @@ package com.android.systemui.qs.tiles.impl.sensorprivacy.ui.mapper
 import android.graphics.drawable.TestStubDrawable
 import android.hardware.SensorPrivacyManager.Sensors.CAMERA
 import android.hardware.SensorPrivacyManager.Sensors.MICROPHONE
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.sensorprivacy.domain.model.SensorPrivacyToggleTileModel
@@ -36,13 +38,19 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class SensorPrivacyToggleTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val cameraConfig = kosmos.qsCameraSensorPrivacyToggleTileConfig
     private val micConfig = kosmos.qsMicrophoneSensorPrivacyToggleTileConfig
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Test
     fun mapCamera_notBlocked() {
@@ -56,7 +64,6 @@ class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
                 QSTileState.ActivationState.ACTIVE,
                 context.getString(R.string.quick_settings_camera_mic_available),
                 R.drawable.qs_camera_access_icon_on,
-                null,
                 CAMERA,
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -74,7 +81,6 @@ class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
                 QSTileState.ActivationState.INACTIVE,
                 context.getString(R.string.quick_settings_camera_mic_blocked),
                 R.drawable.qs_camera_access_icon_off,
-                null,
                 CAMERA,
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -92,7 +98,6 @@ class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
                 QSTileState.ActivationState.ACTIVE,
                 context.getString(R.string.quick_settings_camera_mic_available),
                 R.drawable.qs_mic_access_on,
-                null,
                 MICROPHONE,
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -110,7 +115,6 @@ class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
                 QSTileState.ActivationState.INACTIVE,
                 context.getString(R.string.quick_settings_camera_mic_blocked),
                 R.drawable.qs_mic_access_off,
-                null,
                 MICROPHONE,
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -139,24 +143,39 @@ class SensorPrivacyToggleTileMapperTest : SysuiTestCase() {
         activationState: QSTileState.ActivationState,
         secondaryLabel: String,
         iconRes: Int,
-        stateDescription: CharSequence?,
         sensorId: Int,
     ): QSTileState {
         val label =
             if (sensorId == CAMERA) context.getString(R.string.quick_settings_camera_label)
             else context.getString(R.string.quick_settings_mic_label)
 
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
         return QSTileState(
             Icon.Loaded(context.getDrawable(iconRes)!!, null, iconRes),
             label,
             activationState,
             secondaryLabel,
             setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
-            label,
-            stateDescription,
+            contentDescription = contentDescription,
+            stateDescription = null,
             QSTileState.SideViewIcon.None,
             QSTileState.EnabledState.ENABLED,
             Switch::class.qualifiedName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

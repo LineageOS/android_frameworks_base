@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.FixedDistance
 import com.android.compose.animation.scene.SceneTransitions
@@ -34,7 +35,6 @@ internal val SwipeEndDismissKey = TransitionKey("SwipeRightDismiss")
 
 internal fun agentIconTransitions(isRtl: Boolean): SceneTransitions {
 
-    val dismissDistance = 150.dp
     val translateX = 150.dp
     val pivotX = if (isRtl) 1f else 0f
     val swipeStartTranslateX = if (isRtl) translateX else -translateX
@@ -57,13 +57,7 @@ internal fun agentIconTransitions(isRtl: Boolean): SceneTransitions {
             cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
             cujTag = AgentIconStl.CujTags.TO_ICON,
         ) {
-            distance = FixedDistance(dismissDistance)
-            spec = tween(durationMillis = 300)
-
-            translate(AgentIconStl.Elements.ShortWhisper, x = swipeStartTranslateX)
-            timestampRange(startMillis = 30, endMillis = 150) {
-                fade(AgentIconStl.Elements.ShortWhisper)
-            }
+            dismissWhisper(swipeStartTranslateX)
         }
 
         // TODO: b/539987198 - Improve UX of Whisper-to-Icon Transition.
@@ -74,13 +68,27 @@ internal fun agentIconTransitions(isRtl: Boolean): SceneTransitions {
             cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
             cujTag = AgentIconStl.CujTags.TO_ICON,
         ) {
-            distance = FixedDistance(dismissDistance)
-            spec = tween(durationMillis = 300)
+            dismissWhisper(swipeEndTranslateX)
+        }
 
-            translate(AgentIconStl.Elements.ShortWhisper, x = swipeEndTranslateX)
-            timestampRange(startMillis = 30, endMillis = 150) {
-                fade(AgentIconStl.Elements.ShortWhisper)
-            }
+        from(
+            AgentIconStl.Scenes.ShortWhisper,
+            to = AgentIconStl.Scenes.Gone,
+            key = SwipeStartDismissKey,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
+            cujTag = AgentIconStl.CujTags.TO_GONE,
+        ) {
+            dismissWhisper(swipeStartTranslateX)
+        }
+
+        from(
+            AgentIconStl.Scenes.ShortWhisper,
+            to = AgentIconStl.Scenes.Gone,
+            key = SwipeEndDismissKey,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
+            cujTag = AgentIconStl.CujTags.TO_GONE,
+        ) {
+            dismissWhisper(swipeEndTranslateX)
         }
 
         from(
@@ -106,6 +114,15 @@ internal fun agentIconTransitions(isRtl: Boolean): SceneTransitions {
             fade(AgentIconStl.Elements.Icon)
         }
     }
+}
+
+fun TransitionBuilder.dismissWhisper(swipeTranslateX: Dp) {
+    val dismissDistance = 150.dp
+    distance = FixedDistance(dismissDistance)
+    spec = tween(durationMillis = 300)
+
+    translate(AgentIconStl.Elements.ShortWhisper, x = swipeTranslateX)
+    timestampRange(startMillis = 30, endMillis = 150) { fade(AgentIconStl.Elements.ShortWhisper) }
 }
 
 private fun TransitionBuilder.shortWhisperWiggleTransition(isRtl: Boolean) {

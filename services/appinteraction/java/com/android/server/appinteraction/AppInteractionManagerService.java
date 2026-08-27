@@ -48,6 +48,8 @@ import android.util.Slog;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -91,10 +93,11 @@ public class AppInteractionManagerService extends SystemService {
         public int checkAccess(
                 @NonNull String interactorPackageName,
                 @NonNull String targetPackageName,
-                int userId
+                int userId,
+                boolean allowCompatGranted
         ) {
             return mAppInteractionAccessService.checkAccess(interactorPackageName,
-                    targetPackageName, userId);
+                    targetPackageName, userId, allowCompatGranted);
         }
 
         @Override
@@ -107,6 +110,19 @@ public class AppInteractionManagerService extends SystemService {
             return mAppInteractionAccessService.createRequestAccessIntentSender(
                     interactorPackageName, targetPackageNames, userId, displayId, executor,
                     callback);
+        }
+
+        // This method must be in sync with
+        // com.android.permissioncontroller.appinteraction.AppInteractionUtil.isAppInteractionUiEnabled
+        @Override
+        public boolean isAppInteractionUserControlSupported() {
+            PackageManager packageManager = getContext().getPackageManager();
+            if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                    || packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                    || packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+                return false;
+            }
+            return true;
         }
     }
 
@@ -330,6 +346,13 @@ public class AppInteractionManagerService extends SystemService {
             } catch (PackageManager.NameNotFoundException e) {
                 return Process.INVALID_UID;
             }
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
+                @Nullable String[] args) {
+            mAppInteractionAccessService.dump(fd, fout, args);
         }
     }
 }

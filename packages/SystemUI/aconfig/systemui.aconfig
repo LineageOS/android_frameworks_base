@@ -822,16 +822,6 @@ flag {
 
 flag {
    namespace: "systemui"
-   name: "face_auth_avoid_dropped_statuses"
-   description: "Don't drop recent face auth statuses."
-   bug: "512384399"
-   metadata {
-       purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
-   namespace: "systemui"
    name: "fetch_bookmarks_xml_keyboard_shortcuts"
    description: "Fetches application launch keyboard shortcuts from system server rather than building a hardcoded list."
    bug: "312452252"
@@ -1744,6 +1734,16 @@ flag {
     namespace: "systemui"
     description: "Enables the tile detailed view UI."
     bug: "374173773"
+}
+
+flag {
+    name: "qs_tiles_accessibility_improvements"
+    namespace: "systemui"
+    description: "Address accessibility mismatches on tiles, by correctly using state description and roles"
+    bug: "508070531"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

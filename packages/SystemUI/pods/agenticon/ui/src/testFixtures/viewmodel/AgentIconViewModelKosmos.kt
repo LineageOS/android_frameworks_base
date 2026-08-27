@@ -63,8 +63,6 @@ val Kosmos.agentIconViewModel: AgentIconViewModel by Kosmos.Fixture {
     )
 }
 
-val Kosmos.fakeIconSceneViewModel by Kosmos.Fixture { FakeIconSceneViewModel() }
-
 val Kosmos.fakeAgentIconSuppressionViewModel by Kosmos.Fixture {
     FakeAgentIconSuppressionViewModel()
 }

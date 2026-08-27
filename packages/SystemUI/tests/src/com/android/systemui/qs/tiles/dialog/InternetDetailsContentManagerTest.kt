@@ -74,12 +74,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers
-import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.spy
 import org.mockito.MockitoSession
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -165,6 +165,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             )
             .thenReturn(mockDrawable)
         whenever(internetDetailsContentController.isWifiEnabled).thenReturn(true)
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(1)
         whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
             .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
         whenever(WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(mContext)).thenReturn(true)
@@ -698,7 +699,9 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
 
     @Test
     fun updateContent_showSecondaryDataSub() {
-        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId).thenReturn(1)
+        val nonDdsSubId = 2
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(nonDdsSubId)
         whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
         whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
 
@@ -719,8 +722,178 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 contentView.requireViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
 
             bgExecutor.runAllReady()
-            verify(internetDetailsContentController).getMobileNetworkSummary(1)
+            verify(internetDetailsContentController).getMobileNetworkSummary(nonDdsSubId)
             assertThat(primaryLayout.background).isNotEqualTo(secondaryLayout.background)
+        }
+    }
+
+    @Test
+    fun updateContent_cbrsActiveDataSub_usesActiveDataSubForSummaryAndSignal() {
+        val defaultSubId = 1
+        val activeDataSubId = 2
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(activeDataSubId)
+
+        clearInvocations(internetDetailsContentController)
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            bgExecutor.runAllReady()
+            verify(internetDetailsContentController).getMobileNetworkSummary(activeDataSubId)
+            verify(internetDetailsContentController, atLeastOnce())
+                .getSignalStrengthDrawable(activeDataSubId)
+        }
+    }
+
+    @Test
+    fun updateContent_standardDataSub_usesDefaultDataSubForSummaryAndSignal() {
+        val defaultSubId = 1
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(defaultSubId)
+
+        clearInvocations(internetDetailsContentController)
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            bgExecutor.runAllReady()
+            verify(internetDetailsContentController).getMobileNetworkSummary(defaultSubId)
+            verify(internetDetailsContentController, atLeastOnce())
+                .getSignalStrengthDrawable(defaultSubId)
+        }
+    }
+
+    @Test
+    fun updateContent_invalidActiveDataSub_usesDefaultDataSubForSummary() {
+        val defaultSubId = 1
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId())
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+
+        clearInvocations(internetDetailsContentController)
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            bgExecutor.runAllReady()
+            verify(internetDetailsContentController).getMobileNetworkSummary(defaultSubId)
+        }
+    }
+
+    @Test
+    fun updateContent_autoSwitchActive_usesDefaultDataSubForPrimarySummary() {
+        val defaultSubId = 1
+        val nonDdsSubId = 2
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.isWifiEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(nonDdsSubId)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(nonDdsSubId)
+
+        clearInvocations(internetDetailsContentController)
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            bgExecutor.runAllReady()
+            verify(internetDetailsContentController).getMobileNetworkSummary(defaultSubId)
+            verify(internetDetailsContentController).getMobileNetworkSummary(nonDdsSubId)
+            val secondaryLayout =
+                contentView.requireViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
+            assertThat(secondaryLayout.visibility).isEqualTo(View.VISIBLE)
+        }
+    }
+
+    @Test
+    fun updateContent_mobileSummaryEmpty_hidesMobileSummary() {
+        val defaultSubId = 1
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.getMobileNetworkSummary(defaultSubId))
+            .thenReturn("")
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val mobileSummary = contentView.requireViewById<TextView>(R.id.mobile_summary)
+            assertThat(mobileSummary.visibility).isEqualTo(View.GONE)
+        }
+    }
+
+    @Test
+    fun updateContent_mobileSummaryNotEmpty_showsMobileSummary() {
+        val defaultSubId = 1
+        val expectedSummary = "5G Connected"
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.getMobileNetworkSummary(defaultSubId))
+            .thenReturn(expectedSummary)
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val mobileSummary = contentView.requireViewById<TextView>(R.id.mobile_summary)
+            assertThat(mobileSummary.visibility).isEqualTo(View.VISIBLE)
+            assertThat(mobileSummary.text.toString()).isEqualTo(expectedSummary)
+        }
+    }
+
+    @Test
+    fun updateContent_autoSwitchInvalid_hidesSecondaryMobileLayout() {
+        val defaultSubId = 1
+        whenever(internetDetailsContentController.cachedDefaultDataSubId).thenReturn(defaultSubId)
+        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
+        whenever(internetDetailsContentController.isAirplaneModeEnabled).thenReturn(false)
+        whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
+            .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+        whenever(internetDetailsContentController.getActiveDataSubId()).thenReturn(defaultSubId)
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val secondaryLayout =
+                contentView.findViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
+            assertThat(secondaryLayout?.visibility ?: View.GONE).isEqualTo(View.GONE)
         }
     }
 
@@ -1203,8 +1376,9 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     fun initTroubleshootingUi_clickMobile_startsActivity() {
         val testIntent = Intent("TEST_MOBILE_ACTION")
 
-        whenever(troubleshootingViewModel.getMobileTroubleshootingPageIntent(anyInt()))
-            .thenReturn(testIntent)
+        whenever(troubleshootingRepository.getTroubleshootingIntent(any())).thenReturn(testIntent)
+
+        createView()
 
         mobileTroubleshootingEntry?.performClick()
 

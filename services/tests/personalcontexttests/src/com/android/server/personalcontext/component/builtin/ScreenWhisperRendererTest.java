@@ -27,6 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityTaskManager;
 import android.app.PendingIntent;
 import android.app.appfunctions.AppFunctionManager;
 import android.app.appfunctions.ExecuteAppFunctionRequest;
@@ -71,6 +72,8 @@ import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
+import com.android.server.personalcontext.RemoteAutofillSurface;
+import com.android.server.personalcontext.ScreenWhisperSurface;
 
 import org.junit.After;
 import org.junit.Before;
@@ -155,12 +158,24 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
+    public void testMintWhisperSurface_withTaskId_createsScreenWhisperSurface() {
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(42);
+
+        assertThat(surface).isInstanceOf(ScreenWhisperSurface.class);
+        assertThat(((ScreenWhisperSurface) surface).getTaskId()).isEqualTo(42);
+        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
+        assertThat(surface.getDestination().getDestinationSpec())
+                .isEqualTo(ScreenWhisperDestinationSpec.INSTANCE);
+    }
+
+    @Test
     public void testMintAutofillSurface_createsRemoteAutofillContextSurface() {
         final AutofillId autofillId = new AutofillId(1);
         final ActivityId activityId = new ActivityId(2, new Binder());
         final ContextSurface surface =
                 mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
 
+        assertThat(surface).isInstanceOf(RemoteAutofillSurface.class);
         assertThat(surface.getComponentId()).isEqualTo(mComponentId);
         assertThat(surface.getDestination().getDestinationSpec())
                 .isEqualTo(RemoteAutofillDestinationSpec.INSTANCE);
@@ -177,7 +192,7 @@ public class ScreenWhisperRendererTest {
                 new InsightRenderParams(UUID.randomUUID(), insight, null), invalidSurface);
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge, never()).showWhisper(any(), any());
+        verify(mIScreenWhisperBridge, never()).showWhisper(any(), anyInt(), any());
         verify(mIScreenWhisperBridge, never())
                 .showRemoteAutofill(any(), any(), any(), anyInt(), any());
     }
@@ -194,8 +209,31 @@ public class ScreenWhisperRendererTest {
         connectBridgeService();
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge).showWhisper(
-                any(ContextInsightWrapper.class), any(IScreenWhisperBridgeCallback.class));
+        verify(mIScreenWhisperBridge)
+                .showWhisper(
+                        any(ContextInsightWrapper.class),
+                        eq(ActivityTaskManager.INVALID_TASK_ID),
+                        any(IScreenWhisperBridgeCallback.class));
+    }
+
+    @Test
+    public void testRender_whisperSurface_withTaskId_passesTaskId()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(42);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge)
+                .showWhisper(
+                        any(ContextInsightWrapper.class),
+                        eq(42),
+                        any(IScreenWhisperBridgeCallback.class));
     }
 
     @Test
@@ -207,7 +245,7 @@ public class ScreenWhisperRendererTest {
                 new InsightRenderParams(UUID.randomUUID(), invalidInsight, null), surface);
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge, never()).showWhisper(any(), any());
+        verify(mIScreenWhisperBridge, never()).showWhisper(any(), anyInt(), any());
     }
 
     @Test

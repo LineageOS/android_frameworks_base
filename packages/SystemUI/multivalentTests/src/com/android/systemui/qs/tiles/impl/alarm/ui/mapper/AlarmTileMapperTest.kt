@@ -18,11 +18,14 @@ package com.android.systemui.qs.tiles.impl.alarm.ui.mapper
 
 import android.app.AlarmManager
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.alarm.domain.model.AlarmTileModel
@@ -33,13 +36,16 @@ import com.android.systemui.util.time.FakeSystemClock
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.TimeZone
+import kotlin.jvm.java
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class AlarmTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class AlarmTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val oneMinute = 60000L
     private val kosmos = testKosmos()
     private val alarmTileConfig = kosmos.qsAlarmTileConfig
@@ -53,6 +59,10 @@ class AlarmTileMapperTest : SysuiTestCase() {
             context.theme,
             fakeClock,
         )
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
     }
 
     @Before
@@ -177,17 +187,39 @@ class AlarmTileMapperTest : SysuiTestCase() {
         secondaryLabel: String,
     ): QSTileState {
         val label = context.getString(R.string.status_bar_alarm)
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
+        val accessibilityClassName =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                Button::class.java.name
+            } else {
+                Switch::class.java.name
+            }
         return QSTileState(
             Icon.Loaded(context.getDrawable(R.drawable.ic_alarm)!!, null, R.drawable.ic_alarm),
             label,
             activationState,
             secondaryLabel,
-            setOf(QSTileState.UserAction.CLICK),
-            label,
-            null,
+            supportedActions = setOf(QSTileState.UserAction.CLICK),
+            contentDescription = contentDescription,
+            stateDescription = null,
             QSTileState.SideViewIcon.Chevron,
             QSTileState.EnabledState.ENABLED,
-            Switch::class.qualifiedName,
+            accessibilityClassName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

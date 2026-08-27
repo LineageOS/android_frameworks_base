@@ -33,4 +33,13 @@ interface IVisualizationEventCallback {
      */
     @RequiresNoPermission
     oneway void onSessionClosedByHost(in ParcelUuid clientId);
+
+    /**
+     * Notifies system server to launch the feedback confirmation activity and send the feedback intent.
+     *
+     * @param clientId unique identifier of the session requesting feedback.
+     * @see com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer
+     */
+    @RequiresNoPermission
+    oneway void onFeedbackRequested(in ParcelUuid clientId);
 }

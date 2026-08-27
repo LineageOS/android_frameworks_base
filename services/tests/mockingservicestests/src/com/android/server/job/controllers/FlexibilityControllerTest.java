@@ -64,6 +64,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -121,6 +122,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 @EnableFlags(Flags.FLAG_FLEX_EVERYTHING)
+@SuppressWarnings("GuardedBy")
 public class FlexibilityControllerTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -220,6 +222,7 @@ public class FlexibilityControllerTest {
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         mFlexibilityController = new FlexibilityController(mJobSchedulerService,
                 mPrefetchController);
+        mFlexibilityController.startTrackingLocked();
         mFcConfig = mFlexibilityController.getFcConfig();
 
         mSourceUid = AppGlobals.getPackageManager().getPackageUid(SOURCE_PACKAGE, 0, 0);
@@ -1884,6 +1887,7 @@ public class FlexibilityControllerTest {
         doReturn(true).when(mPackageManager).hasSystemFeature(feature);
         mFlexibilityController =
                 new FlexibilityController(mJobSchedulerService, mPrefetchController);
+        mFlexibilityController.startTrackingLocked();
         assertFalse(mFlexibilityController.isEnabled());
 
         JobStatus js = createJobStatus("testUnsupportedDevice", createJob(0));
@@ -1896,6 +1900,38 @@ public class FlexibilityControllerTest {
         for (int i = 0; i < jobs.size(); i++) {
             assertEquals(0, jobs.get(i).size());
         }
+    }
+
+    @Test
+    public void testStartTrackingLocked() {
+        clearInvocations(mContext, mPrefetchController);
+
+        FlexibilityController fc =
+                new FlexibilityController(mJobSchedulerService, mPrefetchController);
+        // Receiver and listener should not be registered during instantiation
+        verify(mContext, never()).registerReceiver(any(), any());
+        verify(mPrefetchController, never()).registerPrefetchChangedListener(any());
+
+        // Receiver and listener should be registered after startTrackingLocked()
+        fc.startTrackingLocked();
+        verify(mContext).registerReceiver(any(),
+                ArgumentMatchers.argThat(filter ->
+                        filter.hasAction(PowerManager.ACTION_POWER_SAVE_WHITELIST_CHANGED)));
+        verify(mPrefetchController).registerPrefetchChangedListener(fc.mPrefetchChangedListener);
+    }
+
+    @Test
+    public void testStartTrackingLocked_disabledDoesNotRegister() {
+        clearInvocations(mContext, mPrefetchController);
+        doReturn(true).when(mPackageManager).hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
+
+        FlexibilityController fc =
+                new FlexibilityController(mJobSchedulerService, mPrefetchController);
+        assertFalse(fc.isEnabled());
+
+        fc.startTrackingLocked();
+        verify(mContext, never()).registerReceiver(any(), any());
+        verify(mPrefetchController, never()).registerPrefetchChangedListener(any());
     }
 
     private void setCarrierPrivilegedAppList(int logicalIndex, String... packages) {

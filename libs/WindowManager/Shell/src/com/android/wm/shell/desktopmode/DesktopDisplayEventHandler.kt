@@ -35,6 +35,7 @@ import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer.RootTaskDisplayAreaListener
 import com.android.wm.shell.common.DisplayController
@@ -159,10 +160,7 @@ class DesktopDisplayEventHandler(
                         )
                         return
                     }
-                    desktopDisplayModeController.updateExternalDisplayWindowingMode(
-                        displayId,
-                        wct,
-                    )
+                    desktopDisplayModeController.updateExternalDisplayWindowingMode(displayId, wct)
                 }
 
                 override fun onDisplayReconnectApplied(transition: IBinder, displayId: Int) {
@@ -286,8 +284,18 @@ class DesktopDisplayEventHandler(
             displayId,
             keyguardLocked,
         )
+        // Convert preserved desks in repository into normal desk records for the affected display
+        // and user if needed. The desk activation is performed as part of this operation.
+        if (handlePotentialReconnect(displayId, userId)) {
+            return
+        }
+
+        if (Flags.taskRestorationOnSignIn() && reactivateActiveDesk(displayId, userId)) {
+            return
+        }
+
         // Do not create default desk if keyguard is locked. It will be handled on unlock.
-        if (!handlePotentialReconnect(displayId, userId) && !keyguardManager.isKeyguardLocked) {
+        if (!keyguardManager.isKeyguardLocked) {
             createDefaultDesksIfNeeded(displayIds = listOf(displayId), userId = userId)
         }
     }
@@ -393,7 +401,6 @@ class DesktopDisplayEventHandler(
             if (displayId != DEFAULT_DISPLAY) {
                 desktopDisplayModeController.updateDefaultDisplayWindowingMode()
             }
-            val uniqueDisplayId = uniqueIdByDisplayId[displayId]
             uniqueIdByDisplayId.remove(displayId)
         }
 
@@ -436,12 +443,26 @@ class DesktopDisplayEventHandler(
     ) {
         if (visible) return
         val displaysByUniqueId = displayController.allDisplaysByUniqueId ?: return
-        val defaultDeskDisplayIds = mutableSetOf<Int>()
+        val unrestoredDisplayIds = mutableSetOf<Int>()
         for (displayIdByUniqueId in displaysByUniqueId) {
             val displayId = displayIdByUniqueId.value
             if (!handlePotentialReconnect(displayId)) {
-                defaultDeskDisplayIds.add(displayIdByUniqueId.value)
+                unrestoredDisplayIds.add(displayIdByUniqueId.value)
             }
+        }
+        val defaultDeskDisplayIds: Set<Int>
+        if (Flags.taskRestorationOnSignIn()) {
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "onKeyguardVisibilityChanged: unrestoredDisplayIds=%s",
+                unrestoredDisplayIds,
+            )
+            defaultDeskDisplayIds =
+                unrestoredDisplayIds.filterTo(mutableSetOf()) { displayId ->
+                    !reactivateActiveDesk(displayId, desktopUserRepositories.current.userId)
+                }
+        } else {
+            defaultDeskDisplayIds = unrestoredDisplayIds
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
@@ -552,6 +573,89 @@ class DesktopDisplayEventHandler(
             displayId = displayId,
             preservedDisplay = preservedDisplay,
             userId = userRepository.userId,
+        )
+        return true
+    }
+
+    private fun reactivateActiveDesk(displayId: Int, userId: Int?): Boolean {
+        if (keyguardManager.isKeyguardLocked) {
+            return false.also {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "reactivateActiveDesk: Keyguard locked; aborting.",
+                )
+            }
+        }
+
+        val display =
+            displayController.getDisplay(displayId)
+                ?: return false.also {
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "reactivateActiveDesk: display(%d) not found; aborting.",
+                        displayId,
+                    )
+                }
+        val uniqueDisplayId =
+            display.uniqueId
+                ?: return false.also {
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "reactivateActiveDesk: display(%d) uniqueId is null; aborting.",
+                        displayId,
+                    )
+                }
+        uniqueIdByDisplayId[displayId] = uniqueDisplayId
+        if (!display.canHostTasks()) {
+            return false.also {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "reactivateActiveDesk: display(%d) can not host tasks; aborting.",
+                    displayId,
+                )
+            }
+        }
+        // Projected mode: No active desk can be restored.
+        if (!desktopState.isDesktopModeSupportedOnDisplay(display)) {
+            return false.also {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "reactivateActiveDesk: display(%d) doesn't support desktop mode; aborting.",
+                    displayId,
+                )
+            }
+        }
+        // Touch-first mode: we'd like to keep the original tablet behavior that takes the user
+        // home.
+        if (!rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId)) {
+            return false.also {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "reactivateActiveDesk: display(%d) isn't desktop first; aborting.",
+                    displayId,
+                )
+            }
+        }
+        val userRepository =
+            if (userId != null) {
+                desktopUserRepositories.getProfile(userId)
+            } else {
+                desktopUserRepositories.current
+            }
+        val activeDeskId =
+            userRepository.getActiveDeskId(displayId)
+                ?: return false.also {
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "reactivateActiveDesk: display(%d) doesn't have an active desk; aborting.",
+                        displayId,
+                    )
+                }
+        desktopTasksController.activateDesk(
+            deskId = activeDeskId,
+            userId = userRepository.userId,
+            // TODO(b/545388145): Change it to a real enter reason.
+            enterReason = EnterReason.UNKNOWN_ENTER,
         )
         return true
     }

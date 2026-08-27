@@ -934,6 +934,17 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".personalcontext.RequestFeedbackConfirmationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:theme="@style/Theme.SystemUI.Dialog.Alert.PersonalContextConsent">
+            <intent-filter android:priority="1">
+                <action android:name="android.service.personalcontext.action.REQUEST_FEEDBACK_CONFIRMATION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- People Space Widget -->
         <receiver
             android:name=".people.widget.PeopleSpaceWidgetProvider"

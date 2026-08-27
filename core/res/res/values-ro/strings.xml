@@ -689,6 +689,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite-i aplicației să stabilească poziția relativă dintre dispozitivele din apropiere"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informații despre serviciul de plăți NFC preferat"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite aplicației să obțină informații despre serviciul de plăți NFC preferat, de exemplu, identificatorii de aplicație înregistrați și destinația traseului."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"controlare schimb de date prin Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permite aplicației să comunice cu etichetele, cardurile și cititoarele NFC (Near Field Communication)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Eveniment de tranzacție în cadrul unui element securizat"</string>
@@ -826,8 +834,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mută dispozitivul spre dreapta"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Privește direct spre camera foto"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Nu ți se vede fața. Ține telefonul la nivelul ochilor."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Chip nedetectat. Verifică-ți comutatorul de confidențialitate al camerei."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Prea multă mișcare. Ține telefonul nemișcat."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Prea multă mișcare. Ține dispozitivul nemișcat."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Reînregistrează-ți chipul."</string>
@@ -1525,27 +1532,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Atinge pentru a-l configura"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Fusul orar s-a schimbat"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> înaintea fusului orar de acasă."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> în urma fusului orar de acasă."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), care are aceeași oră ca fusul orar de acasă."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Schimbarea orei"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Ceasurile au fost date înainte cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Ceasurile au fost date înainte cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> înaintea fusului orar de acasă."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Ceasurile au fost date înainte cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> în urma fusului orar de acasă."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Ceasurile au fost date înainte cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care are aceeași oră ca fusul orar de acasă."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Ceasurile au fost date înapoi cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Ceasurile au fost date înapoi cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> înaintea fusului orar de acasă."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Ceasurile au fost date înapoi cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care este cu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> în urma fusului orar de acasă."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Ceasurile au fost date înapoi cu <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Acum te afli în <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), care are aceeași oră ca fusul orar de acasă."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Setează ora"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Setează data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Setează"</string>
@@ -2756,8 +2754,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Schimbă utilizatorul"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Dezactivează sunetul"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Atinge pentru a dezactiva sunetul"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sunete de la alți utilizatori"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Browser"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Agendă"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-mail"</string>
@@ -2832,10 +2829,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Vezi condițiile, politicile și asistența pentru magazin"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Securitate și confidențialitate"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Asistența proactivă este activată"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Primești sugestii personalizate pe baza conținutului de pe ecran, a notificărilor și a locației"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Nu mai afișa"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Încredere pe mai multe dispozitive"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de încredere pe mai multe dispozitive"</string>

@@ -4476,17 +4476,21 @@ public class NotificationManagerService extends SystemService {
                     getRealUserId(r.getSbn().getUserId()));
             Trace.traceBegin(TRACE_TAG_SYSTEM_SERVER, "notifHistoryAddItem");
             try {
-                if (r.getNotification().getSmallIcon() != null) {
+                final StatusBarNotification sbn = r.getSbn();
+                final Notification n = mListeners.shouldCreateAppLockRedactedSbn(sbn)
+                        ? mListeners.redactSbnForAppLock(sbn).getNotification()
+                        : sbn.getNotification();
+                if (n.getSmallIcon() != null) {
                     final HistoricalNotification.Builder builder
                             = new HistoricalNotification.Builder()
-                            .setPackage(r.getSbn().getPackageName())
-                            .setUid(r.getSbn().getUid())
-                            .setUserId(r.getSbn().getNormalizedUserId())
+                            .setPackage(sbn.getPackageName())
+                            .setUid(sbn.getUid())
+                            .setUserId(sbn.getNormalizedUserId())
                             .setChannelId(channelId)
                             .setPostedTimeMs(System.currentTimeMillis())
-                            .setTitle(r.getNotification().getHistoryTitle(getContext()))
-                            .setText(r.getNotification().getHistoryText(getContext()))
-                            .setIcon(r.getNotification().getSmallIcon());
+                            .setTitle(n.getHistoryTitle(getContext()))
+                            .setText(n.getHistoryText(getContext()))
+                            .setIcon(n.getSmallIcon());
                     mHistoryManager.addNotification(builder.build());
                 }
             } finally {
@@ -5156,6 +5160,9 @@ public class NotificationManagerService extends SystemService {
                         mNotificationRuleManager.getAllowedClassificationTypes(userId), true);
 
                 if (nmContextualDisplayLaunch()) {
+                    for (final ManagedServiceInfo info : mAssistants.getServices()) {
+                        mHandler.post(() -> mAssistants.notifyCapabilitiesChanged(info));
+                    }
                     onClassificationRuleUpdated();
                     handleSaveRulesFile();
                 } else {

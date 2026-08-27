@@ -300,12 +300,14 @@ public class VirtualDisplayAdapter extends DisplayAdapter {
      * <p>The unique index is incremented for every virtual display unique ID generation and serves
      * for differentiating between displays with the same name created by the same owner.</p>
      */
+    // LINT.IfChange(generate_display_unique_id)
     static String generateDisplayUniqueId(String packageName, int uid,
             VirtualDisplayConfig config) {
         return UNIQUE_ID_PREFIX + packageName + ((config.getUniqueId() != null)
                 ? (":" + config.getUniqueId())
                 : ("," + uid + "," + config.getName() + "," + sNextUniqueIndex.getAndIncrement()));
     }
+    // LINT.ThenChange(/packages/apps/Settings/src/com/android/settings/connecteddevice/display/WirelessDisplaysPreferenceViewModel.kt:is_matching_wireless_display)
 
     private void handleMediaProjectionStoppedLocked(IBinder appToken) {
         VirtualDisplayDevice device = mVirtualDisplayDevices.get(appToken);

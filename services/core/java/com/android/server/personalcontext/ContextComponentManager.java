@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -24,6 +25,8 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
@@ -93,6 +96,8 @@ public class ContextComponentManager
 
     private final AccessController mAccessController;
     private final UnderstanderSettings mUnderstanderSettings;
+    private final RemoteCallbackList<IUnderstanderCallback> mUnderstanderCallbacks =
+            new RemoteCallbackList<>();
 
     ContextComponentManager(Context context, UserHandle userHandle,
             OperatingModeProvider operatingModeProvider,
@@ -309,6 +314,7 @@ public class ContextComponentManager
         }
 
         registerAdditionalUnderstandersFromSetting();
+        notifyUnderstanderCallbacks();
     }
 
     public void unregisterAllComponents(String reason) {
@@ -334,6 +340,7 @@ public class ContextComponentManager
         mUnderstandersByPackage.clear();
         mRenderers.clear();
         mRenderersByPackage.clear();
+        notifyUnderstanderCallbacks();
     }
 
     /** Unregisters all components provided by a given package installed on the device. */
@@ -341,6 +348,57 @@ public class ContextComponentManager
         unregisterComponentsForPackage(packageName, mRefiners, mRefinersByPackage);
         unregisterComponentsForPackage(packageName, mUnderstanders, mUnderstandersByPackage);
         unregisterComponentsForPackage(packageName, mRenderers, mRenderersByPackage);
+        notifyUnderstanderCallbacks();
+    }
+
+    /**
+     * Unregisters and re-registers all components for a given package, notifying callbacks once.
+     */
+    public void reloadComponentsForPackage(String packageName) {
+        unregisterComponentsForPackage(packageName, mRefiners, mRefinersByPackage);
+        unregisterComponentsForPackage(packageName, mUnderstanders, mUnderstandersByPackage);
+        unregisterComponentsForPackage(packageName, mRenderers, mRenderersByPackage);
+        registerComponentsForPackage(packageName);
+    }
+
+    /** Registers a callback to be notified when enabled understanders change. */
+    public void registerUnderstanderCallback(IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        mUnderstanderCallbacks.register(callback);
+    }
+
+    /** Unregisters a callback previously registered. */
+    public void unregisterUnderstanderCallback(IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        mUnderstanderCallbacks.unregister(callback);
+    }
+
+    /** Notifies all registered callbacks that understanders have changed. */
+    public void notifyUnderstanderCallbacks() {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        int count = mUnderstanderCallbacks.beginBroadcast();
+        try {
+            for (int i = 0; i < count; i++) {
+                try {
+                    mUnderstanderCallbacks.getBroadcastItem(i).onEnabledUnderstandersChanged();
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify understander callback", e);
+                }
+            }
+        } finally {
+            mUnderstanderCallbacks.finishBroadcast();
+        }
+    }
+
+    /** Cleans up resources. */
+    public void cleanup() {
+        mUnderstanderCallbacks.kill();
     }
 
     /** Gets currently registered refiners/understanders. */
@@ -353,6 +411,20 @@ public class ContextComponentManager
     @Override
     public Collection<Understander> getUnderstanders() {
         return mUnderstanders.values();
+    }
+
+    /** Returns the component names of all registered understander services. */
+    public List<ComponentName> getRegisteredUnderstanders() {
+        final List<ComponentName> componentNames = new ArrayList<>();
+        for (Understander understander : mUnderstanders.values()) {
+            if (understander instanceof ServiceClientUnderstander client) {
+                if (client.getType() == PersonalContextManager.UNDERSTANDER_TYPE_AGENT
+                        || client.getType() == PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
+                    componentNames.add(client.getComponentName());
+                }
+            }
+        }
+        return componentNames;
     }
 
     public Collection<Renderer> getRenderersWithProperties(

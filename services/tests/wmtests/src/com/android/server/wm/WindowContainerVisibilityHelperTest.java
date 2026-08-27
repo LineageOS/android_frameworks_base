@@ -46,9 +46,13 @@ import android.annotation.NonNull;
 import android.app.WindowConfiguration;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.MediumTest;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -659,6 +663,48 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_TREAT_LEAF_TASK_WITH_ADJACENT_TF_AS_OCCLUDING)
+    public void testVisibility_behindNonFillingAdjacentTfs_withBottomActivity_invisible() {
+        // A fullscreen task with an opaque activity.
+        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
+        createActivityRecord(bottomTask);
+        // Above it, a task with a bottom activity and two adjacent task fragments where one
+        // is non-filling.
+        final Task topTask =
+                createTask(
+                        mDisplayContent.getDefaultTaskDisplayArea(),
+                        WINDOWING_MODE_FULLSCREEN,
+                        ACTIVITY_TYPE_STANDARD);
+        // Bottom activity inside topTask (e.g. Activity A launched first)
+        final ActivityRecord bottomActivityInTopTask = createActivityRecord(topTask);
+        bottomActivityInTopTask.setVisible(false);
+        bottomActivityInTopTask.visibleIgnoringKeyguard = false;
+
+        final Rect top = new Rect();
+        final Rect bottom = new Rect();
+        topTask.getBounds().splitVertically(top, bottom);
+        final TaskFragment topAdjacentTaskFragment1 = createTaskFragmentWithActivity(topTask);
+        topAdjacentTaskFragment1.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        topAdjacentTaskFragment1.setBounds(top);
+        topAdjacentTaskFragment1.getTopMostActivity().setVisible(true);
+        topAdjacentTaskFragment1.getTopMostActivity().visibleIgnoringKeyguard = true;
+        final TaskFragment topAdjacentTaskFragment2 = createTaskFragmentWithActivity(topTask);
+        topAdjacentTaskFragment2.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        topAdjacentTaskFragment2.setBounds(bottom);
+        topAdjacentTaskFragment2.getTopMostActivity().setVisible(true);
+        topAdjacentTaskFragment2.getTopMostActivity().visibleIgnoringKeyguard = true;
+        topAdjacentTaskFragment2.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(topAdjacentTaskFragment2, topAdjacentTaskFragment1));
+
+        // Make one non-filling.
+        topAdjacentTaskFragment1.getTopMostActivity().setOccludesParent(false);
+
+        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
+                bottomTask.getVisibility(null /* starting */));
+    }
+
+    @Test
     public void testVisibility_behindFillingAdjacentTaskFragments_invisible() {
         // A fullscreen task with an opaque activity.
         final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
@@ -686,6 +732,128 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
         assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
                 bottomTask.getVisibility(null /* starting */));
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TREAT_LEAF_TASK_WITH_ADJACENT_TF_AS_OCCLUDING)
+    public void testVisibility_splitTransition_activityBInBackstack() {
+        // Underlying task (e.g. Home or previous app)
+        final Task bottomTask =
+                createTask(
+                        mDisplayContent.getDefaultTaskDisplayArea(),
+                        WINDOWING_MODE_FULLSCREEN,
+                        ACTIVITY_TYPE_STANDARD);
+        createActivityRecord(bottomTask);
+
+        // Leaf task containing split TaskFragments
+        final Task task =
+                createTask(
+                        mDisplayContent.getDefaultTaskDisplayArea(),
+                        WINDOWING_MODE_FULLSCREEN,
+                        ACTIVITY_TYPE_STANDARD);
+        final Rect left = new Rect();
+        final Rect right = new Rect();
+        task.getBounds().splitVertically(left, right);
+
+        // Bottom TaskFragment: TF_B (Activity B) on the right side
+        final TaskFragment tfB = createTaskFragmentWithActivity(task);
+        tfB.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfB.setBounds(right);
+        tfB.getTopMostActivity().setVisible(true);
+        tfB.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        // Middle TaskFragment: TF_A (Activity A) on the left side (opaque)
+        final TaskFragment tfA = createTaskFragmentWithActivity(task);
+        tfA.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfA.setBounds(left);
+        tfA.getTopMostActivity().setVisible(true);
+        tfA.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        // Top TaskFragment: TF_C (Activity C) on the right side
+        final TaskFragment tfC = createTaskFragmentWithActivity(task);
+        tfC.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfC.setBounds(right);
+        tfC.getTopMostActivity().setVisible(true);
+        tfC.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        // TF_A and TF_C form a new split (A|C)
+        tfC.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tfC, tfA));
+
+        // 1. When TF_C is opaque:
+        // - TF_C and TF_A are visible
+        // - TF_B is invisible (physically covered by opaque TF_C in the same right pane)
+        // - Underlying bottomTask (Home) is invisible (task as a whole is opaque)
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE, tfC.getVisibility(null /* starting */));
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE, tfA.getVisibility(null /* starting */));
+        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE, tfB.getVisibility(null /* starting */));
+        assertEquals(
+                TASK_FRAGMENT_VISIBILITY_INVISIBLE, bottomTask.getVisibility(null /* starting */));
+
+        // 2. When TF_C is translucent:
+        // - TF_C and TF_A are visible
+        // - TF_B MUST be visible behind translucent (because TF_C is translucent over TF_B)
+        // - Underlying bottomTask (Home) remains invisible (TF_A is opaque, preventing Home leak)
+        tfC.getTopMostActivity().setOccludesParent(false);
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE, tfC.getVisibility(null /* starting */));
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE, tfA.getVisibility(null /* starting */));
+        assertEquals(
+                TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
+                tfB.getVisibility(null /* starting */));
+        assertEquals(
+                TASK_FRAGMENT_VISIBILITY_INVISIBLE, bottomTask.getVisibility(null /* starting */));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TREAT_LEAF_TASK_WITH_ADJACENT_TF_AS_OCCLUDING)
+    public void testVisibility_splitTransition_activityBInBackstack_flagDisabled() {
+        // Underlying task (e.g. Home)
+        final Task bottomTask =
+                createTask(
+                        mDisplayContent.getDefaultTaskDisplayArea(),
+                        WINDOWING_MODE_FULLSCREEN,
+                        ACTIVITY_TYPE_STANDARD);
+        createActivityRecord(bottomTask);
+
+        final Task task =
+                createTask(
+                        mDisplayContent.getDefaultTaskDisplayArea(),
+                        WINDOWING_MODE_FULLSCREEN,
+                        ACTIVITY_TYPE_STANDARD);
+        final Rect left = new Rect();
+        final Rect right = new Rect();
+        task.getBounds().splitVertically(left, right);
+
+        final TaskFragment tfB = createTaskFragmentWithActivity(task);
+        tfB.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfB.setBounds(right);
+        tfB.getTopMostActivity().setVisible(true);
+        tfB.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        final TaskFragment tfA = createTaskFragmentWithActivity(task);
+        tfA.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfA.setBounds(left);
+        tfA.getTopMostActivity().setVisible(true);
+        tfA.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        final TaskFragment tfC = createTaskFragmentWithActivity(task);
+        tfC.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tfC.setBounds(right);
+        tfC.getTopMostActivity().setVisible(true);
+        tfC.getTopMostActivity().visibleIgnoringKeyguard = true;
+
+        tfC.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tfC, tfA));
+
+        // When TF_C is translucent without the flag:
+        // - TF_B's internal visibility was ALWAYS VISIBLE_BEHIND_TRANSLUCENT
+        // - But bottomTask was incorrectly VISIBLE_BEHIND_TRANSLUCENT
+        //   (causing the wallpaper/Home leak bug)
+        tfC.getTopMostActivity().setOccludesParent(false);
+        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
+                tfB.getVisibility(null /* starting */));
+        assertEquals(
+                TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
+                bottomTask.getVisibility(null /* starting */));
+    }
+
 
     @Test
     public void testVisibility_sandwichInAdjacentTaskFragments() {
@@ -1196,6 +1364,7 @@ public class WindowContainerVisibilityHelperTest extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_TREAT_LEAF_TASK_WITH_ADJACENT_TF_AS_OCCLUDING)
     public void testPartialTranslucentAdjTaskFragments_notBottomMost_translucent() {
         final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
         rootTask.setBounds(0, 0, 1000, 1000);

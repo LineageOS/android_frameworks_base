@@ -54,6 +54,7 @@ import com.android.systemui.plugins.qs.TileDetailsViewModel;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
@@ -361,7 +362,14 @@ public class CastTile extends QSTileImpl<BooleanState> {
         if (!TextUtils.isEmpty(state.secondaryLabel)) {
             stateDescriptionParts.add(state.secondaryLabel);
         }
-        state.stateDescription = String.join(", ", stateDescriptionParts);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!stateDescriptionParts.isEmpty()) {
+                state.contentDescription =
+                    state.contentDescription + ", " + String.join(", ", stateDescriptionParts);
+            }
+        } else {
+            state.stateDescription = String.join(", ", stateDescriptionParts);
+        }
     }
 
     @Override

@@ -689,6 +689,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Atļaut lietotnei noteikt relatīvo atrašanās vietu starp tuvumā esošām ierīcēm"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informācija par vēlamo NFC maksājumu pakalpojumu"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Ļauj lietotnei iegūt informāciju par vēlamo NFC maksājumu pakalpojumu, piemēram, par reģistrētajiem lietojumprogrammu ID un maršruta galamērķi."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"kontrolē tuvlauka saziņu"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Ļauj lietotnei sazināties ar tuva darbības lauka sakaru (Near Field Communication — NFC) atzīmēm, kartēm un lasītājiem."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Darījums, kas apstrādājams, izmantojot drošības elementu"</string>
@@ -826,8 +834,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Pārvietojiet ierīci pa labi."</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Skatieties tieši uz kameru"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Seja nav redzama. Turiet tālruni acu līmenī."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Seja netika noteikta. Pārbaudiet kameras konfidencialitātes slēdzi."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Pārāk daudz kustību. Nekustīgi turiet tālruni."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Pārāk daudz kustību. Turiet ierīci nekustīgi."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Lūdzu, atkārtoti reģistrējiet savu seju."</string>
@@ -1525,27 +1532,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Pieskarieties, lai to iestatītu."</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Jūsu laika josla ir mainīta"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>). Tā ir par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> priekšā jūsu vietējai laika joslai."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>). Tā par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> atpaliek no jūsu vietējās laika joslas."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), kas ir tāda pati kā jūsu vietējā laika josla."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Pulksteņa laika maiņa"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Pulksteņu laiks tika pagriezts uz priekšu par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Pulksteņu laiks tika pagriezts uz priekšu par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Tā ir par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> priekšā jūsu vietējai laika joslai."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Pulksteņu laiks tika pagriezts uz priekšu par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Tā par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> atpaliek no jūsu vietējās laika joslas."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Pulksteņu laiks tika pagriezts uz priekšu par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), kas ir tāda pati kā jūsu vietējā laika josla."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Pulksteņu laiks tika pagriezts atpakaļ par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Pulksteņu laiks tika pagriezts atpakaļ par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Tā ir par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> priekšā jūsu vietējai laika joslai."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Pulksteņu laiks tika pagriezts atpakaļ par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Tā par <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> atpaliek no jūsu vietējās laika joslas."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Pulksteņu laiks tika pagriezts atpakaļ par <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Jūs tagad atrodaties šajā laika joslā: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), kas ir tāda pati kā jūsu vietējā laika josla."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Iestatīt laiku"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Datuma iestatīšana"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Iestatīt"</string>
@@ -2756,8 +2754,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Mainīt lietotāju"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Izslēgt skaņu"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Pieskarieties, lai izslēgtu skaņu"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Citu lietotāju skaņas"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Pārlūkprogramma"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontaktpersonas"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-pasts"</string>
@@ -2832,10 +2829,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Skatīt veikala noteikumus, politikas un atbalstu"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Labi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Drošība un konfidencialitāte"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktīva palīdzība ir ieslēgta"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Jūs saņemat personalizētus ieteikumus, pamatojoties uz ekrānā redzamo saturu, paziņojumiem un atrašanās vietu"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Vairs nerādīt"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Vairāku ierīču uzticamība"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Vairāku ierīču uzticamības pārbaudes programma"</string>

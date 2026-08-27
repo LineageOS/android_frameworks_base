@@ -97,7 +97,9 @@ class DesktopTilingDecorViewModel(
         // [DesktopModeWindowDecorViewModel] when the migration is done.
         shellInit.addInitCallback(
             {
-                displayController.addDisplayChangingController(this)
+                if (!Flags.enableWindowRepositioningOnRotation()) {
+                    displayController.addDisplayChangingController(this)
+                }
                 desktopHomeScreenPeekState.addListener(this)
             },
             this,

@@ -18,6 +18,7 @@ package com.android.server.security.weaver;
 
 import android.annotation.Nullable;
 import android.hardware.weaver.IWeaver;
+import android.os.IBinder;
 import android.os.RemoteException;
 
 import java.time.Duration;
@@ -61,7 +62,7 @@ public class WeaverConnectionTestable extends WeaverConnection {
         return mHidlService;
     }
 
-    public android.os.IBinder getMockBinder() {
+    public IBinder getMockBinder() {
         return mWeaverService.asBinder();
     }
 

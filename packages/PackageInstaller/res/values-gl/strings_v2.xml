@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"A aplicación <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> non está instalada"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Produciuse un erro"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Queres instalar esta tenda de aplicacións?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Queres actualizar esta tenda de aplicacións?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Esta tenda de aplicacións está rexistrada en Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Ao instalar esta tenda, permitirás que descargue e xestione aplicacións no teu dispositivo"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Esta tenda pode instalar e xestionar aplicacións no teu dispositivo"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Quen programou a tenda, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>, é quen xestiona as recensións, descargas e actualizacións de aplicacións"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Quen programou a tenda é quen xestiona as recensións, descargas e actualizacións de aplicacións"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Consulta as condicións, políticas e asistencia da tenda"</string>

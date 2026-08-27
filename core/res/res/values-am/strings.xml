@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"መተግበሪያው በአቅራቢያ ባሉ መሣሪያዎች መካከል ያለውን አንጻራዊ አካባቢ ለማወቅ እንዲችል ይፍቀዱለት"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ተመራጭ NFC የክፍያ አገልግሎት መረጃ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"እንደ የተመዘገቡ እርዳታዎች እና የጉዞ መሥመር መዳረሻ የመሳሰለ ተመራጭ nfc የክፍያ አገልግሎት መረጃን ለማግኘት ለመተግበሪያው ያፈቅድለታል።"</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ቅርብ የግኑኙነትመስክ (NFC) ተቆጣጠር"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ከቅርብ ግኑኙነት መስክ (NFC) መለያዎች፣ ካርዶች እና አንባቢ ጋር ለማገናኘት ለመተግበሪያው ይፈቅዳሉ።"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"የክፍለ አካል ግብይት ክስተትን ደህንነቱ የተጠበቀ ያድርጉ"</string>
@@ -1524,27 +1532,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ለማዋቀር መታ ያድርጉ"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"የእርስዎ የሰዓት ሰቅ ተለውጧል"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ውስጥ ነዎት"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ቀድሟል።"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ዘግይቷል።"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ ጋር ተመሳሳይ ጊዜ ነው።"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"የሰዓት ለውጥ"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደፊት ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት።"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደፊት ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ቀድሟል።"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደፊት ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ዘግይቷል።"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደፊት ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ ጋር ተመሳሳይ ጊዜ ነው።"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደ ኋላ ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት።"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደ ኋላ ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ቀድሟል።"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደ ኋላ ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ዘግይቷል።"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደ ኋላ ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት፣ ይህም ከቤትዎ የሰዓት ሰቅ ጋር ተመሳሳይ ጊዜ ነው።"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"ጊዜ አዘጋጅ"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ውሂብ አዘጋጅ"</string>
     <string name="date_time_set" msgid="4603445265164486816">"አዘጋጅ"</string>
@@ -2831,10 +2830,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"የመደብር ደንቦች፣ መመሪያዎች እና ድጋፍን ይመልከቱ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ገባኝ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ደኅንነት እና ግላዊነት"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ንቁ ረዳት በርቷል"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"በእርስዎ ማያ ገጽ፣ ማሳወቂያዎች፣ አካባቢ ላይ ባለው ላይ በመመስረት ግላዊነት የተላበሱ ጥቆማዎችን እያገኙ ነው"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ዳግም አታሳይ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"የመሣሪያ ተሻጋሪ እምነት"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"የመሣሪያ ተሻጋሪ የተዓማኒነት ወኪል"</string>

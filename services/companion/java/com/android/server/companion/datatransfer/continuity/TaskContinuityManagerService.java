@@ -108,6 +108,13 @@ public final class TaskContinuityManagerService extends SystemService {
     }
 
     @Override
+    public void onUserStopped(@NonNull TargetUser user) {
+        int userId = user.getUserIdentifier();
+        mHandoffControllerCache.removeResource(userId);
+        mUniversalClipboardControllerCache.removeResource(userId);
+    }
+
+    @Override
     public void onStart() {
         mTaskContinuityManagerServiceImpl =
                 new TaskContinuityManagerServiceImpl(

@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"قفل با چهره باز شد. برای باز کردن، فشار دهید."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"قفل با چهره باز شد"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"قفل با چهره باز شد"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"برای تنظیم مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل‌های فعلی اثر انگشتتان حذف خواهند شد.\n\nپس از حذف شدن آن‌ها، برای استفاده از اثر انگشت جهت باز کردن قفل تلفن یا درستی‌سنجی کردن هویتتان، باید «قفل‌گشایی با اثر انگشت» را دوباره تنظیم کنید."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"برای تنظیم مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل‌های فعلی اثر انگشتتان حذف خواهند شد.\n\nپس از حذف شدن آن‌ها، برای استفاده از اثر انگشت جهت باز کردن قفل دستگاه یا درستی‌سنجی کردن هویتتان، باید «قفل‌گشایی با اثر انگشت» را دوباره تنظیم کنید."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"برای تنظیم مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل فعلی اثر انگشتتان حذف خواهند شد.\n\nپس از حذف شدن آن‌ها، برای استفاده از اثر انگشت جهت باز کردن قفل تلفن یا درستی‌سنجی کردن هویتتان، باید «قفل‌گشایی با اثر انگشت» را دوباره تنظیم کنید."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"برای تنظیم مجدد «قفل‌گشایی با اثر انگشت»، تصاویر و مدل فعلی اثر انگشتتان حذف خواهند شد.\n\nپس از حذف شدن آن‌ها، برای استفاده از اثر انگشت جهت باز کردن قفل دستگاه یا درستی‌سنجی کردن هویتتان، باید «قفل‌گشایی با اثر انگشت» را دوباره تنظیم کنید."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"برای خرید سریع‌تر و امن‌تر با تلفنتان، تنظیم کنید"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"برای خرید سریع‌تر و امن‌تر با دستگاهتان، تنظیم کنید"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"می‌توانید کنترل‌هایی برای دستگاه‌های خارجی به صفحه قفل اضافه کنید.\n\nبرنامه دستگاهتان ممکن است به شما اجازه دهد بعضی دستگاه‌ها را بدون باز کردن قفل تلفن یا رایانه لوحی‌تان کنترل کنید.\n\nهمیشه می‌توانید در «تنظیمات» تغییرات موردنظرتان را انجام دهید."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"می‌توانید کنترل‌هایی برای دستگاه‌های خارجی به صفحه قفل اضافه کنید.\n\nبرنامه دستگاهتان ممکن است به شما اجازه دهد بعضی دستگاه‌ها را بدون باز کردن قفل دستگاهتان کنترل کنید.\n\nهمیشه می‌توانید در «تنظیمات» تغییرات موردنظرتان را انجام دهید."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"می‌توانید بعضی دستگاه‌ها را بدون باز کردن قفل تلفن یا رایانه لوحی‌تان کنترل کنید. برنامه دستگاهتان تعیین می‌کند کدام دستگاه‌ها را می‌توان با این روش کنترل کرد."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"می‌توانید برخی دستگاه‌ها را بدون باز کردن قفل دستگاهتان کنترل کنید. برنامه دستگاهتان تعیین می‌کند کدام دستگاه‌ها را می‌توان با این روش کنترل کرد."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"حسگر اثر انگشت را لمس کنید. این حسگر همان دکمه کوچک‌تر کنار تلفن است"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"حسگر اثر انگشت را لمس کنید. این حسگر همان دکمه کنار دستگاه است"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"برای پخش در <xliff:g id="DEVICENAME">%1$s</xliff:g>، به دستگاه نزدیک‌تر شوید"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"برای پخش در <xliff:g id="DEVICENAME">%1$s</xliff:g>، به دستگاه نزدیک‌تر شوید"</string>
 </resources>

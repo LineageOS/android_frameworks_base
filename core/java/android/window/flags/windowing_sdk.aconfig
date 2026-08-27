@@ -339,3 +339,13 @@ flag {
     description: "Guard platform changes for activity start from recents speedbump interceptor"
     bug: "490962910"
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "treat_leaf_task_with_adjacent_tf_as_occluding"
+    description: "Treat leaf task with opaque adjacent TaskFragment as occluding"
+    bug: "551765530"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -20,6 +20,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import android.view.animation.LinearInterpolator;
 
@@ -61,6 +67,33 @@ public class ValueAnimatorTest {
             assertTrue(ValueAnimator.registerDurationScaleChangeListener(listener));
             assertTrue(ValueAnimator.unregisterDurationScaleChangeListener(listener));
         } finally {
+            ValueAnimator.setDurationScale(oldScale);
+        }
+    }
+
+    /** Tests that setting an unchanged duration scale does not trigger listener callbacks. */
+    @Test
+    public void testDurationScaleListener_UnchangedValueDoesNotTriggerCallback() {
+        float oldScale = ValueAnimator.getDurationScale();
+        ValueAnimator.DurationScaleChangeListener listener =
+                mock(ValueAnimator.DurationScaleChangeListener.class);
+        try {
+            assertTrue(ValueAnimator.registerDurationScaleChangeListener(listener));
+
+            // Setting identical scale to the initial scale must not trigger callback.
+            ValueAnimator.setDurationScale(oldScale);
+            verify(listener, never()).onChanged(anyFloat());
+
+            // Changing scale must trigger callback
+            float newScale = oldScale + 1.0f;
+            ValueAnimator.setDurationScale(newScale);
+            verify(listener, times(1)).onChanged(newScale);
+
+            // Setting identical scale must NOT trigger additional callback
+            ValueAnimator.setDurationScale(newScale);
+            verifyNoMoreInteractions(listener);
+        } finally {
+            ValueAnimator.unregisterDurationScaleChangeListener(listener);
             ValueAnimator.setDurationScale(oldScale);
         }
     }

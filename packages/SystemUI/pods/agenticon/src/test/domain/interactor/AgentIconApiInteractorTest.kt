@@ -663,4 +663,58 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             userId = defaultAgentIconState.userId,
         )
     }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEvent_setsInstanceIdForEvent() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        val event = createAgentTaskEvent(context)
+        val update = createAgentTaskUpdate(event = event)
+        val callback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = update,
+            callback = callback,
+            packageName = "pkg",
+            userId = 0,
+        )
+
+        assertThat(shortWhisperSceneRepository.instanceId?.id).isGreaterThan(0)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEvent_twice_setsDifferentInstanceIds() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        val event = createAgentTaskEvent(context)
+        val update = createAgentTaskUpdate(event = event)
+        val callback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = update,
+            callback = callback,
+            packageName = "pkg",
+            userId = 0,
+        )
+
+        val firstId = shortWhisperSceneRepository.instanceId!!.id
+        assertThat(firstId).isGreaterThan(0)
+
+        val secondEvent = createAgentTaskEvent(context, text = "second event")
+        val secondUpdate = createAgentTaskUpdate(event = secondEvent)
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = secondUpdate,
+            callback = callback,
+            packageName = "pkg",
+            userId = 0,
+        )
+
+        val secondId = shortWhisperSceneRepository.instanceId!!.id
+        assertThat(secondId).isGreaterThan(0)
+        assertThat(secondId).isNotEqualTo(firstId)
+    }
 }

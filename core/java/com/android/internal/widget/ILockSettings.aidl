@@ -50,6 +50,7 @@ interface ILockSettings {
     @UnsupportedAppUsage
     String getString(in String key, in String defaultValue, in int userId);
     boolean setLockCredential(in LockscreenCredential credential, in LockscreenCredential oldCredential, int userId);
+    boolean setLockCredentialWithFlags(in LockscreenCredential credential, in LockscreenCredential oldCredential, int userId, int flags);
     void resetKeyStore(int userId);
     void prepareToVerifyCredential(int userId);
     VerifyCredentialResponse checkCredential(in LockscreenCredential credential, int userId,

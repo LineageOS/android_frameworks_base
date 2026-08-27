@@ -591,6 +591,9 @@
   <java-symbol type="color" name="shade_panel_bg" />
   <java-symbol type="color" name="shade_panel_scrim" />
   <java-symbol type="color" name="shade_panel_fallback" />
+  <java-symbol type="color" name="frosted_glass_container_scrim" />
+  <java-symbol type="color" name="frosted_glass_border_gradient_start_end" />
+  <java-symbol type="color" name="frosted_glass_border_gradient_center" />
   <java-symbol type="color" name="tab_indicator_text_v4" />
 
   <java-symbol type="dimen" name="accessibility_touch_slop" />
@@ -647,6 +650,7 @@
   <java-symbol type="dimen" name="large_screen_container_min_short_edge" />
   <java-symbol type="dimen" name="large_screen_container_max_long_edge" />
   <java-symbol type="dimen" name="large_screen_container_max_short_edge" />
+  <java-symbol type="dimen" name="frosted_glass_container_blur_radius" />
 
   <java-symbol type="string" name="add_account_button_label" />
   <java-symbol type="string" name="addToDictionary" />
@@ -6768,9 +6772,6 @@
 
   <!-- Whether Personal Context is enabled -->
   <java-symbol type="bool" name ="config_enablePersonalContextManagerService"/>
-  <!-- If true, all personal context connects to must run in the PCC sandbox. If false, services
-  can also pass the check if they have allow-associations configured. -->
-  <java-symbol type="bool" name ="config_enableStrictPersonalContextPccNextCheck"/>
   <!-- Packages allowed to publish context hints -->
   <java-symbol type="array" name="config_allowlistPersonalContextHintPublishing" />
   <!-- Packages allowed to receive context hints -->

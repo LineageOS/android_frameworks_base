@@ -1705,8 +1705,7 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"如要切换网络，请断开以太网连接"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"为提升设备使用体验，即使 WLAN 已关闭，应用和服务仍可随时扫描 WLAN 网络。您可在 WLAN 扫描设置中更改此设置。"<annotation id="link">"更改"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"关闭飞行模式"</string>
-    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
-    <skip />
+    <string name="accessibility_forget_wifi" msgid="6035748234395712568">"取消保存 WLAN 网络"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"“<xliff:g id="APPNAME">%1$s</xliff:g>”希望将以下功能块添加到“快捷设置”"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"“<xliff:g id="APPNAME">%1$s</xliff:g>”想在“快捷设置”中添加功能块。请选择功能块尺寸以继续。"</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"添加功能块"</string>

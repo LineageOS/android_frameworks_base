@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles;
 
 import static android.hardware.SensorPrivacyManager.Sensors.CAMERA;
 
+import static com.google.common.truth.Truth.assertThat;
 import static junit.framework.TestCase.assertEquals;
 
 import static org.mockito.Mockito.doReturn;
@@ -27,6 +28,8 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.hardware.SensorPrivacyManager;
 import android.os.Handler;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.testing.TestableResources;
 
@@ -41,6 +44,7 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -164,6 +168,25 @@ public class RotationLockTileTest extends SysuiTestCase {
     public void testSecondaryString_cameraRotateOn_returnsFaceBased() {
         assertEquals(mContext.getString(R.string.rotation_lock_camera_rotation_on),
                 mLockTile.getState().secondaryLabel.toString());
+    }
+
+    @Test
+    @DisableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testSecondaryString_inStateDescription() {
+        assertThat(mLockTile.getState().secondaryLabel.toString()).isNotEmpty();
+        assertThat(mLockTile.getState().stateDescription.toString()).isEqualTo(
+                mLockTile.getState().secondaryLabel.toString()
+        );
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testSecondaryString_inContentDescription() {
+        assertThat(mLockTile.getState().secondaryLabel.toString()).isNotEmpty();
+        assertThat(mLockTile.getState().stateDescription).isNull();
+        assertThat(mLockTile.getState().contentDescription.toString()).endsWith(
+                mLockTile.getState().secondaryLabel.toString()
+        );
     }
 
     @Test

@@ -87,6 +87,8 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
+import android.os.Process;
+import android.platform.test.annotations.DisableFlags;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -178,6 +180,7 @@ public class AppWidgetServiceImplTest {
     private PackageManager mSpiedPackageManager;
     private IPackageManager mMockIPm;
     private AppWidgetManager mManager;
+    private File mTestPreviewsDir;
 
     private ShortcutServiceInternal mMockShortcutService;
     private PackageManagerInternal mMockPackageManager;
@@ -204,13 +207,26 @@ public class AppWidgetServiceImplTest {
 
         doNothing().when(mSpiedPackageManager).registerPackageMonitorCallback(any(), anyInt());
 
+        mTestPreviewsDir = new File(mTestContext.getDataDir(), "previews");
+        mTestPreviewsDir.mkdirs();
         mMockIPm =
                 mock(
                         IPackageManager.class,
                         AdditionalAnswers.delegatesTo(AppGlobals.getPackageManager()));
         AppWidgetPackageResolver packageResolver =
                 new AppWidgetPackageResolver(mTestContext, mMockIPm);
-        mService = new AppWidgetServiceImpl(mTestContext, packageResolver);
+        mService = new AppWidgetServiceImpl(mTestContext, packageResolver,
+                new AppWidgetServiceImpl.PreviewFileProvider() {
+                    @NonNull
+                    @Override
+                    protected File getWidgetPreviewsDirectory(int userId) throws IOException {
+                        if (!mTestPreviewsDir.exists() && !mTestPreviewsDir.mkdirs()) {
+                            throw new IOException("Unable to create widget preview directory "
+                                    + mTestPreviewsDir.getPath());
+                        }
+                        return mTestPreviewsDir;
+                    }
+                });
         mManager = new AppWidgetManager(mTestContext, mService);
 
         mMockShortcutService = mock(ShortcutServiceInternal.class);
@@ -243,6 +259,10 @@ public class AppWidgetServiceImplTest {
     public void tearDown() throws Exception {
         if (mUiAutomation != null) {
             mUiAutomation.dropShellPermissionIdentity();
+        }
+        if (mTestPreviewsDir != null) {
+            deleteDirectory(mTestPreviewsDir);
+            mTestPreviewsDir = null;
         }
         if (mService != null && mService.getServiceThread() != null) {
             mService.getServiceThread().quitSafely();
@@ -1398,6 +1418,82 @@ public class AppWidgetServiceImplTest {
         return views;
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_REMOTE_VIEWS_PROTO)
+    @DisableFlags(Flags.FLAG_SKIP_DESERIALIZATION_OF_PREVIEWS)
+    public void testSetAndGetWidgetPreview_flagDisabled() throws Exception {
+        setupHostAndWidget();
+        ComponentName provider = new ComponentName(mTestContext, TestAppWidgetProvider.class);
+
+        RemoteViews preview = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+
+        assertTrue(mService.setWidgetPreview(provider,
+            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, preview));
+        flushBackgroundThread();
+
+        RemoteViews retrieved = mService.getWidgetPreview(mPkgName, provider,
+            mTestContext.getUserId(), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+
+        assertNotNull(retrieved);
+        assertEquals(preview.getLayoutId(), retrieved.getLayoutId());
+        assertEquals(preview.getPackage(), retrieved.getPackage());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_REMOTE_VIEWS_PROTO, Flags.FLAG_SKIP_DESERIALIZATION_OF_PREVIEWS})
+    public void testSetAndGetWidgetPreview_flagEnabled() throws Exception {
+        setupHostAndWidget();
+        ComponentName provider = new ComponentName(mTestContext, TestAppWidgetProvider.class);
+
+        RemoteViews preview = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+
+        assertTrue(mService.setWidgetPreview(provider,
+            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, preview));
+        flushBackgroundThread();
+
+        RemoteViews retrieved = mService.getWidgetPreview(mPkgName, provider,
+            mTestContext.getUserId(), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+
+        assertNotNull(retrieved);
+        assertEquals(preview.getLayoutId(), retrieved.getLayoutId());
+        assertEquals(preview.getPackage(), retrieved.getPackage());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_REMOTE_VIEWS_PROTO, Flags.FLAG_SKIP_DESERIALIZATION_OF_PREVIEWS})
+    public void testRemoveWidgetPreview_keepsOtherCategories() throws Exception {
+        setupHostAndWidget();
+        ComponentName provider = new ComponentName(mTestContext, TestAppWidgetProvider.class);
+
+        RemoteViews previewA = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+        RemoteViews previewB = new RemoteViews(mPkgName, android.R.layout.simple_list_item_2);
+
+        // 1. Set previews for both categories A and B
+        assertTrue(mService.setWidgetPreview(provider,
+            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, previewA));
+        assertTrue(mService.setWidgetPreview(provider,
+            AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD, previewB));
+        flushBackgroundThread();
+
+        // 2. Remove preview for Category A
+        mService.removeWidgetPreview(provider, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+        flushBackgroundThread();
+
+        RemoteViews afterA = mService.getWidgetPreview(mPkgName, provider, mTestContext.getUserId(),
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
+        RemoteViews afterB = mService.getWidgetPreview(mPkgName, provider, mTestContext.getUserId(),
+                AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD);
+
+        // 3. Verify Category A is successfully removed (returns null)
+        assertThat(afterA).isNull();
+
+        // 4. Verify Category B remains available and is retrieved correctly
+        assertThat(afterB).isNotNull();
+        assertEquals(previewB.getLayoutId(), afterB.getLayoutId());
+        assertEquals(previewB.getPackage(), afterB.getPackage());
+    }
+
+
     /** Create a bitmap that is bigger than mMaxWidgetBitmapMemory. */
     private Bitmap createTooBigBitmap() {
         Display display = mTestContext.getDisplayNoVerify();
@@ -1601,6 +1697,16 @@ public class AppWidgetServiceImplTest {
         if (!latch.await(10, TimeUnit.SECONDS)) {
             throw new TimeoutException("ServiceThread timed out");
         }
+    }
+
+    private void deleteDirectory(File directory) {
+        File[] files = directory.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                deleteDirectory(file);
+            }
+        }
+        directory.delete();
     }
 
     @Test

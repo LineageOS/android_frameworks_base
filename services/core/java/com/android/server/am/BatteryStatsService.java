@@ -220,7 +220,8 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     // Internal helper class for delegating external notifications to the internal Handler.
     // TODO(b/489331065): Introduce lockless version of BatteryStatsServiceProxy behind a flag.
-    private final BatteryStatsServiceProxy mProxy = new LockingProxy();
+    @VisibleForTesting
+    BatteryStatsServiceProxy mProxy = new LockingProxy();
 
     private final Object mPowerStatsLock = new Object();
     @GuardedBy("mPowerStatsLock")
@@ -796,15 +797,13 @@ public final class BatteryStatsService extends IBatteryStats.Stub
 
     @Override
     public void onLowPowerModeChanged(final PowerSaveState result) {
-        synchronized (mClock) {
-            final long elapsedRealtime = mClock.elapsedRealtime();
-            final long uptime = mClock.uptimeMillis();
-            mHandler.post(() -> {
-                synchronized (mStats) {
-                    mStats.notePowerSaveModeLocked(result.batterySaverEnabled,
-                            elapsedRealtime, uptime);
-                }
-            });
+        mProxy.onLowPowerModeChanged(result);
+    }
+
+    private void noteLowPowerModeChangedInternal(
+            final long elapsedRealtime, final long uptime, final PowerSaveState result) {
+        synchronized (mStats) {
+            mStats.notePowerSaveModeLocked(result.batterySaverEnabled, elapsedRealtime, uptime);
         }
     }
 
@@ -822,12 +821,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      * object to update with the latest info, then write to disk.
      */
     public void scheduleWriteToDisk() {
-        synchronized (mClock) {
-            // We still schedule it on the handler so we'll have all existing pending works done.
-            mHandler.post(() -> {
-                mWorker.scheduleWrite();
-            });
-        }
+        mProxy.scheduleWriteToDisk();
     }
 
     // These are for direct use by the activity manager...
@@ -836,35 +830,33 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      * Remove a UID from the BatteryStats and BatteryStats' external dependencies.
      */
     void removeUid(final int uid) {
-        synchronized (mClock) {
-            final long elapsedRealtime = mClock.elapsedRealtime();
-            mHandler.post(() -> {
-                mCpuWakeupStats.onUidRemoved(uid);
-                synchronized (mStats) {
-                    mStats.removeUidStatsLocked(uid, elapsedRealtime);
-                }
-            });
+        mProxy.removeUid(uid);
+    }
+
+    private void noteRemoveUidInternal(final long elapsedRealtime, final int uid) {
+        mCpuWakeupStats.onUidRemoved(uid);
+        synchronized (mStats) {
+            mStats.removeUidStatsLocked(uid, elapsedRealtime);
         }
     }
 
     void onCleanupUser(final int userId) {
-        synchronized (mClock) {
-            final long elapsedRealtime = mClock.elapsedRealtime();
-            mHandler.post(() -> {
-                synchronized (mStats) {
-                    mStats.onCleanupUserLocked(userId, elapsedRealtime);
-                }
-            });
+        mProxy.onCleanupUser(userId);
+    }
+
+    private void noteCleanupUserInternal(final long elapsedRealtime, final int userId) {
+        synchronized (mStats) {
+            mStats.onCleanupUserLocked(userId, elapsedRealtime);
         }
     }
 
     void onUserRemoved(final int userId) {
-        synchronized (mClock) {
-            mHandler.post(() -> {
-                synchronized (mStats) {
-                    mStats.onUserRemovedLocked(userId);
-                }
-            });
+        mProxy.onUserRemoved(userId);
+    }
+
+    private void noteUserRemovedInternal(final int userId) {
+        synchronized (mStats) {
+            mStats.onUserRemovedLocked(userId);
         }
     }
 
@@ -3782,7 +3774,7 @@ public final class BatteryStatsService extends IBatteryStats.Stub
     }
 
     /** Should only be called on the internal BatteryStatsService's Handler. */
-    private void noteActivityUsageForUid(
+    private void noteActivityUsageForUidInternal(
             final long elapsedRealtime, final long uptime, final int uid, final boolean resumed) {
         synchronized (mStats) {
             if (resumed) {
@@ -3978,8 +3970,19 @@ public final class BatteryStatsService extends IBatteryStats.Stub
      * if two events are processed one after the other on the internal Handler, their respective
      * timestamps must be ordered as such.
      */
-    private interface BatteryStatsServiceProxy {
+    @VisibleForTesting
+    interface BatteryStatsServiceProxy {
         void updateBatteryStatsOnActivityUsage(int uid, boolean resumed);
+
+        void onLowPowerModeChanged(PowerSaveState result);
+
+        void scheduleWriteToDisk();
+
+        void removeUid(int uid);
+
+        void onCleanupUser(int userId);
+
+        void onUserRemoved(int userId);
     }
 
     /**
@@ -3993,10 +3996,50 @@ public final class BatteryStatsService extends IBatteryStats.Stub
             synchronized (mClock) {
                 final long elapsedRealtime = mClock.elapsedRealtime();
                 final long uptime = mClock.uptimeMillis();
+                mHandler.post(() ->
+                        noteActivityUsageForUidInternal(elapsedRealtime, uptime, uid, resumed));
+            }
+        }
+
+        @Override
+        public void onLowPowerModeChanged(PowerSaveState result) {
+            synchronized (mClock) {
+                final long elapsedRealtime = mClock.elapsedRealtime();
+                final long uptime = mClock.uptimeMillis();
                 mHandler.post(
-                        () -> {
-                            noteActivityUsageForUid(elapsedRealtime, uptime, uid, resumed);
-                        });
+                        () -> noteLowPowerModeChangedInternal(elapsedRealtime, uptime, result));
+            }
+        }
+
+        @Override
+        public void scheduleWriteToDisk() {
+            synchronized (mClock) {
+                // We still schedule it on the handler so we'll have all existing pending works
+                // done.
+                mHandler.post(() -> mWorker.scheduleWrite());
+            }
+        }
+
+        @Override
+        public void removeUid(int uid) {
+            synchronized (mClock) {
+                final long elapsedRealtime = mClock.elapsedRealtime();
+                mHandler.post(() -> noteRemoveUidInternal(elapsedRealtime, uid));
+            }
+        }
+
+        @Override
+        public void onCleanupUser(int userId) {
+            synchronized (mClock) {
+                final long elapsedRealtime = mClock.elapsedRealtime();
+                mHandler.post(() -> noteCleanupUserInternal(elapsedRealtime, userId));
+            }
+        }
+
+        @Override
+        public void onUserRemoved(int userId) {
+            synchronized (mClock) {
+                mHandler.post(() -> noteUserRemovedInternal(userId));
             }
         }
     }

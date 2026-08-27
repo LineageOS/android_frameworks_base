@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Kuvulwe ngobuso. Cindezela ukuze uvule."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Kuvulwe ngobuso"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Kuvulwe ngobuso"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Ukuze uphinde usethe Ukuvula Ngesigxivizo Somunwe, izithombe zakho zamanje zesigxivizo somunwe namamodeli kuzosulwa.\n\nNgemva kokuba sekwesuliwe, uzodinga ukuphinda usethe Ukuvula Ngesigxivizo Somunwe ukuze usebenzise isigxivizo somunwe ukuze uvule ifoni yakho noma uqinisekise ukuthi nguwe."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Ukuze uphinde usethe Ukuvula Ngesigxivizo Somunwe, izithombe zakho zamanje zesigxivizo somunwe namamodeli azosulwa.\n\nNgemva kokuba sekusuliwe, uzodinga ukuphinda usethe Ukuvula Ngesigxivizo Somunwe ukuze usebenzise isigxivizo somunwe ukuze uvule idivayisi yakho noma uqinisekise ukuthi nguwe."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Ukuze uphinde usethe Ukuvula Ngesigxivizo Somunwe, izithombe zakho zamanje zesigxivizo somunwe nemodeli kuzosulwa.\n\nNgemva kokuba sekwesuliwe, uzodinga ukuphinda usethe Ukuvula Ngesigxivizo Somunwe ukuze usebenzise isigxivizo somunwe ukuze uvule ifoni yakho noma uqinisekise ukuthi nguwe."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Ukuze uphinde usethe Ukuvula Ngesigxivizo Somunwe, izithombe zakho zamanje zesigxivizo somunwe nemodeli kuzosulwa.\n\nNgemva kokuba sekusuliwe, uzodinga ukuphinda usethe Ukuvula Ngesigxivizo Somunwe ukuze usebenzise isigxivizo somunwe ukuze uvule idivayisi yakho noma uqinisekise ukuthi nguwe."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Lungiselela ukuthenga ngokushesha, ngokuphepha ngefoni yakho"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Lungiselela ukuthenga ngokushesha, ngokuphepha ngedivayisi yakho"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Ungakwazi ukufaka izilawuli zamadivayisi akho angaphandle ekukhiyeni isikrini.\n\nI-app yakho yedivayisi ingakuvumela ukuba ulawule amanye amadivayisi ngaphandle kokuvula ifoni noma ithebulethi yakho.\n\nUngenza izinguquko noma nini kumaSethingi."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Ungafaka izilawuli zamadivayisi akho angaphandle ekukhiyeni isikrini.\n\nI-app yakho yedivayisi ingase ikuvumele ukuba ulawule amanye amadivayisi ngaphandle kokuvula idivayisi yakho.\n\nUngenza izinguquko noma nini kumaSethingi."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Ungalawula amanye amadivayisi ngaphandle kokuvula ifoni noma ithebulethi yakho. I-app yakho yedivayisi inquma ukuthi imaphi amadivayisi angalawulwa ngale ndlela."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Ungalawula amanye amadivayisi ngaphandle kokuvula idivayisi yakho. I-app yedivayisi yakho inquma ukuthi imaphi amadivayisi angalawulwa ngale ndlela."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Thinta inzwa yesigxivizo somunwe. Yinkinobho emfushane esohlangothini lwefoni"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Thinta inzwa yesigxivizo somunwe. Yinkinobho esohlangothini lwedivayisi"</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

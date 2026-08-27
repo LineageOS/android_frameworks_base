@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ഇൻസ്‌റ്റാൾ ചെയ്‌തിട്ടില്ല"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"എന്തോ പിശകുണ്ടായി"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ഈ ആപ്പ് സ്റ്റോർ ഇൻസ്റ്റാൾ ചെയ്യണോ?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"ഈ ആപ്പ് സ്റ്റോർ അപ്ഡേറ്റ് ചെയ്യണോ?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ഈ ആപ്പ് സ്റ്റോർ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ഈ സ്റ്റോർ ഇൻസ്റ്റാൾ ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും അവ മാനേജ് ചെയ്യാനും ഇതിന് അനുമതി ലഭിക്കും"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"ഈ സ്റ്റോറിന് നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും മാനേജ് ചെയ്യാനും കഴിയും"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ആപ്പുകളുടെ റിവ്യൂകൾ, ഡൗൺലോഡുകൾ, അപ്ഡേറ്റുകൾ എന്നിവ മാനേജ് ചെയ്യുന്നത് ഡെവലപ്പർ ആയ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ആണ്"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ആപ്പുകളുടെ റിവ്യൂകൾ, ഡൗൺലോഡുകൾ, അപ്ഡേറ്റുകൾ എന്നിവ മാനേജ് ചെയ്യുന്നത് സ്റ്റോർ ഡെവലപ്പർ ആണ്"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"സ്റ്റോർ നിബന്ധനകളും നയങ്ങളും പിന്തുണയും കാണുക"</string>

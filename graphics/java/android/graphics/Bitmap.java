@@ -60,8 +60,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import sun.misc.Cleaner;
-import java.lang.ref.Reference;
-import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -169,26 +167,6 @@ public final class Bitmap implements Parcelable {
 
 
 
-    private static final ReferenceQueue<SharedAllocationHolder> sSharedAllocationsQueue =
-            new ReferenceQueue<>();
-
-    private static class SharedAllocationReference extends WeakReference<SharedAllocationHolder> {
-        final long mSharedId;
-
-        SharedAllocationReference(SharedAllocationHolder holder,
-                                  ReferenceQueue<SharedAllocationHolder> queue) {
-            super(holder, queue);
-            mSharedId = holder.mSharedId;
-        }
-    }
-
-    private static void processReferenceQueue() {
-        Reference<? extends SharedAllocationHolder> ref;
-        while ((ref = sSharedAllocationsQueue.poll()) != null) {
-            sSharedAllocations.remove(((SharedAllocationReference) ref).mSharedId, ref);
-        }
-    }
-
     /**
      * Helper class to manage deduplicated native memory accounting for shared bitmaps.
      * When multiple Bitmap instances in the same process point to the same shared ashmem
@@ -226,22 +204,20 @@ public final class Bitmap implements Parcelable {
         public void decrement() {
             if (mRefCount.decrementAndGet() == 0) {
                 mCleaner.run();
-                sSharedAllocations.computeIfPresent(mSharedId, (id, ref) -> {
-                    if (ref.get() == this) {
+                sSharedAllocations.computeIfPresent(mSharedId, (id, holder) -> {
+                    if (holder == this) {
                         return null;
                     }
-                    return ref;
+                    return holder;
                 });
             }
         }
     }
 
     /**
-     * Map of shared allocation IDs to their respective holders. We use a HashMap with
-     * WeakReference values so that the SharedAllocationHolder can be garbage-collected
-     * when no Bitmap instances in this process are holding a strong reference to it.
+     * Map of shared allocation IDs to their respective holders.
      */
-    private static final ConcurrentHashMap<Long, SharedAllocationReference>
+    private static final ConcurrentHashMap<Long, SharedAllocationHolder>
             sSharedAllocations = new ConcurrentHashMap<>();
 
     /**
@@ -301,17 +277,13 @@ public final class Bitmap implements Parcelable {
                             (nativeIsImmutable(mNativePtr) && getConfig() == Config.HARDWARE));
 
         if (isShared) {
-            processReferenceQueue();
             long sharedId = getSharedId();
-            mSharedHolder = sSharedAllocations.compute(sharedId, (id, ref) -> {
-                SharedAllocationHolder existing = (ref != null) ? ref.get() : null;
+            mSharedHolder = sSharedAllocations.compute(sharedId, (id, existing) -> {
                 if (existing != null && existing.increment()) {
-                    return ref;
+                    return existing;
                 }
-                SharedAllocationHolder newHolder =
-                        new SharedAllocationHolder(id, mNativePtr, size, malloc);
-                return new SharedAllocationReference(newHolder, sSharedAllocationsQueue);
-            }).get();
+                return new SharedAllocationHolder(id, mNativePtr, size, malloc);
+            });
 
             final SharedAllocationHolder holderToClear = mSharedHolder;
             final Cleaner cleaner = Cleaner.create(this,

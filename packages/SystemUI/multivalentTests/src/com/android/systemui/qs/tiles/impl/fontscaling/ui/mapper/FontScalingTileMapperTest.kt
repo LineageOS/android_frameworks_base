@@ -17,11 +17,13 @@
 package com.android.systemui.qs.tiles.impl.fontscaling.ui.mapper
 
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.fontscaling.domain.model.FontScalingTileModel
@@ -30,10 +32,12 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class FontScalingTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class FontScalingTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val fontScalingTileConfig = kosmos.qsFontScalingTileConfig
 
@@ -44,6 +48,10 @@ class FontScalingTileMapperTest : SysuiTestCase() {
                 .resources,
             context.theme,
         )
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
     }
 
     @Test
@@ -67,10 +75,25 @@ class FontScalingTileMapperTest : SysuiTestCase() {
             QSTileState.ActivationState.ACTIVE,
             null,
             setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
-            context.getString(R.string.quick_settings_font_scaling_label),
-            null,
+            contentDescription = context.getString(R.string.quick_settings_font_scaling_label),
+            stateDescription = null,
             QSTileState.SideViewIcon.Chevron,
             QSTileState.EnabledState.ENABLED,
-            Switch::class.qualifiedName,
+            expandedAccessibilityClassName =
+                if (QsTilesAccessibilityImprovements.isEnabled) {
+                    Button::class.qualifiedName
+                } else {
+                    Switch::class.qualifiedName
+                },
         )
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
+    }
 }

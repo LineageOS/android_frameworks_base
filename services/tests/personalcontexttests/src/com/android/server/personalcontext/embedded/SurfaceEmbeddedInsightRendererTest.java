@@ -29,6 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
@@ -42,6 +43,7 @@ import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
 import android.service.personalcontext.embedded.IInsightVisualizer;
+import android.service.personalcontext.embedded.IVisualizationEventCallback;
 import android.service.personalcontext.embedded.IVisualizerViewHost;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.BundleHint;
@@ -51,7 +53,9 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.InsightRenderParams;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.personalcontext.util.TestExecutorUtil;
 
 import org.junit.Before;
@@ -266,6 +270,49 @@ public class SurfaceEmbeddedInsightRendererTest {
 
         verify(mockBinder).onClientDisconnected();
         verify(mockHostService).closeSession(eq(new ParcelUuid(clientId)));
+    }
+
+    @Test
+    public void testOnFeedbackRequested_triggersFeedback() throws Exception {
+        final PersonalContextManagerInternal mockInternalService =
+                mock(PersonalContextManagerInternal.class);
+        LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        LocalServices.addService(PersonalContextManagerInternal.class, mockInternalService);
+
+        try {
+            final InsightSurfaceClientInfo client = createClient();
+            final UUID clientId = client.getId();
+            mRenderer.registerInsightSurfaceClient(client);
+            final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+            bindVisualizerViewHost(mockHostService);
+            final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+            final PendingIntent mockFeedbackActivity = mock(PendingIntent.class);
+            final InsightRenderParams params = new InsightRenderParams(
+                    UUID.randomUUID(),
+                    null,
+                    mockFeedbackActivity,
+                    mockBinder);
+
+            mRenderer.render(
+                    params,
+                    new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
+
+            final ArgumentCaptor<IVisualizationEventCallback> callbackCaptor =
+                    ArgumentCaptor.forClass(IVisualizationEventCallback.class);
+            verify(mockHostService)
+                    .createVisualizerSession(
+                            eq(new ParcelUuid(clientId)),
+                            any(),
+                            eq(client),
+                            eq(mockBinder),
+                            callbackCaptor.capture());
+
+            callbackCaptor.getValue().onFeedbackRequested(new ParcelUuid(clientId));
+
+            verify(mockInternalService).triggerFeedback(anyInt(), eq(mockFeedbackActivity));
+        } finally {
+            LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        }
     }
 
     private void bindVisualizerViewHost(IVisualizerViewHost mockHostService) {

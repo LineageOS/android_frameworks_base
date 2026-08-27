@@ -27,24 +27,23 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.notificationLaunchAnimationInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 
-val Kosmos.windowManagerLockscreenVisibilityInteractor by
-    Kosmos.Fixture {
-        WindowManagerLockscreenVisibilityInteractor(
-            keyguardInteractor = keyguardInteractor,
-            transitionRepository = keyguardTransitionRepository,
-            transitionInteractor = keyguardTransitionInteractor,
-            surfaceBehindInteractor = keyguardSurfaceBehindInteractor,
-            fromLockscreenInteractor = fromLockscreenTransitionInteractor,
-            fromBouncerInteractor = fromPrimaryBouncerTransitionInteractor,
-            fromAlternateBouncerInteractor = fromAlternateBouncerTransitionInteractor,
-            notificationLaunchAnimationInteractor = notificationLaunchAnimationInteractor,
-            sceneInteractor = { sceneInteractor },
-            deviceEntryInteractor = { deviceEntryInteractor },
-            wakeToGoneInteractor = keyguardWakeDirectlyToGoneInteractor,
-            deviceProvisioningInteractor = { deviceProvisioningInteractor },
-            powerInteractor = powerInteractor,
-            sceneBackInteractor = { sceneBackInteractor },
-            scope = testScope.backgroundScope,
-            onBootTransitionInteractor = onBootTransitionInteractor,
-        )
-    }
+val Kosmos.windowManagerLockscreenVisibilityInteractor by Kosmos.Fixture {
+    WindowManagerLockscreenVisibilityInteractor(
+        keyguardInteractor = keyguardInteractor,
+        transitionRepository = keyguardTransitionRepository,
+        transitionInteractor = keyguardTransitionInteractor,
+        surfaceBehindInteractor = keyguardSurfaceBehindInteractor,
+        fromLockscreenInteractor = fromLockscreenTransitionInteractor,
+        fromBouncerInteractor = fromPrimaryBouncerTransitionInteractor,
+        fromAlternateBouncerInteractor = fromAlternateBouncerTransitionInteractor,
+        notificationLaunchAnimationInteractor = notificationLaunchAnimationInteractor,
+        sceneInteractor = { sceneInteractor },
+        deviceEntryInteractor = { deviceEntryInteractor },
+        wakeToGoneInteractor = keyguardWakeDirectlyToGoneInteractor,
+        deviceProvisioningInteractor = { deviceProvisioningInteractor },
+        powerInteractor = powerInteractor,
+        sceneBackInteractor = { sceneBackInteractor },
+        scope = testScope.backgroundScope,
+        onBootTransitionInteractor = onBootTransitionInteractor,
+    )
+}

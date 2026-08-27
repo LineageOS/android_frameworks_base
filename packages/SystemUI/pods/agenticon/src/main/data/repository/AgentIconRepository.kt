@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.internal.logging.InstanceIdSequence
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
@@ -89,6 +90,12 @@ constructor(
     var isAgentIconSettingEnabled by mutableStateOf(false)
         private set
 
+    /**
+     * Instance ID provider that generates instance IDs for UI event logging. Used to associate
+     * multiple user actions that happen on the same whisper.
+     */
+    val instanceIdSequence = InstanceIdSequence(INSTANCE_ID_MAX)
+
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled || !isAgentIconFeatureSupported) {
             return
@@ -118,5 +125,11 @@ constructor(
                     userId,
                 ) == 1
         }
+    }
+
+    companion object {
+        // Smaller than InstanceId.INSTANCE_ID_MAX (which is 1 << 20); this value matches the one
+        // used for notifications.
+        private const val INSTANCE_ID_MAX = 1 shl 13
     }
 }

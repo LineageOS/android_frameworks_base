@@ -380,6 +380,7 @@ public class RavenwoodDriver {
         timings.mark("SystemConfig Init");
 
         // Start app lifecycle.
+        RavenwoodDeviceState.init();
         RavenwoodAppDriver.init();
         timings.mark("AppDriver Init");
 

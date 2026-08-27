@@ -389,19 +389,21 @@ public final class DataFlowSource implements AutoCloseable {
             long now = SystemClock.elapsedRealtime();
             final long endTime = (timeout == null) ? Long.MAX_VALUE : now + timeout.toMillis();
             do {
-                // Create a future to capture any alerts from this point.
+                CompletableFuture<Void> notificationFuture = new CompletableFuture<>();
                 synchronized (mNotificationLock) {
-                    mNotificationFuture = new CompletableFuture<>();
+                    mNotificationFuture = notificationFuture;
                 }
+
                 if (mEndpoint.sourcePush(mRegion, data, /* allOrNothing= */ true) > 0) {
                     return;
                 }
+
                 // Wait for a notification if the data couldn't be pushed.
                 if (timeout == null) {
-                    mNotificationFuture.join();
+                    notificationFuture.join();
                 } else {
                     try {
-                        mNotificationFuture.get(
+                        notificationFuture.get(
                                 endTime - now, java.util.concurrent.TimeUnit.MILLISECONDS);
                     } catch (InterruptedException | ExecutionException e) {
                         // Ignore.
@@ -624,21 +626,23 @@ public final class DataFlowSource implements AutoCloseable {
     private void pushDataAsyncRunnable(@NonNull AsyncState state) {
         boolean success = false;
         Throwable error = null;
+        CompletableFuture<Void> notificationFuture = new CompletableFuture<>();
         synchronized (mNotificationLock) {
             if (state != mAsyncState) {
                 // The operation has been cancelled. The ApiGuard will have already been closed.
                 return;
             }
+            mNotificationFuture = notificationFuture;
             try {
                 success = mEndpoint.sourcePush(mRegion, state.mData, /* allOrNothing= */ true) > 0;
-                if (success) {
-                    // Prevent a concurrent cancellation from triggering.
-                    mAsyncState = null;
-                }
             } catch (Throwable t) {
                 error = t;
-                // Prevent a concurrent cancellation from triggering.
-                mAsyncState = null;
+            } finally {
+                if (success || error != null) {
+                    // Prevent a concurrent cancellation from triggering.
+                    mAsyncState = null;
+                    mNotificationFuture = null;
+                }
             }
         }
         // Try to propagate any error back to the user.
@@ -664,12 +668,9 @@ public final class DataFlowSource implements AutoCloseable {
             return;
         }
         // Set up a new async wait for the data.
-        synchronized (mNotificationLock) {
-            mNotificationFuture = new CompletableFuture<>();
-            var unused =
-                    mNotificationFuture.thenRunAsync(
-                            () -> pushDataAsyncRunnable(state), state.mExecutor);
-        }
+        var unused =
+                notificationFuture.thenRunAsync(
+                        () -> pushDataAsyncRunnable(state), state.mExecutor);
     }
 
     private ApiGuard acquireApiGuard() {

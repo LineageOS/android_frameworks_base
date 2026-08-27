@@ -16,13 +16,15 @@
 
 package com.android.systemui.qs.tiles.impl.display.wireless.ui.mapper
 
+import android.platform.test.flag.junit.FlagsParameterization
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState.ActivationState.ACTIVE
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState.ActivationState.INACTIVE
@@ -32,14 +34,20 @@ import com.android.systemui.qs.tiles.impl.display.wireless.wirelessConnectedDisp
 import com.android.systemui.testKosmosNew
 import kotlin.test.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class WirelessDisplaysTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class WirelessDisplaysTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
 
     private val Kosmos.underTest by Kosmos.Fixture { wirelessDisplaysTileMapper }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Test
     fun map_wirelessDisplayConnected_activationStateIsActive() = kosmos.runTest {
@@ -65,6 +73,19 @@ class WirelessDisplaysTileMapperTest : SysuiTestCase() {
 
     private fun Kosmos.createTileState(activationState: QSTileState.ActivationState): QSTileState {
         val config = wirelessConnectedDisplaysTileConfig
+        val label = context.getString(config.uiConfig.labelRes)
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                label
+            } else {
+                null
+            }
+        val accessibilityClassName =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                Button::class.java.name
+            } else {
+                Switch::class.java.name
+            }
         return QSTileState(
             icon =
                 Icon.Loaded(
@@ -73,15 +94,25 @@ class WirelessDisplaysTileMapperTest : SysuiTestCase() {
                     resId = config.uiConfig.iconRes,
                     packageName = null,
                 ),
-            label = context.getString(config.uiConfig.labelRes),
+            label = label,
             activationState = activationState,
             secondaryLabel = null,
             supportedActions = setOf(QSTileState.UserAction.CLICK),
-            contentDescription = null,
+            contentDescription = contentDescription,
             stateDescription = null,
             sideViewIcon = QSTileState.SideViewIcon.None,
             enabledState = QSTileState.EnabledState.ENABLED,
-            expandedAccessibilityClassName = Switch::class.qualifiedName,
+            expandedAccessibilityClassName = accessibilityClassName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

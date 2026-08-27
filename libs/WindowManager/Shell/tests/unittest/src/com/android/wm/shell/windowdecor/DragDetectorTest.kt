@@ -19,12 +19,14 @@ package com.android.wm.shell.windowdecor
 import android.os.SystemClock
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
+import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE
 import com.android.wm.shell.ShellTestCase
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -2090,6 +2092,42 @@ class DragDetectorTest : ShellTestCase() {
             )!!
         motionEvents.add(ev)
         return ev
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_HANDLE_ON_FOLDABLE)
+    fun testDragDetected_fingerTouchWithHoldDuration_performsHapticOnView() {
+        val dragDetector = createDragDetector(holdToDragMinDurationMs = 100, slop = 20)
+        val mockView = mock<View>()
+        val downTime = SystemClock.uptimeMillis()
+        dragDetector.onMotionEvent(
+            mockView,
+            createMotionEvent(
+                action = MotionEvent.ACTION_DOWN,
+                x = 100f,
+                y = 10f,
+                isTouch = true,
+                downTime = downTime,
+                eventTime = downTime,
+            ),
+        )
+        // Move after 100ms and past slop
+        dragDetector.onMotionEvent(
+            mockView,
+            createMotionEvent(
+                action = MotionEvent.ACTION_MOVE,
+                x = 100f,
+                y = 50f,
+                isTouch = true,
+                downTime = downTime,
+                eventTime = downTime + 150,
+            ),
+        )
+        verify(mockView)
+            .performHapticFeedback(
+                HapticFeedbackConstants.GESTURE_START,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
+            )
     }
 
     private fun createDragDetector(holdToDragMinDurationMs: Long = 0, slop: Int = SLOP) =

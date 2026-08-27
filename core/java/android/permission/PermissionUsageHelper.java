@@ -377,21 +377,23 @@ public class PermissionUsageHelper implements AppOpsManager.OnOpActiveChangedLis
     public @NonNull List<PermissionGroupUsage> getOpUsageDataForAllDevices(
             boolean includeMicrophoneUsage) {
         List<PermissionGroupUsage> allUsages = new ArrayList<>();
+        ArraySet<String> persistentDeviceIds = new ArraySet<>();
 
         if (mVirtualDeviceManager != null) {
             List<VirtualDevice> virtualDevices = mVirtualDeviceManager.getVirtualDevices();
-            ArraySet<String> persistentDeviceIds = new ArraySet<>();
-
             for (int num = 0; num < virtualDevices.size(); num++) {
-                persistentDeviceIds.add(virtualDevices.get(num).getPersistentDeviceId());
+                String persistentDeviceId = virtualDevices.get(num).getPersistentDeviceId();
+                if (persistentDeviceId != null) {
+                    persistentDeviceIds.add(persistentDeviceId);
+                }
             }
-            persistentDeviceIds.add(VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT);
+        }
+        persistentDeviceIds.add(VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT);
 
-            for (int index = 0; index < persistentDeviceIds.size(); index++) {
-                allUsages.addAll(
-                        getOpUsageDataForIndicatorsByDevice(includeMicrophoneUsage,
-                                persistentDeviceIds.valueAt(index)));
-            }
+        for (int index = 0; index < persistentDeviceIds.size(); index++) {
+            allUsages.addAll(
+                    getOpUsageDataForIndicatorsByDevice(includeMicrophoneUsage,
+                            persistentDeviceIds.valueAt(index)));
         }
         return allUsages;
     }

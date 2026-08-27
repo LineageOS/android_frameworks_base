@@ -504,7 +504,8 @@ public final class ComputerControlSessionProcessor {
                 final String packageName = request.params().getTargetPackageNames().get(i);
                 int accessState = Binder.withCleanCallingIdentity(() ->
                         service.checkAccess(
-                                request.ownerPackageName(), packageName, userId));
+                                request.ownerPackageName(), packageName, userId,
+                                /* allowCompatGranted= */ false));
                 if (accessState == ACCESS_DENIED) {
                     dispatchSessionCreationFailed(request,
                             ComputerControlSession.ERROR_PERMISSION_DENIED);

@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
@@ -342,15 +343,29 @@ fun StatusBarRoot(
         return
     }
 
-    val paddingTop =
-        with(LocalDensity.current) {
-            if (StatusBarHeadline.isEnabled) {
-                statusBarViewModel.contentInsets.top.toDp()
-            } else {
-                0.dp
-            }
-        }
-    Box(modifier = Modifier.padding(top = paddingTop)) {
+    Box(
+        modifier =
+            modifier
+                .padding(
+                    top = {
+                        if (StatusBarHeadline.isEnabled) {
+                            statusBarViewModel.contentInsets.top
+                        } else {
+                            0
+                        }
+                    }
+                )
+                .thenIf(StatusBarEventForwardingModernization.isEnabled) {
+                    Modifier.forwardVerticalDragAndSwipeToShadeRootView(
+                        shadeWindowRootView,
+                        touchSlop,
+                    ) { position, size ->
+                        // This call is needed to make sure the shade is preemptively moved to the
+                        // display that the user is currently interacting with.
+                        statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
+                    }
+                }
+    ) {
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
             parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
@@ -495,49 +510,39 @@ fun StatusBarRoot(
                 phoneStatusBarView
             },
             modifier =
-                modifier
-                    .onPlaced { statusBarPositionInRoot = it.positionInRoot() }
+                Modifier.onPlaced { statusBarPositionInRoot = it.positionInRoot() }
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
-                                val isClickOnExpandedHeadline: (Offset) -> Boolean = { offset ->
-                                    val uiBounds = headlineViewModel?.uiBounds ?: ComposeRect.Zero
-                                    headlineViewModel?.format == HeadlineFormat.EXPANDED &&
-                                        !uiBounds.isEmpty &&
-                                        ComposeRect(
-                                                uiBounds.left - statusBarPositionInRoot.x,
-                                                uiBounds.top - statusBarPositionInRoot.y,
-                                                uiBounds.right - statusBarPositionInRoot.x,
-                                                uiBounds.bottom - statusBarPositionInRoot.y,
-                                            )
-                                            .contains(offset)
-                                }
+                            val isClickOnExpandedHeadline: (Offset) -> Boolean = { offset ->
+                                val uiBounds = headlineViewModel?.uiBounds ?: ComposeRect.Zero
+                                headlineViewModel?.format == HeadlineFormat.EXPANDED &&
+                                    !uiBounds.isEmpty &&
+                                    ComposeRect(
+                                            uiBounds.left - statusBarPositionInRoot.x,
+                                            uiBounds.top - statusBarPositionInRoot.y,
+                                            uiBounds.right - statusBarPositionInRoot.x,
+                                            uiBounds.bottom - statusBarPositionInRoot.y,
+                                        )
+                                        .contains(offset)
+                            }
 
-                                if (Flags.scrollToTopFeature()) {
-                                    detectTapGesturesStrict(
-                                        onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                        onLongPress = { offset ->
-                                            if (!isClickOnExpandedHeadline(offset)) {
-                                                statusBarViewModel.onStatusBarLongPressed()
-                                            }
-                                        },
-                                    )
-                                } else {
-                                    detectLongPressGesture { offset ->
+                            if (Flags.scrollToTopFeature()) {
+                                detectTapGesturesStrict(
+                                    onTap = { statusBarViewModel.onStatusBarTap(it.x) },
+                                    onLongPress = { offset ->
                                         if (!isClickOnExpandedHeadline(offset)) {
                                             statusBarViewModel.onStatusBarLongPressed()
                                         }
+                                    },
+                                )
+                            } else {
+                                detectLongPressGesture { offset ->
+                                    if (!isClickOnExpandedHeadline(offset)) {
+                                        statusBarViewModel.onStatusBarLongPressed()
                                     }
                                 }
                             }
-                            .forwardVerticalDragAndSwipeToShadeRootView(
-                                shadeWindowRootView,
-                                touchSlop,
-                            ) { position, size ->
-                                // This call is needed to make sure the shade is preemptively moved
-                                // to
-                                // the display that the user is currently interacting with.
-                                statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
-                            }
+                        }
                     }
                     .drawWithHeadlineScrim(headlineViewModel),
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
@@ -1026,7 +1031,7 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
 ): Modifier =
     pointerInput(view) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
 
             val cachedEvents = mutableListOf<MotionEvent>()
             var isIntercepting = false
@@ -1041,14 +1046,17 @@ fun Modifier.forwardVerticalDragAndSwipeToShadeRootView(
             try {
                 // Loop to process events for the current gesture.
                 do {
-                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                    val pass =
+                        if (isIntercepting) PointerEventPass.Initial else PointerEventPass.Final
+                    val event = awaitPointerEvent(pass = pass)
                     val mainChange = event.changes.first()
 
                     if (isIntercepting) {
                         // If we are already intercepting, dispatch and consume.
                         dispatchAndConsume(event, view)
-                    } else {
-                        // If not intercepting, check if we should start.
+                    } else if (!mainChange.isConsumed) {
+                        // If not intercepting and the event was not consumed by a child, check if
+                        // we should start.
                         if (mainChange.exceedsTouchSlop(down.position, touchSlop)) {
                             isIntercepting = true
 

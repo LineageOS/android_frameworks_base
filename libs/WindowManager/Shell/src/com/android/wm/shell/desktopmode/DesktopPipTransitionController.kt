@@ -285,6 +285,35 @@ class DesktopPipTransitionController(
     }
 
     /**
+     * This is called by [PipScheduler#augmentRemovePipWCT] when a transition
+     * involving PiP removal is detected, such as when Core removes PiP due to
+     * a TO_BACK transition for the task.
+     *
+     * @param wct WindowContainerTransaction that will apply necessary changes
+     * @param pipTaskId the task id of the PiP task
+     */
+    fun updateRemoveWctForDesktop(wct: WindowContainerTransaction, pipTaskId: Int) {
+        val taskInfo = shellTaskOrganizer.getRunningTaskInfo(pipTaskId) ?: return
+        val desktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
+        val taskId = taskInfo.taskId
+        val deskId = getDeskId(desktopRepository, pipDesktopState.getCurrentDisplayId())
+        if (deskId == INVALID_DESK_ID) return
+
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "updateRemoveWctForDesktop: addMoveToDeskTaskChanges, taskId=%d deskId=%d",
+            taskId,
+            deskId,
+        )
+        desktopTasksController.addMoveToDeskTaskChanges(
+            wct = wct,
+            task = taskInfo,
+            deskId = deskId,
+            minimized = true,
+        )
+    }
+
+    /**
      * In multi-activity PiP case, call [DesktopTasksController#addMoveTaskToFrontChanges] to move
      * the parent task to front within the desk.
      *

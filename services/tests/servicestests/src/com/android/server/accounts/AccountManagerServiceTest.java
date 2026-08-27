@@ -69,6 +69,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -1549,6 +1550,51 @@ public class AccountManagerServiceTest extends AndroidTestCase {
                 AccountManagerServiceTestFixtures.ACCOUNT_SUCCESS,
                 true, // expectActivityLaunch
                 UserHandle.USER_SYSTEM);
+        waitForLatch(latch);
+
+        verify(mMockAccountManagerResponse).onResult(mBundleCaptor.capture());
+        Bundle result = mBundleCaptor.getValue();
+        boolean allowed = result.getBoolean(AccountManager.KEY_BOOLEAN_RESULT);
+        assertTrue(allowed);
+        Account[] accounts = mAms.getAccounts(UserHandle.USER_SYSTEM, mContext.getOpPackageName());
+        assertEquals(0, accounts.length);
+    }
+
+    @SmallTest
+    public void testRemoveAccountAsUser_doesNotViolateStrictMode() throws Exception {
+        String[] list = new String[]{AccountManagerServiceTestFixtures.CALLER_PACKAGE};
+        when(mMockPackageManager.getPackagesForUid(anyInt())).thenReturn(list);
+
+        unlockSystemUser();
+        mAms.addAccountExplicitly(
+                AccountManagerServiceTestFixtures.ACCOUNT_SUCCESS,
+                /* password= */ "p1",
+                /* extras= */ null,
+                /* callerPackage= */ null);
+        Account[] addedAccounts =
+                mAms.getAccounts(UserHandle.USER_SYSTEM, mContext.getOpPackageName());
+        assertEquals(1, addedAccounts.length);
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        Response response = new Response(latch, mMockAccountManagerResponse);
+
+        StrictMode.ThreadPolicy oldPolicy = StrictMode.getThreadPolicy();
+        try {
+            StrictMode.setThreadPolicy(
+                    new StrictMode.ThreadPolicy.Builder()
+                            .detectDiskReads()
+                            .penaltyDeath()
+                            .build());
+
+            mAms.removeAccountAsUser(
+                    response, // response
+                    AccountManagerServiceTestFixtures.ACCOUNT_SUCCESS,
+                    true, // expectActivityLaunch
+                    UserHandle.USER_SYSTEM);
+        } finally {
+            StrictMode.setThreadPolicy(oldPolicy);
+        }
+
         waitForLatch(latch);
 
         verify(mMockAccountManagerResponse).onResult(mBundleCaptor.capture());
@@ -3493,6 +3539,22 @@ public class AccountManagerServiceTest extends AndroidTestCase {
         }
     }
 
+    @SmallTest
+    public void testAccountAuthenticated() throws Exception {
+        unlockSystemUser();
+        Account a11 = new Account("account1", AccountManagerServiceTestFixtures.ACCOUNT_TYPE_1);
+        mAms.addAccountExplicitly(
+                a11, /* password= */ "p11", /* extras= */ null, /* callerPackage= */ null);
+
+        long beforeAuth = System.currentTimeMillis();
+        boolean authenticated = mAms.accountAuthenticated(a11);
+        assertTrue(authenticated);
+
+        AccountManagerService.UserAccounts accounts = mAms.getUserAccounts(UserHandle.USER_SYSTEM);
+        long lastAuthenticatedTime = accounts.accountsDb.findAccountLastAuthenticatedTime(a11);
+        assertTrue("LastAuthenticatedTime should be updated", lastAuthenticatedTime >= beforeAuth);
+    }
+
     private void waitForCyclicBarrier(CyclicBarrier cyclicBarrier) {
         try {
             cyclicBarrier.await(LATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS);
@@ -3621,10 +3683,15 @@ public class AccountManagerServiceTest extends AndroidTestCase {
     static class MyMockContext extends MockContext {
         private Context mTestContext;
         private Context mMockContext;
+        private final Resources mMockResources;
+        private final ContentResolver mMockContentResolver;
 
         MyMockContext(Context testContext, Context mockContext) {
             this.mTestContext = testContext;
             this.mMockContext = mockContext;
+            this.mMockResources = mock(Resources.class);
+            when(this.mMockResources.getBoolean(anyInt())).thenReturn(true);
+            this.mMockContentResolver = mock(ContentResolver.class);
         }
 
         @Override
@@ -3700,15 +3767,12 @@ public class AccountManagerServiceTest extends AndroidTestCase {
 
         @Override
         public Resources getResources() {
-            Resources mockResources = mock(Resources.class);
-            // config_canRemoveFirstAccount = true
-            when(mockResources.getBoolean(anyInt())).thenReturn(true);
-            return mockResources;
+            return mMockResources;
         }
 
         @Override
         public ContentResolver getContentResolver() {
-            return mock(ContentResolver.class);
+            return mMockContentResolver;
         }
 
         @Override

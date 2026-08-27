@@ -15,11 +15,17 @@
   <dimen name="grid_item_btn_view_height">48dp</dimen>
   <dimen name="a11ymenu_grid_layout_margin">8dp</dimen>
 
+  <!-- dimens for reorder item layout. -->
+  <dimen name="reorder_icon_padding">12dp</dimen>
+  <dimen name="reorder_badge_height">24dp</dimen>
+  <dimen name="reorder_badge_width">24dp</dimen>
+  <dimen name="reorder_badge_offset_x">6dp</dimen>
+  <dimen name="reorder_badge_offset_y">-6dp</dimen>
+
   <!-- dimens for a11y menu footer layout. -->
   <dimen name="footer_arrow_length">24dp</dimen>
 
   <!-- text size for shortcut label when large button settings in on. -->
   <dimen name="large_label_text_size">18sp</dimen>
   <dimen name="label_text_size">14sp</dimen>
-
 </resources>

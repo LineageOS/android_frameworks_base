@@ -27,7 +27,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.motionEventSpy
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -43,33 +43,27 @@ fun CommunalTouchableSurface(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val context = LocalContext.current
+    val contentDescription =
+        stringResource(R.string.accessibility_content_description_for_communal_hub)
+    val closeActionLabel = stringResource(R.string.accessibility_action_label_close_communal_hub)
+    val editWidgetsActionLabel = stringResource(R.string.accessibility_action_label_edit_widgets)
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier =
             modifier
                 .semantics {
-                    contentDescription =
-                        context.getString(
-                            R.string.accessibility_content_description_for_communal_hub
-                        )
+                    this.contentDescription = contentDescription
                     customActions =
                         listOf(
-                            CustomAccessibilityAction(
-                                context.getString(
-                                    R.string.accessibility_action_label_close_communal_hub
-                                )
-                            ) {
+                            CustomAccessibilityAction(closeActionLabel) {
                                 viewModel.changeScene(
                                     CommunalScenes.Blank,
                                     "closed by accessibility",
                                 )
                                 true
                             },
-                            CustomAccessibilityAction(
-                                context.getString(R.string.accessibility_action_label_edit_widgets)
-                            ) {
+                            CustomAccessibilityAction(editWidgetsActionLabel) {
                                 viewModel.onOpenWidgetEditor()
                                 true
                             },

@@ -492,7 +492,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             }
             if (Flags.enableBtForceDisconnect()
                     && com.android.bluetooth.flags.Flags.addForceDisconnectApi()
-                    && isAutomotiveProjection()) {
+                    && (isAutomotiveProjection()
+                            || (isCarKitDevice() && isAutomotiveProjectionActive()))) {
                 Log.d(TAG, "disconnect: calling mDevice.disconnectAcl(TRANSPORT_BREDR)");
                 mDevice.disconnectAcl(BluetoothDevice.TRANSPORT_BREDR);
             } else {
@@ -2737,7 +2738,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
     }
 
     /** Remove a device from the member device sets. */
-    public void removeMemberDevice(CachedBluetoothDevice memberDevice) {
+    public void removeMemberDevice(@NonNull CachedBluetoothDevice memberDevice) {
         memberDevice.release();
         mMemberDevices.remove(memberDevice);
     }
@@ -2879,6 +2880,21 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     public boolean isAndroidAuto() {
         return hasAndroidAutoUuid() || isAutomotiveProjectionActive();
+    }
+
+    /**
+     * Checks if the device is a CarKit device using metadata or Bluetooth Class of Device (CoD).
+     *
+     * @return true if the device is recognized as a CarKit device, false otherwise.
+     */
+    boolean isCarKitDevice() {
+        if (BluetoothDevice.DEVICE_TYPE_CARKIT.equalsIgnoreCase(
+                BluetoothUtils.getStringMetaData(mDevice, BluetoothDevice.METADATA_DEVICE_TYPE))) {
+            return true;
+        }
+        BluetoothClass btClass = getBtClass();
+        return btClass != null
+                && btClass.getDeviceClass() == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO;
     }
 
     private void registerMainDeviceBatteryMetadataListener() {

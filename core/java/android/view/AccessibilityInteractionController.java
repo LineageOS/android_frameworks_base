@@ -124,12 +124,13 @@ public final class AccessibilityInteractionController {
     @GuardedBy("mLock")
     private ArrayList<Message> mPendingFindNodeByIdMessages;
 
+    // Active request preparers should only ever be >1 if a view has multiple preparers registered.
     @GuardedBy("mLock")
     private int mNumActiveRequestPreparers;
     @GuardedBy("mLock")
     private List<MessageHolder> mMessagesWaitingForRequestPreparer;
     @GuardedBy("mLock")
-    private int mActiveRequestPreparerId;
+    private int mActiveRequestId = -1;
 
     public AccessibilityInteractionController(ViewRootImpl viewRootImpl) {
         Looper looper = viewRootImpl.mHandler.getLooper();
@@ -254,6 +255,19 @@ public final class AccessibilityInteractionController {
 
             // Send the request to the AccessibilityRequestPreparers on the UI thread
             mNumActiveRequestPreparers = preparers.size();
+
+            if (Flags.multipleRequestPreparerFix()) {
+                // Increment the request id and schedule one timeout message for active preparers
+                if (mNumActiveRequestPreparers > 0) {
+                    mActiveRequestId++;
+                    Message timeoutMessage =
+                            mHandler.obtainMessage(PrivateHandler.MSG_APP_PREPARATION_TIMEOUT);
+                    timeoutMessage.arg1 = mActiveRequestId;
+                    mHandler.sendMessageDelayed(timeoutMessage,
+                            REQUEST_PREPARER_TIMEOUT_MS);
+                }
+            }
+
             for (int i = 0; i < preparers.size(); i++) {
                 final Message requestPreparerMessage = mHandler.obtainMessage(
                         PrivateHandler.MSG_PREPARE_FOR_EXTRA_DATA_REQUEST);
@@ -267,15 +281,20 @@ public final class AccessibilityInteractionController {
                 requestPreparerArgs.arg3 = requestArguments;
                 Message preparationFinishedMessage = mHandler.obtainMessage(
                         PrivateHandler.MSG_APP_PREPARATION_FINISHED);
-                preparationFinishedMessage.arg1 = ++mActiveRequestPreparerId;
+                if (!Flags.multipleRequestPreparerFix()) {
+                    mActiveRequestId++;
+                }
+                preparationFinishedMessage.arg1 = mActiveRequestId;
                 requestPreparerArgs.arg4 = preparationFinishedMessage;
 
                 requestPreparerMessage.obj = requestPreparerArgs;
                 scheduleMessage(requestPreparerMessage, callingPid, callingTid,
                         IGNORE_REQUEST_PREPARERS);
-                mHandler.obtainMessage(PrivateHandler.MSG_APP_PREPARATION_TIMEOUT);
-                mHandler.sendEmptyMessageDelayed(PrivateHandler.MSG_APP_PREPARATION_TIMEOUT,
-                        REQUEST_PREPARER_TIMEOUT_MS);
+                if (!Flags.multipleRequestPreparerFix()) {
+                    mHandler.obtainMessage(PrivateHandler.MSG_APP_PREPARATION_TIMEOUT);
+                    mHandler.sendEmptyMessageDelayed(PrivateHandler.MSG_APP_PREPARATION_TIMEOUT,
+                            REQUEST_PREPARER_TIMEOUT_MS);
+                }
             }
 
             // Set the initial request aside
@@ -308,7 +327,15 @@ public final class AccessibilityInteractionController {
 
     private void requestPreparerDoneUiThread(Message message) {
         synchronized (mLock) {
-            if (message.arg1 != mActiveRequestPreparerId) {
+            final boolean isCallbackLate;
+            if (Flags.multipleRequestPreparerFix()) {
+                isCallbackLate =
+                        message.arg1 != mActiveRequestId || mNumActiveRequestPreparers <= 0;
+            } else {
+                isCallbackLate = message.arg1 != mActiveRequestId;
+            }
+
+            if (isCallbackLate) {
                 Slog.e(LOG_TAG, "Surprising AccessibilityRequestPreparer callback (likely late)");
                 return;
             }
@@ -320,8 +347,14 @@ public final class AccessibilityInteractionController {
         }
     }
 
-    private void requestPreparerTimeoutUiThread() {
+    private void requestPreparerTimeoutUiThread(Message message) {
         synchronized (mLock) {
+            if (Flags.multipleRequestPreparerFix()) {
+                if (message.arg1 != mActiveRequestId || mNumActiveRequestPreparers <= 0) {
+                    // Late timeout corresponding to a prior request preparer - can ignore.
+                    return;
+                }
+            }
             Slog.e(LOG_TAG, "AccessibilityRequestPreparer timed out");
             scheduleAllMessagesWaitingForRequestPreparerLocked();
         }
@@ -330,15 +363,32 @@ public final class AccessibilityInteractionController {
     @GuardedBy("mLock")
     private void scheduleAllMessagesWaitingForRequestPreparerLocked() {
         int numMessages = mMessagesWaitingForRequestPreparer.size();
+        List<MessageHolder> messagesToBeScheduled = new ArrayList<>(
+                mMessagesWaitingForRequestPreparer);
+
+        if (Flags.multipleRequestPreparerFix()) {
+            // Clear waiting messages. Any that still need preparation will be re-added.
+            mMessagesWaitingForRequestPreparer.clear();
+            mNumActiveRequestPreparers = 0;
+        }
+
         for (int i = 0; i < numMessages; i++) {
-            MessageHolder request = mMessagesWaitingForRequestPreparer.get(i);
+            MessageHolder request = messagesToBeScheduled.get(i);
+            // The first waiting message triggered the active batch of preparers,
+            // so it does not need to consider preparers again.
+            // Every message afterward needs to be rescheduled considering preparers.
+            boolean considerRequestPreparers = (i != 0);
+
             scheduleMessage(request.mMessage, request.mInterrogatingPid,
                     request.mInterrogatingTid,
-                    (i != 0) /* First request can ignore preparers, as the app should be ready. */);
+                    considerRequestPreparers);
         }
-        mMessagesWaitingForRequestPreparer.clear();
-        mNumActiveRequestPreparers = 0; // Just to be safe - should be unnecessary
-        mActiveRequestPreparerId = -1;
+
+        if (!Flags.multipleRequestPreparerFix()) {
+            mMessagesWaitingForRequestPreparer.clear();
+            mNumActiveRequestPreparers = 0; // Just to be safe - should be unnecessary
+            mActiveRequestId = -1;
+        }
     }
 
     private void findAccessibilityNodeInfoByAccessibilityIdUiThread(Message message) {
@@ -1877,7 +1927,7 @@ public final class AccessibilityInteractionController {
                     requestPreparerDoneUiThread(message);
                 } break;
                 case MSG_APP_PREPARATION_TIMEOUT: {
-                    requestPreparerTimeoutUiThread();
+                    requestPreparerTimeoutUiThread(message);
                 } break;
                 case MSG_CLEAR_ACCESSIBILITY_FOCUS: {
                     clearAccessibilityFocusUiThread();

@@ -24,6 +24,7 @@ import android.os.Looper;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.service.quicksettings.Tile;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Switch;
 import android.widget.Toast;
@@ -42,6 +43,7 @@ import com.android.systemui.plugins.qs.QSTile.BooleanState;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -188,7 +190,14 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
 
         state.secondaryLabel = getSecondaryLabel(isTileActive, isTransient, isDataSaverEnabled,
                 numConnectedDevices, isWifiTetheringAllowed);
-        state.stateDescription = state.secondaryLabel;
+
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!TextUtils.isEmpty(state.secondaryLabel)) {
+                state.contentDescription = state.contentDescription + ", " + state.secondaryLabel;
+            }
+        } else {
+            state.stateDescription = state.secondaryLabel;
+        }
     }
 
     @Nullable

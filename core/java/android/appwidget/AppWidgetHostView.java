@@ -58,9 +58,7 @@ import android.view.View;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.AbsListView;
-import android.widget.Adapter;
 import android.widget.AdapterView;
-import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.RemoteViews.InteractionHandler;
@@ -630,7 +628,10 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         applyContent(content, recycled, exception);
     }
 
-    private void applyContent(View content, boolean recycled, Exception exception) {
+    /** Called on the UI thread at the end of view inflation path */
+    @Hide
+    protected void applyContent(
+            @Nullable View content, boolean recycled, @Nullable Exception exception) {
         mColorMappingChanged = false;
         if (content == null) {
             if (mViewMode == VIEW_MODE_ERROR) {

@@ -246,6 +246,15 @@ void CanvasContext::setSurface(ANativeWindow* window, bool enableTimeout) {
         mNativeSurface = nullptr;
     }
     setupPipelineSurface();
+    ASurfaceControl* surfaceControl = nullptr;
+#ifdef __ANDROID__
+    if (mSurfaceControl) {
+        surfaceControl = reinterpret_cast<ASurfaceControl*>(mSurfaceControl.get());
+    }
+#endif
+
+    mHintSessionWrapper->setSurfaces(mNativeSurface ? mNativeSurface->getNativeWindow() : nullptr,
+                                     surfaceControl);
 }
 
 #ifdef __ANDROID__
@@ -284,6 +293,9 @@ void CanvasContext::setSurfaceControl(sp<SurfaceControl> surfaceControl) {
     }
 
     mRenderPipeline->setSurfaceControl(mSurfaceControl);
+    mHintSessionWrapper->setSurfaces(
+            mNativeSurface ? mNativeSurface->getNativeWindow() : nullptr,
+            mSurfaceControl ? reinterpret_cast<ASurfaceControl*>(mSurfaceControl.get()) : nullptr);
 #endif
 }
 

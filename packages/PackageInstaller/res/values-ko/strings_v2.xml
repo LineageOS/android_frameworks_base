@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> 설치되지 않음"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"문제 발생"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"이 앱 스토어를 설치하시겠습니까?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"이 앱 스토어를 업데이트하시겠습니까?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"이 앱 스토어는 Android에 등록되어 있습니다"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"이 스토어를 설치하면 스토어에서 기기에 앱을 설치하고 관리할 수 있습니다"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"이 스토어에서 기기에 앱을 설치하고 관리할 수 있습니다."</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"앱 리뷰, 다운로드, 업데이트는 개발자(<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>)가 관리합니다"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"앱 리뷰, 다운로드, 업데이트는 스토어 개발자가 관리합니다."</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"스토어 약관, 정책, 지원을 참고하세요."</string>

@@ -3,12 +3,15 @@ package com.android.systemui.statusbar.notification.stack
 import android.annotation.DimenRes
 import android.content.pm.PackageManager
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
 import com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
+import com.android.systemui.Flags.FLAG_NOTIFICATION_MARK_HUN_SEEN
+import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ShadeInterpolation.getContentAlpha
 import com.android.systemui.dump.DumpManager
@@ -1451,6 +1454,55 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
         )
 
         assertThat(expandableViewState.headsUpIsVisible).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_SCENE_CONTAINER, FLAG_NOTIFICATION_MARK_HUN_SEEN)
+    fun resetViewStates_hun_markHeadsUpSeen_whenScrolledIntoStackBounds() {
+        ambientState.isShadeExpanded = true
+        ambientState.stackBounds = YSpace(top = 100f, bottom = 2000f)
+        ambientState.stackScrollTop = 0f
+
+        val stickyChild =
+            mockExpandableNotificationRow().apply {
+                whenever(mustStayOnScreen()).thenReturn(true)
+                whenever(intrinsicHeight).thenReturn(100)
+                viewState.height = 100
+            }
+        val child1 =
+            mockExpandableNotificationRow().apply {
+                whenever(mustStayOnScreen()).thenReturn(false)
+                whenever(intrinsicHeight).thenReturn(100)
+                viewState.height = 100
+            }
+        val child2 =
+            mockExpandableNotificationRow().apply {
+                whenever(mustStayOnScreen()).thenReturn(false)
+                whenever(intrinsicHeight).thenReturn(100)
+                viewState.height = 100
+            }
+        val child3 =
+            mockExpandableNotificationRow().apply {
+                whenever(mustStayOnScreen()).thenReturn(false)
+                whenever(intrinsicHeight).thenReturn(100)
+                viewState.height = 100
+            }
+
+        hostView.removeAllViews() // from shared setup steps
+        hostView.addView(stickyChild)
+        hostView.addView(child1)
+        hostView.addView(child2)
+        hostView.addView(child3)
+
+        stackScrollAlgorithm.resetViewStates(ambientState)
+
+        assertThat(stickyChild.viewState.headsUpIsVisible).isFalse()
+
+        // Fake a scroll update where the stackBounds equal with the stackScrollTop
+        ambientState.stackScrollTop = 100f
+        stackScrollAlgorithm.resetViewStates(ambientState)
+
+        assertThat(stickyChild.viewState.headsUpIsVisible).isTrue()
     }
 
     @Test

@@ -90,6 +90,7 @@ constructor(
                 }
             }
 
+        val defaultOffset = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.let { window ->
             window.attributes =
@@ -99,11 +100,8 @@ constructor(
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
                     gravity = resolveGravity(entryPoint)
-                    val defaultOffset = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
-                    x = defaultOffset
-                    y =
-                        if (Flags.imeSwitcherMenuPosition()) calculatePositionY(window, this)
-                        else defaultOffset
+                    x = calculatePositionX(this, defaultOffset)
+                    y = calculatePositionY(this, defaultOffset, window)
                     privateFlags =
                         privateFlags or
                             LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
@@ -151,7 +149,14 @@ constructor(
             changed = true
         }
 
-        val newY = calculatePositionY(window, attributes)
+        val defaultOffset = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
+        val newX = calculatePositionX(attributes, defaultOffset)
+        if (attributes.x != newX) {
+            attributes.x = newX
+            changed = true
+        }
+
+        val newY = calculatePositionY(attributes, defaultOffset, window)
         if (attributes.y != newY) {
             attributes.y = newY
             changed = true
@@ -162,8 +167,26 @@ constructor(
         }
     }
 
-    private fun calculatePositionY(window: Window, attributes: LayoutParams): Int {
-        var newY = DEFAULT_OFFSET_DP.dpToPx(context).toInt()
+    private fun calculatePositionX(attributes: LayoutParams, defaultOffset: Int): Int {
+        if (!Flags.imeSwitcherMenuPosition()) {
+            return defaultOffset
+        }
+
+        if ((attributes.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL) {
+            return 0
+        }
+
+        return defaultOffset
+    }
+
+    private fun calculatePositionY(
+        attributes: LayoutParams,
+        defaultOffset: Int,
+        window: Window,
+    ): Int {
+        if (!Flags.imeSwitcherMenuPosition()) {
+            return defaultOffset
+        }
 
         if ((attributes.gravity and Gravity.BOTTOM) == Gravity.BOTTOM) {
             val bottomInsets =
@@ -171,10 +194,14 @@ constructor(
                     .getInsets(attributes.fitInsetsTypes)
                     .bottom
             val customOffset = BOTTOM_CUSTOM_OFFSET_DP.dpToPx(context).toInt()
-            newY = maxOf(newY, customOffset - bottomInsets)
+            return maxOf(defaultOffset, customOffset - bottomInsets)
         }
 
-        return newY
+        if ((attributes.gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL) {
+            return 0
+        }
+
+        return defaultOffset
     }
 
     override fun getWidth(dialog: SystemUIDialog): Int {

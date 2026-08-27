@@ -26,11 +26,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.multiTouchSwipe
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -58,6 +56,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.onLargestRoot
 import com.android.systemui.media.swipeDownFromTopCenter
 import com.android.systemui.media.swipeUpFromBottom
+import com.android.systemui.media.swipeUpFromCenter
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
@@ -215,6 +214,7 @@ class SceneContainerCoroutineCountingTest : SysuiTestCase() {
     @Test
     fun expandQs_overGone() = kosmos.runTest {
         bringUpBouncerOverLockscreenAndUnlock()
+        expandShade()
 
         reportCoroutineCount { expandQs() }
     }
@@ -222,9 +222,10 @@ class SceneContainerCoroutineCountingTest : SysuiTestCase() {
     @Test
     fun collapseQs_overGone() = kosmos.runTest {
         bringUpBouncerOverLockscreenAndUnlock()
+        expandShade()
         expandQs()
 
-        reportCoroutineCount { collapseQs(expectedSceneAfterCollapse = Scenes.Gone) }
+        reportCoroutineCount { collapseQs() }
     }
 
     /**
@@ -308,50 +309,26 @@ class SceneContainerCoroutineCountingTest : SysuiTestCase() {
         assertTransitionIdle(expectedSceneAfterCollapse)
     }
 
-    /** Expands straight to the QS scene (skips the shade). */
+    /**
+     * Expands the QS scene over the shade scene.
+     *
+     * **Assumption:** the shade is the current scene.
+     */
     private fun Kosmos.expandQs() {
-        val currentScene = sceneInteractor.currentSceneAsState
-        if (currentScene == Scenes.Lockscreen) {
-            composeTestRule.swipeDownFromTopCenter()
-        } else {
-            // Two finger swipe from the top edge:
-            composeTestRule.onLargestRoot().performTouchInput {
-                val durationMillis = 200L
-                multiTouchSwipe(
-                    curves =
-                        listOf(
-                            {
-                                lerp(
-                                    start = topCenter,
-                                    stop = bottomCenter,
-                                    fraction = it.toFloat() / durationMillis,
-                                )
-                            },
-                            {
-                                lerp(
-                                    start = topCenter,
-                                    stop = bottomCenter,
-                                    fraction = it.toFloat() / durationMillis,
-                                )
-                            },
-                        )
-                )
-            }
-            composeTestRule.swipeDownFromTopCenter()
-        }
+        assertTransitionIdle(Scenes.Shade)
+        composeTestRule.swipeDownFromTopCenter()
         assertTransitionIdle(Scenes.QuickSettings)
     }
 
     /**
-     * Collapses to the QS scene and asserts that the system returned to
-     * [expectedSceneAfterCollapse].
+     * Collapses the QS scene and asserts that the system returned to [Scenes.Shade].
      *
      * **Assumption:** QS is the current scene.
      */
-    private fun Kosmos.collapseQs(expectedSceneAfterCollapse: SceneKey) {
+    private fun Kosmos.collapseQs() {
         assertTransitionIdle(Scenes.QuickSettings)
-        composeTestRule.swipeUpFromBottom()
-        assertTransitionIdle(expectedSceneAfterCollapse)
+        composeTestRule.swipeUpFromCenter()
+        assertTransitionIdle(Scenes.Shade)
     }
 
     /** Asserts that the current scene is [scene] and the current overlays are [overlays]. */

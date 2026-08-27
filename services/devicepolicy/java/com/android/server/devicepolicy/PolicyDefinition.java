@@ -60,7 +60,7 @@ public final class PolicyDefinition<V> {
 
     static final String TAG = "PolicyDefinition";
 
-    static final int POLICY_FLAG_NONE = 0;
+    public static final int POLICY_FLAG_NONE = 0;
 
     // Only use this flag if a policy can not be applied locally.
     public static final int POLICY_FLAG_GLOBAL_ONLY_POLICY = 1;
@@ -87,15 +87,15 @@ public final class PolicyDefinition<V> {
 
     // Only invoke the policy enforcer callback when the policy value changes, and do not invoke the
     // callback in other cases such as device reboots.
-    static final int POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED = 1 << 5;
+    public static final int POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED = 1 << 5;
 
     // Add this flag to any policy that is a package policy and whose enforcement callback only
     // takes effect on installed packages. This flag will cause the enforcement callback to be
     // re-applied when the package is installed.
-    private static final int POLICY_FLAG_PACKAGE_POLICY = 1 << 6;
+    public static final int POLICY_FLAG_PACKAGE_POLICY = 1 << 6;
 
     // Use this flag if the policy value should be redacted in dumps.
-    static final int POLICY_FLAG_REDACT_VALUE = 1 << 7;
+    public static final int POLICY_FLAG_REDACT_VALUE = 1 << 7;
 
     // Add this flag to any policy which affects a device-wide resource.
     public static final int POLICY_FLAG_DEVICE_WIDE_RESOURCE = 1 << 8;
@@ -498,7 +498,7 @@ public final class PolicyDefinition<V> {
     }
 
     /** Returns {@code true} if the policy is inheritable by child profiles. */
-    boolean isInheritable() {
+    public boolean isInheritable() {
         return (mPolicyFlags & POLICY_FLAG_INHERITABLE) != 0;
     }
 
@@ -588,7 +588,7 @@ public final class PolicyDefinition<V> {
                 isHandledByEngineV2Supplier);
     }
 
-    PolicyDefinition(
+    public PolicyDefinition(
             @NonNull PolicyKey policyKey,
             ResolutionMechanism<V> resolutionMechanism,
             int policyFlags,

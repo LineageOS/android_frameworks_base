@@ -150,6 +150,8 @@ import java.util.function.IntConsumer;
  *   <li>MAY remove applications from the Computer Controls allowlist, or MAY add applications to
  *       the Computer Controls denylist, provided it results in a more restrictive set of
  *       automatable applications
+ *   <li>MUST support the per-app consent dialog UI and consent settings UI to allow users to
+ *       manage consent for each target application per Computer Controls Agent
  * </ul>
  *
  * <p>ComputerControl may only be used by agent applications holding the {@link

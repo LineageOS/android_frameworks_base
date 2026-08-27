@@ -23,6 +23,8 @@ import static android.content.pm.ActivityInfo.CONFIG_RESOURCES_UNUSED;
 import static android.content.pm.ActivityInfo.CONFIG_TOUCHSCREEN;
 import static android.content.pm.ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS;
 import static android.content.pm.ActivityInfo.OVERRIDE_AUTO_RESTART_ON_DISPLAY_MOVE;
+import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE;
+import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_DISPLAY_COMPAT_MODE;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -36,11 +38,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.compat.testing.PlatformCompatChangeRule;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 
 import androidx.annotation.NonNull;
 import androidx.test.filters.MediumTest;
+
+import com.android.window.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -108,6 +113,47 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         runTestScenario((robot) -> {
             robot.activity().createSecondaryDisplay();
             robot.activity().createActivityWithComponent();
+            robot.activity().setTopActivityResumed();
+            robot.activity().setTopActivityConfigChanges(CONFIG_MASK_FOR_DISPLAY_MOVE);
+            robot.checkRestartMenuVisibility(false);
+            robot.activity().clearInvocationsForActivity();
+
+            robot.activity().moveTaskBetweenDisplays();
+            robot.activity().checkTopActivityRelaunched(true);
+            robot.checkRestartMenuVisibility(false);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISPLAY_COMPAT_MODE_PER_APP_OVERRIDE)
+    @EnableCompatChanges({OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE})
+    public void testDisplayCompatMode_nonGameWithOverrideDoesNotRestartWithDisplayMove() {
+        runTestScenario((robot) -> {
+            robot.activity().createSecondaryDisplay();
+            robot.activity().createActivityWithComponent();
+            robot.activity().setTopActivityResumed();
+            robot.activity().setTopActivityConfigChanges(CONFIG_MASK_FOR_DISPLAY_MOVE);
+            robot.checkRestartMenuVisibility(false);
+            robot.activity().clearInvocationsForActivity();
+
+            robot.activity().moveTaskBetweenDisplays();
+            robot.activity().checkTopActivityRelaunched(false);
+            robot.checkRestartMenuVisibility(true);
+
+            robot.activity().applyToTopActivity(ActivityRecord::restartProcessIfVisible);
+            robot.checkRestartMenuVisibility(false);
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISPLAY_COMPAT_MODE_PER_APP_OVERRIDE)
+    @DisableCompatChanges({OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE})
+    public void testDisplayCompatMode_gameWithOptOutPropertyRestartsWithDisplayMove() {
+        runTestScenario((robot) -> {
+            robot.prop().disable(PROPERTY_COMPAT_ALLOW_DISPLAY_COMPAT_MODE);
+            robot.activity().createSecondaryDisplay();
+            robot.activity().createActivityWithComponent();
+            robot.activity().setTopActivityGame(true);
             robot.activity().setTopActivityResumed();
             robot.activity().setTopActivityConfigChanges(CONFIG_MASK_FOR_DISPLAY_MOVE);
             robot.checkRestartMenuVisibility(false);

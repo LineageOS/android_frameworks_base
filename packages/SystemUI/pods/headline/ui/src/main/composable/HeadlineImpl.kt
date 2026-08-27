@@ -1324,7 +1324,7 @@ object HeadlineDefaults {
     val DotIndicatorSize = 8.dp
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
     val HeadlineHorizontalPadding: Dp = 8.dp
-    val OutlineWidth: Dp = .4.dp
+    val OutlineWidth: Dp = 1.dp
     val OverscrollMaxDistance: Dp = 4.dp
     val Grey30 = Color(0xFF474747)
     const val OVERSCROLL_TILT: Float = 10f

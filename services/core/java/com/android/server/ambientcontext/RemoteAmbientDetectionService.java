@@ -17,6 +17,7 @@
 package com.android.server.ambientcontext;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ambientcontext.AmbientContextEvent;
 import android.app.ambientcontext.AmbientContextEventRequest;
 import android.os.RemoteCallback;
@@ -27,6 +28,21 @@ import java.io.PrintWriter;
  * Interface for a remote service implementing Ambient Context Detection Service capabilities.
  */
 interface RemoteAmbientDetectionService {
+    /**
+     * Interface for listening to connection status changes.
+     */
+    interface ConnectionListener {
+        /**
+         * Called when the remote service is connected.
+         */
+        void onServiceConnected();
+    }
+
+    /**
+     * Sets the connection listener.
+     */
+    default void setConnectionListener(@Nullable ConnectionListener listener) {}
+
     /**
      * Asks the implementation to start detection.
      *

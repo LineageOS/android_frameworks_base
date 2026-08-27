@@ -88,7 +88,6 @@ public class TranslationTransformationMethod implements TransformationMethod2 {
         if (TextUtils.isEmpty(translatedText) || isWhitespace(translatedText.toString())) {
             return source;
         } else {
-            // TODO(b/174283799): apply the spans to the text
             return translatedText;
         }
     }

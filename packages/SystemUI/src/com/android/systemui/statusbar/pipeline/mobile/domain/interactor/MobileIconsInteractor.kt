@@ -188,10 +188,16 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val activeDataIconInteractor: StateFlow<MobileIconInteractor?> =
-        mobileConnectionsRepo.activeMobileDataSubscriptionId
-            .mapDirect {
-                if (it != null) {
-                    getMobileConnectionInteractorForSubId(it)
+        combine(
+                mobileConnectionsRepo.activeMobileDataSubscriptionId,
+                connectivityInteractor.vcnSubId,
+            ) { activeId, vcnSubId ->
+                // TODO(b/551690905): Remove manual VCN subId fallback once Telephony provides a
+                // unified API for the effective data subscription ID (which factors in VCN
+                // natively).
+                val subIdToKeep = vcnSubId ?: activeId
+                if (subIdToKeep != null) {
+                    getMobileConnectionInteractorForSubId(subIdToKeep)
                 } else {
                     null
                 }
@@ -308,6 +314,8 @@ constructor(
             // cases where the system has tried to switch but found no connection. In these
             // scenarios, VCN will always have the subId that we want to use, so use that
             // value instead of the activeId reported by telephony
+            // TODO(b/551690905): Remove manual VCN subId fallback once Telephony provides a
+            // unified API for the effective data subscription ID (which factors in VCN natively).
             val subIdToKeep = vcnSubId ?: activeId
 
             return if (info1.subscriptionId == subIdToKeep) {

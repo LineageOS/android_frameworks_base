@@ -25,6 +25,7 @@ import android.testing.AndroidTestingRunner
 import android.util.SparseArray
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -399,6 +400,19 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_ON_ROTATION)
+    fun displayOrientationChange_tilingForDisplayShouldNotBeDestroyed() {
+        verify(shellInit, times(1))
+            .addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
+
+        callbackCaptor.value.run()
+
+        verify(displayControllerMock, never())
+            .addDisplayChangingController(eq(desktopTilingDecorViewModel))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_ON_ROTATION)
     fun displayOrientationChange_tilingForDisplayShouldBeDestroyed() {
         val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
         decorationByDeskId.put(1, desktopTilingDecoration)
@@ -407,9 +421,6 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
         desktopTilingDecorViewModel.currentUserId = 1
         desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
 
-        desktopTilingDecorViewModel.onDisplayChange(1, 1, 2, null, null)
-
-        verify(desktopTilingDecoration, times(2)).resetTilingSession()
         verify(shellInit, times(1))
             .addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
 
@@ -417,6 +428,9 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         verify(displayControllerMock, times(1))
             .addDisplayChangingController(eq(desktopTilingDecorViewModel))
+
+        desktopTilingDecorViewModel.onDisplayChange(1, 1, 2, null, null)
+        verify(desktopTilingDecoration, times(2)).resetTilingSession()
 
         desktopTilingDecorViewModel.onDisplayChange(1, 1, 3, null, null)
         // No extra calls after 180 degree change.

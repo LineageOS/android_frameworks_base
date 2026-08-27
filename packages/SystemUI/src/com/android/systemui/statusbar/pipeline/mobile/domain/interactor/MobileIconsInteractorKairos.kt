@@ -277,6 +277,8 @@ constructor(
             // cases where the system has tried to switch but found no connection. In these
             // scenarios, VCN will always have the subId that we want to use, so use that
             // value instead of the activeId reported by telephony
+            // TODO(b/551690905): Remove manual VCN subId fallback once Telephony provides a unified
+            // API for the effective data subscription ID (which factors in VCN natively).
             val subIdToKeep = vcnSubId ?: activeId
 
             return if (info1.subscriptionId == subIdToKeep) {
@@ -331,10 +333,20 @@ constructor(
             stateOf(false)
         }
 
-    override val activeDataIconInteractor: State<MobileIconInteractorKairos?> =
-        combine(mobileConnectionsRepo.activeMobileDataSubscriptionId, icons) { activeSubId, icons ->
-            activeSubId?.let { icons[activeSubId] }
+    override val activeDataIconInteractor: State<MobileIconInteractorKairos?> = builder.buildState {
+        combine(
+            mobileConnectionsRepo.activeMobileDataSubscriptionId,
+            connectivityInteractor.vcnSubId.toState(
+                nameTag("MobileIconsInteractorKairosImpl.vcnSubId")
+            ),
+            icons,
+        ) { activeSubId, vcnSubId, icons ->
+            // TODO(b/551690905): Remove manual VCN subId fallback once Telephony provides a unified
+            // API for the effective data subscription ID (which factors in VCN natively).
+            val subIdToKeep = vcnSubId ?: activeSubId
+            subIdToKeep?.let { icons[subIdToKeep] }
         }
+    }
 
     override val defaultDataIconInteractor: State<MobileIconInteractorKairos?> =
         combine(mobileConnectionsRepo.defaultDataSubId, icons) { defaultSubId, icons ->

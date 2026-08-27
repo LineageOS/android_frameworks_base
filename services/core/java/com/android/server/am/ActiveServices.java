@@ -660,7 +660,7 @@ public final class ActiveServices {
             synchronized (mAm) {
                 mAm.mProcessList.updateBackgroundRestrictedForUidPackageLocked(
                         uid, packageName, restricted);
-                if (!isForegroundServiceAllowedInBackgroundRestricted(uid, packageName)
+                if (!isForegroundServiceAllowedInBackgroundRestrictedLocked(uid, packageName)
                         && !isTempAllowedByAlarmClock(uid)) {
                     stopAllForegroundServicesLocked(uid, packageName);
                 }
@@ -682,7 +682,7 @@ public final class ActiveServices {
                 // even the app is background-restricted.
                 if (r.isForeground()
                         && r.mAllowStartForegroundAtEntering != REASON_ALARM_MANAGER_ALARM_CLOCK
-                        && !isDeviceProvisioningPackage(r.packageName)) {
+                        && !isDeviceProvisioningPackageLocked(r.packageName)) {
                     toStop.add(r);
                 }
             }
@@ -1139,7 +1139,7 @@ public final class ActiveServices {
         if (bgLaunch
                 && appRestrictedAnyInBackground(appUid, appPackageName)
                 && !isTempAllowedByAlarmClock(appUid)
-                && !isDeviceProvisioningPackage(appPackageName)) {
+                && !isDeviceProvisioningPackageLocked(appPackageName)) {
             if (DEBUG_FOREGROUND_SERVICE) {
                 Slog.d(TAG, "Forcing bg-only service start only for " + r.shortInstanceName
                         + " : bgLaunch=" + bgLaunch + " callerFg=" + callerFg);
@@ -2196,7 +2196,7 @@ public final class ActiveServices {
                     if (!aa.mAppOnTop) {
                         // Transitioning a fg-service host app out of top: if it's bg restricted,
                         // it loses the fg service state now.
-                        if (isForegroundServiceAllowedInBackgroundRestricted(
+                        if (isForegroundServiceAllowedInBackgroundRestrictedLocked(
                                 aa.mUid, aa.mPackageName)) {
                             if (DEBUG_FOREGROUND_SERVICE) Slog.d(TAG, "Adding active: pkg="
                                     + aa.mPackageName + ", uid=" + aa.mUid);
@@ -2348,8 +2348,9 @@ public final class ActiveServices {
      *    case, it must have passed the background FGS start check so we're safe here.
      * </p>
      */
-    private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app) {
-        if (isDeviceProvisioningPackage(app.info.packageName)) {
+    @GuardedBy("mAm")
+    private boolean isForegroundServiceAllowedInBackgroundRestrictedLocked(ProcessRecord app) {
+        if (isDeviceProvisioningPackageLocked(app.info.packageName)) {
             return true;
         }
         if (!app.isBackgroundRestricted()
@@ -2366,11 +2367,13 @@ public final class ActiveServices {
     /**
      * Check if the given uid/pkg is allowed to have FGS running even if it's background restricted.
      */
-    private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {
+    @GuardedBy("mAm")
+    private boolean isForegroundServiceAllowedInBackgroundRestrictedLocked(int uid,
+            String packageName) {
         final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);
         ProcessRecord app = null;
         return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)
-                && isForegroundServiceAllowedInBackgroundRestricted(app);
+                && isForegroundServiceAllowedInBackgroundRestrictedLocked(app);
     }
 
     /*
@@ -2531,7 +2534,8 @@ public final class ActiveServices {
                 // Apps that are TOP or effectively similar may call startForeground() on
                 // their services even if they are restricted from doing that while in bg.
                 if (!ignoreForeground
-                        && !isForegroundServiceAllowedInBackgroundRestricted(r.getHostProcess())
+                        && !isForegroundServiceAllowedInBackgroundRestrictedLocked(
+                                r.getHostProcess())
                         && !isTempAllowedByAlarmClock(r.getHostProcess().uid)) {
                     Slog.w(TAG,
                             "Service.startForeground() not allowed due to bg restriction: service "
@@ -4793,7 +4797,7 @@ public final class ActiveServices {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
                         "bindServiceLocked#createPccProxyIfNeededAndNotifyClient");
                 try {
-                    IBinder serviceBinder = createPccProxyIfNeeded(c, b.intent.binder);
+                    IBinder serviceBinder = createPccProxyIfNeededLocked(c, b.intent.binder);
 
                     traceServiceConnectionAdded(c);
                     c.conn.connected(clientSideComponentName, serviceBinder, session, false);
@@ -4923,7 +4927,7 @@ public final class ActiveServices {
                                     "publishServiceLocked"
                                             + "#createPccProxyIfNeededAndNotifyClient");
                             try {
-                                IBinder serviceBinder = createPccProxyIfNeeded(c, service);
+                                IBinder serviceBinder = createPccProxyIfNeededLocked(c, service);
 
                                 traceServiceConnectionAdded(c);
                                 c.conn.connected(clientSideComponentName, serviceBinder, session,
@@ -5133,7 +5137,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private IBinder createPccProxyIfNeeded(ConnectionRecord cr, IBinder binder) {
+    private IBinder createPccProxyIfNeededLocked(ConnectionRecord cr, IBinder binder) {
         if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
             boolean hasSysConfigExemption = mAm.isPccAssociationAllowedBySysConfigLocked(
                     cr.clientPackageName,
@@ -5380,14 +5384,37 @@ public final class ActiveServices {
         return "";
     }
 
+    /**
+     * Updates the SELinux info ({@code seInfo}) for the given {@link ServiceRecord} if the
+     * service requires additional SELinux context (e.g. isolated compute services).
+     *
+     * <p>Note: Defensively copies {@link ServiceRecord#appInfo} (and synchronizes
+     * {@link ServiceInfo#applicationInfo}) before mutating {@code seInfo}. Because
+     * {@link #updateServiceApplicationInfoLocked(ApplicationInfo)} assigns a single shared
+     * {@link ApplicationInfo} reference to all {@link ServiceRecord}s in a package, modifying
+     * {@code r.appInfo.seInfo} in place would leak isolated service contexts (such as
+     * {@code :isolatedComputeApp}) into non-isolated processes, causing Zygote specialization
+     * aborts during process start.
+     *
+     * @param service The intent used to bind or start the service.
+     * @param r The service record to update.
+     */
+    @VisibleForTesting
     void updateServiceAdditionalSeInfo(Intent service, @NonNull ServiceRecord r) {
         final String seInfo = generateAdditionalSeInfoFromService(service, r);
-        if (!TextUtils.isEmpty(seInfo)) {
-            if (TextUtils.isEmpty(r.appInfo.seInfo)) {
-                r.appInfo.seInfo = seInfo;
-            } else if (r.appInfo.seInfo.indexOf(seInfo) < 0) {
-                r.appInfo.seInfo += seInfo;
-            }
+        if (TextUtils.isEmpty(seInfo) || r.appInfo == null) {
+            return;
+        }
+        final String currentSeInfo = r.appInfo.seInfo;
+        final boolean isEmpty = TextUtils.isEmpty(currentSeInfo);
+        if (isEmpty || currentSeInfo.indexOf(seInfo) < 0) {
+            // Defensively clone ApplicationInfo before updating seInfo to avoid mutating
+            // the shared ApplicationInfo instance across all ServiceRecords in the package
+            // (e.g. after updateServiceApplicationInfoLocked). This prevents leaking isolated
+            // service seInfo (such as ":isolatedComputeApp") into non-isolated processes.
+            r.appInfo = new ApplicationInfo(r.appInfo);
+            r.serviceInfo.applicationInfo = r.appInfo;
+            r.appInfo.seInfo = isEmpty ? seInfo : (currentSeInfo + seInfo);
         }
     }
 
@@ -7190,7 +7217,7 @@ public final class ActiveServices {
                 for (int i = 0; i < c.size(); i++) {
                     ConnectionRecord cr = c.get(i);
 
-                    removePccProxyIfNeeded(cr);
+                    removePccProxyIfNeededLocked(cr);
 
                     // There is still a connection to the service that is
                     // being brought down.  Mark it as dead.
@@ -7508,7 +7535,7 @@ public final class ActiveServices {
     int removeConnectionLocked(ConnectionRecord c, ProcessRecord skipApp,
             ActivityServiceConnectionsHolder skipAct, boolean enqueueOomAdj, int callingUid,
             int callingPid) {
-        removePccProxyIfNeeded(c);
+        removePccProxyIfNeededLocked(c);
 
         IBinder binder = c.conn.asBinder();
         AppBindRecord b = c.binding;
@@ -7775,7 +7802,8 @@ public final class ActiveServices {
         }
     }
 
-    private void removePccProxyIfNeeded(ConnectionRecord cr) {
+    @GuardedBy("mAm")
+    private void removePccProxyIfNeededLocked(ConnectionRecord cr) {
         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "removePccProxyIfNeeded");
         try {
             if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
@@ -8233,7 +8261,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
+    void cleanUpServicesLocked(int userId, ComponentName component, Intent baseIntent) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
         ArrayList<ServiceRecord> services = new ArrayList<>();
@@ -10869,7 +10897,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private boolean isDeviceProvisioningPackage(String packageName) {
+    private boolean isDeviceProvisioningPackageLocked(String packageName) {
         if (mCachedDeviceProvisioningPackage == null) {
             mCachedDeviceProvisioningPackage = mAm.mContext.getResources().getString(
                     com.android.internal.R.string.config_deviceProvisioningPackage);

@@ -98,6 +98,7 @@ SupportHelper getFullySupportedSupportHelper() {
     return {
             .hintSessions = true,
             .powerEfficiency = true,
+            .bindToSurface = true,
             .graphicsPipeline = true,
             .autoCpu = true,
             .autoGpu = true,
@@ -242,6 +243,9 @@ public:
         ON_CALL(*mMockSession, reportActualWorkDuration2(_)).WillByDefault([] {
             return ScopedAStatus::ok();
         });
+        ON_CALL(*mMockSession, associateToLayers(_)).WillByDefault([] {
+            return ScopedAStatus::ok();
+        });
     }
 
     std::shared_ptr<APerformanceHintSession> createSession(
@@ -321,6 +325,10 @@ public:
                     .sessionHints = -1,
                     .sessionModes = -1,
                     .sessionTags = -1,
+                    .compositionData =
+                            {
+                                    .isSupported = true,
+                            },
             },
     };
 
@@ -753,4 +761,13 @@ TEST_F(PerformanceHintTest, TestCreatingAutoSession) {
 
     auto&& validSession = createSessionUsingConfig(manager, validConfig);
     EXPECT_NE(validSession, nullptr);
+}
+
+TEST_F(PerformanceHintTest, TestSetNativeSurfaces) {
+    APerformanceHintManager* manager = createManager();
+    auto&& session = createSession(manager);
+
+    EXPECT_CALL(*mMockSession, associateToLayers(IsEmpty())).Times(1);
+    int res = APerformanceHint_setNativeSurfaces(session.get(), nullptr, 0, nullptr, 0);
+    EXPECT_EQ(res, 0);
 }

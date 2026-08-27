@@ -911,8 +911,10 @@ android.view.animation.Transformation
 android.view.animation.TranslateAnimation
 android.view.animation.TranslateXAnimation
 android.view.animation.TranslateYAnimation
+android.view.autofill.AutofillClientController
 android.view.autofill.AutofillFeatureFlags
 android.view.autofill.AutofillId
+android.view.autofill.AutofillManager
 android.view.autofill.AutofillStateFingerprint
 android.view.autofill.AutofillValue
 android.view.autofill.Helper
@@ -949,6 +951,7 @@ android.view.inputmethod.ViewFocusParameterInfo
 android.window.ActivityTransitionInfo
 android.window.DesktopExperienceFlags
 android.window.DesktopModeFlags
+android.window.FallbackDisplayLaunchRuleData
 android.window.PreferredDisplayLaunchRuleData
 android.window.TransitionInfo
 android.window.WindowContainerToken

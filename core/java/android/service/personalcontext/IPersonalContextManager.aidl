@@ -16,6 +16,7 @@
 
 package android.service.personalcontext;
 
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.RenderToken;
 import android.app.personalcontext.Token;
 import android.app.personalcontext.hint.ContextHintWrapper;
@@ -140,4 +141,14 @@ interface IPersonalContextManager {
 
     @RequiresNoPermission
     List<ComponentName> getEnabledUnderstanders(in PersonalContextManagerMetadata metadata);
+
+    @RequiresNoPermission
+    void registerUnderstanderCallback(
+            in PersonalContextManagerMetadata metadata,
+            in IUnderstanderCallback callback);
+
+    @RequiresNoPermission
+    void unregisterUnderstanderCallback(
+            in PersonalContextManagerMetadata metadata,
+            in IUnderstanderCallback callback);
 }
