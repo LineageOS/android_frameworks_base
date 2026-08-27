@@ -638,6 +638,7 @@ public final class AppInteractionManager {
                     mContext.getPackageName(),
                     params.getTargetPackages().toArray(new String[0]),
                     mContext.getUserId(),
+                    params.getExtras(),
                     new IAppInteractionSessionCreateCallback.Stub() {
                         @Override
                         public void onSessionPending(IntentSender intentSender) {

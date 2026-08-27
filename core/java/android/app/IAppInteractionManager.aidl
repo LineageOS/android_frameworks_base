@@ -21,6 +21,7 @@ import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionCreateCallback;
 import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Intent;
+import android.os.Bundle;
 
 import java.util.List;
 
@@ -64,5 +65,6 @@ interface IAppInteractionManager {
             in String callingPackageName,
             in String[] targetPackageNames,
             int targetUserId,
+            in Bundle extras,
             in IAppInteractionSessionCreateCallback callback);
 }

@@ -20,5 +20,8 @@ java_library_static {
     srcs: [
         ":services.appinteraction-sources",
     ],
-    libs: ["services.core"],
+    libs: [
+        "services.core",
+        "safetyevaluator.extension",
+    ],
 }
