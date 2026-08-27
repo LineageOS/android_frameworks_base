@@ -110,6 +110,17 @@ flag {
 }
 
 flag {
+  name: "display_ime_controller_configurable_animation_duration_for_testing"
+  namespace: "input_method"
+  description: "Allow DisplayImeController's IME show/hide animation duration to be configurable in"
+               " order to provoke certain race conditions in testing."
+  bug: "552024751"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "editorinfo_handwriting_enabled"
     is_exported: true
     namespace: "input_method"
