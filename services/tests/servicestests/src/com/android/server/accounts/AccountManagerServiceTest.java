@@ -3493,6 +3493,22 @@ public class AccountManagerServiceTest extends AndroidTestCase {
         }
     }
 
+    @SmallTest
+    public void testAccountAuthenticated() throws Exception {
+        unlockSystemUser();
+        Account a11 = new Account("account1", AccountManagerServiceTestFixtures.ACCOUNT_TYPE_1);
+        mAms.addAccountExplicitly(
+                a11, /* password= */ "p11", /* extras= */ null, /* callerPackage= */ null);
+
+        long beforeAuth = System.currentTimeMillis();
+        boolean authenticated = mAms.accountAuthenticated(a11);
+        assertTrue(authenticated);
+
+        AccountManagerService.UserAccounts accounts = mAms.getUserAccounts(UserHandle.USER_SYSTEM);
+        long lastAuthenticatedTime = accounts.accountsDb.findAccountLastAuthenticatedTime(a11);
+        assertTrue("LastAuthenticatedTime should be updated", lastAuthenticatedTime >= beforeAuth);
+    }
+
     private void waitForCyclicBarrier(CyclicBarrier cyclicBarrier) {
         try {
             cyclicBarrier.await(LATCH_TIMEOUT_MS, TimeUnit.MILLISECONDS);

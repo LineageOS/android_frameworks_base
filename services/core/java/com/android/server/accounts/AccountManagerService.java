@@ -1947,14 +1947,13 @@ public class AccountManagerService
         final long identityToken = clearCallingIdentity();
         try {
             UserAccounts accounts = getUserAccounts(userId);
-            return updateLastAuthenticatedTime(account);
+            return updateLastAuthenticatedTime(accounts, account);
         } finally {
             restoreCallingIdentity(identityToken);
         }
     }
 
-    private boolean updateLastAuthenticatedTime(Account account) {
-        final UserAccounts accounts = getUserAccountsForCaller();
+    private boolean updateLastAuthenticatedTime(UserAccounts accounts, Account account) {
         synchronized (accounts.dbLock) {
             synchronized (accounts.cacheLock) {
                 return accounts.accountsDb.updateAccountLastAuthenticatedTime(account);
@@ -5477,9 +5476,11 @@ public class AccountManagerService
                 boolean needUpdate = mUpdateLastAuthenticatedTime
                         && (isSuccessfulConfirmCreds || isSuccessfulUpdateCredsOrAddAccount);
                 if (needUpdate || mAuthDetailsRequired) {
-                    boolean accountPresent = isAccountPresentForCaller(mAccountName, mAccountType);
+                    boolean accountPresent = isAccountPresent(mAccounts, mAccountName,
+                            mAccountType);
                     if (needUpdate && accountPresent) {
-                        updateLastAuthenticatedTime(new Account(mAccountName, mAccountType));
+                        updateLastAuthenticatedTime(mAccounts,
+                                new Account(mAccountName, mAccountType));
                     }
                     if (mAuthDetailsRequired) {
                         long lastAuthenticatedTime = -1;
@@ -6148,9 +6149,10 @@ public class AccountManagerService
         return managedAccountTypes;
     }
 
-    private boolean isAccountPresentForCaller(String accountName, String accountType) {
-        if (getUserAccountsForCaller().accountCache.containsKey(accountType)) {
-            for (Account account : getUserAccountsForCaller().accountCache.get(accountType)) {
+    private boolean isAccountPresent(UserAccounts accounts, String accountName,
+            String accountType) {
+        if (accounts.accountCache.containsKey(accountType)) {
+            for (Account account : accounts.accountCache.get(accountType)) {
                 if (account.name.equals(accountName)) {
                     return true;
                 }
