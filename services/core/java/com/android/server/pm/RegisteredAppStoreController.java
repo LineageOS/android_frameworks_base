@@ -651,6 +651,12 @@ public class RegisteredAppStoreController {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
         }
+        // Suppress transition warning dialogs if the user is currently outside a supported
+        // region. Any pending transition state is preserved in PackageUserState and will be
+        // presented when returning to a supported region (unless cancelled out).
+        if (!mAllowlistConnector.isRegionSupported(userId)) {
+            return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
+        }
         final Computer snapshot = mSnapshotSupplier.get();
         if (snapshot == null) {
             return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
