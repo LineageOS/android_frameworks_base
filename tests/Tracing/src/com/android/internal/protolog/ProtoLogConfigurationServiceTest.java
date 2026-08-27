@@ -394,4 +394,76 @@ public class ProtoLogConfigurationServiceTest {
         // Verify that the failure was reported to the PrintWriter.
         Mockito.verify(mockPrintWriter).println("- Failed (client may have died)");
     }
+
+    @Test
+    public void dumpsStatusCorrectly() throws RemoteException {
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(
+                        mMockContext,
+                        ProtoLog.getSharedSingleInstanceDataSource(),
+                        mTrustedPaths);
+        final var stringWriter = new java.io.StringWriter();
+        final var printWriter = new PrintWriter(stringWriter);
+
+        final RegisterClientArgs args = new RegisterClientArgs();
+        args.groups = new String[] { TEST_GROUP };
+        args.groupsDefaultLogcatStatus = new boolean[] { true };
+        args.viewerConfigFile = mViewerConfigFile.getAbsolutePath();
+        service.registerClient(mMockClient, args);
+
+        service.dump(printWriter);
+        printWriter.flush();
+
+        final String output = stringWriter.toString();
+        Truth.assertThat(output).contains("ProtoLog Configuration Service");
+        Truth.assertThat(output).contains("Registered clients: 1");
+        Truth.assertThat(output).contains("Registered groups: 1");
+        Truth.assertThat(output).contains("Viewer Config Files:");
+        Truth.assertThat(output).contains(mViewerConfigFile.getAbsolutePath());
+        Truth.assertThat(output).contains("Registered Groups:");
+        Truth.assertThat(output).contains(TEST_GROUP + ": logcat=true");
+    }
+
+    @Test
+    public void dumpDeniedWithoutDumpPermission() {
+        Mockito.when(mMockContext.checkCallingOrSelfPermission(android.Manifest.permission.DUMP))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        final ProtoLogConfigurationServiceImpl service =
+                new ProtoLogConfigurationServiceImpl(
+                        mMockContext,
+                        ProtoLog.getSharedSingleInstanceDataSource(),
+                        mTrustedPaths);
+        final var stringWriter = new java.io.StringWriter();
+        final var printWriter = new PrintWriter(stringWriter);
+
+        service.dump(new java.io.FileDescriptor(), printWriter, new String[0]);
+        printWriter.flush();
+
+        final String output = stringWriter.toString();
+        Truth.assertThat(output)
+                .contains("Permission Denial: can't dump ProtoLogConfigurationService");
+        Truth.assertThat(output).doesNotContain("Active tracing instances:");
+    }
+
+    @Test
+    public void dumpAllowedWithDumpPermission() {
+        Mockito.when(mMockContext.checkCallingOrSelfPermission(android.Manifest.permission.DUMP))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final ProtoLogConfigurationServiceImpl service =
+                new ProtoLogConfigurationServiceImpl(
+                        mMockContext,
+                        ProtoLog.getSharedSingleInstanceDataSource(),
+                        mTrustedPaths);
+        final var stringWriter = new java.io.StringWriter();
+        final var printWriter = new PrintWriter(stringWriter);
+
+        service.dump(new java.io.FileDescriptor(), printWriter, new String[0]);
+        printWriter.flush();
+
+        final String output = stringWriter.toString();
+        Truth.assertThat(output).contains("ProtoLog Configuration Service");
+        Truth.assertThat(output).contains("Active tracing instances:");
+    }
 }

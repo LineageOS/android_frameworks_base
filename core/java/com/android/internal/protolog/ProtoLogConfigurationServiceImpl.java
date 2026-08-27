@@ -32,6 +32,7 @@ import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -66,7 +67,8 @@ import java.util.TreeMap;
 @SystemService(Context.PROTOLOG_CONFIGURATION_SERVICE)
 public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationService.Stub
         implements ProtoLogConfigurationService, IBinder.DeathRecipient {
-    private static final String LOG_TAG = "ProtoLogConfigurationService";
+    private static final String SERVICE_NAME = "ProtoLogConfigurationService";
+    private static final String LOG_TAG = SERVICE_NAME;
 
     @NonNull
     private final ProtoLogDataSource mDataSource;
@@ -350,6 +352,71 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         }
 
         return isLoggingToLogcat;
+    }
+
+    /**
+     * Dumps the state of ProtoLogConfigurationService.
+     */
+    @Override
+    public void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
+            @Nullable String[] args) {
+        if (!DumpUtils.checkDumpPermission(mContext, SERVICE_NAME, pw)) {
+            return;
+        }
+
+        dump(pw);
+    }
+
+    @Override
+    public void dump(@NonNull PrintWriter pw) {
+        synchronized (mConfigLock) {
+            pw.println("ProtoLog Configuration Service");
+            pw.println("  Active tracing instances: " + mRunningInstances.size());
+            pw.println("  Registered clients: " + mClientRecords.size());
+            pw.println("  Registered groups: " + mRegisteredGroups.size());
+            pw.println("  Viewer config files: " + mConfigFileCounts.size());
+            pw.println();
+
+            pw.println("Trusted Viewer Config Paths:");
+            for (String path : mTrustedPaths) {
+                pw.println("  - " + path);
+            }
+            pw.println();
+
+            pw.println("Viewer Config Files:");
+            if (mConfigFileCounts.isEmpty()) {
+                pw.println("  (none)");
+            } else {
+                for (var entry : mConfigFileCounts.entrySet()) {
+                    pw.println("  - " + entry.getKey() + " (active client count: "
+                            + entry.getValue() + ")");
+                }
+            }
+            pw.println();
+
+            pw.println("Registered Groups:");
+            if (mLogGroupToLogcatStatus.isEmpty()) {
+                pw.println("  (none)");
+            } else {
+                for (var entry : mLogGroupToLogcatStatus.entrySet()) {
+                    pw.println("  - " + entry.getKey() + ": logcat=" + entry.getValue());
+                }
+            }
+            pw.println();
+
+            pw.println("Clients:");
+            if (mClientRecords.isEmpty()) {
+                pw.println("  (none)");
+            } else {
+                for (var entry : mClientRecords.entrySet()) {
+                    final var record = entry.getValue();
+                    pw.println("  - Client: " + record.client);
+                    pw.println("    Viewer config: " + (record.configFile != null
+                            ? record.configFile : "(none)"));
+                    pw.println("    Groups: [" + String.join(", ", record.groups) + "]");
+                }
+            }
+        }
     }
 
     /**
