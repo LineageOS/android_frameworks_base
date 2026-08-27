@@ -472,9 +472,9 @@ open class ClockRegistry(
             applySettings(mutator(settings ?: ClockSettings()))
 
             // Update ClockManager if the clock is not DIGITAL_CLOCK_ATLAS
-            val clockManager = ClockManager.getInstance(context)
+            val clockManager: ClockManager? = ClockManager.getInstance(context)
             val currentClockId = settings?.clockId ?: DEFAULT_CLOCK_ID
-            if (currentClockId != "DIGITAL_CLOCK_ATLAS") {
+            if (clockManager != null && currentClockId != "DIGITAL_CLOCK_ATLAS") {
                 val componentName =
                     availableClocks[currentClockId]?.manager?.componentName
                         ?: ComponentName("UNKNOWN_CLOCK_PACKAGE_NAME", "UNKNOWN_CLOCK_CLASS_NAME")
