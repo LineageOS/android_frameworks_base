@@ -277,6 +277,7 @@ public class OneHandedTutorialHandler implements OneHandedTransitionCallback,
         final int duration = isEntering ? mAlphaAnimationDurationMs : Math.round(
                 mAlphaAnimationDurationMs * (1.0f - mTutorialHeightRatio));
         mAlphaAnimator = ValueAnimator.ofFloat(start, end);
+        mAlphaAnimator.setTraceName("OneHandedTutorialHandler#alphaAnimation");
         mAlphaAnimator.setInterpolator(new LinearInterpolator());
         mAlphaAnimator.setDuration(duration);
         mAlphaAnimator.addUpdateListener(

@@ -106,6 +106,7 @@ public class OneHandedAnimationController {
 
     OneHandedTransitionAnimator setupOneHandedTransitionAnimator(
             OneHandedTransitionAnimator animator) {
+        animator.setTraceName("OneHandedAnimationController#transitionAnimator");
         animator.setSurfaceTransactionHelper(mSurfaceTransactionHelper);
         animator.setInterpolator(mInterpolator);
         animator.setFloatValues(FRACTION_START, FRACTION_END);

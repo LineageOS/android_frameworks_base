@@ -412,13 +412,17 @@ class ScreenRotationAnimation {
     }
 
     private ValueAnimator startScreenshotRotationAnimation() {
-        return createAnimator(mRotateExitAnimation, mAnimLeash, mTransactionPool,
-                null /* position */, 0 /* cornerRadius */, null /* clipRect */);
+        final ValueAnimator anim = createAnimator(mRotateExitAnimation, mAnimLeash,
+                mTransactionPool, null /* position */, 0 /* cornerRadius */, null /* clipRect */);
+        anim.setTraceName("ScreenRotationAnimation#screenshotRotation");
+        return anim;
     }
 
     private ValueAnimator buildScreenshotAlphaAnimation() {
-        return createAnimator(mRotateAlphaAnimation, mAnimLeash, mTransactionPool,
-                null /* position */, 0 /* cornerRadius */, null /* clipRect */);
+        final ValueAnimator anim = createAnimator(mRotateAlphaAnimation, mAnimLeash,
+                mTransactionPool, null /* position */, 0 /* cornerRadius */, null /* clipRect */);
+        anim.setTraceName("ScreenRotationAnimation#screenshotAlpha");
+        return anim;
     }
 
     private ValueAnimator buildLumaAnimation(float startLuma, float endLuma,
@@ -429,8 +433,10 @@ class ScreenRotationAnimation {
         // Align the end with the enter animation.
         animation.setStartOffset(mRotateEnterAnimation.getDuration() - durationMillis);
         final LumaAnimationAdapter adapter = new LumaAnimationAdapter(surface, startLuma, endLuma);
-        return buildSurfaceAnimation(animation, null /* finishCallback */,
+        final ValueAnimator anim = buildSurfaceAnimation(animation, null /* finishCallback */,
                 mTransactionPool, null /* mainExecutor */, adapter);
+        anim.setTraceName("ScreenRotationAnimation#luma");
+        return anim;
     }
 
     public void kill() {

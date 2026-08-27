@@ -175,6 +175,7 @@ public class SplashScreenExitAnimationUtils {
         }
 
         ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setTraceName("SplashScreenExitAnimationUtils#radialVanishSlideUp");
         animator.setDuration(animationDuration);
         animator.setInterpolator(Interpolators.LINEAR);
         if (animatorListener != null) {
@@ -250,6 +251,7 @@ public class SplashScreenExitAnimationUtils {
         }
 
         final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setTraceName("SplashScreenExitAnimationUtils#fadeOut");
         animator.setDuration(animationDuration);
         animator.setInterpolator(Interpolators.LINEAR);
         animator.addUpdateListener(animation -> {
