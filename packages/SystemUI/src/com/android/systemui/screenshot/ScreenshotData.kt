@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.view.WindowManager.ScreenshotSource
 import android.view.WindowManager.ScreenshotType
 import androidx.annotation.VisibleForTesting
+import com.android.internal.logging.InstanceId
 import com.android.internal.util.ScreenshotRequest
 
 /** [ScreenshotData] represents the current state of a single screenshot being acquired. */
@@ -28,13 +29,18 @@ data class ScreenshotData(
     val displayId: Int,
     val customSaveUri: Uri? = null,
     val suppressLongScreenshot: Boolean = false,
+    val sessionId: InstanceId,
 ) {
     val packageNameString
         get() = topComponent?.packageName ?: ""
 
     companion object {
         @JvmStatic
-        fun fromRequest(request: ScreenshotRequest, displayId: Int = Display.DEFAULT_DISPLAY) =
+        fun fromRequest(
+            request: ScreenshotRequest,
+            displayId: Int = Display.DEFAULT_DISPLAY,
+            sessionId: InstanceId,
+        ) =
             ScreenshotData(
                 type = request.type,
                 source = request.source,
@@ -46,6 +52,7 @@ data class ScreenshotData(
                 bitmap = request.bitmap,
                 displayId = displayId,
                 customSaveUri = request.customSaveUri,
+                sessionId = sessionId,
             )
 
         @VisibleForTesting
@@ -55,6 +62,7 @@ data class ScreenshotData(
             topComponent: ComponentName? = null,
             bitmap: Bitmap? = null,
             customSaveUri: Uri? = null,
+            sessionId: InstanceId = InstanceId.fakeInstanceId(0),
         ) =
             ScreenshotData(
                 type = WindowManager.TAKE_SCREENSHOT_FULLSCREEN,
@@ -67,6 +75,7 @@ data class ScreenshotData(
                 bitmap = bitmap,
                 displayId = Display.DEFAULT_DISPLAY,
                 customSaveUri = customSaveUri,
+                sessionId = sessionId,
             )
     }
 }

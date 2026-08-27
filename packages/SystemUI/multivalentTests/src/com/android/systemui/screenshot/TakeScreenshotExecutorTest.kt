@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.util.ScreenshotRequest
 import com.android.systemui.SysuiTestCase
@@ -34,6 +35,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
@@ -54,6 +56,9 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
     private val dispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(dispatcher)
     private val eventLogger = UiEventLoggerFake()
+    private val screenshotLogger = ScreenshotLogger(eventLogger)
+    private val mockScreenshotLogger = spy(screenshotLogger)
+    private val sessionId = InstanceId.fakeInstanceId(12)
 
     private val screenshotProxy =
         mock<ScreenshotProxy> {
@@ -66,7 +71,7 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             displayManager,
             testScope,
             requestProcessor,
-            eventLogger,
+            mockScreenshotLogger,
             notificationControllerFactory,
             screenshotProxy,
             dispatcher,
@@ -77,10 +82,11 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
         whenever(controllerFactory.create(any())).thenReturn(controller)
         whenever(notificationControllerFactory.create(eq(0))).thenReturn(notificationsController0)
         whenever(notificationControllerFactory.create(eq(1))).thenReturn(notificationsController1)
+        whenever(mockScreenshotLogger.getNewInstanceId()).thenReturn(sessionId)
     }
 
     @Test
-    fun executeScreenshots_fromOverview_honorsDisplay() =
+    fun executeScreenshots_fromOverview_honorsDisplay() {
         testScope.runTest {
             val displayId = 1
             setDisplays(
@@ -106,9 +112,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_fromOverviewInvalidDisplay_usesDefault() =
+    fun executeScreenshots_fromOverviewInvalidDisplay_usesDefault() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = Display.DEFAULT_DISPLAY),
@@ -132,9 +139,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_fromScreenCaptureUI_honorsDisplayArgument() =
+    fun executeScreenshots_fromScreenCaptureUI_honorsDisplayArgument() {
         testScope.runTest {
             val displayId = 1
             setDisplays(
@@ -155,9 +163,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_fromScreenCaptureUI_withInvalidDisplay_usesDefaultDisplay() =
+    fun executeScreenshots_fromScreenCaptureUI_withInvalidDisplay_usesDefaultDisplay() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = Display.DEFAULT_DISPLAY),
@@ -177,9 +186,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_keyOther_usesFocusedDisplay() =
+    fun executeScreenshots_keyOther_usesFocusedDisplay() {
         testScope.runTest {
             val displayId = 1
             setDisplays(
@@ -205,9 +215,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_keyOtherInvalidDisplay_usesDefault() =
+    fun executeScreenshots_keyOtherInvalidDisplay_usesDefault() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = Display.DEFAULT_DISPLAY),
@@ -233,9 +244,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun onDestroy_propagatedToControllers() =
+    fun onDestroy_propagatedToControllers() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -247,9 +259,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             screenshotExecutor.onDestroy()
             verify(controller).onDestroy()
         }
+    }
 
     @Test
-    fun removeWindows_propagatedToController() =
+    fun removeWindows_propagatedToController() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -263,9 +276,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun onCloseSystemDialogsReceived_propagatedToController() =
+    fun onCloseSystemDialogsReceived_propagatedToController() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -279,9 +293,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun onCloseSystemDialogsReceived_controllerHasPendingTransitions() =
+    fun onCloseSystemDialogsReceived_controllerHasPendingTransitions() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -296,9 +311,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_controllerCalledWithRequestProcessorReturnValue() =
+    fun executeScreenshots_controllerCalledWithRequestProcessorReturnValue() {
         testScope.runTest {
             setDisplays(display(type = TYPE_INTERNAL, id = 0))
             val screenshotRequest = createScreenshotRequest()
@@ -309,7 +325,7 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             screenshotExecutor.executeScreenshots(screenshotRequest, onSaved, callback)
 
             assertThat(requestProcessor.processed)
-                .isEqualTo(ScreenshotData.fromRequest(screenshotRequest))
+                .isEqualTo(ScreenshotData.fromRequest(screenshotRequest, sessionId = sessionId))
 
             val capturer = argumentCaptor<ScreenshotData>()
             verify(controller).handleScreenshot(capturer.capture(), any(), any())
@@ -317,9 +333,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_errorFromProcessorOnDefaultDisplay_showsErrorNotification() =
+    fun executeScreenshots_errorFromProcessorOnDefaultDisplay_showsErrorNotification() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -333,9 +350,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             verify(notificationsController0).notifyScreenshotError(any<Int>())
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_errorFromProcessorOnSecondaryDisplay_showsErrorNotification() =
+    fun executeScreenshots_errorFromProcessorOnSecondaryDisplay_showsErrorNotification() {
         testScope.runTest {
             setDisplays(display(type = TYPE_INTERNAL, id = 0))
             val onSaved = { _: Uri? -> }
@@ -346,9 +364,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             verify(notificationsController0).notifyScreenshotError(any<Int>())
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_errorFromScreenshotController_reportsRequested() =
+    fun executeScreenshots_errorFromScreenshotController_reportsRequested() {
         testScope.runTest {
             setDisplays(
                 display(type = TYPE_INTERNAL, id = 0),
@@ -367,27 +386,22 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
             assertThat(screenshotRequested).hasSize(1)
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_errorFromScreenshotController_reportsError() =
-        testScope.runTest {
-            setDisplays(
-                display(type = TYPE_INTERNAL, id = 0),
-                display(type = TYPE_EXTERNAL, id = 1),
-            )
-            val onSaved = { _: Uri? -> }
-            whenever(controller.handleScreenshot(any(), any(), any()))
-                .thenThrow(IllegalStateException::class.java)
+    fun executeScreenshots_errorFromScreenshotController_reportsError() = testScope.runTest {
+        setDisplays(display(type = TYPE_INTERNAL, id = 0), display(type = TYPE_EXTERNAL, id = 1))
+        val onSaved = { _: Uri? -> }
+        whenever(controller.handleScreenshot(any(), any(), any()))
+            .thenThrow(IllegalStateException::class.java)
 
-            screenshotExecutor.executeScreenshots(createScreenshotRequest(), onSaved, callback)
+        screenshotExecutor.executeScreenshots(createScreenshotRequest(), onSaved, callback)
 
-            val screenshotRequested =
-                eventLogger.logs.filter {
-                    it.eventId == ScreenshotEvent.SCREENSHOT_CAPTURE_FAILED.id
-                }
-            assertThat(screenshotRequested).hasSize(1)
-            screenshotExecutor.onDestroy()
-        }
+        val screenshotRequested =
+            eventLogger.logs.filter { it.eventId == ScreenshotEvent.SCREENSHOT_CAPTURE_FAILED.id }
+        assertThat(screenshotRequested).hasSize(1)
+        screenshotExecutor.onDestroy()
+    }
 
     @Test
     fun executeScreenshots_errorFromScreenshotController_showsErrorNotification() =
@@ -407,7 +421,7 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
         }
 
     @Test
-    fun executeScreenshots_finisherCalledWithNullUri_succeeds() =
+    fun executeScreenshots_finisherCalledWithNullUri_succeeds() {
         testScope.runTest {
             setDisplays(display(type = TYPE_INTERNAL, id = 0))
             var onSavedCallCount = 0
@@ -424,9 +438,10 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     @Test
-    fun executeScreenshots_consecutiveRequestsOnDifferentDisplays() =
+    fun executeScreenshots_consecutiveRequestsOnDifferentDisplays() {
         testScope.runTest {
             val secondaryDisplay = display(type = TYPE_EXTERNAL, id = 1)
             var focusedDisplay = Display.DEFAULT_DISPLAY
@@ -468,6 +483,7 @@ class TakeScreenshotExecutorTest : SysuiTestCase() {
 
             screenshotExecutor.onDestroy()
         }
+    }
 
     private suspend fun TestScope.setDisplays(vararg displays: Display) {
         fakeDisplayRepository.emit(displays.toSet())

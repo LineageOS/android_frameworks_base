@@ -24,6 +24,7 @@ import android.os.UserHandle
 import android.view.Display
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.internal.logging.InstanceId
 import com.android.internal.util.ScreenshotRequest
 import com.android.systemui.SysuiTestCase
 import com.google.common.truth.Truth.assertThat
@@ -41,6 +42,7 @@ class ScreenshotDataTest : SysuiTestCase() {
     private val component = ComponentName("android.test", "android.test.Component")
     private val customUri =
         Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ATest")
+    private val sessionId = InstanceId.fakeInstanceId(12)
 
     @Test
     fun testConstruction() {
@@ -54,7 +56,7 @@ class ScreenshotDataTest : SysuiTestCase() {
                 .setCustomSaveUri(customUri)
                 .build()
 
-        val data = ScreenshotData.fromRequest(request)
+        val data = ScreenshotData.fromRequest(request, sessionId = sessionId)
 
         assertThat(data.source).isEqualTo(source)
         assertThat(data.type).isEqualTo(type)
@@ -71,7 +73,7 @@ class ScreenshotDataTest : SysuiTestCase() {
     fun testConstruction_notDefaultDisplayId() {
         val request = ScreenshotRequest.Builder(type, source).build()
 
-        val data = ScreenshotData.fromRequest(request, displayId = 42)
+        val data = ScreenshotData.fromRequest(request, displayId = 42, sessionId = sessionId)
 
         assertThat(data.displayId).isEqualTo(42)
     }
@@ -80,7 +82,7 @@ class ScreenshotDataTest : SysuiTestCase() {
     fun testPackageNameAsString() {
         val request = ScreenshotRequest.Builder(type, source).setTopComponent(component).build()
 
-        val data = ScreenshotData.fromRequest(request)
+        val data = ScreenshotData.fromRequest(request, sessionId = sessionId)
 
         assertThat(data.packageNameString).isEqualTo("android.test")
     }
@@ -89,7 +91,7 @@ class ScreenshotDataTest : SysuiTestCase() {
     fun testPackageNameAsString_null() {
         val request = ScreenshotRequest.Builder(type, source).build()
 
-        val data = ScreenshotData.fromRequest(request)
+        val data = ScreenshotData.fromRequest(request, sessionId = sessionId)
 
         assertThat(data.packageNameString).isEqualTo("")
     }

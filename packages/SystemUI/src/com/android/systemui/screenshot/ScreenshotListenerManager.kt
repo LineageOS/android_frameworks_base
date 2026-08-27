@@ -15,24 +15,21 @@
  */
 
 package com.android.systemui.screenshot
+
 import android.net.Uri
-import android.os.UserHandle
-import android.util.Log
 import com.android.systemui.dagger.SysUISingleton
 import java.util.Optional
 import javax.inject.Inject
 
-/**
- * Manages the optional [ScreenshotListener] and dispatches events to it if present.
- */
+/** Manages the optional [ScreenshotListener] and dispatches events to it if present. */
 @SysUISingleton
-class ScreenshotListenerManager @Inject constructor(
-    @JvmSuppressWildcards private val listener: Optional<ScreenshotListener>
-) {
-    /**
-     * Dispatches the screenshot saved event to the listener if it is provided by the build.
-     */
-    fun onScreenshotSaved(uri: Uri, user: UserHandle, packageName: String) {
-        listener.ifPresent { it.onScreenshotSaved(uri, user, packageName) }
+class ScreenshotListenerManager
+@Inject
+constructor(@JvmSuppressWildcards private val listener: Optional<ScreenshotListener>) {
+    /** Dispatches the screenshot saved event to the listener if it is provided by the build. */
+    fun onScreenshotSaved(uri: Uri, screenshotData: ScreenshotData) {
+        listener.ifPresent {
+            it.onScreenshotSaved(uri, screenshotData.userHandle, screenshotData.packageNameString)
+        }
     }
 }
