@@ -251,6 +251,29 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
+    public void onMessageReceived_multipleActiveState_showsNotificationOnce() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+        // Send a second active message
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        // We verify that these interactions occurred exactly once.
+        verify(mContext).createContextAsUser(eq(UserHandle.of(USER_ID)), eq(0));
+        verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
+                eq(NOTIFICATION_ID), eq(mNotification));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
+    }
+
+    @Test
     public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesEntry() {
         UUID token = UUID.randomUUID();
         mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
