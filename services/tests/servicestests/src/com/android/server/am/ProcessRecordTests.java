@@ -28,6 +28,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -233,6 +234,28 @@ public class ProcessRecordTests {
         assertFalse(mProcessErrorState.isCrashing());
         assertTrue(mProcessRecord.isKilledByAm());
         assertTrue(mProcessRecord.isKilled());
+    }
+
+    @Test
+    public void testAppNotResponding_checksRegisteredAppStoreInstaller() {
+        final PackageManagerInternal pmInternal =
+                LocalServices.getService(PackageManagerInternal.class);
+        doReturn(pmInternal).when(sService).getPackageManagerInternal();
+
+        final int installerUid = 10050;
+        doReturn(installerUid).when(pmInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        doReturn(true).when(pmInternal).isUidRegisteredAppStore(eq(installerUid));
+
+        try {
+            appNotResponding(mProcessErrorState, "Test ANR for registered app store");
+
+            verify(pmInternal).getPackageInstallerUid(
+                    eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+            verify(pmInternal).isUidRegisteredAppStore(eq(installerUid));
+        } finally {
+            doReturn(null).when(sService).getPackageManagerInternal();
+        }
     }
 
     @Test

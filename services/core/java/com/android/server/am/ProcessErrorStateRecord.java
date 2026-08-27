@@ -708,6 +708,16 @@ class ProcessErrorStateRecord {
             info.append("Package is ").append((int) (loadingProgress * 100)).append("% loaded.\n");
         }
 
+        int installerUid = Process.INVALID_UID;
+        boolean isInstalledByRegisteredAppStore = false;
+        if (mApp.info != null && mApp.info.packageName != null
+                && packageManagerInternal != null) {
+            installerUid = packageManagerInternal.getPackageInstallerUid(
+                    mApp.info.packageName, mApp.userId);
+            isInstalledByRegisteredAppStore =
+                    packageManagerInternal.isUidRegisteredAppStore(installerUid);
+        }
+
         FrameworkStatsLog.write(FrameworkStatsLog.ANR_OCCURRED, mApp.uid, mApp.processName,
                 activityShortComponentName == null ? "unknown" : activityShortComponentName,
                 annotation,
@@ -744,7 +754,9 @@ class ProcessErrorStateRecord {
                         : 0,
                 incrementalMetrics != null ? incrementalMetrics.getTotalDelayedReadsDurationMillis()
                         : -1,
-                anrInfo != null ? anrInfo.getAnrId() : 0);
+                anrInfo != null ? anrInfo.getAnrId() : 0,
+                isInstalledByRegisteredAppStore,
+                installerUid);
         final ProcessRecord parentPr = parentProcess != null
                 ? (ProcessRecord) parentProcess.mOwner : null;
         mService.addErrorToDropBox("anr", mApp, mApp.processName, activityShortComponentName,

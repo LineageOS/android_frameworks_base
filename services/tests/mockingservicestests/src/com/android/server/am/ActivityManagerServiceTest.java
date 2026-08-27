@@ -109,6 +109,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
+import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationThreadConstants;
 import android.app.BackgroundStartPrivileges;
@@ -191,7 +192,6 @@ import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
-import com.android.server.am.psc.OomAdjuster;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
@@ -199,9 +199,9 @@ import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
@@ -3568,6 +3568,26 @@ public class ActivityManagerServiceTest {
                 /* extras= */ eq(null),
                 eq(ApplicationExitInfo.REASON_USER_REQUESTED),
                 eq(ApplicationExitInfo.SUBREASON_UNKNOWN));
+    }
+
+    @Test
+    public void testHandleApplicationCrash_checksRegisteredAppStoreInstaller() {
+        final ApplicationErrorReport.CrashInfo crashInfo =
+                new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName = "java.lang.RuntimeException";
+        crashInfo.exceptionMessage = "Test exception";
+
+        final int installerUid = 10050;
+        doReturn(installerUid).when(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        doReturn(true).when(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
+
+        mAms.handleApplicationCrashInner("crash", mProcessRecord,
+                mProcessRecord.processName, crashInfo);
+
+        verify(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        verify(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
     }
 
     @SuppressWarnings("GuardedBy")

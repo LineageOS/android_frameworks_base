@@ -550,10 +550,10 @@ import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
@@ -10593,6 +10593,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                         : ServerProtoEnums.ERROR_SOURCE_UNKNOWN;
         int uid = (r != null) ? r.uid : -1;
         int pid = (r != null) ? r.getPid() : -1;
+        int installerUid = Process.INVALID_UID;
+        boolean isInstalledByRegisteredAppStore = false;
+        if (r != null && r.info != null && r.info.packageName != null
+                && mPackageManagerInt != null) {
+            installerUid = mPackageManagerInt.getPackageInstallerUid(
+                    r.info.packageName, r.userId);
+            isInstalledByRegisteredAppStore =
+                    mPackageManagerInt.isUidRegisteredAppStore(installerUid);
+        }
+
         FrameworkStatsLog.write(FrameworkStatsLog.APP_CRASH_OCCURRED,
                 uid,
                 eventType,
@@ -10631,7 +10641,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                 incrementalMetrics != null ? incrementalMetrics.getLastReadErrorNumber()
                         : 0,
                 incrementalMetrics != null ? incrementalMetrics.getTotalDelayedReadsDurationMillis()
-                        : -1
+                        : -1,
+                isInstalledByRegisteredAppStore,
+                installerUid
         );
 
         if (eventType.equals("native_crash")) {
