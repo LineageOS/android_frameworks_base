@@ -18,7 +18,7 @@ package com.android.server.display;
 
 import static android.view.Display.Mode.INVALID_MODE_ID;
 
-import static com.android.server.display.DisplayDeviceConfig.DEFAULT_LOW_REFRESH_RATE;
+import static com.android.server.display.config.RefreshRateData.BlockingZoneData.DEFAULT_LOW_REFRESH_RATE;
 
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -45,7 +45,7 @@ public class DisplayModeFactory {
 
 
     private static final float FLOAT_TOLERANCE = 0.01f;
-    private static final float SYNTHETIC_MODE_REFRESH_RATE = DEFAULT_LOW_REFRESH_RATE;
+    private static final float SYNTHETIC_MODE_REFRESH_RATE = (float) DEFAULT_LOW_REFRESH_RATE;
     private static final float SYNTHETIC_MODE_HIGH_BOUNDARY =
             SYNTHETIC_MODE_REFRESH_RATE + FLOAT_TOLERANCE;
 

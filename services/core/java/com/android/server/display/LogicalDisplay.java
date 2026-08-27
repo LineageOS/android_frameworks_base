@@ -574,7 +574,8 @@ final class LogicalDisplay {
             mBaseDisplayInfo.frameRateCategoryRate = deviceInfo.frameRateCategoryRate;
             mBaseDisplayInfo.supportedRefreshRates = Arrays.copyOf(
                     deviceInfo.supportedRefreshRates, deviceInfo.supportedRefreshRates.length);
-            mBaseDisplayInfo.frameRateVelocityMapping = config.getFrameRateVelocityMapping();
+            mBaseDisplayInfo.frameRateVelocityMapping =
+                    config.getRefreshRateData().arrData().velocityMapping();
             mBaseDisplayInfo.defaultModeId = deviceInfo.defaultModeId;
             mBaseDisplayInfo.userPreferredModeId = deviceInfo.userPreferredModeId;
             mBaseDisplayInfo.supportedModes = Arrays.copyOf(

@@ -63,19 +63,39 @@ fun createLowPowerData(
 }
 
 @JvmOverloads
-fun createBlockingZoneData(
-    supportedModes: List<SupportedModeData> = emptyList()
+fun createBlockingZone(
+    supportedModes: List<SupportedModeData> = emptyList(),
+    defaultRefreshRate: Int = 60,
+    displayBrightnessThresholds: kotlin.FloatArray = kotlin.floatArrayOf(),
+    ambientBrightnessThresholds: kotlin.FloatArray = kotlin.floatArrayOf(),
+    thermalMapId: String? = null
 ): RefreshRateData.BlockingZoneData {
-    return RefreshRateData.BlockingZoneData(supportedModes)
+    return RefreshRateData.BlockingZoneData(
+        supportedModes, defaultRefreshRate, displayBrightnessThresholds,
+        ambientBrightnessThresholds, thermalMapId
+    )
 }
 
 @JvmOverloads
 fun createRefreshRateData(
     defaultData: RefreshRateData.DefaultData = createDefaultRefreshRateData(),
     lowPowerData: RefreshRateData.LowPowerData = createLowPowerData(),
-    lowerBlockingZone: RefreshRateData.BlockingZoneData = createBlockingZoneData()
+    lowerBlockingZone: RefreshRateData.BlockingZoneData = createBlockingZone(),
+    higherBlockingZone: RefreshRateData.BlockingZoneData =
+        createBlockingZone(defaultRefreshRate = 0),
+    idleTimeouts: RefreshRateData.IdleScreenTimeoutData =
+        RefreshRateData.IdleScreenTimeoutData(java.util.Collections.emptyList()),
+    arr: RefreshRateData.AdaptiveRefreshRateData =
+        RefreshRateData.AdaptiveRefreshRateData(false, java.util.Collections.emptyList()),
+    profiles: RefreshRateData.RefreshRateProfileData =
+        RefreshRateData.RefreshRateProfileData(java.util.Collections.emptyMap()),
+    limitations: RefreshRateData.RefreshRateLimitationData =
+        RefreshRateData.RefreshRateLimitationData(java.util.Collections.emptyList())
 ): RefreshRateData {
-    return RefreshRateData(defaultData, lowPowerData, lowerBlockingZone)
+    return RefreshRateData(
+        defaultData, lowPowerData, lowerBlockingZone, higherBlockingZone,
+        idleTimeouts, arr, profiles, limitations
+    )
 }
 
 @JvmOverloads
@@ -509,7 +529,7 @@ private fun XmlSerializer.pair(
     }
 }
 
-private fun XmlSerializer.element(name: String, content: String?) {
+fun XmlSerializer.element(name: String, content: String?) {
     if (content != null) {
         startTag("", name)
         text(content)
@@ -517,12 +537,12 @@ private fun XmlSerializer.element(name: String, content: String?) {
     }
 }
 
-private fun XmlSerializer.element(name: String, content: XmlSerializer.() -> Unit) {
+fun XmlSerializer.element(name: String, content: XmlSerializer.() -> Unit) {
     startTag("", name)
     content()
     endTag("", name)
 }
 
-private fun XmlSerializer.attribute(namespace: String?, name: String, value: String) {
+fun XmlSerializer.attribute(namespace: String?, name: String, value: String) {
     this.attribute(namespace, name, value)
 }

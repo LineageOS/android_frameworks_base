@@ -25,8 +25,9 @@ import androidx.test.filters.SmallTest
 import com.android.server.display.DisplayDeviceConfig
 import com.android.server.display.ModeRequestManager
 import com.android.server.display.config.RefreshRateData
+import com.android.server.display.config.SensorsConfigData
 import com.android.server.display.config.SupportedModeData
-import com.android.server.display.config.createBlockingZoneData
+import com.android.server.display.config.createBlockingZone
 import com.android.server.display.config.createRefreshRateData
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.testutils.TestHandler
@@ -43,8 +44,18 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 private val LOW_LIGHT_REFRESH_RATE_DATA = createRefreshRateData(
-    lowerBlockingZone = createBlockingZoneData(listOf(
-        SupportedModeData(60f, 60f), SupportedModeData(240f, 240f))))
+    lowerBlockingZone = createBlockingZone(
+        supportedModes = listOf(SupportedModeData(60f, 60f), SupportedModeData(240f, 240f)),
+        displayBrightnessThresholds = floatArrayOf(0.1f),
+        ambientBrightnessThresholds = floatArrayOf(10f),
+        defaultRefreshRate = -1
+    ),
+    higherBlockingZone = createBlockingZone(
+        displayBrightnessThresholds = floatArrayOf(),
+        ambientBrightnessThresholds = floatArrayOf()
+    ),
+    arr = RefreshRateData.AdaptiveRefreshRateData(true, emptyList())
+)
 private val EXPECTED_SUPPORTED_MODES_VOTE = SupportedRefreshRatesVote(
     listOf(SupportedRefreshRatesVote.RefreshRates(60f, 60f),
         SupportedRefreshRatesVote.RefreshRates(240f, 240f)))
@@ -58,7 +69,10 @@ class BrightnessObserverTest {
 
     private lateinit var spyContext: Context
     private val mockInjector = mock<DisplayModeDirector.Injector>()
-    private val mockDeviceConfig = mock<DisplayDeviceConfig>()
+    private val mockDeviceConfig = mock<DisplayDeviceConfig> {
+        whenever(it.sensorsConfigData).thenReturn(
+            SensorsConfigData.loadDefaultValues())
+    }
     private val mockDisplayDeviceConfigProvider = mock<DisplayDeviceConfigProvider>()
     private val mockModeRequestManager = mock<ModeRequestManager>()
 
@@ -76,9 +90,7 @@ class BrightnessObserverTest {
         val displayModeDirector = DisplayModeDirector(
                 spyContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
-        whenever(mockDeviceConfig.isArrSupportEnabled).thenReturn(testCase.arrSupported)
         whenever(mockDeviceConfig.refreshRateData).thenReturn(testCase.refreshRateData)
-        whenever(mockDeviceConfig.defaultLowBlockingZoneRefreshRate).thenReturn(-1)
 
         displayModeDirector.defaultDisplayDeviceUpdated(mockDeviceConfig)
 
@@ -107,33 +119,52 @@ class BrightnessObserverTest {
                 false /* isBrightnessOverrideByWindow */
             )
         )
-        whenever(mockDeviceConfig.highDisplayBrightnessThresholds).thenReturn(floatArrayOf())
-        whenever(mockDeviceConfig.highAmbientBrightnessThresholds).thenReturn(floatArrayOf())
-        whenever(mockDeviceConfig.lowDisplayBrightnessThresholds).thenReturn(floatArrayOf(0.1f))
-        whenever(mockDeviceConfig.lowAmbientBrightnessThresholds).thenReturn(floatArrayOf(10f))
     }
 
     enum class LowLightTestCase(
-        val arrSupported: Boolean,
         val refreshRateData: RefreshRateData,
         val refreshRateInLowZone: Int,
         internal val expectedRefreshRateVote: Vote,
         internal val expectedSwitchVote: Vote?,
     ) {
         ALL_ENABLED(
-            true, LOW_LIGHT_REFRESH_RATE_DATA, 60,
+            LOW_LIGHT_REFRESH_RATE_DATA, 60,
             EXPECTED_SUPPORTED_MODES_VOTE, null
         ),
         ALL_ENABLED_NO_RR_IN_LOW_ZONE(
-            true, LOW_LIGHT_REFRESH_RATE_DATA, 0,
+            LOW_LIGHT_REFRESH_RATE_DATA, 0,
             EXPECTED_SUPPORTED_MODES_VOTE, null
         ),
         ARR_NOT_SUPPORTED(
-            false, LOW_LIGHT_REFRESH_RATE_DATA, 60,
+            createRefreshRateData(
+                lowerBlockingZone = createBlockingZone(
+                    supportedModes = listOf(
+                        SupportedModeData(60f, 60f), SupportedModeData(240f, 240f)),
+                    displayBrightnessThresholds = floatArrayOf(0.1f),
+                    ambientBrightnessThresholds = floatArrayOf(10f),
+                    defaultRefreshRate = -1
+                ),
+                higherBlockingZone = createBlockingZone(
+                    displayBrightnessThresholds = floatArrayOf(),
+                    ambientBrightnessThresholds = floatArrayOf()
+                ),
+                arr = RefreshRateData.AdaptiveRefreshRateData(false, emptyList())
+            ), 60,
             Vote.forPhysicalRefreshRates(60f, 60f), DisableRefreshRateSwitchingVote(true)
         ),
-        NO_LOW_LIGHT_CONFIG(
-            true, createRefreshRateData(), 40,
+        NO_SUPPORTED_MODES_IN_LOW_ZONE(
+            createRefreshRateData(
+                lowerBlockingZone = createBlockingZone(
+                    displayBrightnessThresholds = floatArrayOf(0.1f),
+                    ambientBrightnessThresholds = floatArrayOf(10f),
+                    defaultRefreshRate = -1
+                ),
+                higherBlockingZone = createBlockingZone(
+                    displayBrightnessThresholds = floatArrayOf(),
+                    ambientBrightnessThresholds = floatArrayOf()
+                ),
+                arr = RefreshRateData.AdaptiveRefreshRateData(true, emptyList())
+            ), 40,
             Vote.forPhysicalRefreshRates(40f, 40f), DisableRefreshRateSwitchingVote(true)
         ),
     }
