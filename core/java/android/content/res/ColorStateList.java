@@ -751,7 +751,7 @@ public class ColorStateList extends ComplexColor implements Parcelable {
 
         @Override
         public @Config int getChangingConfigurations() {
-            return mSrc.mChangingConfigurations;
+            return mSrc.getChangingConfigurations();
         }
 
         @Override
