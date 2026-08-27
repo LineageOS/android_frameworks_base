@@ -57,7 +57,15 @@ message CrossDeviceAuthenticatedMessageProto {
     // The Android roles held by the calling package.
     repeated string roles = 7;
     // The id of the calling user on the remote device.
-    optional int32 user_id = 8;
+    optional UserIdProto user_id = 8;
+  }
+
+  // Wrapper for user_id to distinguish between 0 (USER_SYSTEM) and unset (USER_NULL).
+  message UserIdProto {
+    // The integer value of the user id.
+    optional int32 value = 1;
+    // Flag to ensure the message has non-zero size and valid value.
+    optional bool is_set = 2;
   }
 
   // The source device's fixed characteristics, like form factor.
