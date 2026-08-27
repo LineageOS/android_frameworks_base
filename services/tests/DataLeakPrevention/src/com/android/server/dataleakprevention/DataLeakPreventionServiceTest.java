@@ -118,6 +118,7 @@ import org.mockito.quality.Strictness;
 
 import java.io.File;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -136,6 +137,7 @@ public class DataLeakPreventionServiceTest {
     private static final int TARGET_UID = 1010001;
     private static final int USER_ID_UNTRUSTED = 11;
     private static final int SOURCE_UID_UNTRUSTED = 1110000;
+    private static final Instant INSTANT_NOW = Instant.ofEpochMilli(1000000000000L);
     private static final String SOURCE_PACKAGE = "com.example.source";
     private static final String TARGET_PACKAGE = "com.example.target";
     private static final String RULE_ID = "data transfer rule";
@@ -155,6 +157,8 @@ public class DataLeakPreventionServiceTest {
     @Mock private UserManagerInternal mUserManagerInternal;
     @Mock private ContentResolver mContentResolver;
     @Mock private StorageManager mStorageManager;
+    @Mock private DataLeakPreventionUiHandler mUiHandler;
+    @Mock private InstantSource mInstantSource;
 
     private MockitoSession mMockitoSession;
 
@@ -227,8 +231,10 @@ public class DataLeakPreventionServiceTest {
         when(mPackageManager.getPackagesForUid(TARGET_UID))
                 .thenReturn(new String[] {TARGET_PACKAGE});
 
+        when(mInstantSource.instant()).thenReturn(INSTANT_NOW);
+
         mExecutor = new TrackingDirectExecutor();
-        mService = new DataLeakPreventionService(mContext, mExecutor);
+        mService = new DataLeakPreventionService(mContext, mExecutor, mUiHandler, mInstantSource);
         mInternalService = mService.mLocalService;
     }
 
@@ -1653,6 +1659,34 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testCheckClipboardReadAction_blocked_startsBlockDialogActivity() throws Exception {
+        setupDataTransferPolicy(true, true);
+
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
+
+        // Advance the clock by 250ms using mInstantSource instead of sleeping
+        when(mInstantSource.instant()).thenReturn(INSTANT_NOW.plusMillis(250));
+
+        boolean allowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
+
+        assertThat(allowed).isFalse();
+
+        verify(mUiHandler)
+                .showClipboardBlockDialog(
+                        eq(SOURCE_PACKAGE),
+                        eq(USER_ID_1),
+                        eq(TARGET_PACKAGE),
+                        eq(USER_ID_1),
+                        any(DataLeakPreventionRule.class));
+    }
+
     public void testCheckClipboardReadAction_programmaticRead_blocked_doesNotStartBlockDialog()
             throws Exception {
         setupDataTransferPolicy(true, true);
@@ -1671,8 +1705,8 @@ public class DataLeakPreventionServiceTest {
         assertThat(allowed).isFalse();
 
         // Verify that UI handler is NEVER called for programmatic/synthetic reads (silent block)
-        // verify(mUiHandler, never())
-        //        .showClipboardBlockDialog(anyString(), anyInt(), anyString(), anyInt(), any());
+        verify(mUiHandler, never())
+                .showClipboardBlockDialog(anyString(), anyInt(), anyString(), anyInt(), any());
     }
 
     @Test
@@ -1830,9 +1864,8 @@ public class DataLeakPreventionServiceTest {
         Map<Integer, ClipboardWriteEvent> map =
                 (Map<Integer, ClipboardWriteEvent>) field.get(mService);
 
-        Instant now = Instant.now();
-        Instant staleTime = now.minus(2, ChronoUnit.HOURS);
-        Instant freshTime = now.minus(30, ChronoUnit.MINUTES);
+        Instant staleTime = INSTANT_NOW.minus(2, ChronoUnit.HOURS);
+        Instant freshTime = INSTANT_NOW.minus(30, ChronoUnit.MINUTES);
 
         ClipboardWriteEvent staleEvent =
                 new ClipboardWriteEvent(
@@ -1892,7 +1925,7 @@ public class DataLeakPreventionServiceTest {
 
         setupDataTransferPolicy(/* shouldBlock= */ true);
 
-        Instant staleTime = Instant.now().minus(75, ChronoUnit.MINUTES);
+        Instant staleTime = INSTANT_NOW.minus(75, ChronoUnit.MINUTES);
         ClipboardWriteEvent staleEvent =
                 new ClipboardWriteEvent(
                         USER_ID_1,

@@ -85,6 +85,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -126,6 +127,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
     private final Context mContext;
     private final PackageManager mPackageManager;
     private final PackageManagerInternal mPackageManagerInternal;
+    private final InstantSource mInstantSource;
 
     @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
     private final Object mLock =
@@ -141,6 +143,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
     private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
 
     private final DataLeakPreventionEventReporter mEventReporter;
+    private final DataLeakPreventionUiHandler mUiHandler;
 
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
@@ -169,16 +172,26 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
     private int mPolicySizeBytes;
 
     public DataLeakPreventionService(@NonNull Context context) {
-        this(context, BackgroundThread.getExecutor());
+        this(
+                context,
+                BackgroundThread.getExecutor(),
+                new DataLeakPreventionUiHandlerImpl(context),
+                InstantSource.system());
     }
 
     @VisibleForTesting
-    DataLeakPreventionService(@NonNull Context context, @NonNull Executor backgroundExecutor) {
+    DataLeakPreventionService(
+            @NonNull Context context,
+            @NonNull Executor backgroundExecutor,
+            @NonNull DataLeakPreventionUiHandler uiHandler,
+            @NonNull InstantSource instantSource) {
         super(PermissionEnforcer.fromContext(context));
         mContext = context;
         mPackageManager = context.getPackageManager();
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
+        mUiHandler = uiHandler;
+        mInstantSource = instantSource;
     }
 
     @EnforcePermission(CHECK_DATA_LEAK_PREVENTION)
@@ -301,7 +314,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             }
 
             // 2. Skips DLP check if the source user is unmanaged.
-            Instant eventTime = Instant.now();
+            Instant eventTime = mInstantSource.instant();
             int sourceUserId = UserHandle.getUserId(sourceUid);
             synchronized (getLockObject()) {
                 if (sourceUserId != mCurrentUserId) {
@@ -526,7 +539,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
                 @NonNull String sourcePackage,
                 int deviceId,
                 @NonNull ClipData clipData) {
-            Instant eventTime = Instant.now();
+            Instant eventTime = mInstantSource.instant();
             if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
                 return false;
             }
@@ -909,7 +922,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             @NonNull String targetPackage,
             int deviceId,
             boolean isUserAuthorized) {
-        Instant eventTime = Instant.now();
+        Instant eventTime = mInstantSource.instant();
         ClipboardWriteEvent writeEvent;
         int currentUserId;
         synchronized (getLockObject()) {
@@ -993,7 +1006,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             int targetUid,
             boolean isRecording,
             @Nullable @ScreenRecordingSessionState Integer sessionState) {
-        Instant eventTime = Instant.now();
+        Instant eventTime = mInstantSource.instant();
         int targetUserId = UserHandle.getUserId(targetUid);
         String[] targetPackages = mPackageManager.getPackagesForUid(targetUid);
         if (targetPackages == null || targetPackages.length != 1) {
@@ -1250,11 +1263,11 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             int userId,
             @NonNull Predicate<FastRule> ruleMatcher,
             @TransferAction.ActionType int actionType) {
-        Instant startTime = Instant.now();
+        Instant startTime = mInstantSource.instant();
         List<FastRule> activeRules;
         long lockWaitTime;
         synchronized (getLockObject()) {
-            lockWaitTime = Duration.between(startTime, Instant.now()).toMillis();
+            lockWaitTime = Duration.between(startTime, mInstantSource.instant()).toMillis();
             if (userId != mCurrentUserId) {
                 return null;
             }
@@ -1316,13 +1329,13 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
     @Nullable
     List<FastRule> evaluateDataLeakPreventionWithSourceAndActionType(
             int userId, @NonNull String sourcePackage, @TransferAction.ActionType int actionType) {
-        Instant startTime = Instant.now();
+        Instant startTime = mInstantSource.instant();
         PreEvaluationKey key = new PreEvaluationKey(sourcePackage, actionType);
         List<FastRule> activeRules;
         List<FastRule> cached = null;
         long lockWaitTime;
         synchronized (getLockObject()) {
-            lockWaitTime = Duration.between(startTime, Instant.now()).toMillis();
+            lockWaitTime = Duration.between(startTime, mInstantSource.instant()).toMillis();
             if (userId != mCurrentUserId) {
                 return null;
             }
@@ -1365,9 +1378,9 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             }
         }
 
-        Instant lockWaitStart = Instant.now();
+        Instant lockWaitStart = mInstantSource.instant();
         synchronized (getLockObject()) {
-            lockWaitTime += Duration.between(lockWaitStart, Instant.now()).toMillis();
+            lockWaitTime += Duration.between(lockWaitStart, mInstantSource.instant()).toMillis();
             if (activeRules == mCachedPolicy) {
                 mPreEvaluationCache.put(key, matches);
             }
@@ -1413,7 +1426,8 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
                                 writeEvent.mEventTime.plusMillis(SYNTHETIC_READ_THRESHOLD_MS));
         if (!isSyntheticRead
                 && rule.getEnforcementAction().getVerdict() == EnforcementAction.VERDICT_BLOCKED) {
-            // TODO: implement intent to show UX dialog.
+            mUiHandler.showClipboardBlockDialog(
+                    sourcePackage, userId, targetPackage, destUserId, rule);
         }
     }
 
@@ -1522,7 +1536,8 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             // currently only data transfer type is added in logging.
             return;
         }
-        long dlpEvaluationTimeMs = Duration.between(startTimeMs, Instant.now()).toMillis();
+        long dlpEvaluationTimeMs =
+                Duration.between(startTimeMs, mInstantSource.instant()).toMillis();
         int enforcementProto =
                 toProtoEnforcementAction(
                         matchedRule != null ? matchedRule.getEnforcementAction() : null);
