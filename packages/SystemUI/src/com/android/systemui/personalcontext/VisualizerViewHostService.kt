@@ -117,6 +117,8 @@ constructor(
         visualizerBinder: IInsightVisualizer?,
         systemServerCallback: IVisualizationEventCallback?,
     ) {
+        // Track SCVH so we can release it in case something went wrong.
+        var scvh: SurfaceControlViewHost? = null
         try {
             val display =
                 displayManager.getDisplay(clientInfo.displayId)
@@ -129,7 +131,7 @@ constructor(
                     null,
                 )
 
-            val scvh = scvhFactory(windowContext, display)
+            scvh = scvhFactory(windowContext, display)
             val width = View.MeasureSpec.getSize(clientInfo.measureSpecWidth)
             val height = View.MeasureSpec.getSize(clientInfo.measureSpecHeight)
 
@@ -187,6 +189,7 @@ constructor(
                     understanderDeathRecipient = understanderDeathRecipient,
                     clientDeathRecipient = clientDeathRecipient,
                 )
+            scvh = null
 
             Log.d(
                 TAG,
@@ -194,6 +197,7 @@ constructor(
             )
         } catch (e: Exception) {
             Log.e(TAG, "Failed creating SCVH for clientId=$clientId", e)
+            scvh?.release()
         }
     }
 

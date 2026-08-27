@@ -194,6 +194,25 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
+    fun createVisualizerSession_whenClientOnSurfaceCreatedThrows_releasesScvh() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        whenever(mockClient.onSurfaceCreated(anyOrNull(), anyOrNull()))
+            .thenThrow(RemoteException("Client dead"))
+
+        binder.createVisualizerSession(
+            clientId,
+            understanderId,
+            clientInfo,
+            mockVisualizer,
+            mockEventCallback,
+        )
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.isEmpty()).isTrue()
+        verify(mockScvh).release()
+    }
+
+    @Test
     fun closeSession_withActiveSession_removesSessionFromActiveSessions() {
         val binder = createSession()
 
