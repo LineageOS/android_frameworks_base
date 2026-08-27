@@ -60,7 +60,9 @@ public class DefaultAmbientContextManagerPerUserService extends
     protected void ensureRemoteServiceInitiated() {
         if (mRemoteService == null) {
             mRemoteService = new DefaultRemoteAmbientContextDetectionService(
-                    getContext(), mComponentName, getUserId());
+                    getContext(), mComponentName, getUserId(), () -> {
+                mMaster.onRemoteServiceConnected(mUserId);
+            });
         }
     }
 
@@ -107,6 +109,9 @@ public class DefaultAmbientContextManagerPerUserService extends
 
     @Override
     protected void clearRemoteService() {
-        mRemoteService = null;
+        if (mRemoteService != null) {
+            mRemoteService.setConnectionListener(null);
+            mRemoteService = null;
+        }
     }
 }

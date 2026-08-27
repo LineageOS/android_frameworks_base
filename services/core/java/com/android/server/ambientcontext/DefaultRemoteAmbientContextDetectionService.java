@@ -20,6 +20,7 @@ import static android.content.Context.BIND_FOREGROUND_SERVICE;
 import static android.content.Context.BIND_INCLUDE_CAPABILITIES;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ambientcontext.AmbientContextEvent;
 import android.app.ambientcontext.AmbientContextEventRequest;
 import android.content.ComponentName;
@@ -41,12 +42,21 @@ final class DefaultRemoteAmbientContextDetectionService
     private static final String TAG =
             DefaultRemoteAmbientContextDetectionService.class.getSimpleName();
 
+    @Nullable
+    private volatile ConnectionListener mConnectionListener;
+
     DefaultRemoteAmbientContextDetectionService(Context context, ComponentName serviceName,
             int userId) {
+        this(context, serviceName, userId, null);
+    }
+
+    DefaultRemoteAmbientContextDetectionService(Context context, ComponentName serviceName,
+            int userId, @Nullable ConnectionListener connectionListener) {
         super(context, new Intent(
                 AmbientContextDetectionService.SERVICE_INTERFACE).setComponent(serviceName),
                 BIND_FOREGROUND_SERVICE | BIND_INCLUDE_CAPABILITIES, userId,
                 IAmbientContextDetectionService.Stub::asInterface);
+        mConnectionListener = connectionListener;
 
         // Bind right away
         connect();
@@ -56,6 +66,26 @@ final class DefaultRemoteAmbientContextDetectionService
     protected long getAutoDisconnectTimeoutMs() {
         // Disable automatic unbinding.
         return -1;
+    }
+
+    @Override
+    protected boolean shouldDeferUnbindOnCrash() {
+        return Flags.ambientContextFixSetupChecking();
+    }
+
+    @Override
+    public void setConnectionListener(@Nullable ConnectionListener listener) {
+        mConnectionListener = listener;
+    }
+
+    @Override
+    protected void onServiceConnectionStatusChanged(
+            @NonNull IAmbientContextDetectionService service, boolean isConnected) {
+        Slog.d(TAG, "onServiceConnectionStatusChanged: isConnected = " + isConnected);
+        ConnectionListener listener = mConnectionListener;
+        if (isConnected && listener != null) {
+            listener.onServiceConnected();
+        }
     }
 
     @Override
