@@ -85,8 +85,10 @@ final class KillAppBlocker {
             IActivityManager am = ActivityManager.getService();
             if (am != null) {
                 try {
-                    am.registerUidObserver(mUidObserver, ActivityManager.UID_OBSERVER_GONE,
-                            ActivityManager.PROCESS_STATE_UNKNOWN, "pm");
+                    am.registerUidObserver(mUidObserver,
+                            ActivityManager.UID_OBSERVER_GONE,
+                            ActivityManager.PROCESS_STATE_UNKNOWN,
+                            PackageManagerService.PLATFORM_PACKAGE_NAME);
                     mRegistered = true;
                 } catch (RemoteException e) {
                     // no-op
