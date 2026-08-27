@@ -18,9 +18,6 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static android.companion.virtual.computercontrol.ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17;
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
-import static android.app.AppInteractionManagerInternal.ACCESS_DENIED;
-import static android.app.AppInteractionManagerInternal.ACCESS_ALLOWED;
-import static android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionProcessor.MAXIMUM_CONCURRENT_SESSIONS;
 
@@ -45,8 +42,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
-import android.app.Activity;
-import android.app.AppInteractionAccessServiceInterface;
 import android.app.AppInteractionAttribution;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
@@ -87,7 +82,6 @@ import android.os.OutcomeReceiver;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
-import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -128,6 +122,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -231,8 +226,6 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private ComputerControlConsentController mConsentController;
     @Mock
-    private AppInteractionAccessServiceInterface mAppInteractionAccessService;
-    @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
     private CompanionDeviceManagerServiceInternal mCompanionDeviceManagerInternal;
@@ -249,7 +242,7 @@ public class ComputerControlSessionProcessorTest {
     @Captor
     private ArgumentCaptor<IComputerControlSession> mSessionArgumentCaptor;
     @Captor
-    private ArgumentCaptor<ComputerControlConsentController.ConsentRevocationListener>
+    private ArgumentCaptor<ComputerControlConsentController.ConsentChangeListener>
             mConsentListenerCaptor;
 
     private Context mContext;
@@ -284,10 +277,6 @@ public class ComputerControlSessionProcessorTest {
 
         LocalServices.removeServiceForTest(PermissionManagerServiceInterface.class);
         LocalServices.addService(PermissionManagerServiceInterface.class, mPermissionManager);
-
-        LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
-        LocalServices.addService(AppInteractionAccessServiceInterface.class,
-                mAppInteractionAccessService);
 
         LocalServices.removeServiceForTest(CompanionDeviceManagerServiceInternal.class);
         LocalServices.addService(CompanionDeviceManagerServiceInternal.class,
@@ -372,7 +361,8 @@ public class ComputerControlSessionProcessorTest {
 
         PendingIntent mockPendingIntent = mock(PendingIntent.class);
         when(mockPendingIntent.getIntentSender()).thenReturn(mock(IntentSender.class));
-        mPendingIntentFactory = spy((context, uid, intent) -> mockPendingIntent);
+        mPendingIntentFactory = mock(ComputerControlPendingIntentFactory.class);
+        when(mPendingIntentFactory.create(any(), anyInt(), any())).thenReturn(mockPendingIntent);
 
         mProcessor = new ComputerControlSessionProcessor(
                 mContext, mVirtualDeviceManagerInternal, mVirtualDeviceFactory,
@@ -383,7 +373,6 @@ public class ComputerControlSessionProcessorTest {
     @After
     public void tearDown() throws Exception {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
-        LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
         LocalServices.removeServiceForTest(CompanionDeviceManagerServiceInternal.class);
         mMockitoSession.close();
     }
@@ -927,8 +916,8 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    public void onConsentRevoked_closesSession() throws Exception {
-        verify(mConsentController).setConsentRevocationListener(mConsentListenerCaptor.capture());
+    public void onConsentChanged_notAllowed_closesSession() throws Exception {
+        verify(mConsentController).setConsentChangeListener(mConsentListenerCaptor.capture());
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
@@ -938,8 +927,24 @@ public class ComputerControlSessionProcessorTest {
 
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
-        mConsentListenerCaptor.getValue().onConsentRevoked(
-                ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
+        mConsentListenerCaptor.getValue().onConsentChanged(ATTRIBUTION_SOURCE.getUid());
+
+        verifySessionClosed();
+    }
+
+    @Test
+    public void onConsentChanged_default_closesSession() throws Exception {
+        verify(mConsentController).setConsentChangeListener(mConsentListenerCaptor.capture());
+        mProcessor.processNewSessionRequest(
+                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
+        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
+                .onSessionCreated(anyInt(), anyInt(), anyInt(), mSessionArgumentCaptor.capture());
+        IComputerControlSession session = mSessionArgumentCaptor.getValue();
+        session.initialize(mLifecycleCallback, mSurface);
+
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
+        mConsentListenerCaptor.getValue().onConsentChanged(ATTRIBUTION_SOURCE.getUid());
 
         verifySessionClosed();
     }
@@ -959,62 +964,47 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void onSessionPending_consentGranted_sessionCreated() throws Exception {
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
+        IntentSender mockIntentSender = mock(IntentSender.class);
+        ArgumentCaptor<Consumer<Boolean>> callbackCaptor =
+                ArgumentCaptor.forClass(Consumer.class);
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(),
+                callbackCaptor.capture())).thenReturn(mockIntentSender);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-        verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
-        verify(mComputerControlSessionCallback).onSessionPending(any());
+        verify(mComputerControlSessionCallback).onSessionPending(mockIntentSender);
 
-        ResultReceiver resultReceiver = mIntentArgumentCaptor.getValue().getParcelableExtra(
-                Intent.EXTRA_RESULT_RECEIVER, ResultReceiver.class);
-        resultReceiver.send(Activity.RESULT_OK, null);
+        callbackCaptor.getValue().accept(true);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), anyInt(), anyInt(), any());
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void onSessionPending_consentDenied_sessionCreationFailed() throws Exception {
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.DEFAULT);
+        IntentSender mockIntentSender = mock(IntentSender.class);
+        ArgumentCaptor<Consumer<Boolean>> callbackCaptor =
+                ArgumentCaptor.forClass(Consumer.class);
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(),
+                callbackCaptor.capture())).thenReturn(mockIntentSender);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-        verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
-        verify(mComputerControlSessionCallback).onSessionPending(any());
+        verify(mComputerControlSessionCallback).onSessionPending(mockIntentSender);
 
-        ResultReceiver resultReceiver = mIntentArgumentCaptor.getValue().getParcelableExtra(
-                Intent.EXTRA_RESULT_RECEIVER, ResultReceiver.class);
-        resultReceiver.send(Activity.RESULT_CANCELED, null);
+        callbackCaptor.getValue().accept(false);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_perAppConsentEnabled_notAutomatable_sendsPendingIntent()
-            throws Exception {
-        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
-                .thenReturn(ComputerControlConsentManager.DEFAULT);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mPendingIntentFactory).create(any(), anyInt(), mIntentArgumentCaptor.capture());
-        verify(mComputerControlSessionCallback).onSessionPending(any());
-    }
-
-    @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_perAppConsentEnabled_notAllowed_failsSession()
+    public void processNewSessionRequest_consentNotAllowed_failsSession()
             throws Exception {
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
@@ -1027,15 +1017,13 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_appInteractionConsentEnabled_sendsPendingIntent()
+    public void processNewSessionRequest_consentDefault_sendsPendingIntent()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
-                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
         IntentSender mockIntentSender = mock(IntentSender.class);
-        when(mAppInteractionAccessService.createRequestAccessIntentSender(
-                anyString(), any(), anyInt(), anyInt(), any(), any()))
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(), any()))
                 .thenReturn(mockIntentSender);
 
         mProcessor.processNewSessionRequest(
@@ -1045,14 +1033,12 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_appInteractionConsentEnabled_nullSender_failsSession()
+    public void processNewSessionRequest_consentDefault_nullSender_failsSession()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
-                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
-        when(mAppInteractionAccessService.createRequestAccessIntentSender(
-                anyString(), any(), anyInt(), anyInt(), any(), any()))
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(), any()))
                 .thenReturn(null);
 
         mProcessor.processNewSessionRequest(
@@ -1063,45 +1049,10 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_consentEnabled_checkAccessDenied_failsSession()
+    public void processNewSessionRequest_consentAllowed_createsSession()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
-                anyBoolean())).thenReturn(ACCESS_DENIED);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreationFailed(ComputerControlSession.ERROR_PERMISSION_DENIED);
-    }
-
-    @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_consentEnabled_checkAccessRequestable_sendsPendingIntent()
-            throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
-                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
-        IntentSender mockIntentSender = mock(IntentSender.class);
-        when(mAppInteractionAccessService.createRequestAccessIntentSender(
-                anyString(), any(), anyInt(), anyInt(), any(), any()))
-                .thenReturn(mockIntentSender);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback).onSessionPending(mockIntentSender);
-    }
-
-    @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void processNewSessionRequest_consentEnabled_checkAccessAllowed_createsSession()
-            throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
-                anyBoolean())).thenReturn(ACCESS_ALLOWED);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);

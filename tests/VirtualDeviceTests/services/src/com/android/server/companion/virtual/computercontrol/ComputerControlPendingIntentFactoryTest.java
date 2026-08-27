@@ -100,6 +100,7 @@ public class ComputerControlPendingIntentFactoryTest {
     @After
     public void tearDown() throws Exception {
         LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
         mMockitoSession.close();
     }
 
@@ -155,6 +156,8 @@ public class ComputerControlPendingIntentFactoryTest {
             throws Exception {
         AppInteractionAccessServiceInterface mockService = mock(
                 AppInteractionAccessServiceInterface.class);
+        LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
+        LocalServices.addService(AppInteractionAccessServiceInterface.class, mockService);
         IntentSender mockIntentSender = mock(IntentSender.class);
         int displayId = 2;
         doReturn(displayId).when(mContext).getDisplayId();
@@ -164,7 +167,7 @@ public class ComputerControlPendingIntentFactoryTest {
                 .thenReturn(mockIntentSender);
 
         IntentSender result = ComputerControlPendingIntentFactory.DEFAULT.createConsentIntentSender(
-                mockService, mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
+                mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
                 0, /* hasCrossDeviceAuthMessage= */ true, Runnable::run, res -> {});
 
         assertEquals(mockIntentSender, result);
@@ -179,6 +182,8 @@ public class ComputerControlPendingIntentFactoryTest {
             throws Exception {
         AppInteractionAccessServiceInterface mockService = mock(
                 AppInteractionAccessServiceInterface.class);
+        LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
+        LocalServices.addService(AppInteractionAccessServiceInterface.class, mockService);
         IntentSender mockIntentSender = mock(IntentSender.class);
         int displayId = 2;
         doReturn(displayId).when(mContext).getDisplayId();
@@ -188,7 +193,7 @@ public class ComputerControlPendingIntentFactoryTest {
                 .thenReturn(mockIntentSender);
 
         IntentSender result = ComputerControlPendingIntentFactory.DEFAULT.createConsentIntentSender(
-                mockService, mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
+                mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
                 0, /* hasCrossDeviceAuthMessage= */ false, Runnable::run, res -> {});
 
         assertEquals(mockIntentSender, result);

@@ -17,10 +17,13 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
+import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION;
+import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -28,6 +31,10 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.AppInteractionAccessServiceInterface;
+import android.app.AppInteractionManager;
+import android.app.AppInteractionManagerInternal;
+import android.app.IOnAppInteractionAccessChangeListener;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.content.Context;
@@ -36,7 +43,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 import android.util.SparseArray;
 
@@ -49,12 +60,15 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.List;
 import java.util.Map;
 
 @Presubmit
@@ -63,6 +77,14 @@ public class ComputerControlConsentControllerTest {
 
     private static final long TIMEOUT_MILLIS = 1000L;
 
+    private static final int TEST_ACCESS_FLAGS_MASK =
+            AppInteractionManager.ACCESS_FLAG_MASK_USER
+                    | AppInteractionManager.ACCESS_FLAG_ONE_TIME
+                    | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock
     private PackageManager mPackageManager;
     @Mock
@@ -70,7 +92,11 @@ public class ComputerControlConsentControllerTest {
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
-    private ComputerControlConsentController.ConsentRevocationListener mConsentRevocationListener;
+    private AppInteractionAccessServiceInterface mAppInteractionAccessService;
+    @Mock
+    private ComputerControlPackageManager mComputerControlPackageManager;
+    @Mock
+    private ComputerControlConsentController.ConsentChangeListener mConsentChangeListener;
 
     private AutoCloseable mMockitoSession;
     private ComputerControlConsentController mConsentController;
@@ -88,8 +114,9 @@ public class ComputerControlConsentControllerTest {
         when(mDataStore.readAutomatableAppList()).thenReturn(new SparseArray<>());
 
         mConsentController = new ComputerControlConsentController(mSpyContext,
-                MoreExecutors.directExecutor(), mDataStore, mPermissionManager);
-        mConsentController.setConsentRevocationListener(mConsentRevocationListener);
+                MoreExecutors.directExecutor(), mDataStore, mPermissionManager,
+                mAppInteractionAccessService, mComputerControlPackageManager);
+        mConsentController.setConsentChangeListener(mConsentChangeListener);
         mConsentController.initialize();
     }
 
@@ -99,7 +126,8 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void getUserConsent_perAppConsentEnabled_returnsAllowedIfAdded() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_legacy_returnsAllowedIfAdded() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
@@ -114,7 +142,8 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void getUserConsent_notAllowed_returnsNotAllowed() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_legacy_notAllowed_returnsNotAllowed() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
@@ -127,8 +156,8 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void getUserConsent_testAgent_returnsAllowed()
-            throws Exception {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_legacy_testAgent_returnsAllowed() throws Exception {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
@@ -151,7 +180,8 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void getUserConsents_returnsCorrectMap() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsents_legacy_returnsCorrectMap() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg1 = "com.target1";
@@ -169,54 +199,41 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void setUserConsent_notAllowed_triggersCallback() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void setUserConsent_legacy_notAllowed_triggersCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
         mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
                 ComputerControlConsentManager.NOT_ALLOWED);
 
         assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
                 mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        verify(mConsentRevocationListener).onConsentRevoked(agentUid, agentPkg);
+        verify(mConsentChangeListener).onConsentChanged(agentUid);
     }
 
     @Test
-    public void setUserConsent_default_doesNotTriggerCallback() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void clearAllUserConsents_legacy_clearsListAndTriggersCallback() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
         mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
                 ComputerControlConsentManager.ALLOWED);
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.DEFAULT);
+        Mockito.reset(mConsentChangeListener);
 
-        assertEquals(ComputerControlConsentManager.DEFAULT,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        // No interaction with mConsentRevocationListener
-    }
-
-    @Test
-    public void clearAllUserConsents_clearsListAndTriggersCallback() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
         mConsentController.clearAllUserConsents(agentUid, agentPkg);
 
         assertEquals(ComputerControlConsentManager.DEFAULT,
                 mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        verify(mConsentRevocationListener).onConsentRevoked(agentUid, agentPkg);
+        verify(mConsentChangeListener).onConsentChanged(agentUid);
     }
 
     @Test
-    public void initialize_loadsPersistedAutomatableList() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void initialize_legacy_loadsPersistedAutomatableList() {
         int agentUid = 12345;
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
@@ -229,9 +246,7 @@ public class ComputerControlConsentControllerTest {
 
         when(mDataStore.readAutomatableAppList()).thenReturn(persistedData);
 
-        // Re-initialize controller to trigger data loading
         mConsentController.initialize();
-        // Wait for background thread
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         assertEquals(ComputerControlConsentManager.ALLOWED,
@@ -239,14 +254,14 @@ public class ComputerControlConsentControllerTest {
     }
 
     @Test
-    public void setUserConsent_persistsData() {
+    @DisableFlags({FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void setUserConsent_legacy_persistsData() {
         int agentUid = Process.myUid();
         String agentPkg = "com.agent";
         String targetPkg = "com.target";
 
         mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
                 ComputerControlConsentManager.ALLOWED);
-        // Wait for background thread
         SystemClock.sleep(TIMEOUT_MILLIS);
 
         ArgumentCaptor<SparseArray<Map<String, Map<String, Integer>>>> captor =
@@ -259,5 +274,186 @@ public class ComputerControlConsentControllerTest {
         assertTrue(agentMap.containsKey(agentPkg));
         assertEquals(ComputerControlConsentManager.ALLOWED,
                 (int) agentMap.get(agentPkg).get(targetPkg));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_migration_accessAllowed_returnsAllowed() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_ALLOWED);
+        assertEquals(ComputerControlConsentManager.ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_migration_accessDenied_returnsNotAllowed() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_DENIED);
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsent_migration_accessRequestable_returnsDefault() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_REQUESTABLE);
+        assertEquals(ComputerControlConsentManager.DEFAULT,
+                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsents_migration_returnsCheckedAccessMapForTargets() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg1 = "com.target1";
+        String targetPkg2 = "com.target2";
+        String targetPkg3 = "com.target3";
+        int userId = UserHandle.getUserId(agentUid);
+
+        when(mComputerControlPackageManager.getTargetPackageNamesForInteractor(agentPkg, userId))
+                .thenReturn(List.of(targetPkg1, targetPkg2, targetPkg3));
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg1), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_ALLOWED);
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg2), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_DENIED);
+        when(mAppInteractionAccessService.checkAccess(eq(agentPkg), eq(targetPkg3), eq(userId),
+                anyBoolean())).thenReturn(AppInteractionManagerInternal.ACCESS_REQUESTABLE);
+
+        Map<String, Integer> result = mConsentController.getUserConsents(agentUid, agentPkg);
+        assertEquals(3, result.size());
+        assertEquals(ComputerControlConsentManager.ALLOWED, (int) result.get(targetPkg1));
+        assertEquals(ComputerControlConsentManager.NOT_ALLOWED, (int) result.get(targetPkg2));
+        assertEquals(ComputerControlConsentManager.DEFAULT, (int) result.get(targetPkg3));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void getUserConsents_migration_noTargets_returnsEmptyMap() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        int userId = UserHandle.getUserId(agentUid);
+
+        when(mComputerControlPackageManager.getTargetPackageNamesForInteractor(agentPkg, userId))
+                .thenReturn(null);
+
+        Map<String, Integer> result = mConsentController.getUserConsents(agentUid, agentPkg);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void setUserConsent_migration_allowed_updatesAppInteractionAccessService() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.ALLOWED);
+
+        verify(mAppInteractionAccessService).updateAccessFlags(
+                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
+                eq(TEST_ACCESS_FLAGS_MASK),
+                eq(AppInteractionManager.ACCESS_FLAG_USER_GRANTED));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void setUserConsent_migration_notAllowed_updatesAppInteractionAccessService() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.NOT_ALLOWED);
+
+        verify(mAppInteractionAccessService).updateAccessFlags(
+                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
+                eq(TEST_ACCESS_FLAGS_MASK),
+                eq(AppInteractionManager.ACCESS_FLAG_USER_REVOKED
+                        | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void setUserConsent_migration_default_updatesServiceWithOneTimeFlag() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
+                ComputerControlConsentManager.DEFAULT);
+
+        verify(mAppInteractionAccessService).updateAccessFlags(
+                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
+                eq(TEST_ACCESS_FLAGS_MASK),
+                eq(AppInteractionManager.ACCESS_FLAG_ONE_TIME));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void clearAllUserConsents_migration_clearsAppInteractionAccessFlags() {
+        int agentUid = Process.myUid();
+        String agentPkg = "com.agent";
+        String targetPkg = "com.target";
+        int userId = UserHandle.getUserId(agentUid);
+
+        Map<String, Integer> targetFlagsMap = new ArrayMap<>();
+        targetFlagsMap.put(targetPkg, AppInteractionManager.ACCESS_FLAG_USER_GRANTED);
+        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
+                .thenReturn(targetFlagsMap);
+
+        mConsentController.clearAllUserConsents(agentUid, agentPkg);
+
+        verify(mAppInteractionAccessService).updateAccessFlags(
+                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
+                eq(TEST_ACCESS_FLAGS_MASK),
+                eq(0));
+    }
+
+    @Test
+    @EnableFlags({FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED,
+            FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION})
+    public void onAppInteractionAccessChanged_migration_triggersConsentChanged()
+            throws Exception {
+        int agentUid = Process.myUid();
+
+        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
+                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
+        verify(mAppInteractionAccessService).addOnAccessChangedListener(
+                listenerCaptor.capture(), eq(UserHandle.USER_ALL));
+
+        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
+
+        verify(mConsentChangeListener).onConsentChanged(agentUid);
     }
 }
