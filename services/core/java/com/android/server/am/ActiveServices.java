@@ -660,7 +660,7 @@ public final class ActiveServices {
             synchronized (mAm) {
                 mAm.mProcessList.updateBackgroundRestrictedForUidPackageLocked(
                         uid, packageName, restricted);
-                if (!isForegroundServiceAllowedInBackgroundRestricted(uid, packageName)
+                if (!isForegroundServiceAllowedInBackgroundRestrictedLocked(uid, packageName)
                         && !isTempAllowedByAlarmClock(uid)) {
                     stopAllForegroundServicesLocked(uid, packageName);
                 }
@@ -682,7 +682,7 @@ public final class ActiveServices {
                 // even the app is background-restricted.
                 if (r.isForeground()
                         && r.mAllowStartForegroundAtEntering != REASON_ALARM_MANAGER_ALARM_CLOCK
-                        && !isDeviceProvisioningPackage(r.packageName)) {
+                        && !isDeviceProvisioningPackageLocked(r.packageName)) {
                     toStop.add(r);
                 }
             }
@@ -1139,7 +1139,7 @@ public final class ActiveServices {
         if (bgLaunch
                 && appRestrictedAnyInBackground(appUid, appPackageName)
                 && !isTempAllowedByAlarmClock(appUid)
-                && !isDeviceProvisioningPackage(appPackageName)) {
+                && !isDeviceProvisioningPackageLocked(appPackageName)) {
             if (DEBUG_FOREGROUND_SERVICE) {
                 Slog.d(TAG, "Forcing bg-only service start only for " + r.shortInstanceName
                         + " : bgLaunch=" + bgLaunch + " callerFg=" + callerFg);
@@ -2196,7 +2196,7 @@ public final class ActiveServices {
                     if (!aa.mAppOnTop) {
                         // Transitioning a fg-service host app out of top: if it's bg restricted,
                         // it loses the fg service state now.
-                        if (isForegroundServiceAllowedInBackgroundRestricted(
+                        if (isForegroundServiceAllowedInBackgroundRestrictedLocked(
                                 aa.mUid, aa.mPackageName)) {
                             if (DEBUG_FOREGROUND_SERVICE) Slog.d(TAG, "Adding active: pkg="
                                     + aa.mPackageName + ", uid=" + aa.mUid);
@@ -2348,8 +2348,9 @@ public final class ActiveServices {
      *    case, it must have passed the background FGS start check so we're safe here.
      * </p>
      */
-    private boolean isForegroundServiceAllowedInBackgroundRestricted(ProcessRecord app) {
-        if (isDeviceProvisioningPackage(app.info.packageName)) {
+    @GuardedBy("mAm")
+    private boolean isForegroundServiceAllowedInBackgroundRestrictedLocked(ProcessRecord app) {
+        if (isDeviceProvisioningPackageLocked(app.info.packageName)) {
             return true;
         }
         if (!app.isBackgroundRestricted()
@@ -2366,11 +2367,13 @@ public final class ActiveServices {
     /**
      * Check if the given uid/pkg is allowed to have FGS running even if it's background restricted.
      */
-    private boolean isForegroundServiceAllowedInBackgroundRestricted(int uid, String packageName) {
+    @GuardedBy("mAm")
+    private boolean isForegroundServiceAllowedInBackgroundRestrictedLocked(int uid,
+            String packageName) {
         final UidRecord uidRec = mAm.mProcessList.getUidRecordLOSP(uid);
         ProcessRecord app = null;
         return uidRec != null && ((app = uidRec.getProcessInPackage(packageName)) != null)
-                && isForegroundServiceAllowedInBackgroundRestricted(app);
+                && isForegroundServiceAllowedInBackgroundRestrictedLocked(app);
     }
 
     /*
@@ -2531,7 +2534,8 @@ public final class ActiveServices {
                 // Apps that are TOP or effectively similar may call startForeground() on
                 // their services even if they are restricted from doing that while in bg.
                 if (!ignoreForeground
-                        && !isForegroundServiceAllowedInBackgroundRestricted(r.getHostProcess())
+                        && !isForegroundServiceAllowedInBackgroundRestrictedLocked(
+                                r.getHostProcess())
                         && !isTempAllowedByAlarmClock(r.getHostProcess().uid)) {
                     Slog.w(TAG,
                             "Service.startForeground() not allowed due to bg restriction: service "
@@ -10893,7 +10897,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private boolean isDeviceProvisioningPackage(String packageName) {
+    private boolean isDeviceProvisioningPackageLocked(String packageName) {
         if (mCachedDeviceProvisioningPackage == null) {
             mCachedDeviceProvisioningPackage = mAm.mContext.getResources().getString(
                     com.android.internal.R.string.config_deviceProvisioningPackage);
