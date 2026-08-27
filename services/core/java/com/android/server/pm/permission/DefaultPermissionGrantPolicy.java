@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.AppOpsManager;
 import android.app.DownloadManager;
 import android.app.SearchManager;
 import android.app.admin.DevicePolicyManager;
@@ -310,6 +311,33 @@ final class DefaultPermissionGrantPolicy {
                 @NonNull UserHandle user) {
             return mContext.createContextAsUser(user, 0).getPackageManager().checkPermission(
                     permission, pkg.packageName) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @Override
+        public @AppOpsManager.Mode int getAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @NonNull UserHandle user) {
+            int uid = UserHandle.getUid(user.getIdentifier(),
+                    UserHandle.getAppId(pkg.applicationInfo.uid));
+            AppOpsManager appOpsManager = mContext.getSystemService(AppOpsManager.class);
+            // TODO(b/521500535): Use checkOpRawNoThrow instead.
+            return appOpsManager.unsafeCheckOpRawNoThrow(opCode, uid, pkg.packageName);
+        }
+
+        @Override
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
+        public void setAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @AppOpsManager.Mode int mode, @NonNull UserHandle user) {
+            int uid = UserHandle.getUid(user.getIdentifier(),
+                    UserHandle.getAppId(pkg.applicationInfo.uid));
+            AppOpsManager appOpsManager = mContext.getSystemService(AppOpsManager.class);
+            if (AppOpsManager.opIsUidAppOpPermission(opCode)) {
+                appOpsManager.setUidMode(opCode, uid, mode);
+            } else if (AppOpsManager.opIsPackageAppOpPermission(opCode)) {
+                appOpsManager.setMode(opCode, uid, pkg.packageName, mode);
+            } else {
+                throw new IllegalStateException(
+                        "App-op permission is neither per-UID nor per-package");
+            }
         }
 
         @Override
@@ -1506,7 +1534,7 @@ final class DefaultPermissionGrantPolicy {
         }
     }
 
-    private void grantDefaultPermissionExceptions(PackageManagerWrapper pm, int userId) {
+    private void grantDefaultPermissionExceptions(PackageManagerWrapper pm, @UserIdInt int userId) {
         mHandler.removeMessages(MSG_READ_DEFAULT_PERMISSION_EXCEPTIONS);
 
         synchronized (mLock) {
@@ -1528,23 +1556,50 @@ final class DefaultPermissionGrantPolicy {
             final int permissionGrantCount = permissionGrants.size();
             for (int j = 0; j < permissionGrantCount; j++) {
                 DefaultPermissionGrant permissionGrant = permissionGrants.get(j);
-                if (!pm.isPermissionDangerous(permissionGrant.name)) {
-                    Log.w(TAG, "Ignoring permission " + permissionGrant.name
-                            + " which isn't dangerous");
-                    continue;
-                }
-                if (permissions == null) {
-                    permissions = new ArraySet<>();
+                if (pm.isPermissionDangerous(permissionGrant.name)) {
+                    if (permissions == null) {
+                        permissions = new ArraySet<>();
+                    } else {
+                        permissions.clear();
+                    }
+                    permissions.add(permissionGrant.name);
+
+                    grantRuntimePermissions(pm, pkg, permissions, permissionGrant.fixed,
+                            permissionGrant.whitelisted,
+                            true /*whitelistRestrictedPermissions*/,
+                            userId);
                 } else {
-                    permissions.clear();
+                    if (android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()) {
+                        if (pm.isPermissionAppOp(permissionGrant.name)) {
+                            grantAppOpPermission(pm, pkg, permissionGrant.name, userId);
+                        } else {
+                            Slog.w(TAG, "Ignoring permission " + permissionGrant.name
+                                    + " which isn't dangerous or appop");
+                        }
+                    } else {
+                        Slog.w(TAG, "Ignoring permission " + permissionGrant.name
+                                + " which isn't dangerous");
+                    }
                 }
-                permissions.add(permissionGrant.name);
-
-
-                grantRuntimePermissions(pm, pkg, permissions, permissionGrant.fixed,
-                        permissionGrant.whitelisted, true /*whitelistRestrictedPermissions*/,
-                        userId);
             }
+        }
+    }
+
+    private void grantAppOpPermission(@NonNull PackageManagerWrapper pm, @Nullable PackageInfo pkg,
+            @NonNull String permissionName, @UserIdInt int userId) {
+        if (pkg == null || ArrayUtils.isEmpty(pkg.requestedPermissions)
+                || !ArrayUtils.contains(pkg.requestedPermissions, permissionName)) {
+            return;
+        }
+        int opCode = AppOpsManager.permissionToOpCode(permissionName);
+        if (opCode == AppOpsManager.OP_NONE) {
+            Slog.w(TAG, "Ignoring permission " + permissionName + " which is an appop permission "
+                    + "but has no corresponding appop code");
+            return;
+        }
+        UserHandle user = UserHandle.of(userId);
+        if (pm.getAppOpMode(opCode, pkg, user) != AppOpsManager.MODE_ALLOWED) {
+            pm.setAppOpMode(opCode, pkg, AppOpsManager.MODE_ALLOWED, user);
         }
     }
 
@@ -1750,6 +1805,12 @@ final class DefaultPermissionGrantPolicy {
         abstract boolean isGranted(@NonNull String permission, @NonNull PackageInfo pkg,
                 @NonNull UserHandle user);
 
+        abstract @AppOpsManager.Mode int getAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @NonNull UserHandle user);
+
+        abstract void setAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @AppOpsManager.Mode int mode, @NonNull UserHandle user);
+
         abstract @Nullable PermissionInfo getPermissionInfo(@NonNull String permissionName);
 
         abstract @Nullable PackageInfo getPackageInfo(@NonNull String pkg);
@@ -1778,6 +1839,15 @@ final class DefaultPermissionGrantPolicy {
             }
 
             return pi.getProtection() == PermissionInfo.PROTECTION_DANGEROUS;
+        }
+
+        boolean isPermissionAppOp(@NonNull String name) {
+            PermissionInfo pi = getPermissionInfo(name);
+            if (pi == null) {
+                return false;
+            }
+
+            return pi.isAppOp();
         }
 
         /**
@@ -1839,6 +1909,10 @@ final class DefaultPermissionGrantPolicy {
         /** uid -> permission -> isGranted, flags */
         private final SparseArray<ArrayMap<String, PermissionState>> mDelayedPermissionState =
                 new SparseArray<>();
+        /** uid -> opCode -> mode */
+        private final SparseArray<SparseArray<AppOpState>> mDelayedAppOpState =
+                android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()
+                        ? new SparseArray<>() : null;
         /** userId -> context */
         private final SparseArray<Context> mUserContexts = new SparseArray<>();
         /** Permission name -> info */
@@ -1860,6 +1934,14 @@ final class DefaultPermissionGrantPolicy {
                         Slog.w(TAG, "Cannot set permission " + mDelayedPermissionState.valueAt(
                                 uidIdx).keyAt(permIdx) + " of uid " + mDelayedPermissionState.keyAt(
                                 uidIdx), e);
+                    }
+                }
+            }
+            if (android.multiuser.Flags.loginScreenAllowlistActivitiesPermission()) {
+                for (int uidIdx = 0; uidIdx < mDelayedAppOpState.size(); uidIdx++) {
+                    for (int opIdx = 0; opIdx < mDelayedAppOpState.valueAt(uidIdx).size();
+                            opIdx++) {
+                        mDelayedAppOpState.valueAt(uidIdx).valueAt(opIdx).apply();
                     }
                 }
             }
@@ -1967,6 +2049,49 @@ final class DefaultPermissionGrantPolicy {
             return state.newGranted;
         }
 
+        private @NonNull AppOpState getAppOpState(int opCode, @NonNull PackageInfo pkg,
+                @NonNull UserHandle user) {
+            int uid = UserHandle.getUid(user.getIdentifier(),
+                    UserHandle.getAppId(pkg.applicationInfo.uid));
+            int uidIdx = mDelayedAppOpState.indexOfKey(uid);
+
+            SparseArray<AppOpState> uidState;
+            if (uidIdx >= 0) {
+                uidState = mDelayedAppOpState.valueAt(uidIdx);
+            } else {
+                uidState = new SparseArray<>();
+                mDelayedAppOpState.put(uid, uidState);
+            }
+
+            int opIdx = uidState.indexOfKey(opCode);
+
+            AppOpState opState;
+            if (opIdx >= 0) {
+                opState = uidState.valueAt(opIdx);
+            } else {
+                opState = new AppOpState(opCode, pkg, user);
+                uidState.put(opCode, opState);
+            }
+
+            return opState;
+        }
+
+        @Override
+        public @AppOpsManager.Mode int getAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @NonNull UserHandle user) {
+            AppOpState state = getAppOpState(opCode, pkg, user);
+            state.initMode();
+            return state.newMode;
+        }
+
+        @Override
+        public void setAppOpMode(int opCode, @NonNull PackageInfo pkg,
+                @AppOpsManager.Mode int mode, @NonNull UserHandle user) {
+            AppOpState state = getAppOpState(opCode, pkg, user);
+            state.initMode();
+            state.newMode = mode;
+        }
+
         @Override
         public @Nullable PermissionInfo getPermissionInfo(@NonNull String permissionName) {
             int index = mPermissionInfos.indexOfKey(permissionName);
@@ -1996,7 +2121,7 @@ final class DefaultPermissionGrantPolicy {
         /**
          * State of a single permission belonging to a single uid
          */
-        private class PermissionState {
+        private final class PermissionState {
             private final @NonNull String mPermission;
             private @NonNull PackageInfo mPkgRequestingPerm;
             private final @NonNull UserHandle mUser;
@@ -2089,6 +2214,51 @@ final class DefaultPermissionGrantPolicy {
                             .checkPermission(mPermission, mPkgRequestingPerm.packageName)
                             == PackageManager.PERMISSION_GRANTED;
                     newGranted = mOriginalGranted;
+                }
+            }
+        }
+
+        /**
+         * State of a single AppOp belonging to a single uid
+         */
+        @SuppressWarnings("EffectivelyPrivate")
+        private final class AppOpState {
+            public final int opCode;
+            public final @NonNull PackageInfo pkg;
+            public final @NonNull UserHandle user;
+
+            /** AppOp mode when the state was created */
+            public @Nullable @AppOpsManager.Mode Integer originalMode;
+            /** Altered AppOp mode or {@code null} if no change was requested */
+            public @Nullable @AppOpsManager.Mode Integer newMode;
+
+            private AppOpState(int opCode, @NonNull PackageInfo pkg, @NonNull UserHandle user) {
+                this.opCode = opCode;
+                this.pkg = pkg;
+                this.user = user;
+            }
+
+            /**
+             * Apply the changes to the AppOp to the system
+             */
+            void apply() {
+                if (newMode != null && !Objects.equals(newMode, originalMode)) {
+                    if (DEBUG) {
+                        Slog.i(TAG, "Setting app op " + opCode + " to user "
+                                + user.getIdentifier() + " pkg=" + pkg.packageName
+                                + " mode=" + newMode);
+                    }
+                    NO_PM_CACHE.setAppOpMode(opCode, pkg, newMode, user);
+                }
+            }
+
+            /**
+             * Load the mode state before first use
+             */
+            void initMode() {
+                if (newMode == null) {
+                    originalMode = NO_PM_CACHE.getAppOpMode(opCode, pkg, user);
+                    newMode = originalMode;
                 }
             }
         }
