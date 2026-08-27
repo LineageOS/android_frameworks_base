@@ -3513,10 +3513,12 @@ final class Session
             return;
         }
 
-        // Get a handle to the RemoteAugmentedAutofillService. In
+        // Check if the RemoteAugmentedAutofillService is present. In
         // AutofillManagerServiceImpl.updateRemoteAugmentedAutofillService() we invalidate sessions
         // whenever the service changes, so there should never be a case when we get here and the
         // remote service instance is not present or different.
+        @SuppressWarnings("GuardedBy") // ErrorProne says we need to use mService.mLock, but it's
+        // actually the same object as mLock.
         final RemoteAugmentedAutofillService remoteAugmentedAutofillService =
                 mService.getRemoteAugmentedAutofillServiceIfCreatedLocked();
         if (remoteAugmentedAutofillService == null) {
@@ -3537,13 +3539,6 @@ final class Session
         // Notify the Augmented Autofill provider of the dataset that was selected.
         final Bundle clientState = data.getBundle(AutofillManager.EXTRA_CLIENT_STATE);
         mService.logAugmentedAutofillSelected(id, dataset.getId(), clientState);
-
-        // For any content URIs, grant URI permissions to the target app before filling.
-        if (content != null) {
-            final AutofillUriGrantsManager autofillUgm =
-                    remoteAugmentedAutofillService.getAutofillUriGrantsManager();
-            autofillUgm.grantUriPermissions(mComponentName, mActivityToken, userId, content);
-        }
 
         // Fill the value into the field.
         if (sDebug) {
