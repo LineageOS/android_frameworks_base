@@ -803,7 +803,7 @@ class DesktopTilingWindowDecoration(
         isFocusedOnDisplay: Boolean,
         isFocusedGlobally: Boolean,
     ) {
-        if (!isLaunchInProgress) {
+        if (!isLaunchInProgress && isFocusedGlobally) {
             moveTiledPairToFront(runningTaskInfo.taskId, isFocusedOnDisplay)
         }
     }
