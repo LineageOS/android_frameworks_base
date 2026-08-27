@@ -17,11 +17,11 @@
 #define LOG_TAG "WindowInfosListener"
 
 #include <android/graphics/matrix.h>
+#include <android/gui/WindowInfosUpdate.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <android_runtime/Log.h>
 #include <gui/DisplayInfo.h>
 #include <gui/SurfaceComposerClient.h>
-#include <gui/WindowInfosUpdate.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedLocalFrame.h>
 #include <utils/Log.h>
