@@ -28,6 +28,7 @@ import com.android.compose.animation.scene.Scale
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
@@ -174,7 +175,7 @@ constructor(
      */
     fun setStackScrollTop(value: Float, stackTopPadding: Float = 0f) {
         val finalValue =
-            if (Flags.umoHeadsUp()) {
+            if (StatusBarHeadline.isEnabled) {
                 val bounds = placeholderStateStorage.getShadeMediaBounds()
                 val clampedTop = bounds.bottom + stackTopPadding
                 if (isMediaGoingToShade && clampedTop > 0) maxOf(value, clampedTop) else value

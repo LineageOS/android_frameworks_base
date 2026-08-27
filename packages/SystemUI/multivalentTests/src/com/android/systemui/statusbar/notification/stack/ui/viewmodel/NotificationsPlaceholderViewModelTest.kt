@@ -25,8 +25,7 @@ import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.headline.shared.HeadlineUmo
-import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
@@ -38,7 +37,6 @@ import com.android.systemui.media.remedia.data.repository.mediaPipelineRepositor
 import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.res.R
 import com.android.systemui.scene.changeSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
@@ -322,7 +320,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun setStackScrollTop_goingToShadeWithMediaHun_isClamped() = kosmos.runTest {
         enableSingleShade()
         shadeViewModel.activateIn(this.testScope)
@@ -359,7 +357,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun setStackScrollTop_notGoingToShade_isNotClamped() = kosmos.runTest {
         enableSingleShade()
         shadeViewModel.activateIn(this.testScope)
@@ -390,7 +388,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME, StatusBarHeadline.FLAG_NAME)
+    @EnableHeadline
     fun headsUpMediaAlertViewModel_retainedWhenInVisibleHuns() = kosmos.runTest {
         underTest.activateIn(this.testScope)
 
