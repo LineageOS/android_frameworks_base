@@ -16,6 +16,8 @@
 
 package com.android.internal.app;
 
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
+
 import android.app.AlertDialog;
 import android.content.Context;
 import android.media.MediaRouter;
@@ -77,8 +79,10 @@ public class MediaRouteChooserDialog extends AlertDialog implements
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Note: setView must be called before super.onCreate().
-        View containerView = LayoutInflater.from(getContext()).inflate(
-                R.layout.media_route_chooser_dialog, null);
+        int layoutResId = supportSingleAppMirroring()
+                ? R.layout.media_route_chooser_dialog_with_consent
+                : R.layout.media_route_chooser_dialog;
+        View containerView = LayoutInflater.from(getContext()).inflate(layoutResId, null);
         setView(containerView);
 
         setTitle(mContentManager.getRouteTypes() == MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY
