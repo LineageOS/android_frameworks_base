@@ -16,9 +16,12 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
+import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.view.ContextThemeWrapper
 import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -45,10 +48,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +72,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -88,12 +95,15 @@ import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.LogLevel
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.ShadeHighlightChip
 import com.android.systemui.shade.ui.composable.VariableDayDate
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
+import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.StatusIconContainer
@@ -112,6 +122,8 @@ import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusI
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.movableSystemStatusIconsLegacyAndroidView
 import com.android.window.flags.Flags as WindowFlags
 import kotlin.math.abs
+
+private const val TAG = "DesktopStatusBar"
 
 object DesktopStatusBar {
     object Dimensions {
@@ -148,6 +160,7 @@ fun DesktopStatusBar(
     statusBarIconController: StatusBarIconController,
     iconManagerFactory: TintedIconManager.Factory,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
+    appHandlesViewModel: AppHandlesViewModel,
     modifier: Modifier = Modifier,
 ) {
     var statusBarCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
@@ -210,6 +223,50 @@ fun DesktopStatusBar(
             iconManagerFactory = iconManagerFactory,
             iconViewStore = iconViewStore,
         )
+    }
+
+    if (WindowFlags.removeStatusBarInputLayerOnDesktop()) {
+        SetStatusBarTouchableExclusionRegion(
+            exclusionRegion = appHandlesViewModel.touchableExclusionRegion,
+            logger = viewModel.logBuffer,
+        )
+    }
+}
+
+@Composable
+private fun SetStatusBarTouchableExclusionRegion(exclusionRegion: Region, logger: LogBuffer) {
+    val view = LocalView.current
+    val currentExclusionRegion by rememberUpdatedState(exclusionRegion)
+    val outBounds = remember { Rect() }
+    val lastTouchableRegion = remember { Region() }
+
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnComputeInternalInsetsListener { inoutInfo ->
+            inoutInfo.setTouchableInsets(
+                ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION
+            )
+            view.getBoundsOnScreen(outBounds)
+            inoutInfo.touchableRegion.set(outBounds)
+            inoutInfo.touchableRegion.op(currentExclusionRegion, Region.Op.DIFFERENCE)
+            if (lastTouchableRegion != inoutInfo.touchableRegion) {
+                logger.log(
+                    TAG,
+                    LogLevel.DEBUG,
+                    { str1 = inoutInfo.touchableRegion.toString() },
+                    { "Status Bar Touchable Region = $str1" },
+                )
+                lastTouchableRegion.set(inoutInfo.touchableRegion)
+            }
+        }
+        // Add the listener and layout to update the touchable region.
+        view.viewTreeObserver.addOnComputeInternalInsetsListener(listener)
+        view.requestLayout()
+        onDispose { view.viewTreeObserver.removeOnComputeInternalInsetsListener(listener) }
+    }
+
+    LaunchedEffect(exclusionRegion) {
+        // Trigger the OnComputeInternalInsetsListener whenever the exclusion region changes
+        view.requestLayout()
     }
 }
 

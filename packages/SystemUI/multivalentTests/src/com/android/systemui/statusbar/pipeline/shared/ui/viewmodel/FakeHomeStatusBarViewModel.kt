@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
@@ -51,6 +52,7 @@ import org.mockito.Mockito.mock
 class FakeHomeStatusBarViewModel(
     override val operatorNameViewModel: StatusBarOperatorNameViewModel
 ) : HomeStatusBarViewModel, HydratedActivatable() {
+    override val logBuffer = logcatLogBuffer("FakeHomeStatusBarViewModelTableLog")
 
     override val areNotificationsLightsOut = MutableStateFlow(false)
 

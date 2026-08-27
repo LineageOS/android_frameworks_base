@@ -1689,6 +1689,16 @@ flag {
 }
 
 flag {
+    name: "remove_status_bar_input_layer_on_desktop"
+    namespace: "lse_desktop_experience"
+    description: "Removes the status bar input layer used for the app handle on desktop devices."
+    bug: "444730302"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "repository_based_persistence_bg_thread"
     namespace: "lse_desktop_experience"
     description: "Enables repository based persistence to run on background thread."
