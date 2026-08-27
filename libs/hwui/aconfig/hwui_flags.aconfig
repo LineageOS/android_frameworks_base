@@ -331,3 +331,10 @@ flag {
   bug: "360908317"
 }
 
+flag {
+  name: "progressive_blur_api"
+  namespace: "core_graphics"
+  description: "Enable progressive blur API"
+  bug: "460491323"
+}
+
