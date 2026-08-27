@@ -377,8 +377,7 @@ constructor(
             // `isLandscape` after removing AuthContainerView.
             val isLargeScreen =
                 displayStateInteractor.isLargeScreen.value ||
-                    displayStateInteractor.isExtraLargeScreen.value ||
-                    applicationContext.resources.configuration.smallestScreenWidthDp >= 600
+                    displayStateInteractor.isExtraLargeScreen.value
             val isDesktop =
                 applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
             val isEmbedded = embeddedBpApi() && (promptInfo?.isEmbeddedPrompt ?: false)
