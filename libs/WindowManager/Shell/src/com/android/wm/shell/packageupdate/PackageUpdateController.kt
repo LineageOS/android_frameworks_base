@@ -20,6 +20,7 @@ import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -166,9 +167,21 @@ class PackageUpdateController(
 
         val data = originalIntent.data
         val type = originalIntent.type
+        val validData = data?.takeUnless {
+            it.scheme.equals(ContentResolver.SCHEME_FILE, ignoreCase = true)
+        }
+
+        if (data != null && validData == null) {
+            ProtoLog.w(
+                WM_SHELL_PACKAGE_UPDATE,
+                "PackageUpdateController: Dropping file scheme data from intent for task %d",
+                task.taskId,
+            )
+        }
+
         when {
-            (data != null && type != null) -> freshIntent.setDataAndType(data, type)
-            data != null -> freshIntent.data = data
+            (validData != null && type != null) -> freshIntent.setDataAndType(validData, type)
+            validData != null -> freshIntent.data = validData
             type != null -> freshIntent.type = type
         }
 
