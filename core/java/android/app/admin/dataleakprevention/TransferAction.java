@@ -37,7 +37,7 @@ public final class TransferAction implements Parcelable {
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({ACTION_TYPE_DATA_TRANSFER, ACTION_TYPE_SCREEN_CAPTURE})
+    @IntDef({ACTION_TYPE_DATA_TRANSFER, ACTION_TYPE_SCREEN_CAPTURE, ACTION_TYPE_PRINT})
     public @interface ActionType {}
 
     /**
@@ -51,6 +51,25 @@ public final class TransferAction implements Parcelable {
      * sharing the screen.
      */
     public static final int ACTION_TYPE_SCREEN_CAPTURE = 2;
+
+    /**
+     * Indicates a printing action.
+     *
+     * <p>A printing policy is configured via {@link DataLeakPreventionRule} by including this
+     * action type in the rule's {@link TransferActionMatcher}. A printing policy rule specifies:
+     *
+     * <ul>
+     *   <li>A {@link SourceMatcher} (such as {@link AppSourceMatcher}) identifying the source
+     *       application attempting to print.
+     *   <li>An {@link EnforcementAction} specifying the verdict (such as {@link
+     *       EnforcementAction#VERDICT_ALLOWED} or {@link EnforcementAction#VERDICT_BLOCKED}) and
+     *       whether reporting is enabled.
+     * </ul>
+     *
+     * <p>Destination matchers ({@link DestinationMatcher}) are not applicable to printing actions
+     * and are ignored during evaluation even if configured on the rule.
+     */
+    public static final int ACTION_TYPE_PRINT = 3;
 
     private final @ActionType int mActionType;
 
@@ -70,7 +89,9 @@ public final class TransferAction implements Parcelable {
     }
 
     private void checkActionType(@ActionType int actionType) {
-        if (actionType != ACTION_TYPE_DATA_TRANSFER && actionType != ACTION_TYPE_SCREEN_CAPTURE) {
+        if (actionType != ACTION_TYPE_DATA_TRANSFER
+                && actionType != ACTION_TYPE_SCREEN_CAPTURE
+                && actionType != ACTION_TYPE_PRINT) {
             throw new IllegalArgumentException("Invalid action type: " + actionType);
         }
     }
