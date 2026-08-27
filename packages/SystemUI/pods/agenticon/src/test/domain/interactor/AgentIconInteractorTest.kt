@@ -49,6 +49,7 @@ import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.coroutines.assertCompleted
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
@@ -2207,7 +2208,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
 
         // WHEN whisper is dismissed
-        underTest.dismissWhisper("test")
+        underTest.dismissWhisper(WhisperDismissReason.USER_SWIPE)
 
         // THEN transitions back to Icon scene
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -2239,7 +2240,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
 
         // WHEN whisper is dismissed
-        underTest.dismissWhisper("test")
+        underTest.dismissWhisper(WhisperDismissReason.USER_SWIPE)
 
         // THEN transitions back to Icon scene, showing the new task state icon
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -2282,7 +2283,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         contextualDeferred.assertNotCompleted()
 
         // WHEN active whisper is dismissed
-        underTest.dismissWhisper("test")
+        underTest.dismissWhisper(WhisperDismissReason.USER_SWIPE)
 
         // THEN only the active whisper is dismissed, and queued contextual whisper is displayed
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)

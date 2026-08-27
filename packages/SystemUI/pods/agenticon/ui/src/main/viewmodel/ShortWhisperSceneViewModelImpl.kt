@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.display.dagger.PerDisplaySingleton
@@ -87,7 +88,7 @@ constructor(
                 }
             if (clickActionLaunched) {
                 interactor.logClick()
-                dismiss(reason = "user click")
+                dismiss(reason = WhisperDismissReason.USER_CLICK)
             }
         }
     }
@@ -148,7 +149,7 @@ constructor(
         )
     }
 
-    override fun dismiss(reason: String) {
+    override fun dismiss(reason: WhisperDismissReason) {
         agentIconInteractor.dismissWhisper(reason = reason)
     }
 }

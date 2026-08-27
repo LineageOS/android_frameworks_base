@@ -60,6 +60,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.fadedEndEdge
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
@@ -107,7 +108,7 @@ fun ContentScope.ShortWhisperScene(
                         }
                         this[SemanticsActions.Dismiss] =
                             AccessibilityAction(label = null) {
-                                viewModel.dismiss(reason = "accessibility")
+                                viewModel.dismiss(reason = WhisperDismissReason.ACCESSIBILITY)
                                 true
                             }
                     }

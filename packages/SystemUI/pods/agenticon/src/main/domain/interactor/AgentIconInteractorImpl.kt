@@ -44,6 +44,7 @@ import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.agenticon.shared.model.WhisperEventModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -126,7 +127,7 @@ constructor(
                 transition.isInitiatedByUserInput && isFromShortWhisper && isSettledOnRestingScene
 
             if (isWhisperDismissedBySwipe) {
-                dismissWhisper(reason = "user swipe")
+                dismissWhisper(reason = WhisperDismissReason.USER_SWIPE)
             }
         }
     }
@@ -400,8 +401,8 @@ constructor(
         updateRestingSceneIfIdle()
     }
 
-    override fun dismissWhisper(reason: String) {
-        logger.d({ "Whisper dismissed ($str1)" }) { str1 = reason }
+    override fun dismissWhisper(reason: WhisperDismissReason) {
+        logger.d({ "Whisper dismissed ($str1)" }) { str1 = reason.name }
         val activeState = scheduler.activeState.value
         if (activeState is SchedulerState.Active) {
             val activeEvent = activeState.event

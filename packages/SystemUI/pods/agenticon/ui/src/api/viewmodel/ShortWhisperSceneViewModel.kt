@@ -22,6 +22,7 @@ import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import kotlin.time.Duration
 
@@ -65,5 +66,5 @@ interface ShortWhisperSceneViewModel {
     ): Drawable?
 
     /** Dismisses any current whisper. */
-    fun dismiss(reason: String)
+    fun dismiss(reason: WhisperDismissReason)
 }

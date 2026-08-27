@@ -41,6 +41,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -158,7 +159,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper("handleTaskChange")
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
     }
 
     @Test
@@ -281,7 +282,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper("handleTaskChange")
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
     }
 
     @Test
@@ -356,7 +357,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
             kosmos.testScope.runCurrent()
 
-            verify(agentIconInteractor).dismissWhisper("handleTaskChange")
+            verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
         }
 
     @Test
@@ -382,7 +383,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         callbackCaptor.firstValue.setImeWindowStatus(0, InputMethodService.IME_VISIBLE, 0, false)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper("isImeVisible")
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.IME_VISIBLE)
     }
 
     @Test
@@ -509,7 +510,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             binder.dismissWhisper()
             kosmos.testScope.runCurrent()
 
-            verify(agentIconInteractor).dismissWhisper("conversationExit")
+            verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.CONVERSATION_EXIT)
         }
 
     @Test
