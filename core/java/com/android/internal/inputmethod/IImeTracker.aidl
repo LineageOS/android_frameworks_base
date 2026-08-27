@@ -90,6 +90,19 @@ oneway interface IImeTracker {
     void onDispatched(in ImeTracker.Token statsToken);
 
     /**
+     * Called when an IME request branches out and the new branch should be tracked with a separate
+     * token.
+     *
+     * @param parentToken the token associated with the request at the branching moment.
+     * @param childToken the new token.
+     * @param phase the phase at which request branching occurred.
+     * @param startWallTimeMs the wall time in milliseconds when the token was created.
+     * @param startTimestampMs the time since boot in milliseconds when the token was created.
+     */
+    void onFork(in @nullable ImeTracker.Token parentToken, in ImeTracker.Token childToken,
+        int phase, long startWallTimeMs, long startTimestampMs);
+
+    /**
      * Waits until there are no more pending IME visibility requests, up to a given timeout, and
      * notifies the given future.
      *

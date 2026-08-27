@@ -21,6 +21,7 @@ import android.annotation.AnyThread;
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.os.RemoteException;
@@ -140,6 +141,23 @@ public class ImeTrackerServiceWrapper {
     public void onDispatched(@NonNull ImeTracker.Token statsToken) {
         try {
             mService.onDispatched(statsToken);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see com.android.server.inputmethod.ImeTrackerService#onFork
+     */
+    @AnyThread
+    public void onFork(
+            @Nullable ImeTracker.Token parentToken,
+            @NonNull ImeTracker.Token childToken,
+            int phase,
+            long startWallTimeMs,
+            long startTimestampMs) {
+        try {
+            mService.onFork(parentToken, childToken, phase, startWallTimeMs, startTimestampMs);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
