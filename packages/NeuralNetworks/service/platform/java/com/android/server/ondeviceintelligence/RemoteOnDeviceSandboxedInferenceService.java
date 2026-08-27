@@ -95,6 +95,10 @@ public class RemoteOnDeviceSandboxedInferenceService
                 mContext.getUserId());
     }
 
+    boolean isPermanentlyBound() {
+        return getAutoDisconnectTimeoutMs() == -1L;
+    }
+
     protected ComponentName getComponentName() {
         return mComponentName;
     }

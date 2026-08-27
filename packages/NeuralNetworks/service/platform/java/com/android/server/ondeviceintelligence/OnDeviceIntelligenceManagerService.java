@@ -170,6 +170,13 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
     private static final String SYSTEM_PACKAGE = "android";
     private static final long MAX_AGE_MS = TimeUnit.HOURS.toMillis(3);
+    /**
+     * Delay before dispatching {@link #notifyInferenceServiceDisconnected()}.
+     * This delay debounces rapid consecutive disconnect and binder death events,
+     * and provides time for the service process to terminate and restart so that
+     * subsequent recovery or preload requests can be received by the newly initialized service.
+     */
+    private static final long INFERENCE_SERVICE_DISCONNECT_NOTIFY_DELAY_MS = 10000L;
 
     private final Executor resourceClosingExecutor = Executors.newCachedThreadPool();
     private final Executor callbackExecutor = Executors.newCachedThreadPool();
@@ -178,6 +185,9 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     /** Executor to run lifecycle event broadcasts sequentially. */
     private final Executor mLifecycleExecutor = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "odi-lifecycle-broadcast"));
+    @VisibleForTesting
+    final Runnable mNotifyInferenceDisconnectRunnable =
+            this::notifyInferenceServiceDisconnected;
 
 
     private final Context mContext;
@@ -1775,26 +1785,12 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                             @Override
                             public void onDisconnected(
                                     @NonNull IOnDeviceSandboxedInferenceService service) {
-                                ensureRemoteIntelligenceServiceInitialized(false);
-                                RemoteOnDeviceIntelligenceService remoteOnDeviceIntelligenceService
-                                    = getRemoteOnDeviceIntelligenceService();
-                                if (remoteOnDeviceIntelligenceService != null) {
-                                    remoteOnDeviceIntelligenceService
-                                        .run(IOnDeviceIntelligenceService
-                                            ::notifyInferenceServiceDisconnected);
-                                }
+                                scheduleNotifyInferenceServiceDisconnected();
                             }
 
                             @Override
                             public void onBinderDied() {
-                                ensureRemoteIntelligenceServiceInitialized(false);
-                                RemoteOnDeviceIntelligenceService remoteOnDeviceIntelligenceService
-                                    = getRemoteOnDeviceIntelligenceService();
-                                if (remoteOnDeviceIntelligenceService != null) {
-                                    remoteOnDeviceIntelligenceService.run(
-                                            IOnDeviceIntelligenceService
-                                                    ::notifyInferenceServiceDisconnected);
-                                }
+                                scheduleNotifyInferenceServiceDisconnected();
                             }
                             });
             } catch (RuntimeException e) {
@@ -1806,6 +1802,31 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
         }
         return true;
+    }
+
+    @VisibleForTesting
+    void scheduleNotifyInferenceServiceDisconnected() {
+        RemoteOnDeviceSandboxedInferenceService remoteInferenceService =
+                getRemoteInferenceService();
+        if (remoteInferenceService == null || !remoteInferenceService.isPermanentlyBound()) {
+            return;
+        }
+        Handler handler = mServiceThread.getThreadHandler();
+        handler.removeCallbacks(mNotifyInferenceDisconnectRunnable);
+        handler.postDelayed(
+                mNotifyInferenceDisconnectRunnable,
+                INFERENCE_SERVICE_DISCONNECT_NOTIFY_DELAY_MS);
+    }
+
+    @VisibleForTesting
+    void notifyInferenceServiceDisconnected() {
+        ensureRemoteIntelligenceServiceInitialized(false);
+        RemoteOnDeviceIntelligenceService remoteOnDeviceIntelligenceService =
+                getRemoteOnDeviceIntelligenceService();
+        if (remoteOnDeviceIntelligenceService != null) {
+            remoteOnDeviceIntelligenceService.run(
+                    IOnDeviceIntelligenceService::notifyInferenceServiceDisconnected);
+        }
     }
 
     private void registerModelLoadingBroadcasts(IOnDeviceSandboxedInferenceService service) {
@@ -2199,6 +2220,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             if (mRemoteOnDeviceIntelligenceService != null) {
                 mRemoteOnDeviceIntelligenceService.unbind();
                 mRemoteOnDeviceIntelligenceService = null;
+            }
+            if (mServiceThread != null) {
+                mServiceThread.getThreadHandler()
+                    .removeCallbacks(mNotifyInferenceDisconnectRunnable);
             }
             if (mInferencePriorityBindingManager != null) {
                 mInferencePriorityBindingManager.invalidateConnections();
