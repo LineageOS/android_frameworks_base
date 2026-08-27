@@ -1306,12 +1306,20 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                     statusCode = statusCode,
                     shouldReturnResult = true,
                     resultIntent = resultIntent,
-                    isInstallingRegisteredAppStore = isInstallingRegisteredAppStore
+                    isInstallingRegisteredAppStore = isInstallingRegisteredAppStore,
+                    isAppUpdating = isAppUpdating
                 )
             } else if (userDenied) {
                 _installResult.value = InstallAborted(ABORT_REASON_INTERNAL_ERROR)
             } else {
-                _installResult.value = InstallFailed(appSnippet, legacyStatus, statusCode, message, isInstallingRegisteredAppStore = isInstallingRegisteredAppStore)
+                _installResult.value = InstallFailed(
+                    appSnippet,
+                    legacyStatus,
+                    statusCode,
+                    message,
+                    isInstallingRegisteredAppStore = isInstallingRegisteredAppStore,
+                    isAppUpdating = isAppUpdating
+                )
             }
         }
     }

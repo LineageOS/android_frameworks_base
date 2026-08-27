@@ -138,6 +138,7 @@ data class InstallFailed(
      */
     val resultIntent: Intent? = null,
     val isInstallingRegisteredAppStore: Boolean = false,
+    val isAppUpdating: Boolean = false,
 ) : InstallStage(STAGE_FAILED) {
 
     val appIcon: Drawable?

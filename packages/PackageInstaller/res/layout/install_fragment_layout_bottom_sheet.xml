@@ -196,6 +196,7 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:layout_marginTop="@dimen/dialog_inter_element_margin"
+                android:layout_marginHorizontal="@dimen/bottom_sheet_progress_bar_horizontal_padding"
                 android:paddingVertical="@dimen/indeterminate_progress_bar_padding"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:visibility="gone" />
@@ -205,6 +206,7 @@
                 android:layout_height="wrap_content"
                 android:layout_width="match_parent"
                 android:layout_marginTop="@dimen/progress_bar_margin_top"
+                android:layout_marginHorizontal="@dimen/bottom_sheet_progress_bar_horizontal_padding"
                 android:max="100"
                 android:paddingVertical="4dp"
                 style="?android:attr/progressBarStyleHorizontal"
