@@ -60,7 +60,7 @@
                 android:textSize="24sp"
                 android:lineHeight="32sp"
                 android:textColor="?android:attr/textColorPrimary"
-                android:fontFamily="sans-serif"
+                android:fontFamily="@string/config_headlineFontFamily"
                 android:gravity="center" />
 
             <!-- Item 1: Storefront icon + Registered Status Text -->
@@ -85,7 +85,8 @@
                     android:text="@string/ras_gained_detail_registered"
                     android:textSize="14sp"
                     android:lineHeight="20sp"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:fontFamily="@string/config_bodyFontFamily" />
             </LinearLayout>
 
             <!-- Item 2: Info icon + Developer Managed Text -->
@@ -111,7 +112,8 @@
                     android:text="@string/ras_gained_detail_developer"
                     android:textSize="14sp"
                     android:lineHeight="20sp"
-                    android:textColor="?android:attr/textColorSecondary" />
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:fontFamily="@string/config_bodyFontFamily" />
             </LinearLayout>
 
             <!-- Item 3: Learn more about registered app stores link -->
@@ -123,7 +125,8 @@
                 android:text="@string/ras_gained_detail_learn_more"
                 android:textSize="14sp"
                 android:lineHeight="20sp"
-                android:textColor="?android:attr/textColorSecondary" />
+                android:textColor="?android:attr/textColorSecondary"
+                android:fontFamily="@string/config_bodyFontFamily" />
 
             <!-- Item 4: See store terms, policies & support link -->
             <TextView
@@ -134,7 +137,8 @@
                 android:text="@string/ras_gained_detail_terms"
                 android:textSize="14sp"
                 android:lineHeight="20sp"
-                android:textColor="?android:attr/textColorSecondary" />
+                android:textColor="?android:attr/textColorSecondary"
+                android:fontFamily="@string/config_bodyFontFamily" />
 
         </LinearLayout>
     </ScrollView>
@@ -149,12 +153,17 @@
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="24dp"
         android:text="@string/ras_dialog_button_got_it"
-        android:textColor="?android:attr/colorAccent"
-        android:background="@drawable/ras_dialog_button_outline"
+        android:textColor="?android:attr/textColorPrimaryInverse"
+        android:background="@drawable/ras_dialog_button_filled"
+        android:fontFamily="@string/config_headlineFontFamilyMedium"
+        android:textSize="14sp"
+        android:textAllCaps="false"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:paddingTop="10dp"
         android:paddingBottom="10dp"
+        android:gravity="center"
+        android:minWidth="0dp"
         android:minHeight="48dp" />
 
 </LinearLayout>
