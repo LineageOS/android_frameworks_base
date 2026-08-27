@@ -41,7 +41,7 @@ import kotlin.math.abs
  */
 class NestedScrollTouchHelper(
     private val hostView: ViewGroup,
-    private val clientInfo: InsightSurfaceClientInfo,
+    private var clientInfo: InsightSurfaceClientInfo,
     private val canHostScrollHorizontally: (direction: Int) -> Boolean,
 ) {
     private val viewConfig = ViewConfiguration.get(hostView.context)
@@ -49,10 +49,11 @@ class NestedScrollTouchHelper(
     private val minFlingVelocity = viewConfig.scaledMinimumFlingVelocity
     private val maxFlingVelocity = viewConfig.scaledMaximumFlingVelocity
 
-    private val shouldHorizontalNestedScroll =
-        (clientInfo.nestedScrollAxes and SCROLL_AXIS_HORIZONTAL) != 0
-    private val shouldVerticalNestedScroll =
-        (clientInfo.nestedScrollAxes and SCROLL_AXIS_VERTICAL) != 0
+    private val shouldHorizontalNestedScroll: Boolean
+        get() = (clientInfo.nestedScrollAxes and SCROLL_AXIS_HORIZONTAL) != 0
+
+    private val shouldVerticalNestedScroll: Boolean
+        get() = (clientInfo.nestedScrollAxes and SCROLL_AXIS_VERTICAL) != 0
 
     private var lockedAxis = SCROLL_AXIS_NONE
     private var isNestedScrollingToClient = false
@@ -65,13 +66,21 @@ class NestedScrollTouchHelper(
     private var lastTouchX = 0f
     private var lastTouchY = 0f
 
+    /** Updates the active client info to reflect dynamic property changes (e.g. scroll axes). */
+    fun onClientInfoUpdated(newClientInfo: InsightSurfaceClientInfo) {
+        this.clientInfo = newClientInfo
+    }
+
     /**
      * Intercepts touch event dispatching to manage single-axis nested scroll gestures.
      *
      * @param ev The motion event being dispatched.
      * @param superDispatch The fallback dispatch action (e.g. `super.dispatchTouchEvent(ev)`).
      */
-    fun dispatchTouchEvent(ev: MotionEvent, superDispatch: (MotionEvent) -> Boolean): Boolean {
+    fun dispatchTouchEvent(
+        ev: MotionEvent,
+        superDispatch: (MotionEvent) -> Boolean = { true },
+    ): Boolean {
         if (velocityTracker == null) {
             velocityTracker = VelocityTracker.obtain()
         }

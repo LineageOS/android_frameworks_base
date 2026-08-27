@@ -18,18 +18,23 @@ package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
 import android.app.Service
+import android.app.personalcontext.IOpCallback
 import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.IBinder
 import android.os.ParcelUuid
+import android.os.RemoteException
+import android.os.ResultReceiver
 import android.service.personalcontext.PersonalContextManager
+import android.service.personalcontext.embedded.IInsightSurfaceSession
 import android.service.personalcontext.embedded.IInsightVisualizer
 import android.service.personalcontext.embedded.IRemoteViewsReceiver
 import android.service.personalcontext.embedded.IVisualizationEventCallback
 import android.service.personalcontext.embedded.IVisualizerViewHost
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo
+import android.service.personalcontext.embedded.InsightSurfaceClientUpdate
 import android.service.personalcontext.embedded.VisualizerViewAction
 import android.service.personalcontext.hint.ContextHintWrapper
 import android.service.personalcontext.insight.ContextInsight
@@ -75,6 +80,7 @@ constructor(
         val visualizerBinder: IInsightVisualizer?,
         val eventCallback: IVisualizationEventCallback?,
         val windowContext: Context,
+        var lastHints: List<ContextHintWrapper>? = null,
         var currentRemoteViews: RemoteViews? = null,
         var currentInteractionHandler: RemoteViews.InteractionHandler? = null,
         val understanderComponentId: UUID? = null,
@@ -144,8 +150,26 @@ constructor(
                 }
 
             scvh.setView(rootFrame, width, height)
-            // TODO(b/543472350): Implement IInsightSurfaceSession for client update functionality.
-            clientInfo.client.onSurfaceCreated(scvh.surfacePackage, null)
+            val sessionBinder =
+                object : IInsightSurfaceSession.Stub() {
+                    override fun onClientUpdated(
+                        update: InsightSurfaceClientUpdate?,
+                        result: ResultReceiver?,
+                        opCallback: IOpCallback?,
+                    ) {
+                        if (update == null) {
+                            Log.w(TAG, "onClientUpdated: update is null for $clientId")
+                            notifyUpdateResult(result, opCallback, UPDATE_DECLINED)
+                            return
+                        }
+
+                        Log.d(TAG, "onClientUpdated for clientId=$clientId")
+                        mainExecutor.execute {
+                            updateClientInfoInternal(clientId, update, result, opCallback)
+                        }
+                    }
+                }
+            clientInfo.client.onSurfaceCreated(scvh.surfacePackage, sessionBinder)
 
             val understanderDeathRecipient = IBinder.DeathRecipient {
                 Log.w(TAG, "Understander binder died for clientId=$clientId")
@@ -454,6 +478,7 @@ constructor(
         val session = activeSessions[clientId]
         val visualizerBinder = session?.visualizerBinder
         if (session != null && visualizerBinder != null) {
+            session.lastHints = hints
             val interactionHandler =
                 createInteractionHandler(
                     clientId,
@@ -507,6 +532,61 @@ constructor(
                     hostInitiated = true,
                 )
             }
+        }
+    }
+
+    private fun updateClientInfoInternal(
+        clientId: UUID,
+        update: InsightSurfaceClientUpdate,
+        result: ResultReceiver? = null,
+        opCallback: IOpCallback? = null,
+    ) {
+        val session = activeSessions[clientId]
+        if (session == null) {
+            Log.w(TAG, "updateClientInfoInternal: session not found for $clientId")
+            notifyUpdateResult(result, opCallback, IInsightSurfaceSession.UPDATE_DECLINED)
+            return
+        }
+
+        val newClientInfo = session.clientInfo.createInfoFromUpdate(update)
+        session.clientInfo = newClientInfo
+        val rootFrame = session.scvh.view as? ViewGroup
+        rootFrame?.setBackgroundColor(newClientInfo.backgroundColor.toArgb())
+        val listener = rootFrame?.getChildAt(0) as? ClientInfoListener
+        listener?.onClientInfoUpdated(newClientInfo)
+
+        val requiresNewRemoteViews =
+            // Ask for a new RemoteViews for width/height in case the visualizer may want a new
+            // layout.
+            update.hasUpdate(InsightSurfaceClientUpdate.KEY_MEASURE_SPEC_WIDTH) ||
+                update.hasUpdate(InsightSurfaceClientUpdate.KEY_MEASURE_SPEC_HEIGHT) ||
+                // Configuration updates may require a new visualizer layout.
+                update.hasUpdate(InsightSurfaceClientUpdate.KEY_CONFIGURATION) ||
+                // We have no visibility into bundle extras, request a new view.
+                update.hasUpdate(InsightSurfaceClientUpdate.KEY_BUNDLE)
+
+        val hints = session.lastHints
+        if (requiresNewRemoteViews && session.visualizerBinder != null && hints != null) {
+            Log.d(
+                TAG,
+                "updateClientInfoInternal: update requires new RemoteViews, requesting for clientId=$clientId",
+            )
+            sendHintsInternal(clientId, hints)
+        }
+
+        notifyUpdateResult(result, opCallback, IInsightSurfaceSession.UPDATE_OK)
+    }
+
+    private fun notifyUpdateResult(
+        result: ResultReceiver?,
+        opCallback: IOpCallback?,
+        resultCode: Int,
+    ) {
+        result?.send(resultCode, null)
+        try {
+            opCallback?.signalCompletion()
+        } catch (e: RemoteException) {
+            Log.e(TAG, "Error signaling opCallback completion", e)
         }
     }
 
