@@ -57,7 +57,6 @@ import androidx.test.filters.LargeTest;
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
-import com.android.server.am.MemoryLimiter.TargetBucket;
 import com.android.server.am.PmgdConfigReader.WatchedProcess;
 
 import org.junit.After;
@@ -236,7 +235,7 @@ public class MemoryLimiterTest {
 
         // A single over-limit event.  The limit is configured limit in bytes.  The percent is the
         // percentage of available memory represented by the limit.
-        record Event(int pid, int uid, int type, long limit, @TargetBucket int bucket) {}
+        record Event(int pid, int uid, int type, long limit, @ProcessState int state) {}
 
         // The events received by this controller.
         final ArrayList<Event> mEvents = new ArrayList<>();
@@ -298,14 +297,14 @@ public class MemoryLimiterTest {
         // Capture an actual event.
         @Override
         public void onLimitExceeded(int pid, int uid, int type, long limit, String pkg,
-                @TargetBucket int bucket) {
+                @ProcessState int state) {
             if (type != MemoryLimiter.LIMIT_TYPE_ANON_SWAP) {
                 // The test only evaluates AnonSwap events.
                 return;
             }
             synchronized (mLock) {
                 mLatch.countDown();
-                mEvents.add(new Event(pid, uid, type, limit, bucket));
+                mEvents.add(new Event(pid, uid, type, limit, state));
             }
         }
 
@@ -1488,11 +1487,21 @@ public class MemoryLimiterTest {
         MemoryLimiter.Injector injector = new MemoryLimiter.Injector(null, null, mockAmi);
 
         // We test the Injector's killProcess method directly to avoid the delay in Controller.
-        injector.killProcess(1234, 10001, "MemoryLimiter:AnonSwap");
+        injector.killProcess(1234, 10001,
+                new MemoryLimiter.KillRequest("MemoryLimiter:AnonSwap", false));
 
         verify(mockAmi).killProcess(eq(1234),
                 eq(ApplicationExitInfo.REASON_MEMORY_LIMITER),
                 eq(ApplicationExitInfo.SUBREASON_KILL_PID),
+                eq("MemoryLimiter:AnonSwap"));
+
+        // Test again, simulating a group kill.
+        injector.killProcess(1234, 10001,
+                new MemoryLimiter.KillRequest("MemoryLimiter:AnonSwap", true));
+
+        verify(mockAmi).killProcess(eq(1234),
+                eq(ApplicationExitInfo.REASON_MEMORY_LIMITER),
+                eq(ApplicationExitInfo.SUBREASON_KILL_UID),
                 eq("MemoryLimiter:AnonSwap"));
     }
 
