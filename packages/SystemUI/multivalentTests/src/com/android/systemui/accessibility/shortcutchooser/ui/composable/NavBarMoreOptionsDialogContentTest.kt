@@ -48,6 +48,8 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
             NavBarMoreOptionsDialogContent(
                 targets = emptyList(),
                 selectedTarget = null,
+                showEditButton = false,
+                onEditClick = {},
                 onDoneClick = {},
                 onTargetSelected = {},
             )
@@ -65,6 +67,24 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
     }
 
     @Test
+    fun dialog_showsEditButton() {
+        composeRule.setContent {
+            NavBarMoreOptionsDialogContent(
+                targets = emptyList(),
+                selectedTarget = null,
+                showEditButton = true,
+                onEditClick = {},
+                onDoneClick = {},
+                onTargetSelected = {},
+            )
+        }
+
+        composeRule
+            .onNodeWithText(context.getString(R.string.accessibility_shortcutchooser_edit_button))
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun dialog_showsTargets_andHighlightsSelected() {
         val target1 = createTarget("Target 1")
         val target2 = createTarget("Target 2")
@@ -75,6 +95,8 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
             NavBarMoreOptionsDialogContent(
                 targets = targets,
                 selectedTarget = selectedTarget.value,
+                showEditButton = false,
+                onEditClick = {},
                 onDoneClick = {},
                 onTargetSelected = { selectedTarget.value = it.targetName },
             )
@@ -100,6 +122,8 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
             NavBarMoreOptionsDialogContent(
                 targets = targets,
                 selectedTarget = selectedTargetName.value,
+                showEditButton = false,
+                onEditClick = {},
                 onDoneClick = {},
                 onTargetSelected = { selectedTargetName.value = it.targetName },
             )
@@ -118,6 +142,8 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
             NavBarMoreOptionsDialogContent(
                 targets = emptyList(),
                 selectedTarget = null,
+                showEditButton = false,
+                onEditClick = {},
                 onDoneClick = { doneClicked = true },
                 onTargetSelected = {},
             )
@@ -128,6 +154,27 @@ class NavBarMoreOptionsDialogContentTest : SysuiTestCase() {
             .performClick()
 
         assertThat(doneClicked).isTrue()
+    }
+
+    @Test
+    fun dialog_clickingEdit_invokesCallback() {
+        var editClicked = false
+        composeRule.setContent {
+            NavBarMoreOptionsDialogContent(
+                targets = emptyList(),
+                selectedTarget = null,
+                showEditButton = true,
+                onEditClick = { editClicked = true },
+                onDoneClick = {},
+                onTargetSelected = {},
+            )
+        }
+
+        composeRule
+            .onNodeWithText(context.getString(R.string.accessibility_shortcutchooser_edit_button))
+            .performClick()
+
+        assertThat(editClicked).isTrue()
     }
 
     private fun createTarget(label: String): AccessibilityTargetModel {
