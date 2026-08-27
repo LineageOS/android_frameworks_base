@@ -3937,6 +3937,34 @@ class Task extends TaskFragment {
     }
 
     @Override
+    boolean setVisibleRequested(boolean visible) {
+        final boolean previousVisibleRequested = isVisibleRequested();
+        if (!super.setVisibleRequested(visible)) return false;
+        if (Flags.collectChangeForPreviouslyVisibleTasks()
+                && !previousVisibleRequested
+                && visible
+                && isVisible()
+                && mTransitionController.isCollecting()) {
+            final Transition transition = mTransitionController.getCollectingTransition();
+            final Transition.ChangeInfo change = transition != null
+                    ? transition.mChanges.get(this) : null;
+            if (change != null
+                    && change.mVisible
+                    && change.mSnapshot == null
+                    && shouldStartChangeTransition(change.mWindowingMode, change.mAbsoluteBounds)) {
+                // This Task was already visible at the start of the collecting transition
+                // (tracked via ChangeInfo.mVisible) but was temporarily made not visible-requested
+                // (e.g. during a home transition dispatch) and experienced bounds or windowing mode
+                // changes before being requested visible again (e.g. during transition request
+                // handling). Capture and freeze its starting surface before client configuration
+                // updates occur.
+                mTransitionController.collectVisibleChange(this);
+            }
+        }
+        return true;
+    }
+
+    @Override
     protected boolean onChildVisibleRequestedChanged(@Nullable WindowContainer child) {
         if (!super.onChildVisibleRequestedChanged(child)) return false;
         sendTaskFragmentParentInfoChangedIfNeeded();

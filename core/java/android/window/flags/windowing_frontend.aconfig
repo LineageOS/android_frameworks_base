@@ -857,6 +857,16 @@ flag {
 }
 
 flag {
+    name: "collect_change_for_previously_visible_tasks"
+    namespace: "aaos_core_contrib"
+    description: "Capture visible change when tasks become visibleRequested after bounds or mode changes"
+    bug: "537836711"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "transition_timeout_for_non_transient"
     namespace: "windowing_frontend"
     description: "Adds a safety timeout for non-transient transitions to prevent stuck transition state"
