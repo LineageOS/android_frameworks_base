@@ -206,4 +206,12 @@ public class SurfaceControlTest {
             target2.release();
         }
     }
+
+    @Test
+    public void testIsGraphiteEnabled() {
+        // Verify that the flag is consistent and exercise the API.
+        boolean enabled1 = SurfaceControl.isGraphiteEnabled();
+        boolean enabled2 = SurfaceControl.isGraphiteEnabled();
+        assertEquals(enabled1, enabled2);
+    }
 }
