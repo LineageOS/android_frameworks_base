@@ -35,6 +35,9 @@ import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 
 import java.io.PrintWriter;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -57,6 +60,8 @@ public class ContextLogger implements
     private static final int MAX_RECENT_ACCESSES_TO_KEEP = 25;
     private static final String TRACE_TRACK_HINTS = "PersonalContextHintWorkflows";
     private static final String TRACE_TRACK_INSIGHTS = "PersonalContextInsightWorkflows";
+    private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern(
+            "MM-dd HH:mm:ss.SSS").withZone(ZoneId.systemDefault());
 
     private final Executor mExecutor;
     private final Queue<Timeline> mRecentRefinerTimelines = new ConcurrentLinkedQueue<>();
@@ -75,6 +80,7 @@ public class ContextLogger implements
             long flowId,
             Collection<ContextHint> hints,
             Collection<ContextDestination> destinations) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
@@ -85,8 +91,8 @@ public class ContextLogger implements
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
-            flowTimeline.addStringDetail(
-                    "Hint workflow %s started with %s hints", flowId, hints.size());
+            flowTimeline.addStringDetail(timestamp, "Hint workflow %s started with %s hints",
+                    flowId, hints.size());
 
             flowTimeline.addHintListDetail(hints);
             flowTimeline.addRenderTokenListDetail(hints);
@@ -100,6 +106,7 @@ public class ContextLogger implements
     @Override
     public void onHintsSentToComponent(
             long flowId, Collection<ContextHint> hints, Component component) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS,
                     "Hints Sent -> " + component.getClass().getSimpleName());
@@ -108,8 +115,8 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(
-                    "Hint workflow %s sent %s hints to refiner/understander", flowId, hints.size());
+            flowTimeline.addStringDetail(timestamp, "Sent %s hints to refiner/understander",
+                    hints.size());
 
             flowTimeline.addComponentDetail(component);
             flowTimeline.addHintListDetail(hints);
@@ -120,6 +127,7 @@ public class ContextLogger implements
     @Override
     public void onHintsReceivedFromRefiner(
             long flowId, Collection<ContextHint> hints, Refiner refiner) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS,
                     "Hints Received -> " + refiner.getClass().getSimpleName());
@@ -128,10 +136,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(
-                    "Hint workflow %s received %s hints from refiner",
-                    flowId,
-                    hints.size());
+            flowTimeline.addStringDetail(timestamp, "Received %s hints from refiner", hints.size());
 
             flowTimeline.addComponentDetail(refiner);
             flowTimeline.addHintListDetail(hints);
@@ -142,6 +147,7 @@ public class ContextLogger implements
     @Override
     public void onInsightsReceivedFromUnderstander(
             long flowId, Collection<ContextInsight> insights, Understander understander) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
                     "Insights Received -> " + understander.getClass().getSimpleName());
@@ -150,9 +156,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(
-                    "Hint workflow %s received %s insights from understander",
-                    flowId,
+            flowTimeline.addStringDetail(timestamp, "Received %s insights from understander",
                     insights.size());
 
             flowTimeline.addComponentDetail(understander);
@@ -162,8 +166,8 @@ public class ContextLogger implements
 
     /** Called when insights are actually published. */
     @Override
-    public void onInsightsPublished(
-            long flowId, Collection<ContextInsight> insights) {
+    public void onInsightsPublished(long flowId, Collection<ContextInsight> insights) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
                     "Insights Published");
@@ -172,10 +176,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(
-                    "Hint workflow %s published %s insights",
-                    flowId,
-                    insights.size());
+            flowTimeline.addStringDetail(timestamp, "Published %s insights", insights.size());
 
             flowTimeline.addInsightListDetail(insights);
         });
@@ -184,6 +185,7 @@ public class ContextLogger implements
     /** Called when a workflow stops. */
     @Override
     public void onHintProcessingWorkflowFinished(long flowId) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackEnd(
                     Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS, (int) flowId);
@@ -192,7 +194,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail("Hint workflow %s finished", flowId);
+            flowTimeline.addStringDetail(timestamp, "Finished");
 
             flushHintProcessingWorkflowTimeline(flowId, flowTimeline);
         });
@@ -201,6 +203,7 @@ public class ContextLogger implements
     /** Called when a workflow has an unexpected error. */
     @Override
     public void onHintProcessingWorkflowError(long flowId, Throwable t) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackEnd(
                     Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS, (int) flowId);
@@ -209,7 +212,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail("Hint workflow %s failed", flowId);
+            flowTimeline.addStringDetail(timestamp, "Failed");
             flowTimeline.addThrowableDetail(t);
 
             flushHintProcessingWorkflowTimeline(flowId, flowTimeline);
@@ -227,6 +230,7 @@ public class ContextLogger implements
     /** Called when a workflow is started. */
     @Override
     public void onRendererWorkflowStarted(long flowId, @Nullable ContextInsight insight) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
@@ -238,9 +242,9 @@ public class ContextLogger implements
             final Timeline flowTimeline = new Timeline();
 
             if (insight == null) {
-                flowTimeline.addStringDetail("Embedded workflow %s started", flowId);
+                flowTimeline.addStringDetail(timestamp, "Embedded workflow %s started", flowId);
             } else {
-                flowTimeline.addStringDetail("Insight workflow %s started", flowId);
+                flowTimeline.addStringDetail(timestamp, "Insight workflow %s started", flowId);
                 flowTimeline.addInsightDetail(insight);
             }
 
@@ -250,8 +254,8 @@ public class ContextLogger implements
 
     /** Called when an insight is sent to a renderer. */
     @Override
-    public void onInsightSentToRenderer(
-            long flowId, ContextInsight insight, Renderer renderer) {
+    public void onInsightSentToRenderer(long flowId, ContextInsight insight, Renderer renderer) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
                     "Insight Sent -> " + renderer.getClass().getSimpleName());
@@ -260,7 +264,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail("Insight workflow %s sent insight to renderer", flowId);
+            flowTimeline.addStringDetail(timestamp, "Sent insight to renderer");
             flowTimeline.addComponentDetail(renderer);
         });
     }
@@ -268,6 +272,7 @@ public class ContextLogger implements
     /** Called when a workflow stops. */
     @Override
     public void onRendererWorkflowFinished(long flowId) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackEnd(
                     Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS, (int) flowId);
@@ -276,7 +281,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail("Insight workflow %s finished", flowId);
+            flowTimeline.addStringDetail(timestamp, "Finished");
 
             flushRendererWorkflowTimeline(flowId, flowTimeline);
         });
@@ -285,6 +290,7 @@ public class ContextLogger implements
     /** Called when a workflow has an unexpected error. */
     @Override
     public void onRendererWorkflowError(long flowId, Throwable t) {
+        final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackEnd(
                     Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS, (int) flowId);
@@ -293,7 +299,7 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail("Insight workflow %s failed", flowId);
+            flowTimeline.addStringDetail(timestamp, "Failed");
             flowTimeline.addThrowableDetail(t);
 
             flushRendererWorkflowTimeline(flowId, flowTimeline);
@@ -371,6 +377,15 @@ public class ContextLogger implements
 
         public void addStringDetail(String pattern, Object... args) {
             mDetails.add(TextUtils.formatSimple(pattern, args));
+        }
+
+        /**
+         * Add a string detail to the logs that is prefixed with the given timestamp.
+         */
+        public void addStringDetail(Instant timestamp, String pattern, Object... args) {
+            final String message = TextUtils.formatSimple(pattern, args);
+            mDetails.add(TextUtils.formatSimple("[%s] %s", TIMESTAMP_FORMATTER.format(timestamp),
+                    message));
         }
 
         private void addRenderTokenListDetailFromPublishedHints(
