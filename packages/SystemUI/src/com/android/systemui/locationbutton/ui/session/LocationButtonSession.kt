@@ -39,6 +39,7 @@ import android.util.Slog
 import android.view.SurfaceControlViewHost
 import android.view.WindowManager
 import android.window.TrustedPresentationThresholds
+import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.platform.ComposeView
 import com.android.internal.graphics.ColorUtils
 import com.android.systemui.locationbutton.domain.interactor.LocationButtonInteractor
@@ -269,6 +270,11 @@ class LocationButtonSession(
         } finally {
             Trace.endSection()
         }
+    }
+
+    @VisibleForTesting
+    fun handleLocationButtonClickForTesting() {
+        handleLocationButtonClick()
     }
 
     private fun registerTrustedPresentationListener() {
