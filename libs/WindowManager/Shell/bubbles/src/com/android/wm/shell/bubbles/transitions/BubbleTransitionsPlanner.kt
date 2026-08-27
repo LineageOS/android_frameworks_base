@@ -44,8 +44,8 @@ class BubbleTransitionsPlanner(
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
     ) {
-        detachTasksLeavingBubbleMode(fullInfo)
-        planTransitionAnimations(plan, fullInfo, transition, info, startTransaction)
+        //        detachTasksLeavingBubbleMode(fullInfo)
+        //        planTransitionAnimations(plan, fullInfo, transition, info, startTransaction)
     }
 
     private fun detachTasksLeavingBubbleMode(fullInfo: TransitionInfo) {

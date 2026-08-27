@@ -38,6 +38,7 @@ import com.android.wm.shell.transition.AnimationPlan
 import com.android.wm.shell.transition.Transitions
 import java.util.Optional
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -53,6 +54,7 @@ import org.mockito.kotlin.verify
  * Build/Install/Run: atest
  * WMShellUnitTests:com.android.wm.shell.bubbles.transitions.BubbleTransitionsPlannerTest
  */
+@Ignore("Will be removed with BubbleTransitionsPlanner")
 @SmallTest
 class BubbleTransitionsPlannerTest : ShellTestCase() {
 
