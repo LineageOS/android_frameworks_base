@@ -4253,7 +4253,6 @@ public final class PowerManager {
             this(flags, tag, packageName, displayId, SystemClock::uptimeMillis);
         }
 
-        /** @hide */
         @Hide
         WakeLock(int flags, String tag, String packageName, int displayId,
                 LongSupplier clock) {

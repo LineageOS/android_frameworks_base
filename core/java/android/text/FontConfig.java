@@ -618,7 +618,6 @@ public final class FontConfig implements Parcelable {
 
         /**
          * Returns a string representation of the preload strategy.
-         * @hide
          */
         @Hide
         public static String preloadStrategyToString(@PreloadStrategy int preloadStrategy) {

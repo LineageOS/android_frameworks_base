@@ -118,7 +118,6 @@ public final class PackageDetails {
      * Constructs a {@link PackageDetails} object from a transport object.
      *
      * @param transport the transport object.
-     * @hide
      */
     @Hide
     public PackageDetails(@NonNull PackageDetailsTransport transport) {
@@ -139,7 +138,6 @@ public final class PackageDetails {
     /**
      * Returns the transport representation of this {@link PackageDetails}.
      *
-     * @hide
      */
     @Hide
     public @NonNull PackageDetailsTransport createTransport() {
