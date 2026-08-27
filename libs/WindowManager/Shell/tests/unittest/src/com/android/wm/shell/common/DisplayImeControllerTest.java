@@ -21,6 +21,7 @@ import static android.view.InsetsSource.ID_IME;
 import static android.view.Surface.ROTATION_0;
 import static android.view.WindowInsets.Type.ime;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,12 +41,16 @@ import static org.mockito.Mockito.when;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.os.Looper;
+import android.os.SystemProperties;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.view.IWindowManager;
 import android.view.InsetsSource;
 import android.view.InsetsSourceControl;
 import android.view.InsetsState;
 import android.view.SurfaceControl;
+import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
 
 import androidx.test.filters.SmallTest;
@@ -310,6 +315,127 @@ public class DisplayImeControllerTest extends ShellTestCase {
         inOrder.verify(mockPp).onImeEndPositioning(
                 anyInt(), eq(true) /* cancel */, any());
         inOrder.verifyNoMoreInteractions();
+    }
+
+    @EnableFlags(Flags.FLAG_DISPLAY_IME_CONTROLLER_CONFIGURABLE_ANIMATION_DURATION_FOR_TESTING)
+    @Test
+    public void animationDuration_defaultsToStaticFieldsWhenNoOverride() {
+        Looper.prepare();
+
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(false), insetsSourceControl());
+
+        final String originalShowDuration =
+                SystemProperties.get("persist.wm.debug.ime_show_shell_animation_duration", "");
+        final String originalHideDuration =
+                SystemProperties.get("persist.wm.debug.ime_hide_shell_animation_duration", "");
+        try {
+            // Clear any overrides (mostly in case there is a test isolation issue)
+            SystemProperties.set("persist.wm.debug.ime_show_shell_animation_duration", "");
+            SystemProperties.set("persist.wm.debug.ime_hide_shell_animation_duration", "");
+
+            // Request IME visible to trigger show animation
+            mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(
+                    DisplayImeController.ANIMATION_DURATION_SHOW_MS,
+                    mPerDisplay.mAnimation.getDuration());
+
+            // Request IME hidden to trigger hide animation
+            mPerDisplay.setImeInputTargetRequestedVisibility(false, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(
+                    DisplayImeController.ANIMATION_DURATION_HIDE_MS,
+                    mPerDisplay.mAnimation.getDuration());
+        } finally {
+            SystemProperties.set(
+                    "persist.wm.debug.ime_show_shell_animation_duration", originalShowDuration);
+            SystemProperties.set(
+                    "persist.wm.debug.ime_hide_shell_animation_duration", originalHideDuration);
+        }
+    }
+
+    @EnableFlags(Flags.FLAG_DISPLAY_IME_CONTROLLER_CONFIGURABLE_ANIMATION_DURATION_FOR_TESTING)
+    @Test
+    public void animationDuration_canBeOverriddenBySystemProperties() {
+        Looper.prepare();
+
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(false), insetsSourceControl());
+
+        final String originalShowDuration =
+                SystemProperties.get("persist.wm.debug.ime_show_shell_animation_duration", "");
+        final String originalHideDuration =
+                SystemProperties.get("persist.wm.debug.ime_hide_shell_animation_duration", "");
+        try {
+            // These numbers do not carry any meaning besides being different from default animation
+            // durations
+            final int showDurationOverrideMillis = 634;
+            final int hideDurationOverrideMillis = 798;
+            SystemProperties.set(
+                    "persist.wm.debug.ime_show_shell_animation_duration",
+                    String.valueOf(showDurationOverrideMillis));
+            SystemProperties.set(
+                    "persist.wm.debug.ime_hide_shell_animation_duration",
+                    String.valueOf(hideDurationOverrideMillis));
+
+            // Request IME visible to trigger startAnimation()
+            mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(showDurationOverrideMillis, mPerDisplay.mAnimation.getDuration());
+
+            // Request IME hidden to trigger hide animation
+            mPerDisplay.setImeInputTargetRequestedVisibility(false, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(hideDurationOverrideMillis, mPerDisplay.mAnimation.getDuration());
+        } finally {
+            SystemProperties.set(
+                    "persist.wm.debug.ime_show_shell_animation_duration", originalShowDuration);
+            SystemProperties.set(
+                    "persist.wm.debug.ime_hide_shell_animation_duration", originalHideDuration);
+        }
+    }
+
+    @DisableFlags(Flags.FLAG_DISPLAY_IME_CONTROLLER_CONFIGURABLE_ANIMATION_DURATION_FOR_TESTING)
+    @Test
+    public void animationDuration_cannotBeOverriddenBySystemPropertiesWhenFlagDisabled() {
+        Looper.prepare();
+
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(false), insetsSourceControl());
+
+        final String originalShowDuration =
+                SystemProperties.get("persist.wm.debug.ime_show_shell_animation_duration", "");
+        final String originalHideDuration =
+                SystemProperties.get("persist.wm.debug.ime_hide_shell_animation_duration", "");
+        try {
+            // These numbers do not carry any meaning besides being different from default animation
+            // durations
+            final int showDurationOverrideMillis = 634;
+            final int hideDurationOverrideMillis = 798;
+            SystemProperties.set(
+                    "persist.wm.debug.ime_show_shell_animation_duration",
+                    String.valueOf(showDurationOverrideMillis));
+            SystemProperties.set(
+                    "persist.wm.debug.ime_hide_shell_animation_duration",
+                    String.valueOf(hideDurationOverrideMillis));
+
+            // Request IME visible to trigger startAnimation()
+            mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(
+                    DisplayImeController.ANIMATION_DURATION_SHOW_MS,
+                    mPerDisplay.mAnimation.getDuration());
+
+            // Request IME hidden to trigger hide animation
+            mPerDisplay.setImeInputTargetRequestedVisibility(false, ImeTracker.Token.empty());
+            assertNotNull(mPerDisplay.mAnimation);
+            assertEquals(
+                    DisplayImeController.ANIMATION_DURATION_HIDE_MS,
+                    mPerDisplay.mAnimation.getDuration());
+        } finally {
+            SystemProperties.set(
+                    "persist.wm.debug.ime_show_shell_animation_duration", originalShowDuration);
+            SystemProperties.set(
+                    "persist.wm.debug.ime_hide_shell_animation_duration", originalHideDuration);
+        }
     }
 
     private InsetsSourceControl[] insetsSourceControl() {

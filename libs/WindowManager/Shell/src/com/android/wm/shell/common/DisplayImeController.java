@@ -34,6 +34,7 @@ import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.EventLog;
@@ -671,8 +672,21 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             mAnimation = show
                     ? ValueAnimator.ofFloat(0f, 1f)
                     : ValueAnimator.ofFloat(1f, 0f);
-            mAnimation.setDuration(
-                    show ? ANIMATION_DURATION_SHOW_MS : ANIMATION_DURATION_HIDE_MS);
+
+            if (Flags.displayImeControllerConfigurableAnimationDurationForTesting()) {
+                mAnimation.setDuration(
+                        show
+                            ? SystemProperties.getInt(
+                                "persist.wm.debug.ime_show_shell_animation_duration",
+                                ANIMATION_DURATION_SHOW_MS)
+                            : SystemProperties.getInt(
+                                "persist.wm.debug.ime_hide_shell_animation_duration",
+                                ANIMATION_DURATION_HIDE_MS));
+            } else {
+                mAnimation.setDuration(
+                        show ? ANIMATION_DURATION_SHOW_MS : ANIMATION_DURATION_HIDE_MS);
+            }
+
             if (seek) {
                 mAnimation.setCurrentFraction(seekValue);
             } else {
