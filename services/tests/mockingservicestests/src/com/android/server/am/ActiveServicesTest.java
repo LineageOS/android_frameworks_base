@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -44,6 +45,7 @@ import static org.mockito.Mockito.verify;
 
 import android.Manifest;
 import android.app.ActivityManagerInternal;
+import android.app.ActivityManager;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
 import android.app.ActivityOptions;
 import android.app.AnrTypes;
@@ -85,6 +87,7 @@ import android.service.voice.VisualQueryDetectionService;
 import android.service.wearable.WearableSensingService;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.SparseArray;
 import android.webkit.WebViewZygote;
 
@@ -175,6 +178,8 @@ public final class ActiveServicesTest {
                 new ActivityManagerService.Injector(mock(Context.class)));
         setFieldValue(ActivityManagerService.class, mService, "mServices",
                 mock(ActiveServices.class));
+        setFieldValue(ActivityManagerService.class, mService, "mForegroundServiceStateListeners",
+                new ArrayList<>());
     }
 
     @After
@@ -1230,10 +1235,22 @@ public final class ActiveServicesTest {
         AppProfiler profiler = mock(AppProfiler.class);
         setFieldValue(ActivityManagerService.class, mService, "mAppProfiler", profiler);
         when(profiler.getLastMemoryLevelLocked()).thenReturn(ADJ_MEM_FACTOR_NORMAL);
+        ProcessStatsService processStats = mock(ProcessStatsService.class);
+        setFieldValue(ProcessStatsService.class, processStats, "mLock", new Object());
+        setFieldValue(ActivityManagerService.class, mService, "mProcessStats", processStats);
+        ProcessList processList = mock(ProcessList.class);
+        when(processList.getNumForegroundServices()).thenReturn(new Pair<>(0, 0));
+        setFieldValue(ActivityManagerService.class, mService, "mProcessList", processList);
         mActiveServices = mock(ActiveServices.class);
         setFieldValue(ActiveServices.class, mActiveServices, "mAm", mService);
         setFieldValue(
                 ActiveServices.class, mActiveServices, "mRestartingServices", new ArrayList<>());
+        setFieldValue(
+                ActiveServices.class, mActiveServices, "mPendingServices", new ArrayList<>());
+        setFieldValue(
+                ActiveServices.class, mActiveServices, "mDestroyingServices", new ArrayList<>());
+        setFieldValue(
+                ActiveServices.class, mActiveServices, "mPendingBringups", new ArrayMap<>());
         setFieldValue(
                 ActiveServices.class,
                 mActiveServices,
@@ -2349,5 +2366,181 @@ public final class ActiveServicesTest {
             mActiveServices.setServiceForegroundLocked(cn, token, 1, mock(Notification.class), 0, 0,
                     TEST_UID, TEST_PID);
         }
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testStopInBackgroundLocked_doesNotStopRestartingService() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+
+        synchronized (mService) {
+            mActiveServices.stopInBackgroundLocked(TEST_UID);
+        }
+
+        // Verify that the restarting service was NOT removed from mRestartingServices
+        assertThat(mActiveServices.mRestartingServices).contains(r);
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @DisableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testStopInBackgroundLocked_stopsRestartingService_whenFlagDisabled() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+
+        synchronized (mService) {
+            mActiveServices.stopInBackgroundLocked(TEST_UID);
+        }
+
+        // Verify that the restarting service WAS removed from mRestartingServices when flag is
+        // disabled
+        assertThat(mActiveServices.mRestartingServices).doesNotContain(r);
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testPerformServiceRestartLocked_cancelsRestart_whenAppStartModeRestricted() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+        doCallRealMethod().when(mActiveServices).performServiceRestartLocked(any());
+
+        synchronized (mService) {
+            mActiveServices.performServiceRestartLocked(r);
+        }
+
+        // Verify that restarting service WAS removed because app start mode is restricted
+        assertThat(mActiveServices.mRestartingServices).doesNotContain(r);
+        verify(mService.mProcessStateController).setStartRequested(r, false);
+        assertThat(mActiveServices.mServiceMap.get(TEST_USERID).mServicesByInstanceName
+                .containsKey(r.instanceName)).isFalse();
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testPerformServiceRestartLocked_proceedsWithRestart_whenAppStartModeNormal() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+        when(mService.getAppStartModeLOSP(
+                anyInt(), anyString(), anyInt(), anyInt(),
+                anyBoolean(), anyBoolean(), anyBoolean()))
+                .thenReturn(ActivityManager.APP_START_MODE_NORMAL);
+        doCallRealMethod().when(mActiveServices).performServiceRestartLocked(any());
+
+        synchronized (mService) {
+            mActiveServices.performServiceRestartLocked(r);
+        }
+
+        // Verify that start requested was NOT cancelled when app start mode is normal
+        verify(mService.mProcessStateController, never()).setStartRequested(r, false);
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @DisableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testPerformServiceRestartLocked_doesNotCheckAppStartMode_whenFlagDisabled() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+        doCallRealMethod().when(mActiveServices).performServiceRestartLocked(any());
+
+        synchronized (mService) {
+            mActiveServices.performServiceRestartLocked(r);
+        }
+
+        // Verify getAppStartModeLOSP is not called during performServiceRestartLocked when flag
+        // is disabled
+        verify(mService, never()).getAppStartModeLOSP(
+                anyInt(), anyString(), anyInt(), anyInt(),
+                anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testPerformServiceRestartLocked_doesNotCheckAppStartMode_forBoundService() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+        when(r.isStartRequested()).thenReturn(false);
+        doCallRealMethod().when(mActiveServices).performServiceRestartLocked(any());
+
+        synchronized (mService) {
+            mActiveServices.performServiceRestartLocked(r);
+        }
+
+        // Verify getAppStartModeLOSP and setStartRequested are not called for purely bound services
+        verify(mService, never()).getAppStartModeLOSP(
+                anyInt(), anyString(), anyInt(), anyInt(),
+                anyBoolean(), anyBoolean(), anyBoolean());
+        verify(mService.mProcessStateController, never()).setStartRequested(r, false);
+    }
+
+    @SuppressWarnings({"DirectInvocationOnMock", "GuardedBy"})
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE)
+    public void testPerformServiceRestartLocked_keepsRestartingService_whenHasBindings() {
+        final ServiceRecord r = setupStopInBackgroundRestartingServiceTest();
+        when(r.isNeededLocked(anyBoolean(), anyBoolean())).thenReturn(true);
+        doCallRealMethod().when(mActiveServices).performServiceRestartLocked(any());
+
+        synchronized (mService) {
+            mActiveServices.performServiceRestartLocked(r);
+        }
+
+        // Verify that startRequested is cleared, but the service remains in mRestartingServices
+        verify(mService.mProcessStateController).setStartRequested(r, false);
+        assertThat(mActiveServices.mRestartingServices).contains(r);
+    }
+
+    /**
+     * Helper to set up test environment and create a mocked {@link ServiceRecord} registered
+     * in {@link ActiveServices#mRestartingServices} for testing {@code stopInBackgroundLocked}.
+     *
+     * @return the created {@link ServiceRecord} registered on the restarting services list.
+     */
+    @SuppressWarnings("GuardedBy")
+    private ServiceRecord setupStopInBackgroundRestartingServiceTest() {
+        prepareTestRescheduleServiceRestarts();
+        setMockHandlerOnAms();
+        mService.mProcessStateController = mock(ProcessStateController.class);
+        when(mService.mProcessStateController.startServiceBatchSession(anyInt())).thenReturn(null);
+        setFieldValue(ActivityManagerService.class, mService, "mBatteryStatsService",
+                mock(BatteryStatsService.class));
+        doCallRealMethod().when(mActiveServices).stopInBackgroundLocked(anyInt());
+        doCallRealMethod()
+                .when(mActiveServices)
+                .unscheduleServiceRestartLocked(any(), anyInt(), anyBoolean());
+
+        ActiveServices.ServiceMap smap =
+                mActiveServices.new ServiceMap(Looper.getMainLooper(), TEST_USERID);
+        SparseArray<ActiveServices.ServiceMap> serviceMap = new SparseArray<>();
+        serviceMap.put(TEST_USERID, smap);
+        setFieldValue(ActiveServices.class, mActiveServices, "mServiceMap", serviceMap);
+
+        final ServiceRecord r = mock(ServiceRecord.class);
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.uid = TEST_UID;
+        r.appInfo.packageName = PACKAGE_NAME_1;
+        r.appInfo.targetSdkVersion = 30;
+        final ServiceInfo si = new ServiceInfo();
+        si.applicationInfo = r.appInfo;
+        final ComponentName cn = new ComponentName(PACKAGE_NAME_1, SERVICE_NAME);
+        setFieldValue(ServiceRecord.class, r, "ams", mService);
+        setFieldValue(ServiceRecord.class, r, "userId", TEST_USERID);
+        setFieldValue(ServiceRecord.class, r, "packageName", PACKAGE_NAME_1);
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "shortInstanceName", SERVICE_NAME);
+        setFieldValue(ServiceRecord.class, r, "name", cn);
+        setFieldValue(ServiceRecordInternal.class, r, "instanceName", cn);
+        setFieldValue(ServiceRecord.class, r, "pendingStarts", new ArrayList<>());
+        setFieldValue(ServiceRecord.class, r, "bindings", new ArrayMap<>());
+
+        when(r.isStartRequested()).thenReturn(true);
+        doReturn(new ArrayMap<>()).when(r).getConnections();
+        when(mService.getAppStartModeLOSP(
+                anyInt(), anyString(), anyInt(), anyInt(),
+                anyBoolean(), anyBoolean(), anyBoolean()))
+                .thenReturn(ActivityManager.APP_START_MODE_DELAYED_RIGID);
+
+        smap.mServicesByInstanceName.put(r.instanceName, r);
+        mActiveServices.mRestartingServices.add(r);
+
+        return r;
     }
 }

@@ -459,6 +459,15 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+flag {
+    name: "skip_restarting_services_on_app_idle"
+    namespace: "backstage_power"
+    description: "Defer checking app idle restrictions for restarting services to restart execution time"
+    bug: "490084937"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
 
 flag {
     name: "offload_association_state_tracking"
