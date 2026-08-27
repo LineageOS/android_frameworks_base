@@ -147,7 +147,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -497,14 +496,6 @@ private fun CardCarouselContent(
                                     modifier =
                                         Modifier.fillMaxWidth()
                                             .maskClip(cornerShape)
-                                            .semantics {
-                                                onClick {
-                                                    scope.launch {
-                                                        carouselState.animateScrollToItem(pageIndex)
-                                                    }
-                                                    true
-                                                }
-                                            }
                                             .sysuiResTag(MediaRes.MEDIA_CONTROLS),
                                     cornerShape = cornerShape,
                                     scope = scope,
