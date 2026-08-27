@@ -518,6 +518,148 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
+    fun sendHints_onLongClickEgressAction_reportsInsightEvent() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setEgressInsight(insight).build()
+        val intent = VisualizerViewAction.createIntent(null, action)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val testView =
+            View(mContext).apply {
+                setTagInternal(com.android.internal.R.id.pending_intent_tag, mockPendingIntent)
+            }
+        whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(testView)
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val handled = testView.performLongClick()
+
+        assertThat(handled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_EGRESS_REQUESTED))
+        verify(mockClient).onReceiveInsight(any())
+    }
+
+    @Test
+    fun sendHints_onLongClickAttributionAction_reportsInsightEvent() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setAttributionInsight(insight).build()
+        val intent = VisualizerViewAction.createIntent(null, action)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val parentLayout = FrameLayout(mContext)
+        val childView =
+            View(mContext).apply {
+                setTagInternal(com.android.internal.R.id.pending_intent_tag, mockPendingIntent)
+            }
+        parentLayout.addView(childView)
+        whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(parentLayout)
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val handled = childView.performLongClick()
+
+        assertThat(handled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED))
+    }
+
+    @Test
+    fun sendHints_onLongClickDismissAction_removesSession() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val action = VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build()
+        val intent = VisualizerViewAction.createIntent(null, action)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val testView =
+            View(mContext).apply {
+                setTagInternal(com.android.internal.R.id.pending_intent_tag, mockPendingIntent)
+            }
+        whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(testView)
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val handled = testView.performLongClick()
+        executor.runAllReady()
+
+        assertThat(handled).isTrue()
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
+    }
+
+    @Test
+    fun sendHints_dualClickAndLongClickActions_firesBothCorrectly() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val clickInsight = BundleInsight.Builder().build()
+        val clickAction = VisualizerViewAction.Builder().setEgressInsight(clickInsight).build()
+
+        val longClickInsight = BundleInsight.Builder().build()
+        val longClickAction =
+            VisualizerViewAction.Builder().setAttributionInsight(longClickInsight).build()
+
+        val intent = VisualizerViewAction.createIntent(clickAction, longClickAction)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val testView =
+            View(mContext).apply {
+                setTagInternal(com.android.internal.R.id.pending_intent_tag, mockPendingIntent)
+            }
+        whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(testView)
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        // Test click interaction handler
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val clickHandled =
+            handler!!.onInteraction(
+                testView,
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+        assertThat(clickHandled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_EGRESS_REQUESTED))
+
+        // Test long click listener
+        val longClickHandled = testView.performLongClick()
+        assertThat(longClickHandled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED))
+    }
+
+    @Test
     fun wrapContentView_whenNeedsHorizontalScroll_wrapsInEmbeddedHorizontalScrollView() {
         val view =
             createCustomView(
