@@ -18,6 +18,7 @@ package android.app.admin.dataleakprevention.reporting;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import androidx.test.filters.SmallTest;
@@ -55,6 +56,13 @@ public class DataLeakPreventionEventCodecTest {
         assertNotNull(decoded);
         assertEquals(expectedActionType, decoded.getTransferAction().getActionType());
         assertEquals(event, decoded);
+    }
+
+    @Test
+    public void testDecode_malformedStringThrowsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> DataLeakPreventionEventCodec.decode("invalid_serialized_string"));
     }
 
     private DataLeakPreventionEvent createCopyPasteEvent() {

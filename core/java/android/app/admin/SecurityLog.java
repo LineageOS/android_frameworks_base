@@ -1222,6 +1222,8 @@ public class SecurityLog {
      * @param event The data leak prevention event to log.
      * @return A value greater than or equal to 0 if the event was successfully logged, or a
      *     negative number if it failed.
+     * @throws IllegalArgumentException if the event fails to serialize or exceeds maximum payload
+     *     size limit.
      */
     @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     @SystemApi
