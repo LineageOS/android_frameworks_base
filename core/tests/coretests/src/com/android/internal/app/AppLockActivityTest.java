@@ -167,7 +167,7 @@ public class AppLockActivityTest {
         when(mInjector.getCallingUid()).thenReturn(Process.SYSTEM_UID);
         when(mInjector.getBiometricPromptBuilder(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setTitle(any())).thenReturn(mBiometricPromptBuilder);
-        when(mBiometricPromptBuilder.setSubtitle(any())).thenReturn(mBiometricPromptBuilder);
+        when(mBiometricPromptBuilder.setDescription(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setLogoDescription(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setAllowedAuthenticators(anyInt())).thenReturn(
                 mBiometricPromptBuilder);
@@ -1000,14 +1000,14 @@ public class AppLockActivityTest {
 
     private void verifyBiometricPromptDisplayed(boolean newAppLockEnabled) {
         final String expectedTitle = mContext.getString(R.string.biometric_dialog_default_title);
-        final String expectedSubtitle = newAppLockEnabled
+        final String expectedDescription = newAppLockEnabled
                 ? mContext.getString(R.string.enable_app_lock_biometric_prompt_subtitle,
                         TEST_APP_LABEL)
                 : mContext.getString(R.string.disable_app_lock_biometric_prompt_subtitle,
                         TEST_APP_LABEL);
 
         verify(mBiometricPromptBuilder).setTitle(expectedTitle);
-        verify(mBiometricPromptBuilder).setSubtitle(expectedSubtitle);
+        verify(mBiometricPromptBuilder).setDescription(expectedDescription);
         verify(mBiometricPromptBuilder).setLogoDescription(TEST_APP_LABEL);
         verify(mBiometricPromptBuilder).setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_STRONG
