@@ -32,6 +32,7 @@ import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import androidx.core.view.children
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -223,9 +224,16 @@ class BubbleBarLayerViewTest {
         // Flush so that proxy gets set
         mainExecutor.flushAll()
 
+        val mockAccessibilityManager = mock<AccessibilityManager>()
+        whenever(mockAccessibilityManager.isEnabled).thenReturn(false)
+        whenever(mockAccessibilityManager.isTouchExplorationEnabled).thenReturn(false)
+        val spyContext = spy(context)
+        whenever(spyContext.getSystemService(AccessibilityManager::class.java))
+            .thenReturn(mockAccessibilityManager)
+
         bubbleBarLayerView =
             BubbleBarLayerView(
-                context,
+                spyContext,
                 bubbleController,
                 bubbleData,
                 bubbleFeatureConfig,
@@ -861,14 +869,67 @@ class BubbleBarLayerViewTest {
 
     @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
     @Test
-    fun testConvert_setsNonFocusableAtAnimationEnd() {
-        val bubble = createBubble("first")
+    fun testConvert_whenTalkBackEnabled_updatesFocusableFlags() {
+        val mockAccessibilityManager = mock<AccessibilityManager>()
+        whenever(mockAccessibilityManager.isEnabled).thenReturn(true)
+        whenever(mockAccessibilityManager.isTouchExplorationEnabled).thenReturn(true)
+        val spyContext = spy(context)
+        whenever(spyContext.getSystemService(AccessibilityManager::class.java))
+            .thenReturn(mockAccessibilityManager)
 
+        val layerView =
+            BubbleBarLayerView(
+                spyContext,
+                bubbleController,
+                bubbleData,
+                bubbleFeatureConfig,
+                bubbleLogger,
+                mainExecutor,
+            )
+
+        val bubble = createBubble("first")
+        bubblePositioner.updateBubbleBarTopOnScreen(120)
+
+        getInstrumentation().runOnMainSync { layerView.prepareConvertedView(bubble) }
+
+        // When TalkBack is enabled, window is made focusable at start of conversion
+        verify(bubbleController).updateWindowFlagsForBackpress(true)
+
+        val transaction = SurfaceControl.Transaction()
+        val snapshot = SurfaceControl.Builder().setName("snapshot").build()
+        val taskLeash = SurfaceControl.Builder().setName("taskLeash").build()
+        val startBounds = Rect(0, 0, 500, 500)
+        val animFinish = Runnable {}
+
+        getInstrumentation().runOnMainSync {
+            layerView.animateConvert(
+                transaction,
+                startBounds,
+                1.0f,
+                snapshot,
+                taskLeash,
+                animFinish,
+            )
+        }
+        waitForExpandedViewAnimation()
+
+        // Flush mainExecutor to execute the delayed mRemoveFocusableFlagsRunnable.
+        mainExecutor.flushAll()
+
+        // Verify window is made non-focusable after
+        verify(bubbleController).updateWindowFlagsForBackpress(false)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    @Test
+    fun testConvert_whenTalkBackDisabled_doesNotUpdateFocusableFlags() {
+        val bubble = createBubble("first")
         bubblePositioner.updateBubbleBarTopOnScreen(120)
 
         getInstrumentation().runOnMainSync { bubbleBarLayerView.prepareConvertedView(bubble) }
 
-        verify(bubbleController).updateWindowFlagsForBackpress(true)
+        // When TalkBack is disabled, window flags should never be touched
+        verify(bubbleController, never()).updateWindowFlagsForBackpress(any())
 
         val transaction = SurfaceControl.Transaction()
         val snapshot = SurfaceControl.Builder().setName("snapshot").build()
@@ -889,7 +950,7 @@ class BubbleBarLayerViewTest {
 
         waitForExpandedViewAnimation()
 
-        verify(bubbleController).updateWindowFlagsForBackpress(false)
+        verify(bubbleController, never()).updateWindowFlagsForBackpress(any())
     }
 
     @Test
