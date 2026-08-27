@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.annotation.UserIdInt
 import android.graphics.Rect
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
@@ -36,12 +37,14 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.shared.model.WhisperEventModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -49,6 +52,8 @@ import com.android.systemui.dump.DumpManager
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +77,7 @@ constructor(
     /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
     @Main private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
     agentIconUiStateInteractor: AgentIconUiStateInteractor,
+    private val accessibilityManager: AccessibilityManager,
 ) : AgentIconInteractor, CoreStartable {
 
     override val isFeatureSupported
@@ -236,7 +242,11 @@ constructor(
         val state = request.state?.resolveClickAction()
 
         return try {
-            val whisperDeferred = event?.let { scheduler.schedule(it) }
+            val whisperDeferred = event?.let {
+                val duration =
+                    getRecommendedWhisperDuration(it, AgentIconConfig.Whisper.Task.defaultDuration)
+                scheduler.schedule(it, duration = duration)
+            }
             val stateDeferred = state?.let { scheduler.schedule(it) }
 
             val wasEventShown = whisperDeferred?.await() ?: false
@@ -264,13 +274,35 @@ constructor(
 
         val resolvedEvent = event.resolveClickAction()
         return try {
-            scheduler.schedule(resolvedEvent).await()
+            val duration =
+                getRecommendedWhisperDuration(
+                    resolvedEvent,
+                    AgentIconConfig.Whisper.Contextual.defaultDuration,
+                )
+            scheduler.schedule(resolvedEvent, duration = duration).await()
         } catch (e: Exception) {
             logger.e({ "Error when trying to publish contextual event: $str1" }, e) {
                 str1 = event.toString()
             }
             false
         }
+    }
+
+    private fun getRecommendedWhisperDuration(
+        event: WhisperEventModel,
+        defaultDuration: Duration,
+    ): Duration {
+        val a11yFlags =
+            AccessibilityManager.FLAG_CONTENT_TEXT or
+                AccessibilityManager.FLAG_CONTENT_ICONS or
+                (if (event.clickAction != null) AccessibilityManager.FLAG_CONTENT_CONTROLS else 0)
+
+        val recommendedMs =
+            accessibilityManager.getRecommendedTimeoutMillis(
+                defaultDuration.inWholeMilliseconds.toInt(),
+                a11yFlags,
+            )
+        return maxOf(defaultDuration, recommendedMs.milliseconds)
     }
 
     private suspend fun transitionToRestingScene() {

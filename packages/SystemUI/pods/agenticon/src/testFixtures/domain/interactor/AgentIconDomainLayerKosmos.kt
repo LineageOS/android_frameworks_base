@@ -22,6 +22,7 @@ import android.content.applicationContext
 import android.content.packageManager
 import android.graphics.drawable.Icon
 import android.provider.Settings
+import android.view.accessibility.accessibilityManager
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.agentEgressRepository
 import com.android.systemui.agenticon.data.repository.agentIconRepository
@@ -115,6 +116,7 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         eventLogger = agentIconEventLogger,
         dumpManager = dumpManager,
         uiDispatcher = agentIconUiDispatcher,
+        accessibilityManager = accessibilityManager,
     )
 }
 

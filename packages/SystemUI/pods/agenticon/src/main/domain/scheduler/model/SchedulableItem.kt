@@ -22,6 +22,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 
@@ -100,10 +101,12 @@ interface SchedulableItem {
     val onAnimationCompleted: Deferred<Unit>?
         get() = null
 
-    data class TaskWhisper(val event: AgentTaskEventModel) : SchedulableItem {
+    data class TaskWhisper(
+        val event: AgentTaskEventModel,
+        override val duration: Duration = AgentIconConfig.Whisper.Task.defaultDuration,
+    ) : SchedulableItem {
         override val category = ItemCategory.TASK_WHISPER
-        override val duration = AgentIconConfig.Whisper.Task.defaultDuration
-        override val timeout = AgentIconConfig.Whisper.Task.timeout
+        override val timeout: Duration = duration * 2 + 1.seconds
         override val minActiveDurationToBeConsideredShown =
             AgentIconConfig.Whisper.minDurationToBeConsideredShown
         override val insertionBehavior = InsertionBehavior.IMMEDIATE
@@ -115,10 +118,12 @@ interface SchedulableItem {
             )
     }
 
-    data class ContextualWhisper(val event: AgentContextualEventModel) : SchedulableItem {
+    data class ContextualWhisper(
+        val event: AgentContextualEventModel,
+        override val duration: Duration = AgentIconConfig.Whisper.Contextual.defaultDuration,
+    ) : SchedulableItem {
         override val category = ItemCategory.CONTEXTUAL_WHISPER
-        override val duration = AgentIconConfig.Whisper.Contextual.defaultDuration
-        override val timeout = AgentIconConfig.Whisper.Contextual.timeout
+        override val timeout: Duration = duration * 2 + 1.seconds
         override val minActiveDurationToBeConsideredShown =
             AgentIconConfig.Whisper.minDurationToBeConsideredShown
         override val insertionBehavior = InsertionBehavior.IMMEDIATE
@@ -150,11 +155,15 @@ interface SchedulableItem {
 // Convenience extension methods for [AgentIconScheduler.schedule] *
 // *****************************************************************
 
-suspend fun AgentIconScheduler.schedule(event: AgentTaskEventModel): Deferred<Boolean> =
-    schedule(SchedulableItem.TaskWhisper(event))
+suspend fun AgentIconScheduler.schedule(
+    event: AgentTaskEventModel,
+    duration: Duration = AgentIconConfig.Whisper.Task.defaultDuration,
+): Deferred<Boolean> = schedule(SchedulableItem.TaskWhisper(event, duration = duration))
 
-suspend fun AgentIconScheduler.schedule(event: AgentContextualEventModel): Deferred<Boolean> =
-    schedule(SchedulableItem.ContextualWhisper(event))
+suspend fun AgentIconScheduler.schedule(
+    event: AgentContextualEventModel,
+    duration: Duration = AgentIconConfig.Whisper.Contextual.defaultDuration,
+): Deferred<Boolean> = schedule(SchedulableItem.ContextualWhisper(event, duration = duration))
 
 suspend fun AgentIconScheduler.schedule(state: AgentTaskStateModel): Deferred<Boolean> =
     schedule(SchedulableItem.StateIcon(state))

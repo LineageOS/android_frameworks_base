@@ -23,6 +23,8 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.accessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.SceneKey
@@ -69,6 +71,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -726,6 +731,91 @@ class AgentIconInteractorTest : SysuiTestCase() {
         advanceTimeBy(AgentIconConfig.Icon.animationTimeout + 1.milliseconds)
 
         deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskWithWhisper_clickable_submitsRecommendedDurationToScheduler() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val customTimeoutMs = 60000
+        whenever(accessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt()))
+            .thenReturn(customTimeoutMs)
+
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        val update = AgentTaskUpdateModel(state = state, event = event)
+
+        testScope.async { underTest.setAgentTask(update) }
+        runCurrent()
+
+        verify(accessibilityManager)
+            .getRecommendedTimeoutMillis(
+                AgentIconConfig.Whisper.Task.defaultDuration.inWholeMilliseconds.toInt(),
+                AccessibilityManager.FLAG_CONTENT_TEXT or
+                    AccessibilityManager.FLAG_CONTENT_ICONS or
+                    AccessibilityManager.FLAG_CONTENT_CONTROLS,
+            )
+
+        assertThat(shortWhisperSceneRepository.currentTimeout).isEqualTo(121.seconds)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun publishContextualEvent_notClickable_submitsRecommendedDurationToScheduler() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val customTimeoutMs = 45000
+            whenever(accessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt()))
+                .thenReturn(customTimeoutMs)
+
+            val event =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual Event Text"),
+                    clickAction = null,
+                )
+
+            testScope.async { underTest.publishContextualEvent(event) }
+            runCurrent()
+
+            verify(accessibilityManager)
+                .getRecommendedTimeoutMillis(
+                    AgentIconConfig.Whisper.Contextual.defaultDuration.inWholeMilliseconds.toInt(),
+                    AccessibilityManager.FLAG_CONTENT_TEXT or
+                        AccessibilityManager.FLAG_CONTENT_ICONS,
+                )
+
+            assertThat(shortWhisperSceneRepository.currentTimeout).isEqualTo(91.seconds)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskWithWhisper_usesDefaultDurationWhenA11yTimeoutIsLower() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        // Mock returns lower than default (e.g. 0ms from unstubbed mock)
+        whenever(accessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt())).thenReturn(0)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                clickAction = null,
+            )
+        val update = AgentTaskUpdateModel(state = null, event = event)
+
+        testScope.async { underTest.setAgentTask(update) }
+        runCurrent()
+
+        assertThat(shortWhisperSceneRepository.currentTimeout)
+            .isEqualTo(AgentIconConfig.Whisper.Task.timeout)
     }
 
     @Test
