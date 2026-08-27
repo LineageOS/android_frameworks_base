@@ -20,6 +20,7 @@ import android.app.ActivityManager
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
+import android.os.UserManager
 import android.util.ArrayMap
 import android.util.ArraySet
 import android.util.Slog
@@ -50,6 +51,7 @@ class DesktopRepository(
     private val persistentRepository: DesktopPersistentRepository,
     @ShellMainThread private val mainCoroutineScope: CoroutineScope,
     @ShellBackgroundThread private val bgCoroutineScope: CoroutineScope,
+    private val userManager: UserManager,
     val userId: Int,
     val desktopConfig: DesktopConfig,
 ) {
@@ -1338,6 +1340,15 @@ class DesktopRepository(
      * TODO: b/389960283 - consider using [removeTaskFromDesk] instead.
      */
     fun removeTask(taskId: Int) {
+        if (Flags.taskRestorationOnSignIn() && !userManager.isUserRunning(userId)) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "(%d): Skips removing freeform task#%d due to inactive user",
+                userId,
+                taskId,
+            )
+            return
+        }
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "(%d): Removes freeform task: taskId=%d", userId, taskId)
         // Removes the original display id of the task.
         getDisplayIdForTask(taskId)?.let { removeTaskFromDisplay(it, taskId) }

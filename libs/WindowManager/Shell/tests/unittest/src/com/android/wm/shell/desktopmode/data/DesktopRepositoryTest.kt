@@ -19,6 +19,7 @@ package com.android.wm.shell.desktopmode.data
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Region
+import android.os.UserManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -87,6 +88,7 @@ class DesktopRepositoryTest : ShellTestCase() {
     private lateinit var bgScope: TestScope
     @Mock private lateinit var testExecutor: ShellExecutor
     @Mock private lateinit var persistentRepository: DesktopPersistentRepository
+    @Mock private lateinit var userManager: UserManager
 
     private val desktopConfig = FakeDesktopConfig()
 
@@ -96,6 +98,7 @@ class DesktopRepositoryTest : ShellTestCase() {
         datastoreScope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
         bgScope = TestScope()
         shellInit = spy(ShellInit(testExecutor))
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(true)
 
         repo =
             spy(
@@ -103,6 +106,7 @@ class DesktopRepositoryTest : ShellTestCase() {
                     persistentRepository,
                     datastoreScope,
                     bgScope,
+                    userManager,
                     DEFAULT_USER_ID,
                     desktopConfig,
                 )
@@ -994,16 +998,15 @@ class DesktopRepositoryTest : ShellTestCase() {
     fun addTask_noTaskExists_persistenceEnabled_addsTasksToTop() =
         runTest(StandardTestDispatcher()) {
             val taskIdsToAdd = listOf(5, 6, 7)
-            val expectedDesksInOrder =
-                taskIdsToAdd.map { taskId ->
-                    repo.addTask(
-                        DEFAULT_DISPLAY,
-                        taskId,
-                        isVisible = true,
-                        taskBounds = TEST_TASK_BOUNDS,
-                    )
-                    repo.getAllDesks().map { it.deepCopy() }
-                }
+            val expectedDesksInOrder = taskIdsToAdd.map { taskId ->
+                repo.addTask(
+                    DEFAULT_DISPLAY,
+                    taskId,
+                    isVisible = true,
+                    taskBounds = TEST_TASK_BOUNDS,
+                )
+                repo.getAllDesks().map { it.deepCopy() }
+            }
             bgScope.testScheduler.advanceUntilIdle()
 
             val tasks = repo.getFreeformTasksInZOrder(DEFAULT_DISPLAY)
@@ -1147,6 +1150,42 @@ class DesktopRepositoryTest : ShellTestCase() {
     @Test
     fun removeTask_validDisplay_removesTaskFromFreeformTasks() {
         repo.addTask(DEFAULT_DISPLAY, taskId = 1, isVisible = true, taskBounds = TEST_TASK_BOUNDS)
+
+        repo.removeTask(taskId = 1)
+
+        val tasks = repo.getFreeformTasksInZOrder(DEFAULT_DISPLAY)
+        assertThat(tasks).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun removeTask_taskRestorationOnSignInEnabled_userNotRunning_skipsRemoval() {
+        repo.addTask(DEFAULT_DISPLAY, taskId = 1, isVisible = true, taskBounds = TEST_TASK_BOUNDS)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(false)
+
+        repo.removeTask(taskId = 1)
+
+        val tasks = repo.getFreeformTasksInZOrder(DEFAULT_DISPLAY)
+        assertThat(tasks).containsExactly(1)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun removeTask_taskRestorationOnSignInEnabled_userRunning_removesTask() {
+        repo.addTask(DEFAULT_DISPLAY, taskId = 1, isVisible = true, taskBounds = TEST_TASK_BOUNDS)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(true)
+
+        repo.removeTask(taskId = 1)
+
+        val tasks = repo.getFreeformTasksInZOrder(DEFAULT_DISPLAY)
+        assertThat(tasks).isEmpty()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun removeTask_taskRestorationOnSignInDisabled_userNotRunning_removesTask() {
+        repo.addTask(DEFAULT_DISPLAY, taskId = 1, isVisible = true, taskBounds = TEST_TASK_BOUNDS)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(false)
 
         repo.removeTask(taskId = 1)
 

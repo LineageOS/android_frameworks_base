@@ -65,6 +65,7 @@ class DesktopUserRepositories(
                             persistentRepository,
                             mainCoroutineScope,
                             bgCoroutineScope,
+                            userManager,
                             userId,
                             desktopConfig,
                         )
@@ -194,7 +195,9 @@ class DesktopUserRepositories(
 
     /** Execute the provided callback for all repositories. */
     fun forAllRepositories(repositoryCallback: (DesktopRepository) -> Unit) =
-        desktopRepoByUserId.forEach { _, repository -> repositoryCallback(repository) }
+        desktopRepoByUserId.forEach { _, repository ->
+            repositoryCallback(repository)
+        }
 
     companion object {
         private const val TAG = "DesktopUserRepositories"
