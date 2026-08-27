@@ -72,13 +72,12 @@ import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
 import kotlin.coroutines.CoroutineContext
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-private val LOOPING_ICON_ANIMATION_DURATION = 60.seconds
 private const val TAG_LOOPING = "LOOPING"
 private const val TAG_ONE_SHOT = "ONE_SHOT"
 
@@ -246,24 +245,29 @@ private fun rememberIconDrawablePainter(
         DisposableEffect(drawable, painter, shouldLoopAnimation) {
             val loadedDrawable = drawable
             var animatedIconJob: Job? = null
-            if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
-                val animationDuration =
-                    if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                    else AgentIconConfig.Icon.maxSingleLoopAnimationDuration
+            if (
+                loadedDrawable is Animatable &&
+                    (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce)
+            ) {
+                val animatable = loadedDrawable.toAgentIconAnimatable()
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
                 animatedIconJob =
                     startAnimatedIconJob(
                         scope = scope,
-                        loadedDrawable = loadedDrawable,
-                        animationDuration = animationDuration,
+                        animatable = animatable,
+                        shouldLoopAnimation = shouldLoopAnimation,
                         tag = tag,
                         view = view,
                         viewModel = viewModel,
                         location = location,
                     )
-            } else if (loadedDrawable is Animatable && viewModel.iconAnimatedAtLeastOnce) {
-                loadedDrawable.jumpToLastFrame()
+            } else if (
+                loadedDrawable is Animatable &&
+                    viewModel.iconAnimatedAtLeastOnce &&
+                    !shouldLoopAnimation
+            ) {
+                loadedDrawable.toAgentIconAnimatable().jumpToLastFrame()
             }
             onDispose { animatedIconJob?.cancel() }
         }
@@ -280,68 +284,50 @@ private fun rememberIconDrawablePainter(
 
 private fun startAnimatedIconJob(
     scope: CoroutineScope,
-    loadedDrawable: Animatable,
-    animationDuration: kotlin.time.Duration,
+    animatable: AgentIconAnimatable,
+    shouldLoopAnimation: Boolean,
     tag: String,
     view: View,
     viewModel: IconSceneViewModel,
     location: AgentIconLocation,
 ): Job {
-    // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
-    // is true, we should re-play the finite animation until 60 seconds is reached.
     val targetIcon = viewModel.icon
+    val animationDuration =
+        if (shouldLoopAnimation) AgentIconConfig.Icon.maxLoopingAnimationDuration
+        else AgentIconConfig.Icon.maxSingleLoopAnimationDuration
     return scope.launch {
         try {
-            if (loadedDrawable is AnimatedVectorDrawable) {
-                loadedDrawable.forceAnimationOnUI()
-            } else {
-                loadedDrawable.start()
-            }
+            withTimeoutOrNull(animationDuration) {
+                InteractionJankMonitor.getInstance().traceJank(
+                    cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
+                    view = view,
+                    timeoutMs =
+                        (AgentIconConfig.Icon.maxSingleLoopAnimationDuration * 2)
+                            .inWholeMilliseconds,
+                    tag = tag,
+                ) {
+                    // Only trace the first loop of the animation for the CUJ, even if the
+                    // animation will end up repeating numerous times.
+                    animatable.playCycle()
+                }
 
-            InteractionJankMonitor.getInstance().traceJank(
-                cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
-                view = view,
-                timeoutMs =
-                    (AgentIconConfig.Icon.maxSingleLoopAnimationDuration * 2).inWholeMilliseconds,
-                tag = tag,
-            ) {
-                // Only trace the first loop of the animation for the CUJ, even if the
-                // animation will end up repeating numerous times.
-                delay(AgentIconConfig.Icon.maxSingleLoopAnimationDuration)
-            }
-
-            val remainingDuration =
-                animationDuration - AgentIconConfig.Icon.maxSingleLoopAnimationDuration
-            if (remainingDuration > 0.seconds) {
-                delay(remainingDuration)
+                if (shouldLoopAnimation) {
+                    while (isActive) {
+                        animatable.playCycle()
+                    }
+                }
             }
         } finally {
             viewModel.onIconAnimated(targetIcon, location)
-            loadedDrawable.stop()
+            animatable.stop()
         }
     }
 }
 
-/** Advances an [Animatable] drawable to its last frame. */
-private fun Animatable.jumpToLastFrame() {
+/** Wraps an [Animatable] in the appropriate [AgentIconAnimatable] implementation. */
+private fun Animatable.toAgentIconAnimatable(): AgentIconAnimatable =
     when (this) {
-        is AnimationDrawable -> {
-            stop()
-            // Select the last frame directly (calling start() would reset to frame 0 and start the
-            // animation loop).
-            if (numberOfFrames > 0) {
-                selectDrawable(numberOfFrames - 1)
-            }
-        }
-        is AnimatedVectorDrawable -> {
-            forceAnimationOnUI()
-            // start() initializes the animator so stop() can end it at the final frame.
-            start()
-            stop()
-        }
-        else -> {
-            start()
-            stop()
-        }
+        is AnimatedVectorDrawable -> AgentIconAnimatedVectorDrawable(this)
+        is AnimationDrawable -> AgentIconAnimationDrawable(this)
+        else -> AgentIconAnimatableDefault(this)
     }
-}
