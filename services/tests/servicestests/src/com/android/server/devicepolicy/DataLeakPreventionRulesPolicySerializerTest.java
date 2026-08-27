@@ -97,7 +97,10 @@ public class DataLeakPreventionRulesPolicySerializerTest {
                                 new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER)));
         EnforcementAction enforcement =
                 new EnforcementAction(
-                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true,
+                        "brief_msg",
+                        "detailed_msg");
         DataLeakPreventionRule rule =
                 new DataLeakPreventionRule.Builder("rule_1", enforcement)
                         .setSourceMatcher(sourceMatcher)

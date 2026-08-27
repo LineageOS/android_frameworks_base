@@ -66,6 +66,8 @@ public final class EnforcementAction implements Parcelable {
 
     private final @Verdict int mVerdict;
     private final boolean mReportingEnabled;
+    private final @Nullable String mBriefHelpMessage;
+    private final @Nullable String mDetailedHelpMessage;
 
     /**
      * Creates an {@link EnforcementAction}.
@@ -75,6 +77,27 @@ public final class EnforcementAction implements Parcelable {
      * @param reportingEnabled whether reporting is enabled for this action.
      */
     public EnforcementAction(@Verdict int verdict, boolean reportingEnabled) {
+        this(verdict, reportingEnabled, null, null);
+    }
+
+    /**
+     * Creates an {@link EnforcementAction}.
+     *
+     * @param verdict the verdict of the enforcement action, one of {@link #VERDICT_ALLOWED}, {@link
+     *     #VERDICT_BLOCKED}, or {@link #VERDICT_REDACTED}.
+     * @param reportingEnabled whether reporting is enabled for this action.
+     * @param briefHelpMessage a brief help message to show the user, or {@code null}. Strings
+     *     longer than 50 characters will be truncated.
+     * @param detailedHelpMessage a detailed help message to show the user, or {@code null}. Strings
+     *     longer than 150 characters will be truncated.
+     * @hide
+     */
+    @Hide
+    public EnforcementAction(
+            @Verdict int verdict,
+            boolean reportingEnabled,
+            @Nullable String briefHelpMessage,
+            @Nullable String detailedHelpMessage) {
         if (verdict != VERDICT_ALLOWED
                 && verdict != VERDICT_BLOCKED
                 && verdict != VERDICT_REDACTED) {
@@ -82,11 +105,35 @@ public final class EnforcementAction implements Parcelable {
         }
         mVerdict = verdict;
         mReportingEnabled = reportingEnabled;
+        mBriefHelpMessage = safeTruncate(briefHelpMessage, 50);
+        mDetailedHelpMessage = safeTruncate(detailedHelpMessage, 150);
+    }
+
+    /**
+     * Creates an {@link EnforcementAction} with {@link #VERDICT_ALLOWED} that displays help
+     * messages to the user while still permitting the data leak event (i.e. "inform mode").
+     *
+     * @param reportingEnabled whether reporting is enabled for this action.
+     * @param briefHelpMessage a brief help message to show the user, or {@code null}. Strings
+     *     longer than 50 characters will be truncated.
+     * @param detailedHelpMessage a detailed help message to show the user, or {@code null}. Strings
+     *     longer than 150 characters will be truncated.
+     * @return an {@link EnforcementAction} with {@link #VERDICT_ALLOWED} and the given messages.
+     */
+    @NonNull
+    public static EnforcementAction createAllowWithHelpMessage(
+            boolean reportingEnabled,
+            @Nullable String briefHelpMessage,
+            @Nullable String detailedHelpMessage) {
+        return new EnforcementAction(
+                VERDICT_ALLOWED, reportingEnabled, briefHelpMessage, detailedHelpMessage);
     }
 
     private EnforcementAction(Parcel in) {
         mVerdict = in.readInt();
         mReportingEnabled = in.readBoolean();
+        mBriefHelpMessage = safeTruncate(in.readString8(), 50);
+        mDetailedHelpMessage = safeTruncate(in.readString8(), 150);
     }
 
     /**
@@ -105,6 +152,26 @@ public final class EnforcementAction implements Parcelable {
      */
     public boolean isReportingEnabled() {
         return mReportingEnabled;
+    }
+
+    /**
+     * Returns a brief help message to be displayed.
+     *
+     * @return a brief help message, or {@code null} if none is set.
+     */
+    @Nullable
+    public String getBriefHelpMessage() {
+        return mBriefHelpMessage;
+    }
+
+    /**
+     * Returns a detailed help message to be displayed.
+     *
+     * @return a detailed help message, or {@code null} if none is set.
+     */
+    @Nullable
+    public String getDetailedHelpMessage() {
+        return mDetailedHelpMessage;
     }
 
     /**
@@ -140,12 +207,15 @@ public final class EnforcementAction implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         EnforcementAction that = (EnforcementAction) o;
-        return mVerdict == that.mVerdict && mReportingEnabled == that.mReportingEnabled;
+        return mVerdict == that.mVerdict
+                && mReportingEnabled == that.mReportingEnabled
+                && Objects.equals(mBriefHelpMessage, that.mBriefHelpMessage)
+                && Objects.equals(mDetailedHelpMessage, that.mDetailedHelpMessage);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mVerdict, mReportingEnabled);
+        return Objects.hash(mVerdict, mReportingEnabled, mBriefHelpMessage, mDetailedHelpMessage);
     }
 
     @Override
@@ -154,6 +224,10 @@ public final class EnforcementAction implements Parcelable {
                 + mVerdict
                 + ", mReportingEnabled="
                 + mReportingEnabled
+                + ", mBriefHelpMessage="
+                + mBriefHelpMessage
+                + ", mDetailedHelpMessage="
+                + mDetailedHelpMessage
                 + "}";
     }
 
@@ -166,6 +240,19 @@ public final class EnforcementAction implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mVerdict);
         dest.writeBoolean(mReportingEnabled);
+        dest.writeString8(mBriefHelpMessage);
+        dest.writeString8(mDetailedHelpMessage);
+    }
+
+    private static @Nullable String safeTruncate(@Nullable String s, int maxLength) {
+        if (s == null || s.length() <= maxLength) {
+            return s;
+        }
+        int len = maxLength;
+        if (Character.isHighSurrogate(s.charAt(len - 1))) {
+            len--;
+        }
+        return s.substring(0, len);
     }
 
     /**
@@ -184,5 +271,5 @@ public final class EnforcementAction implements Parcelable {
                     return new EnforcementAction[size];
                 }
             };
-    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
+    // LINT.ThenChange(/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

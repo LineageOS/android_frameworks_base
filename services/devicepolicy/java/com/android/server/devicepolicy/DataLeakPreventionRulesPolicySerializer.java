@@ -67,6 +67,10 @@ final class DataLeakPreventionRulesPolicySerializer
     private static final String ATTR_VERDICT_VALUE = "value";
     private static final String TAG_REPORTING = "reporting";
     private static final String ATTR_REPORTING_ENABLED = "enabled";
+    private static final String TAG_HELP_MESSAGE_BRIEF = "help-message-brief";
+    private static final String ATTR_HELP_MESSAGE_BRIEF_VALUE = "value";
+    private static final String TAG_HELP_MESSAGE_DETAILED = "help-message-detailed";
+    private static final String ATTR_HELP_MESSAGE_DETAILED_VALUE = "value";
 
     @Override
     void saveToXml(TypedXmlSerializer serializer, @NonNull DataLeakPreventionRules policy)
@@ -109,19 +113,7 @@ final class DataLeakPreventionRulesPolicySerializer
                 serializer.endTag(null, TAG_TRANSFER_ACTION_MATCHER);
             }
 
-            serializer.startTag(null, TAG_ENFORCEMENT_ACTION);
-
-            serializer.startTag(null, TAG_VERDICT);
-            serializer.attributeInt(
-                    null, ATTR_VERDICT_VALUE, rule.getEnforcementAction().getVerdict());
-            serializer.endTag(null, TAG_VERDICT);
-
-            serializer.startTag(null, TAG_REPORTING);
-            serializer.attributeBoolean(
-                    null, ATTR_REPORTING_ENABLED, rule.getEnforcementAction().isReportingEnabled());
-            serializer.endTag(null, TAG_REPORTING);
-
-            serializer.endTag(null, TAG_ENFORCEMENT_ACTION);
+            saveEnforcementAction(serializer, rule.getEnforcementAction());
 
             serializer.endTag(null, TAG_RULE);
         }
@@ -153,6 +145,41 @@ final class DataLeakPreventionRulesPolicySerializer
             serializer.endTag(null, TAG_PACKAGE);
         }
         serializer.endTag(null, TAG_APP_MATCHER);
+    }
+
+    private void saveEnforcementAction(
+            TypedXmlSerializer serializer, EnforcementAction enforcementAction) throws IOException {
+        if (enforcementAction == null) {
+            return;
+        }
+        serializer.startTag(null, TAG_ENFORCEMENT_ACTION);
+
+        serializer.startTag(null, TAG_VERDICT);
+        serializer.attributeInt(null, ATTR_VERDICT_VALUE, enforcementAction.getVerdict());
+        serializer.endTag(null, TAG_VERDICT);
+
+        serializer.startTag(null, TAG_REPORTING);
+        serializer.attributeBoolean(
+                null, ATTR_REPORTING_ENABLED, enforcementAction.isReportingEnabled());
+        serializer.endTag(null, TAG_REPORTING);
+
+        if (enforcementAction.getBriefHelpMessage() != null) {
+            serializer.startTag(null, TAG_HELP_MESSAGE_BRIEF);
+            serializer.attribute(
+                    null, ATTR_HELP_MESSAGE_BRIEF_VALUE, enforcementAction.getBriefHelpMessage());
+            serializer.endTag(null, TAG_HELP_MESSAGE_BRIEF);
+        }
+
+        if (enforcementAction.getDetailedHelpMessage() != null) {
+            serializer.startTag(null, TAG_HELP_MESSAGE_DETAILED);
+            serializer.attribute(
+                    null,
+                    ATTR_HELP_MESSAGE_DETAILED_VALUE,
+                    enforcementAction.getDetailedHelpMessage());
+            serializer.endTag(null, TAG_HELP_MESSAGE_DETAILED);
+        }
+
+        serializer.endTag(null, TAG_ENFORCEMENT_ACTION);
     }
 
     @Override
@@ -362,6 +389,8 @@ final class DataLeakPreventionRulesPolicySerializer
             throws XmlPullParserException, IOException {
         int verdict = EnforcementAction.VERDICT_ALLOWED;
         boolean reportingEnabled = false;
+        String displayableHelpMessageBrief = null;
+        String displayableHelpMessageDetailed = null;
 
         int depth = parser.getDepth();
         int type;
@@ -375,8 +404,18 @@ final class DataLeakPreventionRulesPolicySerializer
                 verdict = parser.getAttributeInt(null, ATTR_VERDICT_VALUE);
             } else if (TAG_REPORTING.equals(tagName)) {
                 reportingEnabled = parser.getAttributeBoolean(null, ATTR_REPORTING_ENABLED);
+            } else if (TAG_HELP_MESSAGE_BRIEF.equals(tagName)) {
+                displayableHelpMessageBrief =
+                        parser.getAttributeValue(null, ATTR_HELP_MESSAGE_BRIEF_VALUE);
+            } else if (TAG_HELP_MESSAGE_DETAILED.equals(tagName)) {
+                displayableHelpMessageDetailed =
+                        parser.getAttributeValue(null, ATTR_HELP_MESSAGE_DETAILED_VALUE);
             }
         }
-        return new EnforcementAction(verdict, reportingEnabled);
+        return new EnforcementAction(
+                verdict,
+                reportingEnabled,
+                displayableHelpMessageBrief,
+                displayableHelpMessageDetailed);
     }
 }
