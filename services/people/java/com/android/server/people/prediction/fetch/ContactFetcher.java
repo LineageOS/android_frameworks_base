@@ -422,8 +422,13 @@ public final class ContactFetcher implements Fetcher {
     }
 
     @NonNull
-    private static String[] buildProjection(@NonNull List<FeatureExtractor> extractors) {
+    private static String[] buildProjection(
+            @NonNull Set<Integer> requiredFeatures,
+            @NonNull List<FeatureExtractor> extractors) {
         ArraySet<String> projection = new ArraySet<>(COMMON_DATA_PROJECTION);
+        if (requiredFeatures.contains(FeatureId.FEATURE_CONTACT_DISPLAY_NAME)) {
+            projection.add(Data.DISPLAY_NAME);
+        }
         for (FeatureExtractor extractor : extractors) {
             projection.addAll(extractor.cp2Columns);
         }
@@ -483,7 +488,7 @@ public final class ContactFetcher implements Fetcher {
             }
         }
 
-        String[] projection = buildProjection(allActiveExtractors);
+        String[] projection = buildProjection(requiredFeatures, allActiveExtractors);
 
         String selection = Data.DISPLAY_NAME + " IS NOT NULL";
 
@@ -518,6 +523,15 @@ public final class ContactFetcher implements Fetcher {
                         break;
                     }
                     currentBuilder = new EntityInternal.Builder(EntityId.contactId(contactId));
+                    // Extract display name ONCE per contact
+                    if (requiredFeatures.contains(FeatureId.FEATURE_CONTACT_DISPLAY_NAME)) {
+                        String displayName = dataCursor.getStringOrNull(Data.DISPLAY_NAME);
+                        if (displayName != null && !displayName.isEmpty()) {
+                            currentBuilder.addOrMergeFeature(
+                                    FeatureId.FEATURE_CONTACT_DISPLAY_NAME,
+                                    Feature.stringFeature(displayName));
+                        }
+                    }
                     contactBuilders.put(contactId, currentBuilder);
                 }
 
