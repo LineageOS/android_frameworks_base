@@ -41,7 +41,7 @@ public class ResolvedPolicy<V> {
     /*
      * Returns the admins who contributed to the resolved policy value.
      */
-    Set<EnforcingAdmin> getContributingAdmins() {
+    public Set<EnforcingAdmin> getContributingAdmins() {
         return mContributingAdmins;
     }
 }
