@@ -1031,8 +1031,8 @@ public class ComputerControlSessionProcessorTest {
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void processNewSessionRequest_appInteractionConsentEnabled_sendsPendingIntent()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt()))
-                .thenReturn(ACCESS_REQUESTABLE);
+        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
+                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
         IntentSender mockIntentSender = mock(IntentSender.class);
         when(mAppInteractionAccessService.createRequestAccessIntentSender(
                 anyString(), any(), anyInt(), anyInt(), any(), any()))
@@ -1049,8 +1049,8 @@ public class ComputerControlSessionProcessorTest {
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void processNewSessionRequest_appInteractionConsentEnabled_nullSender_failsSession()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt()))
-                .thenReturn(ACCESS_REQUESTABLE);
+        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
+                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
         when(mAppInteractionAccessService.createRequestAccessIntentSender(
                 anyString(), any(), anyInt(), anyInt(), any(), any()))
                 .thenReturn(null);
@@ -1067,8 +1067,8 @@ public class ComputerControlSessionProcessorTest {
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void processNewSessionRequest_consentEnabled_checkAccessDenied_failsSession()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt()))
-                .thenReturn(ACCESS_DENIED);
+        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
+                anyBoolean())).thenReturn(ACCESS_DENIED);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
@@ -1082,8 +1082,8 @@ public class ComputerControlSessionProcessorTest {
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void processNewSessionRequest_consentEnabled_checkAccessRequestable_sendsPendingIntent()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt()))
-                .thenReturn(ACCESS_REQUESTABLE);
+        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
+                anyBoolean())).thenReturn(ACCESS_REQUESTABLE);
         IntentSender mockIntentSender = mock(IntentSender.class);
         when(mAppInteractionAccessService.createRequestAccessIntentSender(
                 anyString(), any(), anyInt(), anyInt(), any(), any()))
@@ -1100,8 +1100,8 @@ public class ComputerControlSessionProcessorTest {
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void processNewSessionRequest_consentEnabled_checkAccessAllowed_createsSession()
             throws Exception {
-        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt()))
-                .thenReturn(ACCESS_ALLOWED);
+        when(mAppInteractionAccessService.checkAccess(anyString(), anyString(), anyInt(),
+                anyBoolean())).thenReturn(ACCESS_ALLOWED);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);

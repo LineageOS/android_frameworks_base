@@ -38,7 +38,7 @@ public interface AppInteractionAccessServiceInterface {
      * a given user.
      */
     int checkAccess(@NonNull String interactorPackageName, @NonNull String targetPackageName,
-            int userId);
+            int userId, boolean allowCompatGranted);
 
     /**
      * Creates an {@link IntentSender} which can be launched to request App Interaction access for

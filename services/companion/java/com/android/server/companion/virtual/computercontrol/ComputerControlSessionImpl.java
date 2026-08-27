@@ -1831,7 +1831,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 final String packageName = packagesToRequest.valueAt(i);
                 int accessState = Binder.withCleanCallingIdentity(() ->
                         mAppInteractionAccessService.checkAccess(
-                                getOwnerPackageName(), packageName, userId));
+                                getOwnerPackageName(), packageName, userId,
+                                /* allowCompatGranted= */ false));
                 if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
                     try {
                         callback.onTargetPackagesAdditionFailure(

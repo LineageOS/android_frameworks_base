@@ -93,10 +93,11 @@ public class AppInteractionManagerService extends SystemService {
         public int checkAccess(
                 @NonNull String interactorPackageName,
                 @NonNull String targetPackageName,
-                int userId
+                int userId,
+                boolean allowCompatGranted
         ) {
             return mAppInteractionAccessService.checkAccess(interactorPackageName,
-                    targetPackageName, userId);
+                    targetPackageName, userId, allowCompatGranted);
         }
 
         @Override

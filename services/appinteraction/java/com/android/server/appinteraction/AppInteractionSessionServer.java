@@ -264,7 +264,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         }
         int accessState =
                 mAppInteractionManagerInternal.checkAccess(
-                        interactorPackageName, targetPackageName, userId);
+                        interactorPackageName, targetPackageName, userId,
+                        /* allowCompatGranted= */ true);
         boolean allowedThisTime;
         synchronized (mAllowThisTimePackageNamesLock) {
             allowedThisTime = mAllowThisTimePackageNames.contains(targetPackageName);
