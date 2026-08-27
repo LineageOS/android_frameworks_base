@@ -16,11 +16,14 @@
 
 package com.android.systemui.personalcontext
 
+import android.app.ActivityManager
+import android.app.ActivityTaskManager
 import android.app.Service
 import android.app.personalcontext.builtin.IScreenWhisperBridge
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.inputmethodservice.InputMethodService
 import android.os.IBinder
 import android.os.RemoteException
 import android.service.personalcontext.hint.HintConversionUtils
@@ -40,6 +43,10 @@ import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.shared.system.ActivityManagerWrapper
+import com.android.systemui.shared.system.TaskStackChangeListener
+import com.android.systemui.shared.system.TaskStackChangeListeners
+import com.android.systemui.statusbar.CommandQueue
 import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -57,19 +64,112 @@ class ScreenWhisperBridgeService
 constructor(
     private val agentIconInteractor: Optional<AgentIconInteractor>,
     private val autofillManager: AutofillManager?,
+    private val taskStackChangeListeners: TaskStackChangeListeners,
+    private val commandQueue: CommandQueue,
+    private val activityManagerWrapper: ActivityManagerWrapper,
     @Background private val bgDispatcher: CoroutineDispatcher,
 ) : Service() {
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(bgDispatcher + serviceJob)
 
+    private var currentTaskId: Int = ActivityTaskManager.INVALID_TASK_ID
+    private var isWhisperActive: Boolean = false
+    private var isImeVisible: Boolean = false
+    private var currentWhisperId: Int = 0
+
+    private val taskStackListener =
+        object : TaskStackChangeListener {
+            override fun onTaskMovedToFront(taskInfo: ActivityManager.RunningTaskInfo) {
+                handleTaskChange(taskInfo.taskId)
+            }
+
+            override fun onTaskMovedToFront(taskId: Int) {
+                handleTaskChange(taskId)
+            }
+        }
+
+    private val commandQueueCallbacks =
+        object : CommandQueue.Callbacks {
+            override fun setImeWindowStatus(
+                displayId: Int,
+                vis: Int,
+                backDisposition: Int,
+                showImeSwitcherButton: Boolean,
+            ) {
+                isImeVisible = (vis and InputMethodService.IME_VISIBLE) != 0
+                if (isImeVisible && isWhisperActive) {
+                    dismissWhisperInternal()
+                }
+            }
+        }
+
+    override fun onCreate() {
+        super.onCreate()
+        taskStackChangeListeners.registerTaskStackListener(taskStackListener)
+        commandQueue.addCallback(commandQueueCallbacks)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        taskStackChangeListeners.unregisterTaskStackListener(taskStackListener)
+        commandQueue.removeCallback(commandQueueCallbacks)
         serviceScope.cancel()
+    }
+
+    private fun handleTaskChange(newTaskId: Int) {
+        if (
+            isWhisperActive &&
+                currentTaskId != ActivityTaskManager.INVALID_TASK_ID &&
+                newTaskId != currentTaskId
+        ) {
+            dismissWhisperInternal()
+        }
+    }
+
+    private fun dismissWhisperInternal() {
+        resetWhisperState(currentWhisperId)
+        agentIconInteractor.orElse(null)?.dismissWhisper()
+    }
+
+    private fun resetWhisperState(whisperId: Int) {
+        if (whisperId == currentWhisperId) {
+            isWhisperActive = false
+            currentTaskId = ActivityTaskManager.INVALID_TASK_ID
+        }
     }
 
     private val binder =
         object : IScreenWhisperBridge.Stub() {
+            private fun isTargetTaskMismatch(incomingTaskId: Int): Boolean {
+                if (incomingTaskId == ActivityTaskManager.INVALID_TASK_ID) {
+                    return false
+                }
+                val currentRunningTaskId =
+                    activityManagerWrapper.runningTask?.taskId
+                        ?: ActivityTaskManager.INVALID_TASK_ID
+                if (currentRunningTaskId != incomingTaskId) {
+                    Log.d(
+                        TAG,
+                        "Target task mismatch: incoming taskId=$incomingTaskId, " +
+                            "currentRunningTaskId=$currentRunningTaskId. Not showing whisper.",
+                    )
+                    return true
+                }
+                return false
+            }
+
+            private fun shouldSuppressWhisper(taskId: Int): Boolean {
+                if (isImeVisible) {
+                    Log.d(TAG, "IME is currently visible. Suppressing whisper.")
+                    return true
+                }
+                if (isTargetTaskMismatch(taskId)) {
+                    return true
+                }
+                return false
+            }
+
             override fun showRemoteAutofill(
                 insight: android.app.personalcontext.insight.ContextInsightWrapper,
                 autofillId: AutofillId,
@@ -77,8 +177,13 @@ constructor(
                 taskId: Int,
                 callback: IScreenWhisperBridgeCallback,
             ) {
+                if (shouldSuppressWhisper(taskId)) {
+                    return
+                }
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
+                currentTaskId = taskId
+                isWhisperActive = true
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -98,10 +203,16 @@ constructor(
 
             override fun showWhisper(
                 insight: android.app.personalcontext.insight.ContextInsightWrapper,
+                taskId: Int,
                 callback: IScreenWhisperBridgeCallback,
             ) {
+                if (shouldSuppressWhisper(taskId)) {
+                    return
+                }
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
+                currentTaskId = taskId
+                isWhisperActive = true
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -125,6 +236,7 @@ constructor(
                 attributionCallback: (() -> Unit)? = null,
             ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
+                val whisperId = ++currentWhisperId
 
                 val leadingIcons =
                     details.icon?.let { icon ->
@@ -154,7 +266,10 @@ constructor(
                         instanceId = interactor.generateInstanceId(),
                     )
 
-                serviceScope.launch { interactor.publishContextualEvent(event) }
+                serviceScope.launch {
+                    interactor.publishContextualEvent(event)
+                    resetWhisperState(whisperId)
+                }
             }
         }
 
