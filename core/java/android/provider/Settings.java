@@ -7445,6 +7445,7 @@ public final class Settings {
             MOVED_TO_GLOBAL.add(Settings.Global.WTF_IS_FATAL);
             MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_DISCHARGE_DURATION_THRESHOLD);
             MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_DISCHARGE_THRESHOLD);
+            MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_ADVANCE_INFO_SETTINGS_ENABLED);
             MOVED_TO_GLOBAL.add(Settings.Global.SEND_ACTION_APP_ERROR);
             MOVED_TO_GLOBAL.add(Settings.Global.DROPBOX_AGE_SECONDS);
             MOVED_TO_GLOBAL.add(Settings.Global.DROPBOX_MAX_FILES);
@@ -12795,14 +12796,6 @@ public final class Settings {
                 "suppress_auto_battery_saver_suggestion";
 
         /**
-         * Whether the battery advance info settings is enabled.
-         */
-        @Hide
-        @Readable
-        public static final String BATTERY_ADVANCE_INFO_SETTINGS_ENABLED =
-                "battery_advance_info_settings_enabled";
-
-        /**
          * Whether the incompatible charger warning is disabled.
          */
         @Hide
@@ -17274,6 +17267,14 @@ public final class Settings {
         @Hide
         @Readable
         public static final String BATTERY_TIP_CONSTANTS = "battery_tip_constants";
+
+        /**
+         * Whether the battery advance info settings is enabled.
+         */
+        @Hide
+        @Readable
+        public static final String BATTERY_ADVANCE_INFO_SETTINGS_ENABLED =
+                "battery_advance_info_enabled";
 
         /**
          * Battery anomaly detection specific settings
