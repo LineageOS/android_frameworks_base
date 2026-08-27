@@ -510,21 +510,6 @@ constructor(
         }
     }
 
-    private fun updateClientInfoInternal(clientId: UUID, clientInfo: InsightSurfaceClientInfo) {
-        val session = activeSessions[clientId] ?: return
-        session.clientInfo = clientInfo
-        val remoteViews = session.currentRemoteViews
-        val handler = session.currentInteractionHandler
-        if (remoteViews != null && handler != null) {
-            Log.d(TAG, "updateClientInfo: re-applying existing RemoteViews for clientId=$clientId")
-            try {
-                applyRemoteViewsToSession(clientId, session, remoteViews, handler)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error re-applying RemoteViews on updateClientInfo for $clientId", e)
-            }
-        }
-    }
-
     private fun closeSessionInternal(clientId: UUID) {
         removeAndCleanUpSession(
             clientId,
@@ -617,17 +602,6 @@ constructor(
                     return
                 }
                 mainExecutor.execute { closeSessionInternal(clientId.uuid) }
-            }
-
-            override fun updateClientInfo(
-                clientId: ParcelUuid?,
-                clientInfo: InsightSurfaceClientInfo?,
-            ) {
-                if (clientId == null || clientInfo == null) {
-                    return
-                }
-                Log.d(TAG, "updateClientInfo: clientId=${clientId.uuid}")
-                mainExecutor.execute { updateClientInfoInternal(clientId.uuid, clientInfo) }
             }
         }
 

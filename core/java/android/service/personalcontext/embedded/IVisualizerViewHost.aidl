@@ -41,6 +41,4 @@ interface IVisualizerViewHost {
     oneway void sendHints(in ParcelUuid clientId, in List<ContextHintWrapper> hints);
 
     oneway void closeSession(in ParcelUuid clientId);
-
-    oneway void updateClientInfo(in ParcelUuid clientId, in InsightSurfaceClientInfo clientInfo);
 }

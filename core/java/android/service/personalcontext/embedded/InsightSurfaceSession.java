@@ -139,7 +139,7 @@ public class InsightSurfaceSession implements AutoCloseable {
 
                 }
             };
-            mSession.onClientUpdated(oldClientInfo, newClientInfo, receiver, opCallback);
+            mSession.onClientUpdated(update, receiver, opCallback);
         } catch (RemoteException e) {
             Log.e(TAG, "Error updating session client", e);
         }

@@ -17,11 +17,8 @@
 package android.service.personalcontext.embedded;
 
 import android.os.ResultReceiver;
-import android.service.personalcontext.embedded.IVisualizationResult;
-import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
-import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.embedded.InsightSurfaceClientUpdate;
 import android.app.personalcontext.IOpCallback;
-import android.view.SurfaceControlViewHost;
 
 /**
  * An interface implemented by an {@link InsightSurfaceVisualizerService} representing an open
@@ -34,8 +31,7 @@ interface IInsightSurfaceSession {
 
     /** The client has updated its info. */
     oneway void onClientUpdated(
-        in InsightSurfaceClientInfo oldClientInfo,
-        in InsightSurfaceClientInfo newClientInfo,
+        in InsightSurfaceClientUpdate update,
         in ResultReceiver result,
         in IOpCallback opCallback);
 }

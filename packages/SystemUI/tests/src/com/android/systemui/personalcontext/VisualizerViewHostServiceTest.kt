@@ -178,13 +178,6 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateClientInfo_withNullArguments_doesNotThrow() {
-        val binder = service.onBind(Intent()) as IVisualizerViewHost
-        binder.updateClientInfo(/* clientId= */ null, /* clientInfo= */ null)
-        executor.runAllReady()
-    }
-
-    @Test
     fun createVisualizerSession_withValidClientInfo_addsSessionToActiveSessions() {
         createSession()
 
@@ -262,16 +255,6 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
 
         captor.value.onReceiveRemoteViews(mockRemoteViews)
-        executor.runAllReady()
-
-        assertThat(service.activeSessions.size).isEqualTo(1)
-    }
-
-    @Test
-    fun updateClientInfo_withActiveSession_reappliesRemoteViews() {
-        val binder = createSession()
-
-        binder.updateClientInfo(clientId, clientInfo)
         executor.runAllReady()
 
         assertThat(service.activeSessions.size).isEqualTo(1)
@@ -510,13 +493,6 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         assertThat(service.activeSessions.size).isEqualTo(0)
         verify(mockEventCallback).onSessionClosedByHost(clientId)
         verify(mockScvh).release()
-    }
-
-    @Test
-    fun updateClientInfo_forUnknownClientId_doesNotThrow() {
-        val binder = service.onBind(Intent()) as IVisualizerViewHost
-        binder.updateClientInfo(ParcelUuid(UUID.randomUUID()), clientInfo)
-        executor.runAllReady()
     }
 
     @Test
