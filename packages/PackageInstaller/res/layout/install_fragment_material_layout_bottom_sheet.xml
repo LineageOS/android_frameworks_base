@@ -14,32 +14,33 @@
   limitations under the License.
   -->
 
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/custom_view_panel"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_width="match_parent"
+    android:orientation="vertical"
+    android:scrollbarDefaultDelayBeforeFade="2000"
+    android:paddingHorizontal="16dp"
+    android:paddingBottom="@dimen/alert_dialog_inner_padding">
 
-    <TextView
-        android:id="@+id/install_title"
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="24dp"
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="24dp"
-        android:gravity="center"
-        android:textAlignment="center"
-        android:textColor="?attr/colorOnSurface"
-        style="?attr/textAppearanceInstallerTitle" />
+        android:orientation="vertical">
 
-    <ScrollView
-        android:id="@+id/custom_view_panel"
-        android:layout_height="wrap_content"
-        android:layout_width="match_parent"
-        android:fillViewport="true"
-        android:scrollbarDefaultDelayBeforeFade="2000"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="@dimen/bottom_sheet_custom_view_padding_bottom">
+        <TextView
+            android:id="@+id/install_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="24dp"
+            android:paddingHorizontal="24dp"
+            android:paddingBottom="24dp"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:textColor="?attr/colorOnSurface"
+            style="?attr/textAppearanceInstallerTitle" />
+
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -296,32 +297,31 @@
 
         </LinearLayout>
 
-    </ScrollView>
-
-    <LinearLayout
-        android:id="@+id/button_panel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="16dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_positive"
+        <LinearLayout
+            android:id="@+id/button_panel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
-            android:text="@string/button_install" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="16dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/button_negative"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
-            android:layout_marginTop="8dp"
-            android:text="@string/button_cancel" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_positive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
+                android:text="@string/button_install" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/button_negative"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
+                android:layout_marginTop="8dp"
+                android:text="@string/button_cancel" />
+
+        </LinearLayout>
 
     </LinearLayout>
-
-</LinearLayout>
+</androidx.core.widget.NestedScrollView>
