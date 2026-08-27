@@ -34,6 +34,12 @@ import android.os.Build;
 import android.os.LocaleList;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.text.internal.SystemFont;
+import android.text.internal.SystemFontConfig;
+import android.text.internal.SystemFontFamily;
+import android.text.internal.SystemFontFamilyAlias;
+import android.text.internal.SystemFontFamilyLocaleFallback;
+import android.text.internal.SystemNamedFamilyList;
 
 import java.io.File;
 import java.lang.annotation.Retention;
@@ -90,6 +96,37 @@ public final class FontConfig implements Parcelable {
             long lastModifiedTimeMillis, @IntRange(from = 0) int configVersion) {
         this(families, aliases, Collections.emptyList(), Collections.emptyList(),
                 lastModifiedTimeMillis, configVersion);
+    }
+
+    @Hide
+    public FontConfig(@NonNull SystemFontConfig systemFontConfig) {
+        mFamilies = new ArrayList<>();
+        if (systemFontConfig.families != null) {
+            for (SystemFontFamily f : systemFontConfig.families) {
+                mFamilies.add(new FontFamily(f));
+            }
+        }
+        mAliases = new ArrayList<>();
+        if (systemFontConfig.aliases != null) {
+            for (SystemFontFamilyAlias a : systemFontConfig.aliases) {
+                mAliases.add(new Alias(a));
+            }
+        }
+        mNamedFamilyLists = new ArrayList<>();
+        if (systemFontConfig.namedFamilyLists != null) {
+            for (SystemNamedFamilyList nfl : systemFontConfig.namedFamilyLists) {
+                mNamedFamilyLists.add(new NamedFamilyList(nfl));
+            }
+        }
+        mLocaleFallbackCustomizations = new ArrayList<>();
+        if (systemFontConfig.localeFallbackCustomizations != null) {
+            for (SystemFontFamilyLocaleFallback lf
+                    : systemFontConfig.localeFallbackCustomizations) {
+                mLocaleFallbackCustomizations.add(new Customization.LocaleFallback(lf));
+            }
+        }
+        mLastModifiedTimeMillis = systemFontConfig.lastModifiedTimeMillis;
+        mConfigVersion = systemFontConfig.configVersion;
     }
 
 
@@ -223,6 +260,35 @@ public final class FontConfig implements Parcelable {
     }
 
     /**
+     * Converts to SystemFontConfig.
+     */
+    @Hide
+    public @NonNull SystemFontConfig toSystemFontConfig() {
+        SystemFontConfig result = new SystemFontConfig();
+        result.families = new ArrayList<>(mFamilies.size());
+        for (int i = 0; i < mFamilies.size(); i++) {
+            result.families.add(mFamilies.get(i).toSystemFontFamily());
+        }
+        result.aliases = new ArrayList<>(mAliases.size());
+        for (int i = 0; i < mAliases.size(); i++) {
+            result.aliases.add(mAliases.get(i).toSystemFontFamilyAlias());
+        }
+        result.namedFamilyLists = new ArrayList<>(mNamedFamilyLists.size());
+        for (int i = 0; i < mNamedFamilyLists.size(); i++) {
+            result.namedFamilyLists.add(mNamedFamilyLists.get(i).toSystemNamedFamilyList());
+        }
+        result.localeFallbackCustomizations =
+                new ArrayList<>(mLocaleFallbackCustomizations.size());
+        for (int i = 0; i < mLocaleFallbackCustomizations.size(); i++) {
+            result.localeFallbackCustomizations.add(
+                    mLocaleFallbackCustomizations.get(i).toSystemFontFamilyLocaleFallback());
+        }
+        result.lastModifiedTimeMillis = mLastModifiedTimeMillis;
+        result.configVersion = mConfigVersion;
+        return result;
+    }
+
+    /**
      * Represents single font entry in system font configuration.
      *
      * A font is the most primitive unit of drawing character shapes. A font in system configuration
@@ -250,13 +316,13 @@ public final class FontConfig implements Parcelable {
         public @interface VarTypeAxes {}
 
         @Hide
-        public static final int VAR_TYPE_AXES_NONE = 0;
+        public static final int VAR_TYPE_AXES_NONE = SystemFont.VAR_TYPE_AXES_NONE;
 
         @Hide
-        public static final int VAR_TYPE_AXES_WGHT = 1;
+        public static final int VAR_TYPE_AXES_WGHT = SystemFont.VAR_TYPE_AXES_WGHT;
 
         @Hide
-        public static final int VAR_TYPE_AXES_ITAL = 2;
+        public static final int VAR_TYPE_AXES_ITAL = SystemFont.VAR_TYPE_AXES_ITAL;
 
         /**
          * Construct a Font instance.
@@ -274,6 +340,21 @@ public final class FontConfig implements Parcelable {
             mFontVariationSettings = fontVariationSettings;
             mFontFamilyName = fontFamilyName;
             mVarTypeAxes = varTypeAxes;
+        }
+
+        @Hide
+        public Font(@NonNull SystemFont systemFont) {
+            mFile = new File(systemFont.filePath);
+            mOriginalFile = systemFont.originalPath == null || systemFont.originalPath.isEmpty()
+                    ? null : new File(systemFont.originalPath);
+            mPostScriptName = systemFont.postScriptName;
+            mStyle = new FontStyle(systemFont.weight, systemFont.slant);
+            mIndex = systemFont.index;
+            mFontVariationSettings = systemFont.fontVariationSettings;
+            mFontFamilyName = systemFont.fontFamilyName == null
+                    || systemFont.fontFamilyName.isEmpty()
+                    ? null : systemFont.fontFamilyName;
+            mVarTypeAxes = systemFont.varTypeAxes;
         }
 
         @Override
@@ -458,6 +539,24 @@ public final class FontConfig implements Parcelable {
                     + ", mVarTypeAxes='" + mVarTypeAxes + '\''
                     + '}';
         }
+
+        /**
+         * Converts to SystemFont.
+         */
+        @Hide
+        public @NonNull SystemFont toSystemFont() {
+            SystemFont result = new SystemFont();
+            result.filePath = mFile.getPath();
+            result.originalPath = mOriginalFile == null ? "" : mOriginalFile.getPath();
+            result.postScriptName = mPostScriptName;
+            result.weight = mStyle.getWeight();
+            result.slant = mStyle.getSlant();
+            result.index = mIndex;
+            result.fontVariationSettings = mFontVariationSettings;
+            result.fontFamilyName = mFontFamilyName == null ? "" : mFontFamilyName;
+            result.varTypeAxes = mVarTypeAxes;
+            return result;
+        }
     }
 
     /**
@@ -487,6 +586,13 @@ public final class FontConfig implements Parcelable {
             mName = name;
             mOriginal = original;
             mWeight = weight;
+        }
+
+        @Hide
+        public Alias(@NonNull SystemFontFamilyAlias systemAlias) {
+            mName = systemAlias.name;
+            mOriginal = systemAlias.toName;
+            mWeight = systemAlias.weight;
         }
 
         /**
@@ -563,6 +669,18 @@ public final class FontConfig implements Parcelable {
                     + ", mWeight=" + mWeight
                     + '}';
         }
+
+        /**
+         * Converts to SystemFontFamilyAlias.
+         */
+        @Hide
+        public @NonNull SystemFontFamilyAlias toSystemFontFamilyAlias() {
+            SystemFontFamilyAlias result = new SystemFontFamilyAlias();
+            result.name = mName;
+            result.toName = mOriginal;
+            result.weight = mWeight;
+            return result;
+        }
     }
 
     /**
@@ -598,7 +716,7 @@ public final class FontConfig implements Parcelable {
          * Indicates the font family is preloaded only when the locale matches.
          */
         @Hide
-        public static final int PRELOAD_STRATEGY_LOCALE = 0;
+        public static final int PRELOAD_STRATEGY_LOCALE = SystemFontFamily.PRELOAD_STRATEGY_LOCALE;
 
         /**
          * Preload strategy value.
@@ -606,7 +724,7 @@ public final class FontConfig implements Parcelable {
          * Indicates the font family is always preloaded.
          */
         @Hide
-        public static final int PRELOAD_STRATEGY_ALWAYS = 1;
+        public static final int PRELOAD_STRATEGY_ALWAYS = SystemFontFamily.PRELOAD_STRATEGY_ALWAYS;
 
         /**
          * Preload strategy value.
@@ -614,7 +732,7 @@ public final class FontConfig implements Parcelable {
          * Indicates the font family is never preloaded.
          */
         @Hide
-        public static final int PRELOAD_STRATEGY_NONE = 2;
+        public static final int PRELOAD_STRATEGY_NONE = SystemFontFamily.PRELOAD_STRATEGY_NONE;
 
         /**
          * Returns a string representation of the preload strategy.
@@ -644,7 +762,7 @@ public final class FontConfig implements Parcelable {
          *
          * Indicates the font has no variant attribute.
          */
-        public static final int VARIANT_DEFAULT = 0;
+        public static final int VARIANT_DEFAULT = SystemFontFamily.VARIANT_DEFAULT;
 
         /**
          * Value for font variant.
@@ -652,7 +770,7 @@ public final class FontConfig implements Parcelable {
          * Indicates the font is for compact variant.
          * @see android.graphics.Paint#setElegantTextHeight
          */
-        public static final int VARIANT_COMPACT = 1;
+        public static final int VARIANT_COMPACT = SystemFontFamily.VARIANT_COMPACT;
 
         /**
          * Value for font variant.
@@ -660,7 +778,7 @@ public final class FontConfig implements Parcelable {
          * Indicates the font is for elegant variant.
          * @see android.graphics.Paint#setElegantTextHeight
          */
-        public static final int VARIANT_ELEGANT = 2;
+        public static final int VARIANT_ELEGANT = SystemFontFamily.VARIANT_ELEGANT;
 
         @Hide
         public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
@@ -699,6 +817,21 @@ public final class FontConfig implements Parcelable {
             mPriority = priority;
             mIsSupplemental = isSupplemental;
             mPreloadStrategy = preloadStrategy;
+        }
+
+        @Hide
+        public FontFamily(@NonNull SystemFontFamily systemFamily) {
+            mFonts = new ArrayList<>();
+            if (systemFamily.fonts != null) {
+                for (SystemFont f : systemFamily.fonts) {
+                    mFonts.add(new Font(f));
+                }
+            }
+            mLocaleList = LocaleList.forLanguageTags(systemFamily.localeList);
+            mVariant = systemFamily.variant;
+            mPriority = -1; // Default
+            mIsSupplemental = false; // Default
+            mPreloadStrategy = systemFamily.preloadStrategy;
         }
 
         /**
@@ -879,6 +1012,22 @@ public final class FontConfig implements Parcelable {
                     + ", mPreloadStrategy=" + mPreloadStrategy
                     + '}';
         }
+
+        /**
+         * Converts to SystemFontFamily.
+         */
+        @Hide
+        public @NonNull SystemFontFamily toSystemFontFamily() {
+            SystemFontFamily result = new SystemFontFamily();
+            result.fonts = new ArrayList<>(mFonts.size());
+            for (int i = 0; i < mFonts.size(); i++) {
+                result.fonts.add(mFonts.get(i).toSystemFont());
+            }
+            result.localeList = mLocaleList.toLanguageTags();
+            result.variant = mVariant;
+            result.preloadStrategy = mPreloadStrategy;
+            return result;
+        }
     }
 
     /**
@@ -908,6 +1057,20 @@ public final class FontConfig implements Parcelable {
             mFamilies.add(family);
             mName = family.getName();
             mFallback = null;
+        }
+
+        @Hide
+        public NamedFamilyList(@NonNull SystemNamedFamilyList systemNamedFamilyList) {
+            mFamilies = new ArrayList<>();
+            if (systemNamedFamilyList.families != null) {
+                for (SystemFontFamily f : systemNamedFamilyList.families) {
+                    mFamilies.add(new FontFamily(f));
+                }
+            }
+            mName = systemNamedFamilyList.name;
+            mFallback = systemNamedFamilyList.fallback == null
+                    || systemNamedFamilyList.fallback.isEmpty()
+                    ? null : systemNamedFamilyList.fallback;
         }
 
         /**
@@ -988,6 +1151,21 @@ public final class FontConfig implements Parcelable {
                     + ", mFallback='" + mFallback + '\''
                     + '}';
         }
+
+        /**
+         * Converts to SystemNamedFamilyList.
+         */
+        @Hide
+        public @NonNull SystemNamedFamilyList toSystemNamedFamilyList() {
+            SystemNamedFamilyList result = new SystemNamedFamilyList();
+            result.families = new ArrayList<>(mFamilies.size());
+            for (int i = 0; i < mFamilies.size(); i++) {
+                result.families.add(mFamilies.get(i).toSystemFontFamily());
+            }
+            result.name = mName;
+            result.fallback = mFallback == null ? "" : mFallback;
+            return result;
+        }
     }
 
     @Hide
@@ -1024,9 +1202,12 @@ public final class FontConfig implements Parcelable {
             private final FontFamily mFamily;
             private final String mScript;
 
-            public static final int OPERATION_PREPEND = 0;
-            public static final int OPERATION_APPEND = 1;
-            public static final int OPERATION_REPLACE = 2;
+            public static final int OPERATION_PREPEND =
+                    SystemFontFamilyLocaleFallback.OPERATION_PREPEND;
+            public static final int OPERATION_APPEND =
+                    SystemFontFamilyLocaleFallback.OPERATION_APPEND;
+            public static final int OPERATION_REPLACE =
+                    SystemFontFamilyLocaleFallback.OPERATION_REPLACE;
 
             @Hide
             @Retention(SOURCE)
@@ -1044,6 +1225,14 @@ public final class FontConfig implements Parcelable {
                 mOperation = operation;
                 mFamily = family;
                 mScript = resolveScript(locale);
+            }
+
+            @Hide
+            public LocaleFallback(@NonNull SystemFontFamilyLocaleFallback systemLocaleFallback) {
+                mLocale = Locale.forLanguageTag(systemLocaleFallback.locale);
+                mOperation = systemLocaleFallback.operation;
+                mFamily = new FontFamily(systemLocaleFallback.family);
+                mScript = resolveScript(mLocale);
             }
 
             /**
@@ -1102,6 +1291,18 @@ public final class FontConfig implements Parcelable {
                         + ", mOperation=" + mOperation
                         + ", mFamily=" + mFamily
                         + '}';
+            }
+
+            /**
+             * Converts to SystemFontFamilyLocaleFallback.
+             */
+            @Hide
+            public @NonNull SystemFontFamilyLocaleFallback toSystemFontFamilyLocaleFallback() {
+                SystemFontFamilyLocaleFallback result = new SystemFontFamilyLocaleFallback();
+                result.locale = mLocale.toLanguageTag();
+                result.operation = mOperation;
+                result.family = mFamily.toSystemFontFamily();
+                return result;
             }
         }
     }
