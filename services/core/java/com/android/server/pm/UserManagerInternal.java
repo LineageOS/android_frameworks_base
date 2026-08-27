@@ -17,11 +17,16 @@ package com.android.server.pm;
 
 import static com.android.server.pm.GenericAllowlist.AllowlistStatus;
 
+import android.annotation.CheckResult;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SpecialUsers.CanBeALL;
+import android.annotation.SpecialUsers.CanBeCURRENT;
+import android.annotation.SpecialUsers.CanBeCURRENT_OR_SELF;
 import android.annotation.SpecialUsers.CanBeNULL;
+import android.annotation.SpecialUsers.CannotBeSpecialUser;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Context;
@@ -85,6 +90,91 @@ public abstract class UserManagerInternal {
             USER_START_MODE_BACKGROUND_VISIBLE
     })
     public @interface UserStartMode {}
+
+    // =========================================================================
+    // Cross-User Access Modes and Modifier Flags
+    // =========================================================================
+
+    /**
+     * Any cross-user access mode.
+     * <p>Satisfied if caller holds {@link android.Manifest.permission#INTERACT_ACROSS_USERS},
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}, or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when feature flag active).
+     */
+    public static final int ACCESS_MODE_IAU_ANY = 0;
+
+    /**
+     * Profile-restricted cross-user access mode.
+     * <p>{@link android.Manifest.permission#INTERACT_ACROSS_USERS} is accepted only if
+     * target user is in same profile group as calling user.
+     */
+    public static final int ACCESS_MODE_IAU_IN_PROFILE = 1;
+
+    /**
+     * Elevated cross-user access mode.
+     * <p>Requires {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} or
+     * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
+     * (when feature flag active).
+     */
+    public static final int ACCESS_MODE_IAU_FULL_OR_SINGLETON = 2;
+
+    /**
+     * Profile-aware cross-user access mode.
+     * <p>Satisfied by {@link android.Manifest.permission#INTERACT_ACROSS_PROFILES} within same
+     * profile group, OR by {@link android.Manifest.permission#INTERACT_ACROSS_USERS}
+     * across any user.
+     */
+    public static final int ACCESS_MODE_IAP_OR_IAU = 3;
+
+    /**
+     * Strict elevated cross-user access mode.
+     * <p>Strictly requires {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
+     */
+    public static final int ACCESS_MODE_IAU_FULL_ONLY = 4;
+
+    private static final String PREFIX_ACCESS_MODE = "ACCESS_MODE_";
+
+    /**
+     * Modes governing cross-user permission validation.
+     */
+    @IntDef(flag = false, prefix = {PREFIX_ACCESS_MODE}, value = {
+            ACCESS_MODE_IAU_ANY,
+            ACCESS_MODE_IAU_IN_PROFILE,
+            ACCESS_MODE_IAU_FULL_OR_SINGLETON,
+            ACCESS_MODE_IAP_OR_IAU,
+            ACCESS_MODE_IAU_FULL_ONLY
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CrossUserAccessMode {}
+
+    /** Default behavior with no modifier flags active. */
+    public static final int FLAG_NONE = 0;
+
+    /**
+     * Enforces cross-user permission validation even if calling user is identical to target user.
+     */
+    public static final int FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER = 1 << 0;
+
+    /** Permits {@link android.os.UserHandle#USER_ALL} as the target user. */
+    public static final int FLAG_ALLOW_ALL = 1 << 1;
+
+    /** Bypasses DISALLOW_DEBUGGING_FEATURES restriction for ADB Shell callers. */
+    public static final int FLAG_BYPASS_SHELL_DEBUGGING_RESTRICTIONS = 1 << 2;
+
+    private static final String PREFIX_FLAG = "FLAG_";
+
+    /**
+     * Behavioral modifier flags for cross-user permission validation.
+     */
+    @IntDef(flag = true, prefix = {PREFIX_FLAG}, value = {
+            FLAG_NONE,
+            FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER,
+            FLAG_ALLOW_ALL,
+            FLAG_BYPASS_SHELL_DEBUGGING_RESTRICTIONS
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface CrossUserCheckFlags {}
 
     /** Pre-defined filter that exclude all "incomplete" users (dying, partial, etc). */
     public static final UserFilter USER_FILTER_WITH_ALL_COMPLETE_USERS = UserFilter.builder()
@@ -703,4 +793,95 @@ public abstract class UserManagerInternal {
         return UserManager.supportsMultipleUsers() && Resources.getSystem().getBoolean(
                 com.android.internal.R.bool.config_showNotificationForBackgroundUserAlarms);
     }
+
+    /**
+     * Checks if the two users belong to the same profile group.
+     *
+     * @return {@code true} if both users are in the same profile group, {@code false} otherwise.
+     */
+    public abstract boolean isSameProfileGroup(
+            @CannotBeSpecialUser @UserIdInt int userId,
+            @CannotBeSpecialUser @UserIdInt int otherUserId);
+
+    /**
+     * Evaluates whether a cross-user interaction from callingUid to targetUserId is authorized
+     * under the specified access mode and check flags.
+     *
+     * <p><b>Note:</b> Callers must resolve special user values
+     * ({@link android.os.UserHandle#USER_CURRENT} and
+     * {@link android.os.UserHandle#USER_CURRENT_OR_SELF}) to concrete target user IDs prior to
+     * invoking this method.
+     *
+     * @param callingPid Process ID of the caller.
+     * @param callingUid UID of the caller.
+     * @param targetUserId Concrete target user ID to access.
+     * @param accessMode Requested authorization mode (e.g., {@link #ACCESS_MODE_IAU_ANY}).
+     * @param checkFlags Optional behavioral modifiers (e.g., {@link #FLAG_NONE} or
+     *        {@link #FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER}).
+     * @param callerPackage Optional package name of caller.
+     * @return {@code true} if access is authorized, {@code false} otherwise.
+     */
+    @CheckResult
+    public abstract boolean isValidCrossUserCall(
+            int callingPid,
+            int callingUid,
+            @CanBeALL @UserIdInt int targetUserId,
+            @CrossUserAccessMode int accessMode,
+            @CrossUserCheckFlags int checkFlags,
+            @Nullable String callerPackage);
+
+    /**
+     * Enforces that the caller has permission to perform a cross-user operation targeting userId.
+     *
+     * <p><b>Note:</b> Callers must resolve special user values
+     * ({@link android.os.UserHandle#USER_CURRENT} and
+     * {@link android.os.UserHandle#USER_CURRENT_OR_SELF}) to concrete target user IDs prior to
+     * invoking this method.
+     *
+     * @param callingPid Process ID of the caller.
+     * @param callingUid UID of the caller.
+     * @param userId Concrete target user ID being accessed.
+     * @param accessMode Requested authorization mode.
+     * @param checkFlags Optional behavioral modifiers (e.g., {@link #FLAG_NONE} or
+     *        {@link #FLAG_REQUIRE_PERMISSION_EVEN_SAME_USER}).
+     * @param name Operation name for error logging (e.g., "getAccounts").
+     * @param callerPackage Optional package name of the caller.
+     * @throws SecurityException if cross-user access is denied.
+     */
+    public abstract void enforceCrossUserCallPermission(
+            int callingPid,
+            int callingUid,
+            @CanBeALL @UserIdInt int userId,
+            @CrossUserAccessMode int accessMode,
+            @CrossUserCheckFlags int checkFlags,
+            @NonNull String name,
+            @Nullable String callerPackage);
+
+    /**
+     * Resolves an incoming user ID (translating dynamic pseudo-users like
+     * {@link android.os.UserHandle#USER_CURRENT} or
+     * {@link android.os.UserHandle#USER_CURRENT_OR_SELF} to concrete user IDs) and enforces
+     * cross-user authorization under the specified access mode and check flags.
+     *
+     * @param callingPid Process ID of the caller.
+     * @param callingUid UID of the caller.
+     * @param userId Target user ID, which may include special or dynamic pseudo-users.
+     * @param accessMode Requested authorization mode (e.g., {@link #ACCESS_MODE_IAU_ANY}).
+     * @param checkFlags Optional behavioral modifiers (e.g., {@link #FLAG_ALLOW_ALL}).
+     * @param name Operation name for error logging.
+     * @param callerPackage Optional package name of the caller.
+     * @return The resolved concrete target user ID (or {@link android.os.UserHandle#USER_ALL} if
+     *         permitted).
+     * @throws SecurityException if cross-user access is denied.
+     * @throws IllegalArgumentException if userId is an unsupported special user.
+     */
+    @CheckResult
+    public abstract @CanBeALL @UserIdInt int resolveIncomingUser(
+            int callingPid,
+            int callingUid,
+            @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
+            @CrossUserAccessMode int accessMode,
+            @CrossUserCheckFlags int checkFlags,
+            @NonNull String name,
+            @Nullable String callerPackage);
 }

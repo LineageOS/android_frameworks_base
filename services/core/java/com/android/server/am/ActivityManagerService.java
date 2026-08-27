@@ -15317,6 +15317,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
+    @Deprecated
     @Override
     public @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId, boolean allowAll,
@@ -18820,6 +18821,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             return processMemoryStates;
         }
 
+        @Deprecated
         @Override
         public @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
                 @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
