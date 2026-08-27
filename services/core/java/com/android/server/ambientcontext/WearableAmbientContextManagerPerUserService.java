@@ -107,6 +107,11 @@ public class WearableAmbientContextManagerPerUserService extends
 
     @Override
     protected void clearRemoteService() {
-        mRemoteService = null;
+        if (mRemoteService != null) {
+            if (Flags.ambientContextFixSetupChecking()) {
+                mRemoteService.unbind();
+            }
+            mRemoteService = null;
+        }
     }
 }

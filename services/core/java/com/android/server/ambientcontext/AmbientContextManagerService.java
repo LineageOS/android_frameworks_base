@@ -310,6 +310,7 @@ public class AmbientContextManagerService extends
             synchronized (service.mLock) {
                 if (service.setUpServiceIfNeeded()) {
                     if (hasClientRequestsForUser(userId)) {
+                        service.clearRemoteService();
                         service.ensureRemoteServiceInitiated();
                     }
                 }
@@ -660,7 +661,8 @@ public class AmbientContextManagerService extends
             }
         }
 
-        @android.annotation.EnforcePermission(android.Manifest.permission.ACCESS_AMBIENT_CONTEXT_EVENT)
+        @android.annotation.EnforcePermission(
+                android.Manifest.permission.ACCESS_AMBIENT_CONTEXT_EVENT)
         @Override
         public void unregisterObserver(String callingPackage) {
             unregisterObserver_enforcePermission();
