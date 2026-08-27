@@ -98,9 +98,9 @@ object HeaderThemeResolver {
                 when (headerState.appTheme) {
                     Theme.LIGHT -> {
                         if (headerState.isFocused) {
-                            HeaderStyle.Background.Opaque(lightColors.secondaryContainer.toArgb())
+                            HeaderStyle.Background.Opaque(lightColors.secondary.toArgb())
                         } else {
-                            HeaderStyle.Background.Opaque(lightColors.surfaceContainerLow.toArgb())
+                            HeaderStyle.Background.Opaque(lightColors.surfaceDim.toArgb())
                         }
                     }
                     Theme.DARK -> {
@@ -127,12 +127,12 @@ object HeaderThemeResolver {
                     Theme.LIGHT -> {
                         if (headerState.isFocused) {
                             HeaderStyle.Foreground(
-                                color = lightColors.onSecondaryContainer.toArgb(),
+                                color = lightColors.onSecondary.toArgb(),
                                 opacity = OPACITY_100,
                             )
                         } else {
                             HeaderStyle.Foreground(
-                                color = lightColors.onSecondaryContainer.toArgb(),
+                                color = lightColors.onSurface.toArgb(),
                                 opacity = OPACITY_65,
                             )
                         }
