@@ -493,6 +493,13 @@ flag {
 }
 
 flag {
+  name: "move_adb_role_bypassing_check"
+  namespace: "enterprise"
+  description: "Do the adb role bypassing check before setting a DO instead of inside checkProvisioningPrecondition, where the test app might not be installed."
+  bug: "542631678"
+}
+
+flag {
   name: "introduce_generic_provisioning_error"
   namespace: "enterprise"
   description: "Add a generic provisioning error for forward compatibility."
