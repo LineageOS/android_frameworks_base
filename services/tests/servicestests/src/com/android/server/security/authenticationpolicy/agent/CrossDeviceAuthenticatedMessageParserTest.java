@@ -486,6 +486,51 @@ public class CrossDeviceAuthenticatedMessageParserTest {
     }
 
     @Test
+    public void testSerializeAndDeserialize_userZero_preservesUserZero() throws Exception {
+        when(mKeyguardManager.isDeviceSecure(UserHandle.USER_SYSTEM)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(UserHandle.USER_SYSTEM)).thenReturn(false);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = serializeDeviceState(uuid, UserHandle.SYSTEM, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                mParser.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getUserId()).isEqualTo(UserHandle.USER_SYSTEM);
+    }
+
+    @Test
+    public void testSerializeSimulatedDeviceState_userZero_preservesUserZero() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo sourceInfo =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
+                        .setPackageName(TEST_PACKAGE)
+                        .setUserId(UserHandle.USER_SYSTEM)
+                        .setTimestamp(Instant.now(mClock))
+                        .build();
+
+        final byte[] payload = mParser.serializeSimulatedDeviceState(sourceInfo);
+        final CrossDeviceAuthenticationSourceDeviceInfo deserialized =
+                mParser.deserialize(payload);
+        assertThat(deserialized.getUserId()).isEqualTo(UserHandle.USER_SYSTEM);
+    }
+
+    @Test
+    public void testSerializeSimulatedDeviceState_userNull_preservesUserNull() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo sourceInfo =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
+                        .setPackageName(TEST_PACKAGE)
+                        .setUserId(UserHandle.USER_NULL)
+                        .setTimestamp(Instant.now(mClock))
+                        .build();
+
+        final byte[] payload = mParser.serializeSimulatedDeviceState(sourceInfo);
+        final CrossDeviceAuthenticationSourceDeviceInfo deserialized =
+                mParser.deserialize(payload);
+        assertThat(deserialized.getUserId()).isEqualTo(UserHandle.USER_NULL);
+    }
+
+    @Test
     public void testSerializeAndDeserialize_withComputerControlExtension_allowed()
             throws Exception {
         final AssociationInfo associationInfo = new AssociationInfo.Builder(
