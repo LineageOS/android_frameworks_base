@@ -187,167 +187,153 @@ class SimBouncerInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun disableEsim() =
-        testScope.runTest {
-            val portIndex = 1
-            bouncerSimRepository.setActiveSubscriptionInfo(
-                SubscriptionInfo.Builder().setPortIndex(portIndex).build()
+    fun disableEsim() = testScope.runTest {
+        val portIndex = 1
+        bouncerSimRepository.setActiveSubscriptionInfo(
+            SubscriptionInfo.Builder().setPortIndex(portIndex).build()
+        )
+
+        underTest.disableEsim()
+        runCurrent()
+
+        verify(euiccManager)
+            .switchToSubscription(
+                eq(INVALID_SUBSCRIPTION_ID),
+                eq(portIndex),
+                ArgumentMatchers.any(),
             )
-
-            underTest.disableEsim()
-            runCurrent()
-
-            verify(euiccManager)
-                .switchToSubscription(
-                    eq(INVALID_SUBSCRIPTION_ID),
-                    eq(portIndex),
-                    ArgumentMatchers.any(),
-                )
-        }
+    }
 
     @Test
-    fun verifySimPin() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(false)
-            whenever(telephonyManager.createForSubscriptionId(anyInt()))
-                .thenReturn(telephonyManager)
-            whenever(telephonyManager.supplyIccLockPin(anyString()))
-                .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_SUCCESS, 1))
+    fun verifySimPin() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(false)
+        whenever(telephonyManager.createForSubscriptionId(anyInt())).thenReturn(telephonyManager)
+        whenever(telephonyManager.supplyIccLockPin(anyString()))
+            .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_SUCCESS, 1))
 
-            verifySim(listOf(0, 0, 0, 0))
-            assertThat(msg).isNull()
+        verifySim(listOf(0, 0, 0, 0))
+        assertThat(msg).isNull()
 
-            verify(keyguardUpdateMonitor).reportSimUnlocked(1)
-        }
+        verify(keyguardUpdateMonitor).reportSimUnlocked(1)
+    }
 
     @Test
-    fun verifySimPin_incorrect_oneRemainingAttempt() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(false)
-            whenever(telephonyManager.createForSubscriptionId(anyInt()))
-                .thenReturn(telephonyManager)
-            whenever(telephonyManager.supplyIccLockPin(anyString()))
-                .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_INCORRECT, 1))
-            verifySim(listOf(0, 0, 0, 0))
+    fun verifySimPin_incorrect_oneRemainingAttempt() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(false)
+        whenever(telephonyManager.createForSubscriptionId(anyInt())).thenReturn(telephonyManager)
+        whenever(telephonyManager.supplyIccLockPin(anyString()))
+            .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_INCORRECT, 1))
+        verifySim(listOf(0, 0, 0, 0))
 
-            assertThat(msg).isNull()
-            val errorDialogMessage by collectLastValue(bouncerSimRepository.errorDialogMessage)
-            assertThat(errorDialogMessage)
-                .isEqualTo(
-                    "Enter SIM PIN. You have 1 remaining attempt before you must contact" +
-                        " your carrier to unlock your device."
-                )
-        }
+        assertThat(msg).isNull()
+        val errorDialogMessage by collectLastValue(bouncerSimRepository.errorDialogMessage)
+        assertThat(errorDialogMessage)
+            .isEqualTo(
+                "Enter SIM PIN. You have 1 remaining attempt before you must contact" +
+                    " your carrier to unlock your device."
+            )
+    }
 
     @Test
-    fun verifySimPin_incorrect_threeRemainingAttempts() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(false)
-            whenever(telephonyManager.createForSubscriptionId(anyInt()))
-                .thenReturn(telephonyManager)
-            whenever(telephonyManager.supplyIccLockPin(anyString()))
-                .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_INCORRECT, 3))
+    fun verifySimPin_incorrect_threeRemainingAttempts() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(false)
+        whenever(telephonyManager.createForSubscriptionId(anyInt())).thenReturn(telephonyManager)
+        whenever(telephonyManager.supplyIccLockPin(anyString()))
+            .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_INCORRECT, 3))
 
-            verifySim(listOf(0, 0, 0, 0))
+        verifySim(listOf(0, 0, 0, 0))
 
-            assertThat(msg).isEqualTo("Enter SIM PIN. You have 3 remaining attempts.")
-        }
+        assertThat(msg).isEqualTo("Enter SIM PIN. You have 3 remaining attempts.")
+    }
 
     @Test
-    fun verifySimPin_notCorrectLength_tooShort() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(false)
+    fun verifySimPin_notCorrectLength_tooShort() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(false)
 
-            verifySim(listOf(0))
+        verifySim(listOf(0))
 
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
-        }
-
-    @Test
-    fun verifySimPin_notCorrectLength_tooLong() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(false)
-
-            verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
-
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
-        }
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
+    }
 
     @Test
-    fun verifySimPuk() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            whenever(telephonyManager.createForSubscriptionId(anyInt()))
-                .thenReturn(telephonyManager)
-            whenever(telephonyManager.supplyIccLockPuk(anyString(), anyString()))
-                .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_SUCCESS, 1))
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(true)
+    fun verifySimPin_notCorrectLength_tooLong() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
 
-            verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(false)
 
-            verifySim(listOf(0, 0, 0, 0))
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_enter_confirm_pin_hint))
+        verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
 
-            verifySim(listOf(0, 0, 0, 0))
-            assertThat(msg).isNull()
-
-            runCurrent()
-            verify(keyguardUpdateMonitor).reportSimUnlocked(1)
-        }
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
+    }
 
     @Test
-    fun verifySimPuk_inputTooShort() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
+    fun verifySimPuk() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        whenever(telephonyManager.createForSubscriptionId(anyInt())).thenReturn(telephonyManager)
+        whenever(telephonyManager.supplyIccLockPuk(anyString(), anyString()))
+            .thenReturn(PinResult(PinResult.PIN_RESULT_TYPE_SUCCESS, 1))
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(true)
 
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(true)
+        verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
 
-            verifySim(listOf(0, 0, 0, 0))
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_puk_hint))
-        }
+        verifySim(listOf(0, 0, 0, 0))
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_enter_confirm_pin_hint))
 
-    @Test
-    fun verifySimPuk_pinNotCorrectLength() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(true)
+        verifySim(listOf(0, 0, 0, 0))
+        assertThat(msg).isNull()
 
-            verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
-
-            verifySim(listOf(0, 0, 0))
-
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
-        }
+        runCurrent()
+        verify(keyguardUpdateMonitor).reportSimUnlocked(1)
+    }
 
     @Test
-    fun verifySimPuk_confirmedPinDoesNotMatch() =
-        testScope.runTest {
-            val msg by collectLastValue(underTest.bouncerMessageChanged)
+    fun verifySimPuk_inputTooShort() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
 
-            bouncerSimRepository.setSubscriptionId(1)
-            bouncerSimRepository.setSimPukLocked(true)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(true)
 
-            verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
-            verifySim(listOf(0, 0, 0, 0))
+        verifySim(listOf(0, 0, 0, 0))
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_puk_hint))
+    }
 
-            verifySim(listOf(0, 0, 0, 1))
-            assertThat(msg).isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
-        }
+    @Test
+    fun verifySimPuk_pinNotCorrectLength() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(true)
+
+        verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
+
+        verifySim(listOf(0, 0, 0))
+
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_invalid_sim_pin_hint))
+    }
+
+    @Test
+    fun verifySimPuk_confirmedPinDoesNotMatch() = testScope.runTest {
+        val msg by collectLastValue(underTest.bouncerMessageChanged)
+
+        bouncerSimRepository.setSubscriptionId(1)
+        bouncerSimRepository.setSimPukLocked(true)
+
+        verifySim(listOf(0, 0, 0, 0, 0, 0, 0, 0, 0))
+        verifySim(listOf(0, 0, 0, 0))
+
+        verifySim(listOf(0, 0, 0, 1))
+        assertThat(msg).isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
+    }
 
     private suspend fun TestScope.verifySim(pinDigits: List<Int>) {
         runCurrent()
@@ -363,4 +349,45 @@ class SimBouncerInteractorTest : SysuiTestCase() {
 
         assertThat(bouncerSimRepository.errorDialogMessage.value).isNull()
     }
+
+    @Test
+    fun isSimPinPlatformManaged_invalidSubscriptionId_returnsFalse() = testScope.runTest {
+        bouncerSimRepository.setSubscriptionId(INVALID_SUBSCRIPTION_ID)
+
+        assertThat(underTest.isSimPinPlatformManaged()).isFalse()
+        assertThat(underTest.isSimPinPlatformManaged(INVALID_SUBSCRIPTION_ID)).isFalse()
+    }
+
+    @Test
+    fun isSimPinPlatformManaged_statusPlatformManaged_returnsTrue() = testScope.runTest {
+        bouncerSimRepository.setSubscriptionId(1)
+        whenever(telephonyManager.createForSubscriptionId(1)).thenReturn(telephonyManager)
+        whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+            .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED)
+
+        assertThat(underTest.isSimPinPlatformManaged()).isTrue()
+        assertThat(underTest.isSimPinPlatformManaged(1)).isTrue()
+    }
+
+    @Test
+    fun isSimPinPlatformManaged_statusNotPlatformManaged_returnsFalse() = testScope.runTest {
+        bouncerSimRepository.setSubscriptionId(1)
+        whenever(telephonyManager.createForSubscriptionId(1)).thenReturn(telephonyManager)
+        whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+            .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED)
+
+        assertThat(underTest.isSimPinPlatformManaged()).isFalse()
+        assertThat(underTest.isSimPinPlatformManaged(1)).isFalse()
+    }
+
+    @Test
+    fun isSimPinPlatformManaged_explicitSubscriptionId_statusPlatformManaged_returnsTrue() =
+        testScope.runTest {
+            bouncerSimRepository.setSubscriptionId(1)
+            whenever(telephonyManager.createForSubscriptionId(2)).thenReturn(telephonyManager)
+            whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+                .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED)
+
+            assertThat(underTest.isSimPinPlatformManaged(subscriptionId = 2)).isTrue()
+        }
 }

@@ -335,6 +335,7 @@ constructor(
         handleBouncerImeVisibility()
         sharedSceneContainerInteractor.handleBouncerHiding(applicationScope)
         sharedSceneContainerInteractor.handleRestrictedMode(applicationScope)
+        sharedSceneContainerInteractor.handlePlatformManagedSimPin(applicationScope)
         sharedSceneContainerInteractor.handleDeviceEntry()
         sharedSceneContainerInteractor.handlePowerState(applicationScope)
         handleDisableFlags()
