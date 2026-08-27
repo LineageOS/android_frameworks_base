@@ -832,6 +832,55 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 () -> dpm.setActiveAdmin(admin1, false, CALLER_USER_HANDLE + 1));
     }
 
+    private void clearSetActiveAdminInteractions() {
+        clearInvocations(mContext.spiedContext);
+    }
+
+    private void setUpAdminBroadcastPending(int userHandle) {
+        dpms.mDeviceAdmins.getUserData(userHandle).mAdminBroadcastPending = true;
+        synchronized (dpms.getLockObject()) {
+            dpms.saveSettingsLocked(userHandle);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DEVICE_ADMIN_ENABLED_RACE_CONDITION)
+    public void testAdminBroadcastPending_userNotRunning_defersBroadcast() throws Exception {
+        setAsProfileOwner(admin1);
+        clearSetActiveAdminInteractions();
+        setUpAdminBroadcastPending(CALLER_USER_HANDLE);
+        when(getServices().userManagerInternal.isUserRunning(CALLER_USER_HANDLE)).thenReturn(false);
+
+        sendBroadcastWithUser(dpms, Intent.ACTION_USER_STARTED, CALLER_USER_HANDLE);
+
+        verify(mContext.spiedContext, never())
+                .sendBroadcastAsUser(
+                        MockUtils.checkIntentAction(
+                                DeviceAdminReceiver.ACTION_DEVICE_ADMIN_ENABLED),
+                        any(),
+                        any(),
+                        any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DEVICE_ADMIN_ENABLED_RACE_CONDITION)
+    public void testAdminBroadcastPending_userRunning_sendsBroadcast() throws Exception {
+        setAsProfileOwner(admin1);
+        clearSetActiveAdminInteractions();
+        setUpAdminBroadcastPending(CALLER_USER_HANDLE);
+        when(getServices().userManagerInternal.isUserRunning(CALLER_USER_HANDLE)).thenReturn(true);
+
+        sendBroadcastWithUser(dpms, Intent.ACTION_USER_UNLOCKED, CALLER_USER_HANDLE);
+
+        verify(mContext.spiedContext)
+                .sendBroadcastAsUser(
+                        MockUtils.checkIntentAction(
+                                DeviceAdminReceiver.ACTION_DEVICE_ADMIN_ENABLED),
+                        MockUtils.checkUserHandle(CALLER_USER_HANDLE),
+                        eq(null),
+                        any(Bundle.class));
+    }
+
     /**
      * Test for: {@link DevicePolicyManager#setActiveAdmin} with replace=false and replace=true
      * {@link DevicePolicyManager#isAdminActive} {@link DevicePolicyManager#isAdminActiveAsUser}

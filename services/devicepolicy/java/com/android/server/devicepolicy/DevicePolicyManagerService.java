@@ -12589,6 +12589,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void maybeSendAdminEnabledBroadcastLocked(int userHandle) {
         DevicePolicyData policyData = mDeviceAdmins.getUserData(userHandle);
         if (policyData.mAdminBroadcastPending) {
+            if (Flags.fixDeviceAdminEnabledRaceCondition()) {
+                if (!mUserManagerInternal.isUserRunning(userHandle)) {
+                    Slog.d(LOG_TAG, "User " + userHandle + " is not running. "
+                            + "Deferring ACTION_DEVICE_ADMIN_ENABLED broadcast.");
+                    return;
+                }
+            }
             // Send the initialization data to profile owner and delete the data
             ActiveAdmin admin = mDeviceAdmins.getProfileOwnerAdmin(userHandle);
             boolean clearInitBundle = true;
