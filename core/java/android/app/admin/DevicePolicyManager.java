@@ -10535,16 +10535,10 @@ public class DevicePolicyManager {
     @SystemApi
     @SuppressLint("RequiresPermission")
     public boolean isDeviceManaged() {
-        if (android.app.admin.flags.Flags.managedDeviceDefinitionExtended() && mService != null) {
+        boolean isFlagEnabled = android.app.admin.flags.Flags.managedDeviceDefinitionExtended()
+                || android.app.admin.flags.Flags.multiUserManagementDeviceProvisioning();
+        if (isFlagEnabled && mService != null) {
             return mIsDeviceManagedCache.query(mContext.getPackageName());
-        }
-        if (android.app.admin.flags.Flags.multiUserManagementDeviceProvisioning()
-                && mService != null) {
-            try {
-                return mService.isDeviceManaged(mContext.getPackageName());
-            } catch (RemoteException re) {
-                re.rethrowFromSystemServer();
-            }
         }
         return mHasDeviceOwnerCache.query(null);
     }

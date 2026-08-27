@@ -948,6 +948,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * <p>For apps targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} and above,
      * this change includes COPE and MUM as managed states. Apps targeting older SDKs
      * will only consider DO as managed.
+     *
+     * TODO(b/488989273): Update targetSdkVersion to 27Q2 SDK once defined.
      */
     @Hide
     @ChangeId
@@ -976,7 +978,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final OverlayPackagesProvider mOverlayPackagesProvider;
 
     private final DevicePolicyCacheImpl mPolicyCache = new DevicePolicyCacheImpl();
-    private final DeviceStateCache mStateCache = new DeviceStateCache();
+
+    @VisibleForTesting
+    final DeviceStateCache mStateCache = new DeviceStateCache();
+
     private final Object mESIDInitilizationLock = new Object();
     private EnterpriseSpecificIdCalculator mEsidCalculator;
     private final Object mSubscriptionsChangedListenerLock = new Object();
@@ -1969,6 +1974,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     static void invalidateBinderCaches() {
         DevicePolicyManager.invalidateBinderCaches();
+    }
+
+    /**
+     * Invalidate the binder API caches if the managed device definition or multi-user management
+     * flags are enabled.
+     */
+    static void invalidateBinderCachesOnManagedDeviceStateChange() {
+        if (Flags.managedDeviceDefinitionExtended()
+                || Flags.multiUserManagementDeviceProvisioning()) {
+            invalidateBinderCaches();
+        }
     }
 
     /**
@@ -9622,9 +9638,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
             mDeviceAdmins.getOwners().setDeviceOwner(admin, userId);
             mDeviceAdmins.getOwners().writeDeviceOwner();
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
 
             //TODO(b/180371154): when provisionFullyManagedDevice is used in tests, remove this
             // hard-coded default value setting.
@@ -9729,18 +9743,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public boolean isDeviceManaged(String callerPackage) {
-        final CallerIdentity caller = Flags.managedDeviceDefinitionExtended()
+        final boolean anyExtendedManagementFlag = Flags.managedDeviceDefinitionExtended()
+                || Flags.multiUserManagementDeviceProvisioning();
+        final CallerIdentity caller = anyExtendedManagementFlag
                 ? getCallerIdentity(callerPackage)
                 : getCallerIdentity();
         boolean isDeviceManagedScopeExpanded = false;
 
-        if (Flags.managedDeviceDefinitionExtended()) {
-            isDeviceManagedScopeExpanded =  mInjector.isChangeEnabled(
-                    EXPAND_DEVICE_MANAGED_SCOPE,
-                    caller.getPackageName(),
-                    caller.getUserId()
-            );
-        }
+        isDeviceManagedScopeExpanded = mInjector.isChangeEnabled(
+                EXPAND_DEVICE_MANAGED_SCOPE,
+                caller.getPackageName(),
+                caller.getUserId()
+        );
 
         Preconditions.checkCallAuthorization(
                 mDeviceAdmins.isDefaultDeviceOwner(caller)
@@ -9754,22 +9768,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean isDeviceManagedUnchecked() {
-        return isDeviceManagedUnchecked(
-                Flags.managedDeviceDefinitionExtended());
+        // Internal system calls always have expanded scope enabled
+        return isDeviceManagedUnchecked(/* isDeviceManagedScopeExpanded= */ true);
     }
 
     private boolean isDeviceManagedUnchecked(boolean isDeviceManagedScopeExpanded) {
-        boolean isDeviceManaged = mDeviceAdmins.hasDeviceOwner();
-
-        if (Flags.multiUserManagementDeviceProvisioning()) {
-            isDeviceManaged = isDeviceManaged || mStateCache.isDeviceManaged();
+        if (mDeviceAdmins.hasDeviceOwner()) {
+            return true;
         }
 
-        if (isDeviceManagedScopeExpanded) {
-            isDeviceManaged = isDeviceManaged || isOrganizationOwnedDeviceWithManagedProfile();
+        if (isDeviceManagedScopeExpanded
+                && Flags.managedDeviceDefinitionExtended()
+                && isOrganizationOwnedDeviceWithManagedProfile()) {
+            return true;
         }
 
-        return isDeviceManaged;
+        if (isDeviceManagedScopeExpanded
+                && Flags.multiUserManagementDeviceProvisioning()
+                && mStateCache.isDeviceManaged()) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -9859,9 +9879,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 policy.mAdminRecordMap.remove(deviceControllerPackageName);
                 saveSettingsLocked(UserHandle.USER_SYSTEM);
             }
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
         }
         if (!Flags.useAdminRecord()) {
             mInjector.binderWithCleanCallingIdentity(() -> {
@@ -18298,9 +18316,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // data, no need to do it manually.
         mDeviceAdmins.getOwners().setProfileOwnerOfOrganizationOwnedDevice(userId,
                 isProfileOwnerOnOrganizationOwnedDevice);
-        if (Flags.managedDeviceDefinitionExtended()) {
-            invalidateBinderCaches();
-        }
+        invalidateBinderCachesOnManagedDeviceStateChange();
     }
 
     private boolean isBootToUser0Enabled() {
@@ -22986,9 +23002,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
             mDeviceAdmins.getOwners().setDeviceControllerPackageName(
                     provisioningParams.deviceControllerPackageName);
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
         }
 
         onProvisionMultiuserManagedDeviceCompleted(provisioningParams);
