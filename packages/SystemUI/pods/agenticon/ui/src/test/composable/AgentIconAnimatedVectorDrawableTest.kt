@@ -16,8 +16,6 @@
 
 package com.android.systemui.agenticon.ui.composable
 
-import android.graphics.drawable.Animatable2
-import android.graphics.drawable.AnimatedVectorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -47,45 +45,6 @@ class AgentIconAnimatedVectorDrawableTest : SysuiTestCase() {
     fun setUp() {
         fakeAvd = FakeAnimatedVectorDrawable()
         underTest = AgentIconAnimatedVectorDrawable(fakeAvd)
-    }
-
-    private class FakeAnimatedVectorDrawable(private val fakeTotalDuration: Long = 1200L) :
-        AnimatedVectorDrawable() {
-        var forceAnimationOnUICalled = false
-        var isRunningInternal = false
-        var startCount = 0
-        var stopCount = 0
-        val callbacks = mutableListOf<Animatable2.AnimationCallback>()
-
-        override fun getTotalDuration(): Long = fakeTotalDuration
-
-        override fun forceAnimationOnUI() {
-            forceAnimationOnUICalled = true
-        }
-
-        override fun start() {
-            isRunningInternal = true
-            startCount++
-        }
-
-        override fun stop() {
-            isRunningInternal = false
-            stopCount++
-        }
-
-        override fun isRunning(): Boolean = isRunningInternal
-
-        override fun registerAnimationCallback(callback: Animatable2.AnimationCallback) {
-            callbacks.add(callback)
-        }
-
-        override fun unregisterAnimationCallback(callback: Animatable2.AnimationCallback): Boolean {
-            return callbacks.remove(callback)
-        }
-
-        fun triggerAnimationEnd() {
-            callbacks.toList().forEach { it.onAnimationEnd(this) }
-        }
     }
 
     @Test
