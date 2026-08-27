@@ -22,8 +22,10 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Insets;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.Button;
 
 import androidx.annotation.NonNull;
@@ -244,6 +246,16 @@ public class UiUtil {
                 context, R.style.Theme_PackageInstaller_BottomSheetDialog);
         dialog.setTitle(title);
         dialog.setContentView(contentView);
+
+        contentView.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            v.setPaddingRelative(
+                    v.getPaddingStart(),
+                    v.getPaddingTop(),
+                    v.getPaddingEnd(),
+                    bars.bottom);
+            return insets;
+        });
 
         dialog.setOnShowListener(dialogInterface -> {
             BottomSheetDialog bsd = (BottomSheetDialog) dialogInterface;

@@ -41,9 +41,8 @@
 
     <ScrollView
         android:id="@+id/custom_view_panel"
-        android:layout_height="0dp"
+        android:layout_height="wrap_content"
         android:layout_width="match_parent"
-        android:layout_weight="1"
         android:fillViewport="true"
         android:scrollbarDefaultDelayBeforeFade="2000"
         android:paddingHorizontal="16dp"

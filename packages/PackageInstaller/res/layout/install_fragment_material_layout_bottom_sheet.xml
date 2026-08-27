@@ -15,25 +15,18 @@
   -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
-    <View
-        android:layout_width="32dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
-        android:background="?android:attr/colorForeground"
-        android:alpha="0.2" />
 
     <TextView
         android:id="@+id/install_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp"
+        android:paddingTop="24dp"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="24dp"
         android:gravity="center"
         android:textAlignment="center"
         android:textColor="?attr/colorOnSurface"
@@ -41,13 +34,12 @@
 
     <ScrollView
         android:id="@+id/custom_view_panel"
-        android:layout_height="0dp"
+        android:layout_height="wrap_content"
         android:layout_width="match_parent"
-        android:layout_weight="1"
         android:fillViewport="true"
         android:scrollbarDefaultDelayBeforeFade="2000"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="@dimen/alert_dialog_inner_padding">
+        android:paddingBottom="@dimen/bottom_sheet_custom_view_padding_bottom">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -60,20 +52,31 @@
                 android:id="@+id/single_card_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bottom_sheet_card_background"
-                android:clipToOutline="true">
+                android:orientation="vertical">
 
                 <!-- Part 1: App Information -->
                 <LinearLayout
+                    android:id="@+id/app_information_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingBottom="16dp"
-                    android:paddingTop="4dp">
-                    <include layout="@layout/app_snippet_layout" />
-                    <include layout="@layout/app_snippet_layout_with_dev_name" />
+                    android:padding="16dp"
+                    android:background="@drawable/bottom_sheet_card_top_section_background"
+                    tools:ignore="DuplicateIncludedIds">
+                    <include
+                        android:id="@+id/app_snippet"
+                        layout="@layout/app_snippet_layout_bottom_sheet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        tools:ignore="DuplicateIncludedIds" />
+                    <include
+                        android:id="@+id/app_snippet_with_dev_name"
+                        layout="@layout/app_snippet_layout_with_dev_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        tools:ignore="DuplicateIncludedIds" />
                 </LinearLayout>
 
 
@@ -81,7 +84,7 @@
                 <View
                     android:id="@+id/divider_1"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="2dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:visibility="gone" />
 
@@ -92,6 +95,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="16dp"
+                    android:background="@drawable/bottom_sheet_card_section_background"
                     android:visibility="gone">
 
                     <!-- Item 1: Registered -->
@@ -109,7 +113,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="16dp"
                             android:text="@string/registered_app_store_registered"
                             style="?attr/textAppearanceInstallerCustomMessage" />
                     </LinearLayout>
@@ -130,7 +134,7 @@
                             android:id="@+id/registered_app_store_perm_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="16dp"
                             android:text="@string/registered_app_store_perm_install_manage"
                             style="?attr/textAppearanceInstallerCustomMessage" />
                     </LinearLayout>
@@ -151,7 +155,7 @@
                             android:id="@+id/registered_app_store_reviews_text"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="16dp"
                             android:text="@string/registered_app_store_reviews_managed"
                             style="?attr/textAppearanceInstallerCustomMessage" />
                     </LinearLayout>
@@ -161,7 +165,7 @@
                 <View
                     android:id="@+id/divider_2"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="2dp"
                     android:background="?attr/colorSurfaceContainerLow"
                     android:visibility="gone" />
 
@@ -171,7 +175,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="20dp"
+                    android:background="@drawable/bottom_sheet_card_bottom_section_background"
                     android:visibility="gone">
 
                     <TextView
@@ -184,28 +191,40 @@
                         android:id="@+id/see_store_terms_link"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="20dp"
                         android:text="@string/see_store_terms_policies_support"
                         style="?attr/textAppearanceInstallerCustomMessage" />
                 </LinearLayout>
 
             </LinearLayout>
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/indeterminate_progress_bar"
-                android:indeterminate="true"
-                android:layout_marginTop="@dimen/dialog_inter_element_margin"
-                android:paddingVertical="@dimen/indeterminate_progress_bar_padding"
-                android:visibility="gone"
-                style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+            <FrameLayout
+                android:id="@+id/progress_bar_container"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/bottom_sheet_progress_bar_container_height"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone">
 
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progress_bar"
-                android:layout_marginTop="@dimen/progress_bar_margin_top"
-                android:max="100"
-                android:paddingVertical="4dp"
-                android:visibility="gone"
-                style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/indeterminate_progress_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:indeterminate="true"
+                    android:visibility="gone"
+                    style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/progress_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:max="100"
+                    android:visibility="gone"
+                    style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+
+            </FrameLayout>
 
             <TextView
                 style="?attr/textAppearanceInstallerCustomMessage"
