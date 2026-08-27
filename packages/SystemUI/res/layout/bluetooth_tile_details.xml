@@ -89,7 +89,7 @@
                     android:layout_gravity="center_vertical"
                     android:focusable="false"
                     android:clickable="false"
-                    android:contentDescription="@string/turn_on_bluetooth"
+                    android:importantForAccessibility="no"
                     android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                     style="@style/SettingslibSwitchStyle.Expressive"
                     tools:ignore="UseSwitchCompatOrMaterialXml" />
@@ -135,7 +135,7 @@
                     android:layout_gravity="center_vertical"
                     android:focusable="false"
                     android:clickable="false"
-                    android:contentDescription="@string/turn_on_bluetooth_auto_tomorrow"
+                    android:importantForAccessibility="no"
                     android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                     style="@style/SettingslibSwitchStyle.Expressive"
                     tools:ignore="UseSwitchCompatOrMaterialXml" />

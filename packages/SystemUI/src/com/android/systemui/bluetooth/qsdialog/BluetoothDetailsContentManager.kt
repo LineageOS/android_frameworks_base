@@ -33,6 +33,7 @@ import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.Switch
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
@@ -239,6 +240,12 @@ constructor(
                 contentView.context.getDrawable(R.drawable.settingslib_entry_bg_off_end)
             entryBackgroundInactiveMiddle =
                 contentView.context.getDrawable(R.drawable.settingslib_entry_bg_off_middle)
+
+            // In details view, the entire row layout handles clicks and touch targets (XML marks
+            // the inner switches as not clickable/focusable/importantForAccessibility).
+            // Delegate the switch role and checked state to the row layout for accessibility.
+            setToggleAccessibilityRole(bluetoothToggleLayout, bluetoothToggle)
+            setToggleAccessibilityRole(autoOnToggleRow, autoOnToggle)
         }
 
         setupToggle()
@@ -429,7 +436,9 @@ constructor(
     ) {
         bluetoothToggle.apply {
             isChecked = isEnabled
-            isClickable = true
+            if (isInDialog) {
+                isClickable = true
+            }
         }
         bluetoothToggleLayout?.isClickable = true
         subtitleTextView?.text = contentView.context.getString(uiProperties.subTitleResId)
@@ -467,7 +476,9 @@ constructor(
             mutableBluetoothStateToggle.value = isChecked
             // Disable toggle to prevent multiple clicks while state is changing.
             // It will be re-enabled in onBluetoothStateUpdated.
-            view.isClickable = false
+            if (isInDialog) {
+                view.isClickable = false
+            }
             // The switch is disabled while waiting for the state update to avoid rapid clicks.
             // The layout (row) should also be disabled to match the behavior and prevent
             // interactions.
@@ -757,6 +768,28 @@ constructor(
 
     private fun isDeviceConnected(item: DeviceItem): Boolean {
         return item.isActive || item.type == DeviceItemType.CONNECTED_BLUETOOTH_DEVICE
+    }
+
+    /**
+     * Sets an [AccessibilityDelegate] on the toggle layout row so that accessibility services (e.g.
+     * TalkBack) announce it as a Switch widget with checkable state, matching the inner toggle.
+     */
+    private fun setToggleAccessibilityRole(layout: View?, toggle: CompoundButton) {
+        layout?.accessibilityDelegate =
+            object : AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Switch::class.java.name
+                    info.isCheckable = true
+                    info.setChecked(
+                        if (toggle.isChecked) AccessibilityNodeInfo.CHECKED_STATE_TRUE
+                        else AccessibilityNodeInfo.CHECKED_STATE_FALSE
+                    )
+                }
+            }
     }
 
     internal companion object {
