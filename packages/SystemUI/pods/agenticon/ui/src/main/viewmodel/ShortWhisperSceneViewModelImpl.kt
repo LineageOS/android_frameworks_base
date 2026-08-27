@@ -86,7 +86,7 @@ constructor(
                     }
                 }
             if (clickActionLaunched) {
-                dismiss()
+                dismiss(reason = "user click")
             }
         }
     }
@@ -147,7 +147,7 @@ constructor(
         )
     }
 
-    override fun dismiss() {
-        agentIconInteractor.dismissWhisper()
+    override fun dismiss(reason: String) {
+        agentIconInteractor.dismissWhisper(reason = reason)
     }
 }

@@ -138,6 +138,17 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun dismiss_dismissesWhisper() = kosmos.runTest {
+        kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+
+        underTest.dismiss(reason = "test reason")
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
     fun loadBackground_nullBackground_returnsDefault() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.background = null
 

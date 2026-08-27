@@ -107,7 +107,7 @@ fun ContentScope.ShortWhisperScene(
                         }
                         this[SemanticsActions.Dismiss] =
                             AccessibilityAction(label = null) {
-                                viewModel.dismiss()
+                                viewModel.dismiss(reason = "accessibility")
                                 true
                             }
                     }
