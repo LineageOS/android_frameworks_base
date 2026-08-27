@@ -170,7 +170,7 @@ public class IncomingClipDataTransferManager {
         }
     }
 
-    private void cancelActiveTransfer() {
+    public void cancelActiveTransfer() {
         synchronized (this) {
             if (mActiveTransfer != null) {
                 mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));
