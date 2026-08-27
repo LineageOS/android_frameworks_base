@@ -14929,9 +14929,17 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         final SegmentFinder wordSegmentFinder = new WordSegmentFinder(text, wordIterator);
 
         // Create line SegmentFinder.
-        final int lineCount = endLine - startLine + 1;
+        // If the text ends with a newline, the layout produces a terminal line with 0 characters
+        // (lineStart == lineEnd). Because SegmentFinder does not accept empty segment ranges,
+        // exclude this empty terminal line.
+        int effectiveEndLine = endLine;
+        if (effectiveEndLine >= startLine
+                && layout.getLineStart(effectiveEndLine) == layout.getLineEnd(effectiveEndLine)) {
+            effectiveEndLine--;
+        }
+        final int lineCount = Math.max(0, effectiveEndLine - startLine + 1);
         final int[] lineRanges = new int[2 * lineCount];
-        for (int line = startLine; line <= endLine; ++line) {
+        for (int line = startLine; line <= effectiveEndLine; ++line) {
             final int offset = line - startLine;
             lineRanges[2 * offset] = layout.getLineStart(line);
             lineRanges[2 * offset + 1] = layout.getLineEnd(line);
