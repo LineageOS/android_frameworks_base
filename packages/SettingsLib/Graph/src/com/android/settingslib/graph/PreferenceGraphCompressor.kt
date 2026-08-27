@@ -58,7 +58,7 @@ object PreferenceGraphCompressor {
 
     const val PROPERTY_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET =
         "enable_preference_graph_trim_to_budget"
-    private const val DEFAULT_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET = false
+    private const val DEFAULT_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET = true
 
     private const val PROPERTY_PREFERENCE_GRAPH_TRIM_ESTIMATED_BASELINE_BYTES =
         "preference_graph_trim_estimated_baseline_bytes"
