@@ -25,9 +25,7 @@ import android.annotation.Nullable;
 import android.content.AttributionSource;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioSystem;
-import android.media.audio.DeviceIdentity;
 import android.media.audio.IAudioModeSession;
-import android.media.audio.IAudioModeSession.Route;
 import android.os.IBinder;
 import android.os.RemoteException;
 
@@ -300,22 +298,20 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
         boolean isActive();
         void setRoute(Optional<IAudioModeSession.Route> route);
         default void setDevice(Optional<AudioDeviceAttributes> device) {
-            setRoute(device.map(AudioDeviceBroker::toRoute));
+            setRoute(device.flatMap(AudioDeviceBroker::toRoute));
         }
         default Optional<AudioDeviceAttributes> getDevice() {
-            return getRoute().map(AudioDeviceBroker::toAudioDeviceAttributes);
+            return getRoute().flatMap(AudioDeviceBroker::toAudioDeviceAttributes);
         }
         default void setStreamActive(boolean active) {}
         default void setDisabled(boolean disabled) {}
         default String toShortString() {
             var abbrevDev = getRoute()
-                    .filter(r -> r.output != null)
                     .map(r -> AudioSystem.getDeviceName(
-                            convertDeviceTypeToInternalDevice(r.output.type)))
+                             convertDeviceTypeToInternalDevice(r.output.type)))
                     .map(x -> clampedSubstr(x, 0, 3))
                     .orElse(null);
             var anonymizedAddr = getRoute()
-                    .filter(r -> r.output != null)
                     .map(r -> anonymizeBluetoothAddress(
                             convertDeviceTypeToInternalDevice(r.output.type),
                             r.output.address))
@@ -351,7 +347,7 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
                 AudioDeviceAttributes device, boolean isPrivileged) {
             mToken = cb;
             mAttributionSource = attributionSource;
-            mRoute = Optional.ofNullable(AudioDeviceBroker.toRoute(device));
+            mRoute = AudioDeviceBroker.toRoute(device);
             mIsPrivileged = isPrivileged;
             mStreamActive = true;
             mDisabled = false;
