@@ -38,12 +38,14 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.text.GetChars;
 import android.text.Layout;
 import android.text.PrecomputedText;
+import android.text.SegmentFinder;
 import android.text.Selection;
 import android.text.Spannable;
 import android.text.method.OffsetMapping;
@@ -55,6 +57,8 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.contentcapture.FakeContentCaptureSession;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.TextBoundsInfo;
+import android.widget.EditText;
 import android.widget.TextView.BufferType;
 
 import androidx.test.InstrumentationRegistry;
@@ -810,6 +814,24 @@ public class TextViewTest {
         } finally {
             content.removeView(editText);
         }
+    }
+
+    @Presubmit
+    @Test
+    @UiThreadTest
+    public void testGetTextBoundsInfo_withEmptyLine() {
+        EditText editText = new EditText(mActivity);
+        editText.setText("Hello\n\nWorld\n");
+        editText.measure(
+                View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+        editText.layout(0, 0, 200, 200);
+
+        TextBoundsInfo info = editText.getTextBoundsInfo(new RectF(0, 0, 200, 200));
+        assertNotNull(info);
+        SegmentFinder lineFinder = info.getLineSegmentFinder();
+        assertNotNull(lineFinder);
+        assertThat(lineFinder.nextEndBoundary(0)).isEqualTo("Hello\n".length());
     }
 }
 
