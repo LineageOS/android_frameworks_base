@@ -4793,7 +4793,7 @@ public final class ActiveServices {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
                         "bindServiceLocked#createPccProxyIfNeededAndNotifyClient");
                 try {
-                    IBinder serviceBinder = createPccProxyIfNeeded(c, b.intent.binder);
+                    IBinder serviceBinder = createPccProxyIfNeededLocked(c, b.intent.binder);
 
                     traceServiceConnectionAdded(c);
                     c.conn.connected(clientSideComponentName, serviceBinder, session, false);
@@ -4923,7 +4923,7 @@ public final class ActiveServices {
                                     "publishServiceLocked"
                                             + "#createPccProxyIfNeededAndNotifyClient");
                             try {
-                                IBinder serviceBinder = createPccProxyIfNeeded(c, service);
+                                IBinder serviceBinder = createPccProxyIfNeededLocked(c, service);
 
                                 traceServiceConnectionAdded(c);
                                 c.conn.connected(clientSideComponentName, serviceBinder, session,
@@ -5133,7 +5133,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private IBinder createPccProxyIfNeeded(ConnectionRecord cr, IBinder binder) {
+    private IBinder createPccProxyIfNeededLocked(ConnectionRecord cr, IBinder binder) {
         if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
             boolean hasSysConfigExemption = mAm.isPccAssociationAllowedBySysConfigLocked(
                     cr.clientPackageName,
@@ -7213,7 +7213,7 @@ public final class ActiveServices {
                 for (int i = 0; i < c.size(); i++) {
                     ConnectionRecord cr = c.get(i);
 
-                    removePccProxyIfNeeded(cr);
+                    removePccProxyIfNeededLocked(cr);
 
                     // There is still a connection to the service that is
                     // being brought down.  Mark it as dead.
@@ -7531,7 +7531,7 @@ public final class ActiveServices {
     int removeConnectionLocked(ConnectionRecord c, ProcessRecord skipApp,
             ActivityServiceConnectionsHolder skipAct, boolean enqueueOomAdj, int callingUid,
             int callingPid) {
-        removePccProxyIfNeeded(c);
+        removePccProxyIfNeededLocked(c);
 
         IBinder binder = c.conn.asBinder();
         AppBindRecord b = c.binding;
@@ -7798,7 +7798,8 @@ public final class ActiveServices {
         }
     }
 
-    private void removePccProxyIfNeeded(ConnectionRecord cr) {
+    @GuardedBy("mAm")
+    private void removePccProxyIfNeededLocked(ConnectionRecord cr) {
         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "removePccProxyIfNeeded");
         try {
             if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
@@ -8256,7 +8257,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
+    void cleanUpServicesLocked(int userId, ComponentName component, Intent baseIntent) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
         ArrayList<ServiceRecord> services = new ArrayList<>();
