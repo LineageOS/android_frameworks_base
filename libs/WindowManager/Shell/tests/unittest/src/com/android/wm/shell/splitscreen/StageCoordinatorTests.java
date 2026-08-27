@@ -29,6 +29,7 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_START_SHORTCUT;
 
+import static com.android.window.flags.Flags.FLAG_DESKTOP_HIDE_AND_REMOVE;
 import static com.android.window.flags.Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT;
 import static com.android.wm.shell.Flags.FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
@@ -241,15 +242,7 @@ public class StageCoordinatorTests extends ShellTestCase {
                 .thenReturn(displayToken);
         mDesktopState = new FakeDesktopState();
 
-        mStageCoordinator = spy(new StageCoordinator(mContext, DEFAULT_DISPLAY, mSyncQueue,
-                mTaskOrganizer, mMainStage, mSideStage, mDisplayController, mDisplayImeController,
-                mDisplayInsetsController, mSplitLayout, mTransitions, mTransactionPool,
-                mMainExecutor, mMainHandler, Optional.empty(), mLaunchAdjacentController,
-                Optional.empty(), mSplitState, Optional.empty(),
-                Optional.of(mDesktopUserRepositories),
-                mRootTDAOrganizer,
-                mRootDisplayAreaOrganizer, mDesktopState, mIActivityTaskManager, mMSDLPlayer,
-                Optional.of(mBubbleHelper), Optional.empty()));
+        mStageCoordinator = spy(createStageCoordinator());
         mSplitScreenTransitions = spy(mStageCoordinator.getSplitTransitions());
         mSplitScreenListener = mock(SplitScreenListener.class);
         mStageCoordinator.setSplitTransitions(mSplitScreenTransitions);
@@ -1178,7 +1171,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     @Test
     public void closeTask_splitNotActive_returnsNotActive() {
         when(mStageCoordinator.isSplitActive()).thenReturn(false);
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.NOT_ACTIVE);
     }
 
@@ -1186,7 +1179,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     public void closeTask_dividerFlinging_returnsDividerFlinging() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
         when(mSplitLayout.isCurrentlyDividerFlinging()).thenReturn(true);
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.DIVIDER_FLINGING);
     }
 
@@ -1195,7 +1188,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
         mStageCoordinator.getSplitTransitions().mPendingDismiss = mock(
                 SplitScreenTransitions.DismissSession.class);
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.PENDING_DISMISS);
     }
 
@@ -1203,7 +1196,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     public void closeTask_noTaskInfo_returnsNoTaskInfo() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
         when(mTaskOrganizer.getRunningTaskInfo(mTaskId)).thenReturn(null);
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.NO_TASK_INFO);
     }
 
@@ -1212,7 +1205,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         final int unknownTaskId = 128;
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
         mRunningTaskInfo.parentTaskId = unknownTaskId;
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.NO_STAGE);
     }
 
@@ -1223,7 +1216,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         when(mMainStage.containsTask(mTaskId)).thenReturn(true);
         when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
 
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED);
 
         final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
@@ -1246,7 +1239,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         when(mMainStage.containsTask(mTaskId)).thenReturn(false);
         when(mSideStage.containsTask(mTaskId)).thenReturn(false);
 
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.STAGE_POSITION_UNKNOWN);
     }
 
@@ -1256,7 +1249,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
         when(mMainStage.containsTask(mTaskId)).thenReturn(true);
 
-        mStageCoordinator.closeTask(mTaskId);
+        mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */);
 
         verify(mMainStage).markToBeVanished(mTaskId);
     }
@@ -1269,17 +1262,282 @@ public class StageCoordinatorTests extends ShellTestCase {
         when(mMainStage.areAllTasksToBeVanished()).thenReturn(true);
         mStageCoordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
 
-        assertThat(mStageCoordinator.closeTask(mTaskId)).isEqualTo(
+        assertThat(mStageCoordinator.closeTask(mTaskId, false /* hideAndRemove */)).isEqualTo(
                 CloseTaskResult.CLOSED_TASK_SPLIT_DISMISSED);
         final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
                 ArgumentCaptor.forClass(WindowContainerTransaction.class);
-        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(), wctCaptor.capture());
+        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(),
+                wctCaptor.capture());
         final WindowContainerTransaction wct = wctCaptor.getValue();
         assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
         assertThat(wct.getHierarchyOps().getFirst().getType()).isEqualTo(
                 HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
         assertThat(wct.getHierarchyOps().getFirst().getContainer()).isEqualTo(
                 mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_notAllTasksToBeVanished_reparentsAndSetsHandler() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions).startTransition(eq(TRANSIT_CLOSE), wctCaptor.capture(),
+                eq(mStageCoordinator));
+
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp op = wct.getHierarchyOps().getFirst();
+        assertThat(op.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REPARENT);
+        assertThat(op.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+        assertThat(op.getNewParent()).isEqualTo(mDisplayAreaInfo.token.asBinder());
+        assertThat(op.getToTop()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_flagDisabled_stageRemains_removesTaskAndNullHandler() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions).startTransition(eq(TRANSIT_CLOSE), wctCaptor.capture(), isNull());
+
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp op = wct.getHierarchyOps().getFirst();
+        assertThat(op.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(op.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_tdaNotFound_removesTaskAndNullHandler() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
+        when(mRootTDAOrganizer.getDisplayAreaInfo(anyInt())).thenReturn(null);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions).startTransition(eq(TRANSIT_CLOSE), wctCaptor.capture(), isNull());
+
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp op = wct.getHierarchyOps().getFirst();
+        assertThat(op.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(op.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_dividerFlinging_returnsDividerFlinging() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mSplitLayout.isCurrentlyDividerFlinging()).thenReturn(true);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.DIVIDER_FLINGING);
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_startAnimation_removesTaskOnIdle() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
+
+        final IBinder testToken = new Binder();
+        doReturn(testToken).when(mTransitions).startTransition(eq(TRANSIT_CLOSE), any(),
+                eq(mStageCoordinator));
+
+        mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */);
+
+        final boolean consumed = mStageCoordinator.startAnimation(testToken,
+                mock(TransitionInfo.class), mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class),
+                mock(Transitions.TransitionFinishCallback.class));
+        assertThat(consumed).isFalse();
+
+        final ArgumentCaptor<WindowContainerTransaction> removeWctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions)
+                .startTransition(eq(TRANSIT_CLOSE), removeWctCaptor.capture(), isNull());
+        final HierarchyOp removeOp = removeWctCaptor.getValue().getHierarchyOps().getFirst();
+        assertThat(removeOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(removeOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_onTransitionConsumed_removesTaskOnIdle() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(false);
+
+        final IBinder testToken = new Binder();
+        doReturn(testToken).when(mTransitions).startTransition(eq(TRANSIT_CLOSE), any(),
+                eq(mStageCoordinator));
+
+        mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */);
+
+        mStageCoordinator.onTransitionConsumed(testToken, false /* aborted */, null);
+
+        final ArgumentCaptor<WindowContainerTransaction> removeWctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions)
+                .startTransition(eq(TRANSIT_CLOSE), removeWctCaptor.capture(), isNull());
+        final HierarchyOp removeOp = removeWctCaptor.getValue().getHierarchyOps().getFirst();
+        assertThat(removeOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(removeOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_allTasksToBeVanished_dismissesSplitWithReparent() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(true);
+        mStageCoordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_DISMISSED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(),
+                wctCaptor.capture());
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp reparentOp = wct.getHierarchyOps().getFirst();
+        assertThat(reparentOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REPARENT);
+        assertThat(reparentOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+        assertThat(reparentOp.getNewParent()).isEqualTo(mDisplayAreaInfo.token.asBinder());
+        assertThat(reparentOp.getToTop()).isFalse();
+
+        final IBinder dismissToken = new Binder();
+        doReturn(dismissToken).when(mSplitScreenTransitions).startDismissTransition(
+                any(), any(), anyInt(), anyInt());
+
+        mStageCoordinator.onSnappedToDismiss(false /* closedBottomRightStage */,
+                EXIT_REASON_APP_FINISHED, new WindowContainerTransaction());
+
+        when(mSplitScreenTransitions.isPendingTransition(dismissToken)).thenReturn(true);
+        mStageCoordinator.startAnimation(dismissToken, mock(TransitionInfo.class),
+                mock(SurfaceControl.Transaction.class), mock(SurfaceControl.Transaction.class),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final ArgumentCaptor<WindowContainerTransaction> removeWctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions)
+                .startTransition(eq(TRANSIT_CLOSE), removeWctCaptor.capture(), isNull());
+        final HierarchyOp removeOp = removeWctCaptor.getValue().getHierarchyOps().getFirst();
+        assertThat(removeOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(removeOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @DisableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_flagDisabled_stageDismissed_dismissesSplitWithRemoveTask() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(true);
+        mStageCoordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_DISMISSED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(),
+                wctCaptor.capture());
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp removeOp = wct.getHierarchyOps().getFirst();
+        assertThat(removeOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(removeOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_tdaNotFound_stageDismissed_dismissesSplitWithRemoveTask() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(true);
+        when(mRootTDAOrganizer.getDisplayAreaInfo(anyInt())).thenReturn(null);
+        mStageCoordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
+
+        assertThat(mStageCoordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_DISMISSED);
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(),
+                wctCaptor.capture());
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertThat(wct.getHierarchyOps().size()).isEqualTo(1);
+        final HierarchyOp removeOp = wct.getHierarchyOps().getFirst();
+        assertThat(removeOp.getType()).isEqualTo(HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK);
+        assertThat(removeOp.getContainer()).isEqualTo(mRunningTaskInfo.token.asBinder());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DESKTOP_HIDE_AND_REMOVE)
+    public void closeTask_hideAndRemove_flingAnimationCanceled_clearsTaskRemovalOnDismiss() {
+        final StageCoordinator coordinator = createStageCoordinator();
+        final SplitScreenTransitions splitTransitions = spy(coordinator.getSplitTransitions());
+        coordinator.setSplitTransitions(splitTransitions);
+        coordinator.onTaskAppeared(mSplitRootTaskInfo, mRootLeash);
+
+        when(mMainStage.isActive()).thenReturn(true);
+        mRunningTaskInfo.parentTaskId = mMainStage.mRootTaskInfo.taskId;
+        when(mMainStage.containsTask(mTaskId)).thenReturn(true);
+        when(mMainStage.areAllTasksToBeVanished()).thenReturn(true);
+        coordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
+
+        assertThat(coordinator.closeTask(mTaskId, true /* hideAndRemove */)).isEqualTo(
+                CloseTaskResult.CLOSED_TASK_SPLIT_DISMISSED);
+        verify(mSplitLayout).flingDividerToDismiss(eq(false), anyInt(), any());
+
+        // Simulate fling animation being canceled (animating: true -> false)
+        coordinator.mParentContainerCallbacks.onSplitLayoutAnimating(false);
+
+        final IBinder dismissToken = new Binder();
+        doReturn(dismissToken).when(splitTransitions).startDismissTransition(
+                any(), any(), anyInt(), anyInt());
+
+        // Subsequent onSnappedToDismiss should not have mHideAndRemoveTaskAfterDismissal
+        coordinator.onSnappedToDismiss(false /* closedBottomRightStage */,
+                EXIT_REASON_APP_FINISHED, new WindowContainerTransaction());
+
+        when(splitTransitions.isPendingTransition(dismissToken)).thenReturn(true);
+        coordinator.startAnimation(dismissToken, mock(TransitionInfo.class),
+                mock(SurfaceControl.Transaction.class), mock(SurfaceControl.Transaction.class),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // No task removal transition should have been started because the fling was canceled
+        verify(mTransitions, never()).startTransition(eq(TRANSIT_CLOSE), any(), isNull());
     }
 
     @Test
@@ -1932,5 +2190,17 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         mSideStage.mVisible = false;
         assertFalse(mStageCoordinator.isSplitScreenVisibleOnDisplay(DEFAULT_DISPLAY));
+    }
+
+    private StageCoordinator createStageCoordinator() {
+        return new StageCoordinator(mContext, DEFAULT_DISPLAY, mSyncQueue,
+                mTaskOrganizer, mMainStage, mSideStage, mDisplayController, mDisplayImeController,
+                mDisplayInsetsController, mSplitLayout, mTransitions, mTransactionPool,
+                mMainExecutor, mMainHandler, Optional.empty(), mLaunchAdjacentController,
+                Optional.empty(), mSplitState, Optional.empty(),
+                Optional.of(mDesktopUserRepositories),
+                mRootTDAOrganizer,
+                mRootDisplayAreaOrganizer, mDesktopState, mIActivityTaskManager, mMSDLPlayer,
+                Optional.of(mBubbleHelper), Optional.empty());
     }
 }

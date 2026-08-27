@@ -2814,7 +2814,7 @@ class DesktopTasksController(
         }
         val checkCloseTaskPolicy = Flags.enableCloseTaskPolicyCheckBugfix()
         if (!checkCloseTaskPolicy && splitScreenController.isTaskInSplitScreen(taskId)) {
-            splitScreenController.closeTask(taskId)
+            splitScreenController.closeTask(taskId, Flags.desktopHideAndRemove())
             ProtoLog.i(
                 WM_SHELL_DESKTOP_MODE,
                 "closeTask(taskId=%d): %s",
@@ -2871,7 +2871,7 @@ class DesktopTasksController(
                 return CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY
             }
             if (splitScreenController.isTaskInSplitScreen(taskId)) {
-                splitScreenController.closeTask(taskId)
+                splitScreenController.closeTask(taskId, Flags.desktopHideAndRemove())
                 ProtoLog.i(
                     WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",
