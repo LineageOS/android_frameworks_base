@@ -229,6 +229,14 @@ constructor(
                 atEnd = quickAffordanceViewModel.isActivated,
             )
 
+        val shortcutTapAction = {
+            messageDisplayer(R.string.keyguard_affordance_press_too_short)
+
+            setTriggerFailed(true)
+
+            logger.logQuickAffordanceTapped(quickAffordanceViewModel.configKey)
+        }
+
         if (painter == null) return
 
         Expandable(
@@ -250,6 +258,12 @@ constructor(
                                 triggerQuickAffordance(quickAffordanceViewModel, expandable)
                                 true
                             }
+                            onClick {
+                                // Intentionally do not check falsing here. If this action happens
+                                // repeatedly, we want falsing to eventually ignore touches.
+                                shortcutTapAction()
+                                true
+                            }
                         }
                         .size(
                             height = dimensionResource(R.dimen.keyguard_affordance_fixed_height),
@@ -269,6 +283,7 @@ constructor(
                             setTriggerFailed,
                             messageDisplayer,
                             hapticsViewModel,
+                            shortcutTapAction,
                         )
                         .wrapContentSize(unbounded = true),
                 tint = foregroundTint,
@@ -438,6 +453,7 @@ constructor(
         setTriggerFailed: (Boolean) -> Unit,
         messageDisplayer: (Int) -> Unit,
         hapticsViewModel: KeyguardQuickAffordanceHapticViewModel,
+        shortcutTapAction: () -> Unit,
     ): Modifier {
         var isTouchInput = true
 
@@ -486,11 +502,7 @@ constructor(
                         onTap = {
                             // Intentionally do not check falsing here. If this action happens
                             // repeatedly, we want falsing to eventually ignore touches.
-                            messageDisplayer(R.string.keyguard_affordance_press_too_short)
-
-                            setTriggerFailed(true)
-
-                            logger.logQuickAffordanceTapped(quickAffordanceViewModel.configKey)
+                            shortcutTapAction()
                         },
                         onLongPress = {
                             if (
