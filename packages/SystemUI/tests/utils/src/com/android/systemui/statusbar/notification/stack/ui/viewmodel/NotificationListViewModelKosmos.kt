@@ -43,6 +43,7 @@ val Kosmos.notificationListViewModel by Fixture {
         footerViewModelFactory = footerViewModelFactory,
         emptyShadeViewModelFactory = emptyShadeFlowViewModelFactory,
         bundleOnboarding = bundleOnboardingViewModel,
+        highlightOnboarding = highlightOnboardingViewModel,
         summarizationOnboarding = summarizationOnboardingViewModel,
         logger = notificationListLoggerViewModel,
         sceneInteractor = sceneInteractor,

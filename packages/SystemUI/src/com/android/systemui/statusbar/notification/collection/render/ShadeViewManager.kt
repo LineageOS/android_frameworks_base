@@ -21,6 +21,7 @@ import android.view.View
 import com.android.app.tracing.traceSection
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.Bundles
+import com.android.systemui.statusbar.notification.Highlights
 import com.android.systemui.statusbar.notification.NotificationSectionsFeatureManager
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
 import com.android.systemui.statusbar.notification.Summarization
@@ -53,6 +54,7 @@ constructor(
     private val viewBarn: NotifViewBarn,
     private val bundleBarn: BundleBarn,
     @Bundles bundleOnboardingAffordanceManager: OnboardingAffordanceManager,
+    @Highlights highlightOnboardingAffordanceManager: OnboardingAffordanceManager,
     @Summarization summaryOnboardingAffordanceManager: OnboardingAffordanceManager,
 ) : PipelineDumpable {
     // We pass a shim view here because the listContainer may not actually have a view associated
@@ -67,6 +69,7 @@ constructor(
             bundleBarn,
             nodeSpecBuilderLogger,
             bundleOnboardingAffordanceManager,
+            highlightOnboardingAffordanceManager,
             summaryOnboardingAffordanceManager,
         )
     private val viewDiffer = ShadeViewDiffer(rootController, shadeViewDifferLogger)

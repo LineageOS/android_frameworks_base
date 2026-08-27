@@ -45,6 +45,7 @@ import com.android.systemui.qs.panels.domain.backup.QSPreferencesBackupHelper
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserFileManagerImpl
 import com.android.systemui.statusbar.notification.stack.domain.interactor.KEY_SHOW_BUNDLE_ONBOARDING
+import com.android.systemui.statusbar.notification.stack.domain.interactor.KEY_SHOW_HIGHLIGHT_ONBOARDING
 import com.android.systemui.statusbar.notification.stack.domain.interactor.KEY_SHOW_SUMMARIZATION_ONBOARDING
 
 /**
@@ -111,6 +112,13 @@ open class BackupHelper : BackupAgentHelper() {
         }
         addHelper(
             KEY_SHOW_BUNDLE_ONBOARDING,
+            SharedPreferencesBackupHelper(
+                this,
+                UserFileManagerImpl.createFile(userId = userId, fileName = FILE_NAME).path,
+            ),
+        )
+        addHelper(
+            KEY_SHOW_HIGHLIGHT_ONBOARDING,
             SharedPreferencesBackupHelper(
                 this,
                 UserFileManagerImpl.createFile(userId = userId, fileName = FILE_NAME).path,

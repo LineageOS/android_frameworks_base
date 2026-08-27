@@ -36,6 +36,7 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.NotificationShelf
 import com.android.systemui.statusbar.notification.Bundles
+import com.android.systemui.statusbar.notification.Highlights
 import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
 import com.android.systemui.statusbar.notification.Summarization
@@ -60,6 +61,7 @@ import com.android.systemui.statusbar.notification.stack.OnboardingAffordanceVie
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationStatsLogger
 import com.android.systemui.statusbar.notification.stack.ui.viewbinder.HideNotificationsBinder.bindHideList
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.BundleOnboardingViewModel
+import com.android.systemui.statusbar.notification.stack.ui.viewmodel.HighlightOnboardingViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationListViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.SummarizationOnboardingViewModel
 import com.android.systemui.statusbar.notification.ui.viewbinder.HeadsUpNotificationViewBinder
@@ -102,10 +104,12 @@ constructor(
     @SilentHeader private val silentHeaderController: SectionHeaderController,
     private val viewModel: NotificationListViewModel,
     private val systemClock: SystemClock,
-    private val bundleOnboardingBinder: Provider<BundleOnboardingViewBinder>,
-    private val summarizationOnboardingBinder: Provider<SummarizationOnboardingViewBinder>,
     private val shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
+    private val bundleOnboardingBinder: Provider<BundleOnboardingViewBinder>,
+    private val highlightOnboardingBinder: Provider<HighlightOnboardingViewBinder>,
+    private val summarizationOnboardingBinder: Provider<SummarizationOnboardingViewBinder>,
     @Bundles private val bundleOnboardingMgr: OnboardingAffordanceManager,
+    @Highlights private val highlightOnboardingMgr: OnboardingAffordanceManager,
     @Summarization private val summarizationOnboardingMgr: OnboardingAffordanceManager,
 ) {
 
@@ -182,6 +186,8 @@ constructor(
                 }
 
                 launch { bindBundleOnboarding(view) }
+
+                launch { bindHighlightOnboarding(view) }
 
                 launch { bindSummarizationOnboarding(view) }
 
@@ -408,6 +414,30 @@ constructor(
                 bundleOnboardingMgr.setOnboardingAffordanceView(onboardingView)
                 onboardingView?.let {
                     bundleOnboardingBinder.get().bind(onboardingViewModel, onboardingView)
+                }
+            }
+    }
+
+    private suspend fun bindHighlightOnboarding(parentView: NotificationStackScrollLayout) {
+        val onboardingViewModel: HighlightOnboardingViewModel = viewModel.highlightOnboarding
+        onboardingViewModel.showAffordance
+            .flatMapLatestConflated { show ->
+                if (show) {
+                    configuration
+                        .inflateLayout<OnboardingAffordanceView>(
+                            R.layout.onboarding_highlights_affordance,
+                            parentView,
+                            attachToRoot = false,
+                        )
+                        .flowOn(inflationDispatcher)
+                } else {
+                    flowOf(null)
+                }
+            }
+            .collectLatest { onboardingView ->
+                highlightOnboardingMgr.setOnboardingAffordanceView(onboardingView)
+                onboardingView?.let {
+                    highlightOnboardingBinder.get().bind(onboardingViewModel, onboardingView)
                 }
             }
     }
