@@ -190,6 +190,7 @@ import com.android.systemui.common.ui.compose.byLayoutId
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.shared.model.AppIconType
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
@@ -450,7 +451,8 @@ private fun CardCarouselContent(
                 @Composable
                 fun PagerContent() {
                     Box {
-                        val expansionFactor = if (Flags.umoHeadsUp()) carouselExpansion() else 1f
+                        val expansionFactor =
+                            if (StatusBarHeadline.isEnabled) carouselExpansion() else 1f
                         val currentSmallItemWidth = 48.dp * expansionFactor
                         val currentItemSpacing = 8.dp * expansionFactor
 
@@ -483,7 +485,10 @@ private fun CardCarouselContent(
                                         MediaPresentationStyle.Thumbnail
                                     }
                                 val cardIndex =
-                                    if (Flags.umoHeadsUp() && !behavior.isCarouselScrollingEnabled)
+                                    if (
+                                        StatusBarHeadline.isEnabled &&
+                                            !behavior.isCarouselScrollingEnabled
+                                    )
                                         viewModel.currentIndex
                                     else pageIndex
                                 val scope = rememberCoroutineScope()
@@ -544,7 +549,7 @@ private fun CardCarouselContent(
             }
         }
 
-    if (Flags.umoHeadsUp() && contentScope != null && elementKey != null) {
+    if (StatusBarHeadline.isEnabled && contentScope != null && elementKey != null) {
         contentScope.Element(key = elementKey, modifier = Modifier) { carouselBox() }
     } else {
         carouselBox()
