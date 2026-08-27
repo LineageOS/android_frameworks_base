@@ -1232,3 +1232,10 @@ flag {
   description: "Respects the value of config_disableSingleUserDeviceManagementModes"
   bug: "498559225"
 }
+
+flag {
+  name: "advanced_security_logging_enabled"
+  namespace: "enterprise"
+  description: "Add public API to toggle advanced security logging."
+  bug: "517940640"
+}
