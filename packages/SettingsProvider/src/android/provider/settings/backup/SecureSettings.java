@@ -147,6 +147,7 @@ public class SecureSettings {
         Settings.Secure.FACE_UNLOCK_KEYGUARD_ENABLED,
         Settings.Secure.SHOW_MEDIA_WHEN_BYPASSING,
         Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD,
+        Settings.Secure.ILLUMINATION_ENABLED,
         Settings.Secure.FACE_UNLOCK_APP_ENABLED,
         Settings.Secure.FACE_UNLOCK_ALWAYS_REQUIRE_CONFIRMATION,
         Settings.Secure.FINGERPRINT_SIDE_FPS_KG_POWER_WINDOW,
