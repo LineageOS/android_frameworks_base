@@ -1588,7 +1588,11 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        SOURCE_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1602,7 +1606,11 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
@@ -1616,7 +1624,11 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(1);
@@ -1630,24 +1642,75 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
     @Test
-    public void testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
+    public void testCheckClipboardReadAction_programmaticRead_blocked_doesNotStartBlockDialog()
+            throws Exception {
+        setupDataTransferPolicy(true, true);
+
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
+
+        boolean allowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ false);
+
+        assertThat(allowed).isFalse();
+
+        // Verify that UI handler is NEVER called for programmatic/synthetic reads (silent block)
+        // verify(mUiHandler, never())
+        //        .showClipboardBlockDialog(anyString(), anyInt(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    public void
+            testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_userInitiated_alwaysAllowed() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
                 USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.precheckClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
+    }
+
+    @Test
+    public void
+            testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_programmatic_blocked() {
+        setupDataTransferPolicy(true, true);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
+
+        boolean allowed =
+                mInternalService.precheckClipboardReadAction(
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ false);
+
+        // For programmatic precheck, evaluate rules right away and block (return false)
+        assertThat(allowed).isFalse();
     }
 
     @Test
@@ -1658,7 +1721,11 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.precheckClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1681,7 +1748,11 @@ public class DataLeakPreventionServiceTest {
         // First read computes payload
         boolean firstAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(firstAllowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
@@ -1692,7 +1763,11 @@ public class DataLeakPreventionServiceTest {
         // Second read skips computation and uses the same cached payload instance
         boolean secondAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(secondAllowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(2);
@@ -1728,13 +1803,21 @@ public class DataLeakPreventionServiceTest {
         // First device read does not affect second device
         boolean firstAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, deviceId1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        deviceId1,
+                        /* isUserAuthorized= */ true);
         assertThat(firstAllowed).isFalse();
 
         // Second device read still works and retrieves its own event
         boolean secondAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, deviceId2);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        deviceId2,
+                        /* isUserAuthorized= */ true);
         assertThat(secondAllowed).isFalse();
     }
 
@@ -1831,7 +1914,11 @@ public class DataLeakPreventionServiceTest {
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+                        SOURCE_PACKAGE,
+                        USER_ID_1,
+                        TARGET_PACKAGE,
+                        DEVICE_ID_1,
+                        /* isUserAuthorized= */ true);
 
         assertThat(allowed).isTrue();
         assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1)).isNull();

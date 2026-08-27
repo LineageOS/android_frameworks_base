@@ -551,9 +551,18 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage,
-                int deviceId) {
-            // Always allow precheck to avoid silent blocking.
-            return true;
+                int deviceId,
+                boolean isUserAuthorized) {
+            if (isUserAuthorized) {
+                // Always allow precheck to avoid silent blocking.
+                return true;
+            }
+            return checkClipboardReadInternal(
+                    sourcePackage,
+                    targetUserId,
+                    targetPackage,
+                    deviceId,
+                    /* isUserAuthorized= */ false);
         }
 
         @Override
@@ -561,9 +570,10 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
                 @NonNull String targetPackage,
-                int deviceId) {
+                int deviceId,
+                boolean isUserAuthorized) {
             return checkClipboardReadInternal(
-                    sourcePackage, targetUserId, targetPackage, deviceId, /* isPreCheck= */ false);
+                    sourcePackage, targetUserId, targetPackage, deviceId, isUserAuthorized);
         }
 
         @Override
@@ -889,7 +899,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
             int deviceId,
-            boolean isPreCheck) {
+            boolean isUserAuthorized) {
         Instant eventTime = Instant.now();
         ClipboardWriteEvent writeEvent;
         int currentUserId;
@@ -915,7 +925,7 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
             return true;
         }
 
-        if (!isPreCheck) {
+        if (isUserAuthorized) {
             handleClipboardEvent(
                     currentUserId,
                     targetUserId,
