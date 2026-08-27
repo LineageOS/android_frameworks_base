@@ -276,8 +276,8 @@ public final class UiAutomation {
      * Creates a new instance that will handle callbacks from the accessibility
      * layer on the thread of the provided context main looper and perform requests for privileged
      * operations on the provided connection, and filtering display-related features to the display
-     * associated with the context (or the user running the test, on devices that
-     * {@link UserManager#isVisibleBackgroundFullUsersSupported() support visible background users}).
+     * associated with the context (or the user running the test, on devices that support
+     * {@link UserManager#isVisibleBackgroundFullUsersSupported() visible background users}).
      *
      * @param context the context associated with the automation
      * @param connection The connection for performing privileged operations.
