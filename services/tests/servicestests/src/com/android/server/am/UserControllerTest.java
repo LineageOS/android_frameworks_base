@@ -1198,11 +1198,13 @@ public class UserControllerTest {
         // TEST_USER_ID will temporarily start but then later explicitly be stopped.
         setUpUser(TEST_USER_ID, DEFAULT_USER_FLAGS);
         mUserController.startUserInBackgroundTemporarily(TEST_USER_ID, 5);
+        waitForUserUnlockingToComplete();
         mUserStates.put(TEST_USER_ID, mUserController.getStartedUserState(TEST_USER_ID));
 
         // TEST_USER_ID1 is irrelevant and just to ensure it isn't affected by TEST_USER_ID's stop.
         setUpUser(TEST_USER_ID1, DEFAULT_USER_FLAGS);
         mUserController.startUserInBackgroundTemporarily(TEST_USER_ID1, 5);
+        waitForUserUnlockingToComplete();
         mUserStates.put(TEST_USER_ID, mUserController.getStartedUserState(TEST_USER_ID1));
 
         assertRunningUsersIgnoreOrder(SYSTEM_USER_ID, TEST_USER_ID, TEST_USER_ID1);
@@ -1221,6 +1223,7 @@ public class UserControllerTest {
 
         // Restart the user and check that its stopping schedule still works as expected.
         mUserController.startUserInBackgroundTemporarily(TEST_USER_ID, 3);
+        waitForUserUnlockingToComplete();
 
         assertRunningUsersIgnoreOrder(SYSTEM_USER_ID, TEST_USER_ID, TEST_USER_ID1);
         assertAndProcessScheduledStopBackgroundUser(true, TEST_USER_ID);
