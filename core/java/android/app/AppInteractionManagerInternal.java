@@ -91,4 +91,11 @@ public interface AppInteractionManagerInternal {
             @NonNull String[] targetPackageNames, @UserIdInt int userId, int displayId,
             @CallbackExecutor @NonNull Executor executor,
             @NonNull Consumer<@AppInteractionManager.RequestAccessResult int[]> callback);
+
+    /**
+     * Checks if App Interaction user control is supported on the device.
+     *
+     * @return {@code true} if App Interaction user control is supported, {@code false} otherwise.
+     */
+    boolean isAppInteractionUserControlSupported();
 }

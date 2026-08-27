@@ -615,6 +615,13 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
 
         if (session == null) {
+            if (!mAppInteractionManagerInternal.isAppInteractionUserControlSupported()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "App Interaction user control is not supported on this device. "
+                            + "Fail open.");
+                }
+                return true;
+            }
             if (mCallerValidator.isCallingPackageHoldingSystemPermission(callingUid, callingPid)) {
                 // Callers holding system permission are already required to ask user consent
                 // separately.
