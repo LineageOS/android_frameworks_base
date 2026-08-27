@@ -59,7 +59,6 @@ import java.util.StringJoiner;
 @Hide
 public class RecoverableKeyStoreDb {
     private static final String TAG = "RecoverableKeyStoreDb";
-    private static final int IDLE_TIMEOUT_SECONDS = 30;
     private static final int LAST_SYNCED_AT_UNSYNCED = -1;
     private static final String CERT_PATH_ENCODING = "PkiPath";
 
@@ -73,7 +72,6 @@ public class RecoverableKeyStoreDb {
     public static RecoverableKeyStoreDb newInstance(Context context) {
         RecoverableKeyStoreDbHelper helper = new RecoverableKeyStoreDbHelper(context);
         helper.setWriteAheadLoggingEnabled(true);
-        helper.setIdleConnectionTimeout(IDLE_TIMEOUT_SECONDS);
         return new RecoverableKeyStoreDb(helper);
     }
 
