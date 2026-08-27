@@ -299,8 +299,8 @@ public class ServiceLifecycleImportanceTest extends BaseServiceTest {
         ProcessImportanceAssert.assertThat(serviceProc).matches(FOREGROUND_SERVICE_EXPECTATIONS);
     }
 
-    @Test
-    public void bindService_alreadyCreated() throws Exception {
+    private void verifyExpectations_bindService_alreadyCreated(
+            ProcessImportanceExpectations... processImportanceExpectations) throws Exception {
         mAms.mInternal.setDeviceIdleAllowlist(new int[]{TEST_APP2_UID}, new int[]{TEST_APP2_UID});
 
         // Create a process to bind to and snoop on the App thread calls.
@@ -333,16 +333,8 @@ public class ServiceLifecycleImportanceTest extends BaseServiceTest {
         doAnswer((invocation) -> {
             bindServiceArgs.token = invocation.getArgument(0);
             bindServiceArgs.bindToken = invocation.getArgument(1);
-            if (Flags.pscBatchServiceUpdates()) {
-                ProcessImportanceAssert.assertThat(serviceProc)
-                        .matchesIntersection(FOREGROUND_SERVICE_EXPECTATIONS,
-                                EXECUTING_SERVICE_EXPECTATIONS);
-            } else {
-                // Legacy behavior incorrectly skips triggering an update after putting a bound
-                // service in the executing state.
-                ProcessImportanceAssert.assertThat(serviceProc)
-                        .matches(FOREGROUND_SERVICE_EXPECTATIONS);
-            }
+            ProcessImportanceAssert.assertThat(serviceProc)
+                    .matchesIntersection(processImportanceExpectations);
             return null;
         }).when(serviceThread).scheduleBindService(any(), any(), any(), anyBoolean(), anyInt(),
                 anyLong());
@@ -372,6 +364,39 @@ public class ServiceLifecycleImportanceTest extends BaseServiceTest {
         mAms.publishService(bindServiceArgs.token, bindServiceArgs.bindToken, mock(IBinder.class));
 
         ProcessImportanceAssert.assertThat(serviceProc).matches(FOREGROUND_SERVICE_EXPECTATIONS);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void bindService_alreadyCreated_fixBoundService_pscBatch() throws Exception {
+        verifyExpectations_bindService_alreadyCreated(FOREGROUND_SERVICE_EXPECTATIONS,
+                EXECUTING_SERVICE_EXPECTATIONS);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @DisableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void bindService_alreadyCreated_fixBoundService_noPscBatch() throws Exception {
+        verifyExpectations_bindService_alreadyCreated(FOREGROUND_SERVICE_EXPECTATIONS,
+                EXECUTING_SERVICE_EXPECTATIONS);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @EnableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void bindService_alreadyCreated_noFixBoundService_pscBatch() throws Exception {
+        verifyExpectations_bindService_alreadyCreated(FOREGROUND_SERVICE_EXPECTATIONS,
+                EXECUTING_SERVICE_EXPECTATIONS);
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void bindService_alreadyCreated_noFixBoundService_noPscBatch() throws Exception {
+        // Legacy behavior incorrectly skips triggering an update after putting a bound
+        // service in the executing state.
+        verifyExpectations_bindService_alreadyCreated(FOREGROUND_SERVICE_EXPECTATIONS);
     }
 
     // Create and start a service and then finish executing the lifecycle events.

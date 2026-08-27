@@ -52,6 +52,8 @@ import static org.mockito.Mockito.verify;
 
 import android.app.IServiceConnection;
 import android.content.Intent;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.am.psc.MockUtils;
@@ -106,8 +108,30 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
     }
 
     @Test
-    public void testServiceSelfBindingOomAdj() throws Exception {
-        // Verify that there should be 0 oom adj updates.
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @DisableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceSelfBindingOomAdj_fixBoundService_noPscBatch() throws Exception {
+        performTestServiceSelfBindingOomAdj(never(), atLeastOnce());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceSelfBindingOomAdj_fixBoundService_pscBatch() throws Exception {
+        performTestServiceSelfBindingOomAdj(never(), never());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceSelfBindingOomAdj_noFixBoundService_noPscBatch() throws Exception {
+        performTestServiceSelfBindingOomAdj(never(), never());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @EnableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceSelfBindingOomAdj_noFixBoundService_pscBatch() throws Exception {
         performTestServiceSelfBindingOomAdj(never(), never());
     }
 
@@ -165,9 +189,8 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 atLeastOnce(), atLeastOnce());
     }
 
-    @Test
-    public void testServiceDistinctBindingOomAdjLessImportant() throws Exception {
-        // Verify that there should be 0 oom adj update
+    private void performTestServiceDistinctBindingOomAdjLessImportant(VerificationMode unbindMode)
+            throws Exception {
         performTestServiceDistinctBindingOomAdj(TEST_APP1_PID, TEST_APP1_UID,
                 PROCESS_STATE_HOME, HOME_APP_ADJ, PROCESS_CAPABILITY_NONE, TEST_APP1_NAME,
                 this::setHomeProcess,
@@ -175,7 +198,39 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 PERCEPTIBLE_APP_ADJ, PROCESS_CAPABILITY_NONE, TEST_APP2_NAME, TEST_SERVICE2_NAME,
                 this::setHasForegroundServices,
                 BIND_AUTO_CREATE,
-                never(), never());
+                never(), unbindMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @DisableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjLessImportant_fixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdjLessImportant(atLeastOnce());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjLessImportant_fixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdjLessImportant(never());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjLessImportant_noFixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdjLessImportant(never());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @EnableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjLessImportant_noFixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdjLessImportant(never());
     }
 
     @Test
@@ -217,13 +272,10 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 never(), atLeastOnce());
     }
 
-    @Test
-    public void testServiceDistinctBindingOomAdjNoIncludeCapabilities() throws Exception {
+    private void performTestServiceDistinctBindingOomAdj_noIncludeCapabilities(
+            VerificationMode unbindMode) throws Exception {
         // Note that some capabilities like PROCESS_CAPABILITY_CPU_TIME are special and propagated
         // regardless of BIND_INCLUDE_CAPABILITIES. We don't test for them here.
-
-        // Verify that there should be 0 oom adj update
-        // because we didn't specify the "BIND_INCLUDE_CAPABILITIES"
         performTestServiceDistinctBindingOomAdj(TEST_APP1_PID, TEST_APP1_UID,
                 PROCESS_STATE_HOME, HOME_APP_ADJ,
                 PROCESS_CAPABILITY_FOREGROUND_MICROPHONE, TEST_APP1_NAME,
@@ -232,7 +284,39 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 PERCEPTIBLE_APP_ADJ, PROCESS_CAPABILITY_NONE, TEST_APP2_NAME, TEST_SERVICE2_NAME,
                 this::setHasForegroundServices,
                 BIND_AUTO_CREATE,
-                never(), never());
+                never(), unbindMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @DisableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjNoIncludeCapabilities_fixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_noIncludeCapabilities(atLeastOnce());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjNoIncludeCapabilities_fixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_noIncludeCapabilities(never());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjNoIncludeCapabilities_noFixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_noIncludeCapabilities(never());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @EnableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjNoIncludeCapabilities_noFixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_noIncludeCapabilities(never());
     }
 
     @Test
@@ -250,9 +334,8 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 atLeastOnce(), atLeastOnce());
     }
 
-    @Test
-    public void testServiceDistinctBindingOomAdjFreezeCaller() throws Exception {
-        // Verify that there should be 0 oom adj update
+    private void performTestServiceDistinctBindingOomAdj_freezeCaller(VerificationMode unbindMode)
+            throws Exception {
         performTestServiceDistinctBindingOomAdj(TEST_APP1_PID, TEST_APP1_UID,
                 PROCESS_STATE_CACHED_EMPTY, CACHED_APP_MIN_ADJ, PROCESS_CAPABILITY_NONE,
                 TEST_APP1_NAME, null,
@@ -260,7 +343,39 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
                 PERCEPTIBLE_APP_ADJ, PROCESS_CAPABILITY_NONE, TEST_APP2_NAME, TEST_SERVICE2_NAME,
                 this::setHasForegroundServices,
                 BIND_AUTO_CREATE,
-                never(), never());
+                never(), unbindMode);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @DisableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjFreezeCaller_fixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_freezeCaller(atLeastOnce());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjFreezeCaller_fixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_freezeCaller(never());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH,
+            Flags.FLAG_PSC_BATCH_SERVICE_UPDATES})
+    public void testServiceDistinctBindingOomAdjFreezeCaller_noFixBoundService_noPscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_freezeCaller(never());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_BOUND_SERVICE_STATE_ON_CLIENT_DEATH)
+    @EnableFlags(Flags.FLAG_PSC_BATCH_SERVICE_UPDATES)
+    public void testServiceDistinctBindingOomAdjFreezeCaller_noFixBoundService_pscBatch()
+            throws Exception {
+        performTestServiceDistinctBindingOomAdj_freezeCaller(never());
     }
 
     @Test
