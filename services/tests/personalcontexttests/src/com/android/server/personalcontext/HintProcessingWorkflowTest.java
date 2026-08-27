@@ -45,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.UnderstanderOutputParams;
 
@@ -1413,5 +1414,48 @@ public class HintProcessingWorkflowTest {
 
         // Hints should be ignored and not forwarded to mListener.
         verify(mListener, never()).onHintsReceivedFromRefiner(anyLong(), any(), any());
+    }
+
+    @Test
+    public void testWorkflowForwardsInitialHintsToRenderers() {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextHint hint2 = new BundleHint.Builder().build();
+        final Renderer renderer = mock(Renderer.class);
+
+        doReturn(emptySet()).when(mProvider).getRefiners();
+        doReturn(Set.of(renderer)).when(mProvider).getRenderers();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(hint1, hint2),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        verify(renderer).onHints(Set.of(hint1, hint2));
+        verify(mListener).onHintsSentToComponent(anyLong(), eq(Set.of(hint1, hint2)), eq(renderer));
+    }
+
+    @Test
+    public void testWorkflowForwardsRefinerHintsToRenderers() {
+        final ContextHint initialHint = new BundleHint.Builder().build();
+        final ContextHint refinerHint = new BundleHint.Builder().build();
+        final Refiner refiner = buildMockRefiner(hints -> Set.of(refinerHint));
+        final Renderer renderer = mock(Renderer.class);
+
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
+        doReturn(Set.of(renderer)).when(mProvider).getRenderers();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(initialHint),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        verify(renderer).onHints(Set.of(initialHint));
+        verify(renderer).onHints(argThat(hints -> hints.contains(refinerHint)));
     }
 }

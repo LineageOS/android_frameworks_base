@@ -75,6 +75,7 @@ constructor(
 
     private var currentTaskId: Int = ActivityTaskManager.INVALID_TASK_ID
     private var isWhisperActive: Boolean = false
+    private var isAutofillWhisper: Boolean = false
     private var isImeVisible: Boolean = false
     private var currentWhisperId: Int = 0
 
@@ -128,6 +129,9 @@ constructor(
     }
 
     private fun dismissWhisperInternal(reason: String) {
+        if (!isWhisperActive) {
+            return
+        }
         resetWhisperState(currentWhisperId)
         agentIconInteractor.orElse(null)?.dismissWhisper(reason)
     }
@@ -135,6 +139,7 @@ constructor(
     private fun resetWhisperState(whisperId: Int) {
         if (whisperId == currentWhisperId) {
             isWhisperActive = false
+            isAutofillWhisper = false
             currentTaskId = ActivityTaskManager.INVALID_TASK_ID
         }
     }
@@ -184,6 +189,7 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 currentTaskId = taskId
                 isWhisperActive = true
+                isAutofillWhisper = true
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -213,6 +219,7 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 currentTaskId = taskId
                 isWhisperActive = true
+                isAutofillWhisper = false
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -228,6 +235,12 @@ constructor(
                     }
                 }
                 publishToAgentIcon(details, clickAction, attributionCallback)
+            }
+
+            override fun dismissWhisper() {
+                if (isWhisperActive && isAutofillWhisper) {
+                    dismissWhisperInternal("conversationExit")
+                }
             }
 
             private fun publishToAgentIcon(

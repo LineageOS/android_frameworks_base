@@ -32,11 +32,13 @@ import android.util.Slog;
 
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.personalcontext.util.FragileReference;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -159,6 +161,8 @@ public final class HintProcessingWorkflow {
                 mEventListener.onHintProcessingWorkflowStarted(
                         mFlowId, initialHints, mSurfaces.keySet());
 
+                forwardHintsToRenderers(initialHints);
+
                 runPassOnAllComponents(initialHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
@@ -211,6 +215,8 @@ public final class HintProcessingWorkflow {
                 mEventListener.onHintsReceivedFromRefiner(
                         mFlowId, publishedHints, (Refiner) source);
 
+                forwardHintsToRenderers(publishedHints);
+
                 // Mark this source as having seen these hints. No point in sending them back.
                 markHintsAsSeen(source, newHints);
 
@@ -220,6 +226,16 @@ public final class HintProcessingWorkflow {
                 expire();
             }
         });
+    }
+
+    private void forwardHintsToRenderers(@NonNull Set<ContextHint> hints) {
+        if (hints.isEmpty()) {
+            return;
+        }
+        for (Renderer renderer : mProvider.getRenderers()) {
+            mEventListener.onHintsSentToComponent(mFlowId, hints, renderer);
+            renderer.onHints(hints);
+        }
     }
 
     private void handleInsights(
@@ -451,6 +467,11 @@ public final class HintProcessingWorkflow {
 
         /** Gets currently-configured understanders. */
         Collection<Understander> getUnderstanders();
+
+        /** Gets currently-configured renderers. */
+        default Collection<Renderer> getRenderers() {
+            return Collections.emptyList();
+        }
     }
 
     /**
