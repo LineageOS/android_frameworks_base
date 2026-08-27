@@ -134,6 +134,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
     @Override
     protected void onDetachedFromWindow() {
+        if (mBlurDrawable != null) {
+            // Setting the blur drawable to invisible so that BackgroundBlurDrawable.Aggregator
+            // stops holding a reference to this drawable in order to be garbage collected.
+            mBlurDrawable.setVisible(false /* visible */, false /* restart */);
+        }
         mBlurDrawable = null;
 
         super.onDetachedFromWindow();
