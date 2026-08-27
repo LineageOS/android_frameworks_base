@@ -127,8 +127,8 @@ bool Bitmap::computeAllocationSize(size_t rowBytes, int height, size_t* size) {
 
 void Bitmap::initOoprNode() {
 #ifdef __ANDROID__
-    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        oopr->createBitmap(getOoprBitmapHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->createBitmap(mId);
     }
 #endif
 }
@@ -418,18 +418,16 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     traceBitmapCreate();
     initOoprNode();
 
-    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        OoprBitmapHandle bmp = getOoprBitmapHandle();
-        oopr->setBitmapGraphicBuffer(bmp, GraphicBuffer::fromAHardwareBuffer(buffer));
-        oopr->bindSkImage(mImage, bmp);
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->registerHardwareBitmap(mId, mImage, GraphicBuffer::fromAHardwareBuffer(buffer));
     }
 }
 #endif
 
 Bitmap::~Bitmap() {
 #ifdef __ANDROID__
-    if (OoprClient::getInstance()->isEnabled()) {
-        OoprClient::getInstance()->destroyBitmap(getOoprBitmapHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->destroyBitmap(mId);
     }
 #endif
 
@@ -543,11 +541,8 @@ sk_sp<SkImage> Bitmap::makeImage() {
         // TODO: refactor Bitmap to not derive from SkPixelRef, which would allow caching here.
 #ifdef __ANDROID__
 
-        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-            image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
-            OoprBitmapHandle bmp = getOoprBitmapHandle();
-            oopr->setBitmapHeapBitmap(bmp, skiaBitmap);
-            oopr->bindSkImage(image, bmp);
+        if (auto* oopr = OoprClient::getInstance()) {
+            image = oopr->registerHeapBitmap(mId, skiaBitmap);
         } else {
             // pinnable images are only supported with the Ganesh GPU backend compiled in.
             image = SkImages::PinnableRasterFromBitmap(skiaBitmap);

@@ -69,8 +69,8 @@ RenderNode::RenderNode()
         , mAnimatorManager(*this)
         , mParentCount(0) {
 #ifdef __ANDROID__
-    if (OoprClient::getInstance()->isEnabled()) {
-        OoprClient::getInstance()->createNode(getOoprNodeHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->createNode(mUniqueId);
     }
 #endif
 }
@@ -81,8 +81,8 @@ RenderNode::~RenderNode() {
     LOG_ALWAYS_FATAL_IF(hasLayer(), "layer missed detachment!");
 
 #ifdef __ANDROID__
-    if (OoprClient::getInstance()->isEnabled()) {
-        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->destroyNode(mUniqueId);
     }
 #endif
 }
@@ -382,29 +382,12 @@ std::optional<RenderNode::SnapshotResult> RenderNode::updateSnapshotIfRequired(
                mTargetImageFilterLayerSurfaceGenerationId != layerSurfaceGenerationId) {
         // Otherwise create a new snapshot with the given filter and snapshot
 #ifdef __ANDROID__
-        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-            SkPaint p;
-            p.setImageFilter(sk_ref_sp(imageFilter));
-
-            // Calculate true bounds and offsets WITHOUT executing the filter
-            SkIRect outBounds = imageFilter->filterBounds(
-                    subset, SkMatrix::I(), SkImageFilter::kForward_MapDirection, &clipBounds);
-            SkIPoint calculatedOffset = SkIPoint::Make(outBounds.x(), outBounds.y());
-
-            OoprNodeHandle handle = getOoprNodeHandle();
-            oopr->setNodeSurfaceFilter(handle, subset, clipBounds, p);
-
-            // Create dummy SkImage for filtered result and bind it
-            static const uint8_t kNullData[1] = {0};
-            SkImageInfo info =
-                    SkImageInfo::MakeN32Premul(layerSurface->width(), layerSurface->height());
-            SkPixmap pixmap(info, kNullData, info.minRowBytes());
-            sk_sp<SkImage> filteredDummy = SkImages::RasterFromPixmap(pixmap, nullptr, nullptr);
-            oopr->bindSkImage(filteredDummy, {handle, kOoprNodeImageIndex_Filter});
-
-            mSnapshotResult.snapshot = filteredDummy;
-            mSnapshotResult.outSubset = SkIRect::MakeWH(outBounds.width(), outBounds.height());
-            mSnapshotResult.outOffset = calculatedOffset;
+        if (auto* oopr = OoprClient::getInstance()) {
+            auto filterRes =
+                    oopr->setNodeFilter(mUniqueId, layerSurface, imageFilter, subset, clipBounds);
+            mSnapshotResult.snapshot = filterRes.snapshot;
+            mSnapshotResult.outSubset = filterRes.outSubset;
+            mSnapshotResult.outOffset = filterRes.outOffset;
         } else if (context) {
             mSnapshotResult.snapshot = SkImages::MakeWithFilter(
                     context, snapshot, imageFilter, subset, clipBounds, &mSnapshotResult.outSubset,

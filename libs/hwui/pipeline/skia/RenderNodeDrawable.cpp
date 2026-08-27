@@ -342,7 +342,7 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
                 if (imageFilter) {
                     auto subset = SkIRect::MakeWH(srcBounds.width(), srcBounds.height());
 #ifdef __ANDROID__
-                    if (OoprClient::getInstance()->isEnabled()) {
+                    if (OoprClient::getInstance()) {
                         paint.setImageFilter(sk_ref_sp(imageFilter));
                     } else if (recordingContext) {
                         snapshotImage = SkImages::MakeWithFilter(
