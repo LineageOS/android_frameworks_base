@@ -822,6 +822,24 @@ class UserUsageStatsService {
     }
 
     /**
+     * Calculates the expected system time using current elapsed realtime and snapshots, or returns
+     * current system time if time change correction is disabled.
+     */
+    private long getExpectedSystemTimeLocked() {
+        if (!UsageStatsService.ENABLE_TIME_CHANGE_CORRECTION) {
+            return System.currentTimeMillis();
+        }
+        return getExpectedSystemTimeLocked(SystemClock.elapsedRealtime());
+    }
+
+    /**
+     * Calculates the expected system time corresponding to the given elapsed realtime timestamp.
+     */
+    private long getExpectedSystemTimeLocked(long elapsedRealtime) {
+        return Math.max(0, elapsedRealtime - mRealTimeSnapshot) + mSystemTimeSnapshot;
+    }
+
+    /**
      * This should be the only way to get the time from the system.
      */
     private long checkAndGetTimeLocked() {
@@ -830,7 +848,7 @@ class UserUsageStatsService {
             return actualSystemTime;
         }
         final long actualRealtime = SystemClock.elapsedRealtime();
-        final long expectedSystemTime = (actualRealtime - mRealTimeSnapshot) + mSystemTimeSnapshot;
+        final long expectedSystemTime = getExpectedSystemTimeLocked(actualRealtime);
         final long diffSystemTime = actualSystemTime - expectedSystemTime;
         if (Math.abs(diffSystemTime) > UsageStatsService.TIME_CHANGE_THRESHOLD_MILLIS) {
             // The time has changed.
@@ -847,7 +865,7 @@ class UserUsageStatsService {
      * convert it to a system wall time.
      */
     private void convertToSystemTimeLocked(Event event) {
-        event.mTimeStamp = Math.max(0, event.mTimeStamp - mRealTimeSnapshot) + mSystemTimeSnapshot;
+        event.mTimeStamp = getExpectedSystemTimeLocked(event.mTimeStamp);
     }
 
     void reportEvent(Event event) {
@@ -1048,7 +1066,12 @@ class UserUsageStatsService {
                 results = new ArrayList<>();
             }
             mDatabase.filterStats(currentStats);
-            combiner.combine(currentStats, true, results, checkAndGetTimeLocked());
+            checkAndGetTimeLocked();
+            // Use expected system time derived from elapsed real time rather than raw wall-clock
+            // time to prevent sudden clock adjustments (e.g., NTP sync or manual time changes)
+            // from skewing in-memory stats duration calculations during combination.
+            final long expectedSystemTime = getExpectedSystemTimeLocked();
+            combiner.combine(currentStats, true, results, expectedSystemTime);
         }
 
         if (DEBUG) {
