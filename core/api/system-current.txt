@@ -2037,6 +2037,7 @@ package android.app.admin.dataleakprevention {
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionManager {
     method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public android.app.admin.dataleakprevention.DataLeakPreventionVerdict checkContentUriAccess(@NonNull android.app.admin.dataleakprevention.CheckContentUriAccessParams, int);
     method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public android.app.admin.dataleakprevention.DataLeakPreventionVerdict checkContentUriOperation(@NonNull android.app.admin.dataleakprevention.CheckContentUriOperationParams, int);
+    method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public android.app.admin.dataleakprevention.DataLeakPreventionVerdict checkPrintingAction(@NonNull android.print.PrintJobInfo);
     method @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public boolean isDataLeakPreventionEnabled();
     field public static final int UI_HANDLING_MODE_CALLER_OWNED = 2; // 0x2
     field public static final int UI_HANDLING_MODE_SILENT = 0; // 0x0

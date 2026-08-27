@@ -4,6 +4,7 @@ import android.app.admin.dataleakprevention.CheckContentUriAccessParams;
 import android.app.admin.dataleakprevention.CheckContentUriOperationParams;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictTransport;
 import android.os.UserHandle;
+import android.print.PrintJobInfo;
 
 /**
  * Interface for DataLeakPreventionManager for managing DataLeakPreventionManagerService.
@@ -31,4 +32,11 @@ interface IDataLeakPreventionManager {
     @EnforcePermission("CHECK_DATA_LEAK_PREVENTION")
     DataLeakPreventionVerdictTransport checkContentUriAccess(
             in CheckContentUriAccessParams params, in int uiHandlingMode);
+
+    /**
+     * Checks whether a printing action is allowed by Data Leak Prevention policy.
+     */
+    @EnforcePermission("CHECK_DATA_LEAK_PREVENTION")
+    DataLeakPreventionVerdictTransport checkPrintingAction(
+            in int userId, in PrintJobInfo info);
 }

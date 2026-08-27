@@ -2112,6 +2112,25 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testCheckPrintingAction_service_defaultAllow() {
+        PrintJobInfo info = new PrintJobInfo();
+        DataLeakPreventionVerdictTransport transport =
+                mService.checkPrintingAction(USER_ID_1, info);
+        assertThat(transport).isNotNull();
+        assertThat(transport.getVerdict()).isNotNull();
+        assertThat(transport.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckPrintingAction_withoutPermission_throwsSecurityException() {
+        mPermissionEnforcer.revoke(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.checkPrintingAction(USER_ID_1, new PrintJobInfo()));
+    }
+
+    @Test
     public void testCheckContentUriAccess_withoutPermission_throwsSecurityException() {
         mPermissionEnforcer.revoke(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
 
