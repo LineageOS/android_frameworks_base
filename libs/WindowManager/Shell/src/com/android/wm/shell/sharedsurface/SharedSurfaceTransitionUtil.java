@@ -139,11 +139,24 @@ public class SharedSurfaceTransitionUtil {
                 transaction.setAlpha(taskLeash, 1);
             }
             transaction.setScale(taskLeash, uniformScale, uniformScale);
+
+            // Calculate a symmetric crop rectangle centered within the unscaled surface bounds so
+            // that the inside activity remains centered as the aspect ratio changes during
+            // scaling.
+            int croppedWidth = (int) (startWidth * (frameTransform.mScaleX / uniformScale));
+            int croppedHeight = (int) (startHeight * (frameTransform.mScaleY / uniformScale));
+            int left = (int) ((startWidth - croppedWidth) / 2f);
+            int top = (int) ((startHeight - croppedHeight) / 2f);
+            cropRect.set(left, top, left + croppedWidth, top + croppedHeight);
+
+            // Because the visible crop starts at (left, top), the top-left visible corner of the
+            // leash is offset by (left * uniformScale, top * uniformScale) relative to the surface
+            // origin. Subtract this offset so the visible corner lands at (mPositionX, mPositionY).
+            float offsetX = left * uniformScale;
+            float offsetY = top * uniformScale;
             transaction.setPosition(taskLeash,
-                    frameTransform.mPositionX, frameTransform.mPositionY);
-            cropRect.set(0, 0,
-                    (int) (startWidth * (frameTransform.mScaleX / uniformScale)),
-                    (int) (startHeight * (frameTransform.mScaleY / uniformScale)));
+                    frameTransform.mPositionX - offsetX, frameTransform.mPositionY - offsetY);
+
             transaction.setCrop(taskLeash, cropRect);
             if (frameTransform.mCornerRadius >= 0) {
                 transaction.setCornerRadius(taskLeash,
@@ -155,11 +168,9 @@ public class SharedSurfaceTransitionUtil {
                 transaction.setVisibility(canvas, true);
             }
             transaction.setAlpha(canvas, frameTransform.mAlpha);
-            final float shiftCanvasXB = (startWidth / uniformScale)
-                    * (frameTransform.mScaleX - uniformScale) / 2f;
-            final float shiftCanvasYB = (startHeight / uniformScale)
-                    * (frameTransform.mScaleY - uniformScale) / 2f;
-            transaction.setPosition(canvas, shiftCanvasXB, shiftCanvasYB);
+            // Position the canvas at (0, 0) since the Task leash is cropped symmetrically and
+            // its origin offset already compensates for the centering.
+            transaction.setPosition(canvas, 0, 0);
         }
     }
 }
