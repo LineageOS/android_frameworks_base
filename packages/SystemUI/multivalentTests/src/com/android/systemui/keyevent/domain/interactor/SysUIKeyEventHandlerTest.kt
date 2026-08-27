@@ -21,7 +21,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.back.domain.interactor.BackActionInteractor
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
 import com.android.systemui.keyguard.domain.interactor.KeyguardKeyEventInteractor
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.mockito.whenever
@@ -40,8 +39,6 @@ import org.mockito.junit.MockitoJUnit
 class SysUIKeyEventHandlerTest : SysuiTestCase() {
     @JvmField @Rule var mockitoRule = MockitoJUnit.rule()
 
-    private lateinit var keyguardInteractorWithDependencies:
-        KeyguardInteractorFactory.WithDependencies
     @Mock private lateinit var keyguardKeyEventInteractor: KeyguardKeyEventInteractor
     @Mock private lateinit var backActionInteractor: BackActionInteractor
 
@@ -49,7 +46,6 @@ class SysUIKeyEventHandlerTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        keyguardInteractorWithDependencies = KeyguardInteractorFactory.create()
         underTest = SysUIKeyEventHandler(backActionInteractor, keyguardKeyEventInteractor)
     }
 

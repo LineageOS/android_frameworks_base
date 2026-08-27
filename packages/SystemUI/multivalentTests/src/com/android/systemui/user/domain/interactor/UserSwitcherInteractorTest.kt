@@ -42,14 +42,14 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fakeFeatureFlagsClassic
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.process.processWrapper
 import com.android.systemui.qs.user.UserSwitchDialogController
 import com.android.systemui.res.R
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.telephony.data.repository.fakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.telephonyInteractor
@@ -107,7 +107,6 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
     private lateinit var spyContext: Context
 
     private val userRepository = kosmos.fakeUserRepository
-    private lateinit var keyguardReply: KeyguardInteractorFactory.WithDependencies
     private lateinit var keyguardRepository: FakeKeyguardRepository
     private lateinit var refreshUsersScheduler: RefreshUsersScheduler
 
@@ -128,12 +127,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
 
         kosmos.fakeFeatureFlagsClassic.set(Flags.FULL_SCREEN_USER_SWITCHER, false)
         spyContext = spy(context)
-        keyguardReply =
-            KeyguardInteractorFactory.create(
-                featureFlags = kosmos.fakeFeatureFlagsClassic,
-                shadeModeInteractor = kosmos.shadeModeInteractor,
-            )
-        keyguardRepository = keyguardReply.repository
+        keyguardRepository = kosmos.fakeKeyguardRepository
         refreshUsersScheduler =
             RefreshUsersScheduler(
                 applicationScope = testScope.backgroundScope,
@@ -1356,7 +1350,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
                 applicationContext = spyContext,
                 repository = userRepository,
                 activityStarter = activityStarter,
-                keyguardInteractor = keyguardReply.keyguardInteractor,
+                keyguardInteractor = kosmos.keyguardInteractor,
                 manager = manager,
                 headlessSystemUserMode = headlessSystemUserMode,
                 applicationScope = testScope.backgroundScope,
