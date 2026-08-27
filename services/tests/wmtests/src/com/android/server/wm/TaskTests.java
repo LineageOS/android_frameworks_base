@@ -98,6 +98,8 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.DisplayMetrics;
 import android.util.Rational;
 import android.util.TypedValue;
@@ -3529,5 +3531,44 @@ public class TaskTests extends WindowTestsBase {
                 .updateTopResumedActivityIfNeeded("positionChildTaskAt");
         verify(task.mTaskSupervisor)
                 .updateTopResumedActivityIfNeeded("positionChildTaskDisplayAreaAt");
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagDisabled() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_PINNED);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks).add(task);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagEnabled_inPinnedWindowingMode() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_PINNED);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks, never()).add(task);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagEnabled_notPinnedWindowingMode() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks).add(task);
     }
 }

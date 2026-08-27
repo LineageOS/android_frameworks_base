@@ -111,6 +111,7 @@ import static com.android.server.wm.LockTaskController.LOCK_TASK_AUTH_PINNABLE;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_ROOT_TASK;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_TASK_MOVEMENT;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 
 import static java.lang.Integer.MAX_VALUE;
 
@@ -1507,8 +1508,13 @@ class Task extends TaskFragment {
             mLastTimeMoved = System.currentTimeMillis();
         }
         if (toTop && inRecents) {
-            // If task is in recents, ensure it is at the top
-            mTaskSupervisor.mRecentTasks.add(this);
+            if (enablePipOnAnyAppSwitch() && inPinnedWindowingMode()) {
+                // Do not update the Task that is going to PiP mode upon task switch, which would
+                // alter the order of this Task in Recents.
+            } else {
+                // If task is in recents, ensure it is at the top
+                mTaskSupervisor.mRecentTasks.add(this);
+            }
         }
     }
 
