@@ -31,7 +31,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 
 /**
  * Manages the connection to the Weaver service.
@@ -136,7 +135,7 @@ public class WeaverConnection {
      * Opens a connection to the Weaver service, if it's not already open. Returns true if the
      * connection was successfully opened and had its configuration successfully retrieved.
      */
-    public boolean initialize(Supplier<Set<Integer>> usedWeaverSlotsSupplier) {
+    public boolean initialize() {
         IWeaver weaver = mWeaver.get();
         if (weaver != null) {
             return true;
@@ -177,10 +176,13 @@ public class WeaverConnection {
             }
         }
 
-        mPasswordSlotManager.refreshActiveSlots(usedWeaverSlotsSupplier.get());
 
         Slog.i(TAG, "Weaver service initialized");
         return true;
+    }
+
+    public void refreshActiveSlots(Set<Integer> activeSlots) {
+        mPasswordSlotManager.refreshActiveSlots(activeSlots);
     }
 
     @VisibleForTesting

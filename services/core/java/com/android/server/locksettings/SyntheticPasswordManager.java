@@ -52,6 +52,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -387,6 +388,8 @@ class SyntheticPasswordManager {
     // This separate lock is needed instead of just using 'this' because
     // getHardwareRateLimiterTimeout() can be called with only the SoftwareRateLimiter lock held.
     private final Object mWeaverInitializationLock = new Object();
+    @GuardedBy("mWeaverInitializationLock")
+    private boolean mWeaverSlotsRefreshed;
 
     private final KeyStore mKeyStore;
 
@@ -434,7 +437,14 @@ class SyntheticPasswordManager {
      */
     private @Nullable WeaverConnection getWeaverService() {
         synchronized (mWeaverInitializationLock) {
-            return mWeaver.initialize(() -> getUsedWeaverSlots()) ? mWeaver : null;
+            if (!mWeaver.initialize()) {
+                return null;
+            }
+            if (!mWeaverSlotsRefreshed) {
+                mWeaver.refreshActiveSlots(getUsedWeaverSlots());
+                mWeaverSlotsRefreshed = true;
+            }
+            return mWeaver;
         }
     }
 
