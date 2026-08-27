@@ -829,7 +829,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(2))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(currentActiveWindowId),
@@ -859,7 +859,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(1))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(eventWindowId),
@@ -1001,7 +1001,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(2))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(initialDisplayId),
                         eventWindowId(initialWindowId),
@@ -1062,7 +1062,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(2))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(eventWindowId),
@@ -1336,7 +1336,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(1))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(windowId),
@@ -1358,7 +1358,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(1))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(windowId),
@@ -1376,7 +1376,7 @@ public class AccessibilityWindowManagerTest {
         final ArgumentCaptor<AccessibilityEvent> captor =
                 ArgumentCaptor.forClass(AccessibilityEvent.class);
         verify(mMockA11yEventSender, times(1))
-                .sendAccessibilityEventForCurrentUserLocked(captor.capture());
+                .sendAccessibilityEventLocked(captor.capture(), eq(USER_SYSTEM_ID));
         assertThat(captor.getAllValues().get(0),
                 allOf(displayId(Display.DEFAULT_DISPLAY),
                         eventWindowId(windowId),
