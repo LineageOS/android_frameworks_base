@@ -1184,7 +1184,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         if (ProcessGraph.isTraceEnabled()) {
             app.getProcessNode().clearProcStateInconsistentBehaviors();
         }
-        // We'll evaluate the reasons within getCpuCapability and getImplicitCpuCapability later.
+        // We'll evaluate the reasons within processCpuCapabilityAndReasons later.
         app.clearCurCpuTimeReasons();
         app.clearCurImplicitCpuTimeReasons();
 
@@ -1979,8 +1979,8 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
 
         capability |= getDefaultCapability(app, procState);
-        capability |= processCpuCapabilityAndReasons(app, procState, foregroundActivities, now);
-        capability |= getImplicitCpuCapability(app, adj);
+        capability |= processCpuCapabilityAndReasons(
+                app, procState, adj, foregroundActivities, now);
 
         // LINT.IfChange(computeOomAdjLSP_revokeBfslAndAudio)
         // Procstates below BFGS should never have these capabilities.
