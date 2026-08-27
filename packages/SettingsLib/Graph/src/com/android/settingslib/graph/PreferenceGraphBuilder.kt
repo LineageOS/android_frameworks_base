@@ -321,8 +321,9 @@ private constructor(
                             runSafelyAsync(TAG, "create screen with params") {
                                 if (flagEnabled == false) return@runSafelyAsync
                                 val screenMetadata = factory.createWithKeyParameters(context, it)
-                                if (flagEnabled == null)
+                                if (flagEnabled == null) {
                                     flagEnabled = checkScreenFlag(screenMetadata)
+                                }
                                 if (flagEnabled) addPreferenceScreen(screenMetadata)
                             }
                         }
@@ -622,8 +623,9 @@ private constructor(
                     if (childMetadata is ApiPreference<*, *> && childMetadata.isHidden && !includeHidden) {
                         return@runSafelyAsync
                     }
-                    if (it !is PreferenceHierarchy && !childMetadata.isExposable(context))
+                    if (it !is PreferenceHierarchy && !childMetadata.isExposable(context)) {
                         return@runSafelyAsync
+                    }
                     if (it.metadata is PreferenceScreenMetadata) return@runSafelyAsync
 
                     addPreferences(
@@ -998,12 +1000,14 @@ fun PreferenceMetadata.toProto(
                 includeValue,
                 isGet = true,
                 evaluate = {
-                    if (metadata.isAvailable(context)) Allowed
-                    else
+                    if (metadata.isAvailable(context)) {
+                        Allowed
+                    } else {
                         Custom(
                             metadata.availabilityDescription,
                             metadata.getAvailabilityStability(),
                         )
+                    }
                 },
             )
         }
@@ -1023,12 +1027,14 @@ fun PreferenceMetadata.toProto(
                 includeValue,
                 isGet = (metadata is PreferenceScreenMetadata),
                 evaluate = {
-                    if (metadata.isEnabled(context)) Allowed
-                    else
+                    if (metadata.isEnabled(context)) {
+                        Allowed
+                    } else {
                         Custom(
                             it,
                             metadata.getEnabledStability() ?: Stability.STABLE_UNTIL_APK_UPDATE,
                         )
+                    }
                 },
             )
         }
@@ -1257,7 +1263,6 @@ internal fun getListStringValue(
     val type = apiPreference.type as ApiType<List<Any>, List<Any>>
     return type.externalType.toString(listValue)
 }
-
 
 fun <T> PersistentPreference<T>.getStorage(
     context: Context,

@@ -407,10 +407,13 @@ suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(
     } else if (this is PreferencesApiScreen && screenPreconditions.isNotEmpty()) {
         val screenPreconditionsResult = evaluatePreconditions(context, apiContext)
 
-        if (screenPreconditionsResult is Disallowed)
+        if (screenPreconditionsResult is Disallowed) {
             "Failing screen access preconditions: ${screenPreconditionsResult.getReason(context)}"
-        else
-            "Passing screen access preconditions: ${screenPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
+        } else {
+            "Passing screen access preconditions: ${screenPreconditions.map { it.getDescription(
+                context
+            ) }.joinToString(", ")}"
+        }
     } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null) {
         // For screens, enabled means accessible
         if (isEnabled(context)) {
@@ -443,10 +446,15 @@ suspend fun PreferenceMetadata.resolvedSetPreconditionsAsString(
         val results = setPreconditions.map { it.evaluate(operationContext) }
         val failure = results.filterIsInstance<Disallowed>().firstOrNull()
 
-        if (failure != null) "Failing set preconditions: ${failure.getReason(context)}"
-        else if (results.all { it is Allowed } && setPreconditions.isNotEmpty()) {
-            "Passing set preconditions: ${setPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
-        } else null
+        if (failure != null) {
+            "Failing set preconditions: ${failure.getReason(context)}"
+        } else if (results.all { it is Allowed } && setPreconditions.isNotEmpty()) {
+            "Passing set preconditions: ${setPreconditions.map { it.getDescription(
+                context
+            ) }.joinToString(", ")}"
+        } else {
+            null
+        }
     } else if (getEnabledDescription() != null && this !is PreferenceScreenMetadata) {
         // Screens are not settable so no need to communicate set preconditions.
         if (isEnabled(context)) {
@@ -468,12 +476,16 @@ suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(
             val failure = this.evaluatePreconditions(context, apiContext, this.get.preconditions)
             if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
-            } else ""
+            } else {
+                ""
+            }
         } else if (this is PreferencesApiScreen) {
             val failure = this.evaluatePreconditions(context, apiContext)
             if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
-            } else ""
+            } else {
+                ""
+            }
         } else if (
             this is PreferenceScreenMetadata &&
                 getEnabledDescription() != null &&
@@ -490,15 +502,21 @@ suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(
         } else {
             ""
         }
-    return if (preconditions.isEmpty()) null
-    else "This is permanently unavailable on this device due to: $preconditions."
+    return if (preconditions.isEmpty()) {
+        null
+    } else {
+        "This is permanently unavailable on this device due to: $preconditions."
+    }
 }
 
 /** Returns a string describing the preconditions for reading the preference. */
 fun PreferenceMetadata.getPreconditionsAsString(context: Context): String? {
     val list = (this as? ApiPreference<*, *>)?.get?.preconditions ?: emptyList()
-    return if (list.isEmpty()) null
-    else "Preconditions to getting: ${list.map { it.getDescription(context) }.joinToString(", ")}."
+    return if (list.isEmpty()) {
+        null
+    } else {
+        "Preconditions to getting: ${list.map { it.getDescription(context) }.joinToString(", ")}."
+    }
 }
 
 /** Returns a string describing the preconditions for writing the preference. */
@@ -532,17 +550,24 @@ suspend fun PreferenceMetadata.stableSetPreconditionFailuresAsString(
                 )
             if (failure is Disallowed && failure.stability == Stability.STABLE_UNTIL_APK_UPDATE) {
                 failure.getReason(context)
-            } else ""
+            } else {
+                ""
+            }
         } else if (this !is PreferenceScreenMetadata && getEnabledDescription() != null) {
             // Screens are not settable so no need to communicate set preconditions.
             if (getEnabledStability() == Stability.STABLE_UNTIL_APK_UPDATE && !isEnabled(context)) {
                 "Failed precondition: ${getEnabledDescription()}"
-            } else ""
+            } else {
+                ""
+            }
         } else {
             ""
         }
-    return if (preconditions.isEmpty()) null
-    else "Setting this preference is permanently unavailable on this device due to: $preconditions."
+    return if (preconditions.isEmpty()) {
+        null
+    } else {
+        "Setting this preference is permanently unavailable on this device due to: $preconditions."
+    }
 }
 
 /** Returns a string describing the warning for writing the preference. */

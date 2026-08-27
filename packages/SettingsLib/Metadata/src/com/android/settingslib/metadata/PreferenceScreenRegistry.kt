@@ -131,14 +131,13 @@ object PreferenceScreenRegistry {
     fun create(context: Context, screenKey: String?, args: Bundle?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
         val factory = apiPreferenceScreenFactories[screenKey] ?: return null
-        val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
-            if (args != null) return factory.create(appContext, args)
-            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            if (args != null) return factory.create(context, args)
+            if (factory.acceptEmptyArguments()) return factory.create(context)
             Log.e(TAG, "screen $screenKey is parameterized but args is not provided")
             return null
         } else {
-            if (args == null) return factory.create(appContext)
+            if (args == null) return factory.create(context)
             Log.e(TAG, "screen $screenKey is not parameterized but args is provided")
             return null
         }
@@ -147,14 +146,13 @@ object PreferenceScreenRegistry {
     fun createWithKeyParameters(context: Context, screenKey: String?, keyParameters: ValidatedKeyParameters?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
         val factory = apiPreferenceScreenFactories[screenKey] ?: return null
-        val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
-            if (keyParameters != null) return factory.createWithKeyParameters(appContext, keyParameters)
-            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            if (keyParameters != null) return factory.createWithKeyParameters(context, keyParameters)
+            if (factory.acceptEmptyArguments()) return factory.create(context)
             Log.e(TAG, "screen $screenKey is parameterized but keyParameters is not provided")
             return null
         } else {
-            if (keyParameters == null) return factory.create(appContext)
+            if (keyParameters == null) return factory.create(context)
             Log.e(TAG, "screen $screenKey is not parameterized but keyParameters is provided")
             return null
         }
@@ -164,14 +162,13 @@ object PreferenceScreenRegistry {
     fun createForUi(context: Context, screenKey: String?, args: Bundle?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
         val factory = uiPreferenceScreenFactories[screenKey] ?: return null
-        val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
-            if (args != null) return factory.create(appContext, args)
-            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            if (args != null) return factory.create(context, args)
+            if (factory.acceptEmptyArguments()) return factory.create(context)
             Log.e(TAG, "screen $screenKey is parameterized but args is not provided")
             return null
         } else {
-            if (args == null) return factory.create(appContext)
+            if (args == null) return factory.create(context)
             Log.e(TAG, "screen $screenKey is not parameterized but args is provided")
             return null
         }
@@ -180,14 +177,13 @@ object PreferenceScreenRegistry {
     fun createForUiWithKeyParameters(context: Context, screenKey: String?, keyParameters: ValidatedKeyParameters?): PreferenceScreenMetadata? {
         if (screenKey == null) return null
         val factory = uiPreferenceScreenFactories[screenKey] ?: return null
-        val appContext = context.applicationContext
         if (factory is PreferenceScreenMetadataParameterizedFactory) {
-            if (keyParameters != null) return factory.createWithKeyParameters(appContext, keyParameters)
-            if (factory.acceptEmptyArguments()) return factory.create(appContext)
+            if (keyParameters != null) return factory.createWithKeyParameters(context, keyParameters)
+            if (factory.acceptEmptyArguments()) return factory.create(context)
             Log.e(TAG, "screen $screenKey is parameterized but keyParameters is not provided")
             return null
         } else {
-            if (keyParameters == null) return factory.create(appContext)
+            if (keyParameters == null) return factory.create(context)
             Log.e(TAG, "screen $screenKey is not parameterized but keyParameters is provided")
             return null
         }
