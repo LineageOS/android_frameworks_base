@@ -1307,7 +1307,12 @@ private fun LazyGridItemScope.TileGridCell(
                     onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
                 }
                 .clearAndSetSemantics {
-                    contentDescription = cell.tile.label.text
+                    contentDescription =
+                        if (cell.tile.appName != null) {
+                            "${cell.tile.label.text}, ${cell.tile.appName.text}"
+                        } else {
+                            cell.tile.label.text
+                        }
                     selected = tileState == TileState.Selected || tileState == TileState.Placeable
                     stateDescription = sizeDescription
                     collectionItemInfo =

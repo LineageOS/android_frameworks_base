@@ -42,6 +42,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -98,14 +99,18 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val snapshotViewModelFactory = kosmos.infiniteGridSnapshotViewModelFactory
 
     @Composable
-    private fun EditTileGridUnderTest(useSingleLineTopBar: Boolean = false) {
-        val allTiles = remember { TestEditTiles.toMutableStateList() }
-        val largeTiles = remember { TestLargeTilesSpecs.toMutableStateList() }
+    private fun EditTileGridUnderTest(
+        testTiles: List<EditTileViewModel> = TestEditTiles,
+        initialLargeTiles: Set<TileSpec> = TestLargeTilesSpecs,
+        useSingleLineTopBar: Boolean = false,
+    ) {
+        val allTiles = remember { testTiles.toMutableStateList() }
+        val largeTiles = remember { initialLargeTiles.toMutableStateList() }
         val currentTiles = allTiles.filter { it.isCurrent }
         val listState = remember {
             EditTileListState(
                 currentTiles,
-                TestLargeTilesSpecs,
+                initialLargeTiles,
                 columns = 4,
                 largeTilesSpan = 2,
                 kosmos.editModeHapticsViewModel,
@@ -480,6 +485,27 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
             .assert(hasStateDescription("large"))
     }
 
+    @Test
+    fun tile_hasCorrectContentDescription() {
+        composeRule.setContent {
+            EditTileGridUnderTest(
+                testTiles =
+                    listOf(
+                        createEditTile("specA"),
+                        createEditTile("specB", appName = "quicksettings"),
+                    )
+            )
+        }
+        composeRule.waitForIdle()
+
+        // Assert the content description correctly contains the app name if provided
+        composeRule.onAllNodesWithContentDescription("specA").onFirst().assertExists()
+        composeRule
+            .onAllNodesWithContentDescription("specB, quicksettings")
+            .onFirst()
+            .assertExists()
+    }
+
     private fun hasCollectionItemInfo(
         rowIndex: Int,
         rowSpan: Int,
@@ -549,6 +575,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         private fun createEditTile(
             tileSpec: String,
+            appName: String? = null,
             isCurrent: Boolean = true,
             isRemovable: Boolean = true,
         ): EditTileViewModel {
@@ -558,7 +585,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
                     Icon.Resource(android.R.drawable.star_on, ContentDescription.Loaded(tileSpec)),
                 label = AnnotatedString(tileSpec),
                 inlinedLabel = null,
-                appName = null,
+                appName = appName?.let { AnnotatedString(appName) },
                 isCurrent = isCurrent,
                 isDualTarget = false,
                 availableEditActions =
