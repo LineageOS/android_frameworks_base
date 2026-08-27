@@ -130,7 +130,7 @@ final class AssistantQueryEgressEvent extends EgressEvent {
 
         if (mContextHints != null) {
             String[] serializedHints =
-                    EgressValidationUtils.serializeHintsToBase64(mContextHints);
+                    EgressValidationUtils.serializeHintsToStrings(mContextHints);
             bundle.putStringArray(AuditLogBundleKeys.HINTS, serializedHints);
 
             String mostFrequentTrigger = getMostFrequentPublishingPackage();
