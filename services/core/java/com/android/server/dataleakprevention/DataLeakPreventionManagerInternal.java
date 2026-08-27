@@ -178,6 +178,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
      * @param deviceId the ID of the device the data is being read from
+     * @param isUserAuthorized whether the clipboard read operation has been authorized by the user
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
      *     Prevention policies, false otherwise
      */
@@ -185,7 +186,8 @@ public abstract class DataLeakPreventionManagerInternal {
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
-            int deviceId);
+            int deviceId,
+            boolean isUserAuthorized);
 
     /**
      * Checks if the clipboard read operation is allowed by Data Leak Prevention policies.
@@ -199,6 +201,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
      * @param deviceId the ID of the device the data is being read from
+     * @param isUserAuthorized whether the clipboard read operation has been authorized by the user
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
      *     policies, false otherwise
      */
@@ -206,7 +209,8 @@ public abstract class DataLeakPreventionManagerInternal {
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
-            int deviceId);
+            int deviceId,
+            boolean isUserAuthorized);
 
     /**
      * Evaluates whether a specific app (UID) can be granted access to the given content URI.
