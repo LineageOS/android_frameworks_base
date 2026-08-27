@@ -33,9 +33,15 @@ class ComplexTypeProcessorTest {
         val generatedProto =
             compiler.compileExpectSuccess(
                 """
+                    /** Simple complex payload */
                     @ComplexTypePolicyValue
                     public static final class SimplePayload {
-                        public SimplePayload() {}
+                        /** The name */
+                        @StringField
+                        private String mName;
+
+                        public SimplePayload(String name) { this.mName = name; }
+                        public String getName() { return mName; }
                     }
 
                     /** Complex policy */
@@ -101,6 +107,19 @@ class ComplexTypeProcessorTest {
                     class_name: "PolicyIdentifier.SimplePayload"
                     package_name: "android.app.admin"
                   }
+                  documentation: "Simple complex payload"
+                  fields {
+                    field_name: "name"
+                    documentation: "The name"
+                    string_field {
+                      validation {
+                        empty_string_allowed: false
+                        unprintable_characters_allowed: false
+                        pure_whitespace_allowed: false
+                        unstripped_string_allowed: false
+                      }
+                    }
+                  }
                 }
             """
 
@@ -122,10 +141,17 @@ class ComplexTypeProcessorTest {
                 package android.app.admin.policy;
 
                 import android.processor.devicepolicy.ComplexTypePolicyValue;
+                import android.processor.devicepolicy.StringField;
 
+                /** Custom complex payload */
                 @ComplexTypePolicyValue
                 public final class CustomPayload {
-                    public CustomPayload() {}
+                    /** Host name */
+                    @StringField
+                    private String mHost;
+
+                    public CustomPayload(String host) { this.mHost = host; }
+                    public String getHost() { return mHost; }
                 }
                 """
                     .trimIndent(),
@@ -235,6 +261,19 @@ class ComplexTypeProcessorTest {
                     class_name: "CustomPayload"
                     package_name: "android.app.admin.policy"
                   }
+                  documentation: "Custom complex payload"
+                  fields {
+                    field_name: "host"
+                    documentation: "Host name"
+                    string_field {
+                      validation {
+                        empty_string_allowed: false
+                        unprintable_characters_allowed: false
+                        pure_whitespace_allowed: false
+                        unstripped_string_allowed: false
+                      }
+                    }
+                  }
                 }
             """
 
@@ -251,10 +290,14 @@ class ComplexTypeProcessorTest {
     fun test_missingComplexTypePolicyValueAnnotation_failsToCompile() {
         compiler.compileExpectError(
             """
+                /** Unannotated payload */
                 public static final class UnannotatedPayload {
-                    public UnannotatedPayload() {}
+                    /** The name */
+                    @StringField
+                    private String mName;
                 }
 
+                /** Policy */
                 @ComplexTypePolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { 2 },
@@ -281,11 +324,15 @@ class ComplexTypeProcessorTest {
     fun test_missingResolutionMechanism_failsToCompile() {
         compiler.compileExpectError(
             """
+                /** Simple payload */
                 @ComplexTypePolicyValue
                 public static final class SimplePayload {
-                    public SimplePayload() {}
+                    /** The name */
+                    @StringField
+                    private String mName;
                 }
 
+                /** Policy */
                 @ComplexTypePolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { 2 },
@@ -313,16 +360,23 @@ class ComplexTypeProcessorTest {
     fun test_unusedComplexType_failsToCompile() {
         compiler.compileExpectError(
             """
+                /** Unused payload */
                 @ComplexTypePolicyValue
                 public static final class UnusedPayload {
-                    public UnusedPayload() {}
+                    /** The name */
+                    @StringField
+                    private String mName;
                 }
 
+                /** Used payload */
                 @ComplexTypePolicyValue
                 public static final class UsedPayload {
-                    public UsedPayload() {}
+                    /** The name */
+                    @StringField
+                    private String mName;
                 }
 
+                /** Policy */
                 @ComplexTypePolicyDefinition(
                         base = @PolicyDefinition(
                                 allowedScopes = { 2 },
