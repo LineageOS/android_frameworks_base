@@ -56,8 +56,8 @@ constructor(
         fun create(): CredentialViewModel
     }
 
-    private val isDesktop =
-        applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+    private val isDesktop: Boolean
+        get() = applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
 
     val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 

@@ -609,7 +609,7 @@ object BiometricViewSizeBinder {
 
                             if (activeViewId == R.id.biometric_flow) {
                                 nextConstraintSet.setVisibility(R.id.biometric_flow, View.VISIBLE)
-                                val flow = view.requireViewById<Flow>(R.id.biometric_flow)
+                                val flow = view.findViewById<Flow>(R.id.biometric_flow)
                                 val flowIds =
                                     if (isDelayed) {
                                         if (isEmbedded) {
@@ -632,7 +632,7 @@ object BiometricViewSizeBinder {
                                             R.id.button_bar,
                                         )
                                     }
-                                flow.referencedIds = flowIds
+                                flow?.referencedIds = flowIds
                                 nextConstraintSet.setReferencedIds(R.id.biometric_flow, *flowIds)
                             }
 
