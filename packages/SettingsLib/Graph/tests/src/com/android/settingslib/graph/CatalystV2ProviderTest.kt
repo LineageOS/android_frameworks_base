@@ -33,6 +33,7 @@ import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceScreenMetadataParameterizedFactory
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.SettingsApiCallerSource
+import com.android.settingslib.metadata.SettingsApiCallerSourceContext
 import com.android.settingslib.metadata.SettingsApiOperationType
 import com.android.settingslib.metadata.SettingsApiProviderMetricsLogger
 import com.android.settingslib.metadata.SettingsApiResult
@@ -56,10 +57,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -2128,6 +2129,7 @@ class CatalystV2ProviderTest {
             return resultToReturn as ScreenTimeoutResult<T>
         }
     }
+
     private fun setupParameterizedScreenForSetPreferences(
         screenKey: String = "param_screen",
         prefKey: String = "param_pref",
@@ -2642,6 +2644,69 @@ class CatalystV2ProviderTest {
         assertThat(failedLog.operationType).isEqualTo(SettingsApiOperationType.SET_PREFERENCES)
         assertThat(failedLog.preferenceKeys).containsExactly("pref_with_set_string")
         assertThat(failedLog.screenKeys).isEmpty()
+    }
+
+    @Test
+    fun getScreens_withSettingsApiCallerSourceContext_overridesDefaultCallerSource() = runBlocking {
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        val request =
+            GetScreensRequest(includeFilters = emptySet(), excludeFilters = emptySet())
+        withContext(
+            SettingsApiCallerSourceContext(
+                SettingsApiCallerSource.APP_FUNCTION
+            )
+        ) {
+            customService.getScreens(request, 0, 0)
+        }
+
+        assertThat(fakeLogger.logs).hasSize(1)
+        assertThat(fakeLogger.logs[0].callerSource)
+            .isEqualTo(SettingsApiCallerSource.APP_FUNCTION)
+    }
+
+    @Test
+    fun setPreferences_withSettingsApiCallerSourceContext_overridesDefaultCallerSource() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val fakeLogger = TestMetricsLogger()
+        val customService =
+            LocalCatalystV2Provider(
+                context = context,
+                readPermissionChecker = readPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
+                callerSource = SettingsApiCallerSource.INTERNAL,
+                metricsLogger = fakeLogger,
+            )
+
+        val request =
+            SetPreferencesRequest(
+                requests =
+                    listOf(
+                        SetPreferenceRequest(
+                            preferenceKey = "pref_with_set_string",
+                            value = BasicValue.ofString("new_val1"),
+                        )
+                    )
+            )
+        withContext(
+            SettingsApiCallerSourceContext(
+                SettingsApiCallerSource.APP_FUNCTION
+            )
+        ) {
+            customService.setPreferences(request, 0, 0)
+        }
+
+        assertThat(fakeLogger.logs).hasSize(1)
+        assertThat(fakeLogger.logs[0].callerSource)
+            .isEqualTo(SettingsApiCallerSource.APP_FUNCTION)
     }
 }
 

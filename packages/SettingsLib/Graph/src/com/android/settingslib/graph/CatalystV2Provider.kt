@@ -31,6 +31,7 @@ import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SettingsApiCallerSource
+import com.android.settingslib.metadata.SettingsApiCallerSourceContext
 import com.android.settingslib.metadata.SettingsApiOperationType
 import com.android.settingslib.metadata.SettingsApiProviderMetricsLogger
 import com.android.settingslib.metadata.SettingsApiResult
@@ -53,6 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -152,6 +154,17 @@ constructor(
 ) : CatalystV2Provider {
     private val TAG = "LocalCatalystV2Provider"
 
+    private suspend fun resolveCallerSource(): Int {
+        val contextCallerSource =
+            currentCoroutineContext()[SettingsApiCallerSourceContext.Key]?.callerSource
+        val resolvedCallerSource = contextCallerSource ?: callerSource
+        Log.d(
+            TAG,
+            "LocalCatalystV2Provider: resolved callerSource=$resolvedCallerSource (fromContext=$contextCallerSource, default=$callerSource)",
+        )
+        return resolvedCallerSource
+    }
+
     /**
      * Retrieves screen definitions and their associated metadata (preferences, type specs,
      * preconditions) based on the provided request filters.
@@ -167,6 +180,7 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetScreensResponse {
+        val resolvedCallerSource = resolveCallerSource()
         val startTime = SystemClock.elapsedRealtime()
         val screenKeys = request.includeFilters.mapNotNull { it.key }
         var resultCode = SettingsApiResult.SUCCESS
@@ -191,7 +205,7 @@ constructor(
         } finally {
             val latencyMs = SystemClock.elapsedRealtime() - startTime
             metricsLogger?.logOperation(
-                callerSource = callerSource,
+                callerSource = resolvedCallerSource,
                 callingUid = callingUid,
                 operationType = SettingsApiOperationType.GET_SCREENS,
                 screenKeys = screenKeys,
@@ -219,6 +233,7 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetPreferencesResponse {
+        val resolvedCallerSource = resolveCallerSource()
         val startTime = SystemClock.elapsedRealtime()
         val preferenceKeys = request.includeFilters.mapNotNull { it.key }
         var resultCode = SettingsApiResult.SUCCESS
@@ -243,7 +258,7 @@ constructor(
         } finally {
             val latencyMs = SystemClock.elapsedRealtime() - startTime
             metricsLogger?.logOperation(
-                callerSource = callerSource,
+                callerSource = resolvedCallerSource,
                 callingUid = callingUid,
                 operationType = SettingsApiOperationType.GET_PREFERENCES,
                 screenKeys = emptyList(),
@@ -767,6 +782,7 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetTypeSpecsResponse {
+        val resolvedCallerSource = resolveCallerSource()
         val startTime = SystemClock.elapsedRealtime()
         val screenKeys = request.filter.mapNotNull { it.screenKey }
         val preferenceKeys = request.filter.mapNotNull { it.preferenceKey ?: it.key }
@@ -798,7 +814,7 @@ constructor(
         } finally {
             val latencyMs = SystemClock.elapsedRealtime() - startTime
             metricsLogger?.logOperation(
-                callerSource = callerSource,
+                callerSource = resolvedCallerSource,
                 callingUid = callingUid,
                 operationType = SettingsApiOperationType.GET_TYPE_SPECS,
                 screenKeys = screenKeys,
@@ -838,6 +854,7 @@ constructor(
         callingPid: Int,
         callingUid: Int
     ): SetPreferencesResult {
+        val resolvedCallerSource = resolveCallerSource()
         val startTime = SystemClock.elapsedRealtime()
         val requestedKeys = request.requests.map { it.preferenceKey }
         val results = ArrayList<SetResult>(request.requests.size)
@@ -918,7 +935,7 @@ constructor(
             val latencyMs = SystemClock.elapsedRealtime() - startTime
             if (topLevelExceptionResult != null) {
                 metricsLogger?.logOperation(
-                    callerSource = callerSource,
+                    callerSource = resolvedCallerSource,
                     callingUid = callingUid,
                     operationType = SettingsApiOperationType.SET_PREFERENCES,
                     screenKeys = emptyList(),
@@ -930,7 +947,7 @@ constructor(
                 val groupedResults = results.groupBy { mapSetResultStatusToApiResult(it.status) }
                 for ((apiResult, group) in groupedResults) {
                     metricsLogger?.logOperation(
-                        callerSource = callerSource,
+                        callerSource = resolvedCallerSource,
                         callingUid = callingUid,
                         operationType = SettingsApiOperationType.SET_PREFERENCES,
                         screenKeys = emptyList(),
