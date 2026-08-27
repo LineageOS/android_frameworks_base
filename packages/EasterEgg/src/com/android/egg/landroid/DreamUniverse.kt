@@ -92,14 +92,16 @@ class DreamUniverse : DreamService() {
         // much more visually interesting in a screensaver context
         DYNAMIC_ZOOM = true
 
+        val haloEnabled = true
+
         val composeView = ComposeView(this)
         composeView.setContent {
             Spaaaace(modifier = Modifier.fillMaxSize(), u = universe, foldState = foldState)
             DebugText(DEBUG_TEXT)
-            Telemetry(universe, showControls = false)
+            Telemetry(universe, showControls = false, haloEnabled = haloEnabled)
         }
 
-        notifier = UniverseProgressNotifier(this, universe)
+        notifier = UniverseProgressNotifier(this, universe, haloEnabled)
 
         composeView.setViewTreeLifecycleOwner(lifecycleOwner)
         composeView.setViewTreeSavedStateRegistryOwner(lifecycleOwner)
