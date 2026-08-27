@@ -229,4 +229,40 @@ public class ShortcutPrefixRetrievalTest extends BaseShortcutManagerTest {
                     .haveIds("s1", "s2");
         });
     }
+
+    @Test
+    public void testGetShortcuts_withPrefix_keyFieldsOnly() {
+        runWithCaller(CALLING_PACKAGE_1, USER_10, () -> {
+            assertTrue(mManager.setDynamicShortcuts(list(
+                    makeShortcut("s1", "New Alarm"),
+                    makeShortcut("s2", "Alarm Clock"),
+                    makeShortcut("s3", "Another")
+            )));
+        });
+
+        runWithCaller(LAUNCHER_1, USER_10, () -> {
+            assertWith(mLauncherApps.getShortcuts(new ShortcutQuery()
+                    .setPackage(CALLING_PACKAGE_1)
+                    .setQueryFlags(ShortcutQuery.FLAG_MATCH_DYNAMIC
+                            | ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY)
+                    .setPrefix("new"), HANDLE_USER_10))
+                    .haveIds("s1")
+                    .areAllWithKeyFieldsOnly();
+
+            assertWith(mLauncherApps.getShortcuts(new ShortcutQuery()
+                    .setPackage(CALLING_PACKAGE_1)
+                    .setQueryFlags(ShortcutQuery.FLAG_MATCH_DYNAMIC
+                            | ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY)
+                    .setPrefix("ala"), HANDLE_USER_10))
+                    .haveIds("s1", "s2")
+                    .areAllWithKeyFieldsOnly();
+
+            assertWith(mLauncherApps.getShortcuts(new ShortcutQuery()
+                    .setPackage(CALLING_PACKAGE_1)
+                    .setQueryFlags(ShortcutQuery.FLAG_MATCH_DYNAMIC
+                            | ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY)
+                    .setPrefix("none"), HANDLE_USER_10))
+                    .isEmpty();
+        });
+    }
 }

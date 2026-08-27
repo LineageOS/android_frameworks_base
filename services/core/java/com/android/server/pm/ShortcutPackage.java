@@ -821,10 +821,10 @@ class ShortcutPackage extends ShortcutPackageItem {
             }
         }
 
-        // Clone once with the final cloneFlag.
-        // Note: This assumes cloneFlag does not remove fields needed by the query filter
-        // (which is true for launcher queries as they preserve labels/titles).
-        final ShortcutInfo clone = si.clone(cloneFlag);
+        // Clone with flags that preserve fields (e.g. labels) needed for query filtering.
+        // When CLONE_REMOVE_NON_KEY_INFO is requested, we strip non-key fields after filtering.
+        final int filterCloneFlag = cloneFlag & ~ShortcutInfo.CLONE_REMOVE_NON_KEY_INFO;
+        final ShortcutInfo clone = si.clone(filterCloneFlag);
 
         // If the package has app lock enabled, we should not return any shortcuts
         // to hide them from the launcher. The exception is cached shortcuts,
@@ -854,7 +854,11 @@ class ShortcutPackage extends ShortcutPackageItem {
             if (getPinnedByAnyLauncher && shouldClearPinned) {
                 clone.clearFlags(ShortcutInfo.FLAG_PINNED);
             }
-            result.add(clone);
+            if ((cloneFlag & ShortcutInfo.CLONE_REMOVE_NON_KEY_INFO) != 0) {
+                result.add(clone.clone(ShortcutInfo.CLONE_REMOVE_NON_KEY_INFO));
+            } else {
+                result.add(clone);
+            }
         }
     }
 
