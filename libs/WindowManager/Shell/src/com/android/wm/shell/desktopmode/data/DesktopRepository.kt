@@ -478,6 +478,15 @@ class DesktopRepository(
 
     /** Sets the given desk as inactive if it was active. */
     fun setDeskInactive(deskId: Int) {
+        if (Flags.taskRestorationOnSignIn() && !userManager.isUserRunning(userId)) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "(%d): Skips setting desk#%d inactive due to inactive user",
+                userId,
+                deskId,
+            )
+            return
+        }
         val displayId = desktopData.getDisplayForDesk(deskId)
         val activeDeskId = desktopData.getActiveDesk(displayId)?.deskId ?: INVALID_DESK_ID
         if (activeDeskId == INVALID_DESK_ID || activeDeskId != deskId) {

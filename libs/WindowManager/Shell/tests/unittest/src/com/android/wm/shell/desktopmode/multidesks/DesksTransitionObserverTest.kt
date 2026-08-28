@@ -21,6 +21,7 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.graphics.Rect
 import android.os.Binder
+import android.os.UserManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -100,6 +101,7 @@ class DesksTransitionObserverTest : ShellTestCase() {
     private val mockDesktopModeEventLogger = mock<DesktopModeEventLogger>()
     private val mockDisplayController = mock<DisplayController>()
     private val mockDesktopHomeScreenPeekController = mock<DesktopHomeScreenPeekController>()
+    private val mockUserManager = mock<UserManager>()
     val testScope = TestScope()
 
     private lateinit var desktopUserRepositories: DesktopUserRepositories
@@ -115,6 +117,7 @@ class DesksTransitionObserverTest : ShellTestCase() {
         desktopState = FakeDesktopState()
         desktopConfig = FakeDesktopConfig()
         whenever(mockShellController.currentUserId).thenReturn(USER_ID_1)
+        whenever(mockUserManager.isUserRunning(any<Int>())).thenReturn(true)
         desktopUserRepositories =
             DesktopUserRepositories(
                 ShellInit(TestShellExecutor()),
@@ -123,7 +126,7 @@ class DesksTransitionObserverTest : ShellTestCase() {
                 /* repositoryInitializer= */ mock(),
                 testScope.backgroundScope,
                 testScope.backgroundScope,
-                /* userManager= */ mock(),
+                /* userManager= */ mockUserManager,
                 desktopState,
                 desktopConfig,
             )
