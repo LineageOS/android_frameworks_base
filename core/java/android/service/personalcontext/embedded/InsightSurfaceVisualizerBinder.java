@@ -155,13 +155,12 @@ public final class InsightSurfaceVisualizerBinder extends IInsightSurfaceVisuali
                                 new IInsightSurfaceSession.Stub() {
                                     @Override
                                     public void onClientUpdated(
-                                            InsightSurfaceClientInfo oldInfo,
-                                            InsightSurfaceClientInfo newInfo,
+                                            InsightSurfaceClientUpdate update,
                                             ResultReceiver receiver,
                                             IOpCallback opCallback) {
                                         handleClientUpdate(
-                                                oldInfo,
-                                                newInfo,
+                                                clientInfo,
+                                                update,
                                                 receiver,
                                                 opCallback);
                                     }
@@ -174,29 +173,37 @@ public final class InsightSurfaceVisualizerBinder extends IInsightSurfaceVisuali
     }
 
     private void handleClientUpdate(
-            InsightSurfaceClientInfo oldClientInfo,
-            InsightSurfaceClientInfo newClientInfo,
+            InsightSurfaceClientInfo clientInfo,
+            InsightSurfaceClientUpdate update,
             ResultReceiver receiver,
             IOpCallback opCallback) {
-        mRequestProcessor.execute(new BinderRequestProcessor
-                .ExecutionParams.Builder<InsightSurfaceVisualizerHost>(
-                        opCallback,
-                        hostInstance -> {
-                            final SurfaceInfo surface =
-                                    mSurfacesByClient.get(oldClientInfo.getId());
-                            if (surface != null) {
-                                surface.rootView().updateClientInfo(newClientInfo);
-                            }
-                            boolean success =
-                                    hostInstance.onClientUpdated(oldClientInfo, newClientInfo);
-                            if (receiver != null) {
-                                receiver.send(
-                                        success
-                                                ? IInsightSurfaceSession.UPDATE_OK
-                                                : IInsightSurfaceSession.UPDATE_DECLINED,
-                                        null);
-                            }
-                        }).build());
+        mRequestProcessor.execute(
+                new BinderRequestProcessor.ExecutionParams.Builder<InsightSurfaceVisualizerHost>(
+                                opCallback,
+                                hostInstance -> {
+                                    final SurfaceInfo surface =
+                                            mSurfacesByClient.get(clientInfo.getId());
+                                    final InsightSurfaceClientInfo oldClientInfo =
+                                            surface != null
+                                                    ? surface.rootView().getClientInfo()
+                                                    : clientInfo;
+                                    final InsightSurfaceClientInfo newClientInfo =
+                                            oldClientInfo.createInfoFromUpdate(update);
+                                    if (surface != null) {
+                                        surface.rootView().updateClientInfo(newClientInfo);
+                                    }
+                                    boolean success =
+                                            hostInstance.onClientUpdated(
+                                                    oldClientInfo, newClientInfo);
+                                    if (receiver != null) {
+                                        receiver.send(
+                                                success
+                                                        ? IInsightSurfaceSession.UPDATE_OK
+                                                        : IInsightSurfaceSession.UPDATE_DECLINED,
+                                                null);
+                                    }
+                                })
+                        .build());
     }
 
     @Override

@@ -29,7 +29,7 @@ import android.widget.FrameLayout
  * velocities to clients. Only supports one nested scroll axis at a time.
  */
 class EmbeddedScrollLayout(context: Context, clientInfo: InsightSurfaceClientInfo) :
-    FrameLayout(context) {
+    FrameLayout(context), ClientInfoListener {
 
     private val touchHelper =
         NestedScrollTouchHelper(
@@ -37,6 +37,10 @@ class EmbeddedScrollLayout(context: Context, clientInfo: InsightSurfaceClientInf
             clientInfo = clientInfo,
             canHostScrollHorizontally = { false },
         )
+
+    override fun onClientInfoUpdated(clientInfo: InsightSurfaceClientInfo) {
+        touchHelper.onClientInfoUpdated(clientInfo)
+    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         // Return true to consume touches when no child consumes ACTION_DOWN,

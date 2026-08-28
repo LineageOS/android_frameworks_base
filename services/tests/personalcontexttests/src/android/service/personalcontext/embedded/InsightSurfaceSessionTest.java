@@ -82,8 +82,8 @@ public class InsightSurfaceSessionTest {
         when(mClient.getClientInfo()).thenReturn(newClientInfo);
 
         mSession.update(mUpdate, null);
-        verify(mSessionInterface).onClientUpdated(eq(oldClientInfo), eq(newClientInfo), isNull(),
-                any());
-        verify(mPersonalContextManager).updateEmbeddedClientInfo(oldClientInfo, newClientInfo);
+        verify(mSessionInterface).onClientUpdated(eq(mUpdate), isNull(), any());
+        verify(mPersonalContextManager)
+                .updateEmbeddedClientInfo(eq(oldClientInfo), eq(newClientInfo));
     }
 }

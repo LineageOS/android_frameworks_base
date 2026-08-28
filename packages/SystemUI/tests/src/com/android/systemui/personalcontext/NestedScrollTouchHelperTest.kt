@@ -88,16 +88,12 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaY = touchSlop + 30f
         val moveEvent =
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        helper.dispatchTouchEvent(moveEvent) { true }
+        helper.dispatchTouchEvent(moveEvent)
 
         verify(mockClient).onScrollStart(SCROLL_AXIS_VERTICAL)
         verify(mockClient).onScrollDelta(eq(0f), eq(moveDeltaY))
@@ -108,19 +104,13 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         // Trigger vertical lock
         val initialMoveY = touchSlop + 20f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + initialMoveY, downTime)
-        ) {
-            true
-        }
+        )
         assertThat(helper.isLockedToVertical()).isTrue()
 
         clearInvocations(mockClient)
@@ -134,7 +124,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 100f + initialMoveY + diagonalMoveDeltaY,
                 downTime,
             )
-        helper.dispatchTouchEvent(diagonalMove) { true }
+        helper.dispatchTouchEvent(diagonalMove)
 
         // dx must be suppressed (0f), only dy dispatched
         verify(mockClient).onScrollDelta(eq(0f), eq(diagonalMoveDeltaY))
@@ -146,16 +136,12 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaX = touchSlop + 30f
         val moveEvent =
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f + moveDeltaX, 100f, downTime)
-        helper.dispatchTouchEvent(moveEvent) { true }
+        helper.dispatchTouchEvent(moveEvent)
 
         verify(mockClient).onScrollStart(SCROLL_AXIS_HORIZONTAL)
         verify(mockClient).onScrollDelta(eq(moveDeltaX), eq(0f))
@@ -167,16 +153,12 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaX = touchSlop + 30f
         val moveEvent =
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f + moveDeltaX, 100f, downTime)
-        helper.dispatchTouchEvent(moveEvent) { true }
+        helper.dispatchTouchEvent(moveEvent)
 
         verify(mockClient, never()).onScrollStart(anyInt())
         verify(mockClient, never()).onScrollDelta(anyFloat(), anyFloat())
@@ -189,19 +171,13 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         // Drag when host cannot scroll -> starts nested scrolling
         val moveDeltaX = touchSlop + 30f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f + moveDeltaX, 100f, downTime)
-        ) {
-            true
-        }
+        )
         verify(mockClient).onScrollStart(SCROLL_AXIS_HORIZONTAL)
         verify(mockClient).onScrollDelta(eq(moveDeltaX), eq(0f))
 
@@ -239,19 +215,13 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         // Child can scroll: helper does not nested scroll
         val moveDeltaY = touchSlop + 20f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        ) {
-            true
-        }
+        )
         verify(mockClient, never()).onScrollStart(anyInt())
 
         // Child hits scroll edge (canScrollVertically returns false)
@@ -264,7 +234,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 100f + moveDeltaY + edgeMoveDeltaY,
                 downTime,
             )
-        helper.dispatchTouchEvent(nextMoveEvent) { true }
+        helper.dispatchTouchEvent(nextMoveEvent)
 
         verify(mockClient).onScrollStart(SCROLL_AXIS_VERTICAL)
         verify(mockClient).onScrollDelta(eq(0f), eq(edgeMoveDeltaY))
@@ -275,11 +245,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         var receivedCancel = false
         val moveDeltaY = touchSlop + 30f
@@ -301,19 +267,13 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         // Transition to nested scrolling
         val moveDeltaY = touchSlop + 30f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        ) {
-            true
-        }
+        )
 
         var superDispatched = false
         val nextMoveEvent =
@@ -333,18 +293,12 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaY = touchSlop + 50f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        ) {
-            true
-        }
+        )
 
         var superDispatched = false
         val upEvent = obtainMotionEvent(MotionEvent.ACTION_UP, 100f, 100f + moveDeltaY, downTime)
@@ -364,22 +318,16 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaY = touchSlop + 50f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        ) {
-            true
-        }
+        )
 
         val cancelEvent =
             obtainMotionEvent(MotionEvent.ACTION_CANCEL, 100f, 100f + moveDeltaY, downTime)
-        helper.dispatchTouchEvent(cancelEvent) { true }
+        helper.dispatchTouchEvent(cancelEvent)
 
         verify(mockClient).onScrollStop(SCROLL_AXIS_VERTICAL, 0f, 0f)
     }
@@ -403,36 +351,26 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         // ACTION_DOWN at t=1000
         helper.dispatchTouchEvent(
             MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
-        ) {
-            true
-        }
+        )
 
         // Fast movement while child is scrolling locally (t=1010, t=1020)
         helper.dispatchTouchEvent(
             MotionEvent.obtain(downTime, downTime + 10, MotionEvent.ACTION_MOVE, 100f, 200f, 0)
-        ) {
-            true
-        }
+        )
         helper.dispatchTouchEvent(
             MotionEvent.obtain(downTime, downTime + 20, MotionEvent.ACTION_MOVE, 100f, 300f, 0)
-        ) {
-            true
-        }
+        )
 
         // Child hits boundary at t=1030; only one nested move occurs before UP
         childCanScroll = false
         helper.dispatchTouchEvent(
             MotionEvent.obtain(downTime, downTime + 30, MotionEvent.ACTION_MOVE, 100f, 400f, 0)
-        ) {
-            true
-        }
+        )
 
         // ACTION_UP at t=1040
         helper.dispatchTouchEvent(
             MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_UP, 100f, 500f, 0)
-        ) {
-            true
-        }
+        )
 
         // Velocity should be non-zero (> minFlingVelocity) calculated across the entire swipe
         val captor = ArgumentCaptor.forClass(Float::class.java)
@@ -480,7 +418,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 0,
                 0,
             )
-        helper.dispatchTouchEvent(downEvent) { true }
+        helper.dispatchTouchEvent(downEvent)
 
         // Start nested scrolling on pointer 0
         val moveEvent =
@@ -509,7 +447,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 0,
                 0,
             )
-        helper.dispatchTouchEvent(moveEvent) { true }
+        helper.dispatchTouchEvent(moveEvent)
         clearInvocations(mockClient)
 
         // Lift Pointer 0 (ACTION_POINTER_UP at index 0)
@@ -539,7 +477,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 0,
                 0,
             )
-        helper.dispatchTouchEvent(pointerUpEvent) { true }
+        helper.dispatchTouchEvent(pointerUpEvent)
 
         // Pointer 1 moves by pointerMoveDeltaY
         val pointerMoveDeltaY = 25f
@@ -565,7 +503,7 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
                 0,
                 0,
             )
-        helper.dispatchTouchEvent(nextMoveEvent) { true }
+        helper.dispatchTouchEvent(nextMoveEvent)
 
         // Delta must be pointerMoveDeltaY (pointer 1's displacement), not a jump from pointer 0
         verify(mockClient).onScrollDelta(eq(0f), eq(pointerMoveDeltaY))
@@ -577,22 +515,87 @@ class NestedScrollTouchHelperTest : SysuiTestCase() {
         val helper = createHelper()
         val downTime = SystemClock.uptimeMillis()
 
-        helper.dispatchTouchEvent(
-            obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime)
-        ) {
-            true
-        }
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime))
 
         val moveDeltaY = touchSlop + 30f
         helper.dispatchTouchEvent(
             obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime)
-        ) {
-            true
-        }
+        )
 
         assertThat(helper.isLockedToVertical()).isTrue()
         verify(mockClient, never()).onScrollStart(anyInt())
         verify(mockClient, never()).onScrollDelta(anyFloat(), anyFloat())
+    }
+
+    @Test
+    fun updateClientInfo_updatesNestedScrollAxes_disablesVerticalNestedScrolling() {
+        val helper = createHelper()
+        val downTime1 = SystemClock.uptimeMillis()
+
+        // 1. Initial gesture with SCROLL_AXIS_VERTICAL enabled -> triggers nested scroll
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime1))
+        val moveDeltaY = touchSlop + 30f
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime1)
+        )
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_UP, 100f, 100f + moveDeltaY, downTime1)
+        )
+
+        verify(mockClient).onScrollStart(eq(SCROLL_AXIS_VERTICAL))
+        clearInvocations(mockClient)
+
+        // 2. Update clientInfo to SCROLL_AXIS_NONE
+        val updatedClientInfo = createClientInfo(axes = View.SCROLL_AXIS_NONE)
+        helper.onClientInfoUpdated(updatedClientInfo)
+
+        // 3. Second vertical gesture -> nested scroll should now be suppressed
+        val downTime2 = SystemClock.uptimeMillis()
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime2))
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f, 100f + moveDeltaY, downTime2)
+        )
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_UP, 100f, 100f + moveDeltaY, downTime2)
+        )
+
+        verify(mockClient, never()).onScrollStart(anyInt())
+        verify(mockClient, never()).onScrollDelta(anyFloat(), anyFloat())
+    }
+
+    @Test
+    fun onClientInfoUpdated_updatesNestedScrollAxes_enablesHorizontalNestedScrolling() {
+        clientInfo = createClientInfo(axes = View.SCROLL_AXIS_NONE)
+        val helper = createHelper()
+        val downTime1 = SystemClock.uptimeMillis()
+
+        // 1. Initial horizontal gesture with SCROLL_AXIS_NONE -> nested scroll suppressed
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime1))
+        val moveDeltaX = touchSlop + 30f
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f + moveDeltaX, 100f, downTime1)
+        )
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_UP, 100f + moveDeltaX, 100f, downTime1)
+        )
+
+        verify(mockClient, never()).onScrollStart(anyInt())
+
+        // 2. Update clientInfo to SCROLL_AXIS_HORIZONTAL
+        val updatedClientInfo = createClientInfo(axes = SCROLL_AXIS_HORIZONTAL)
+        helper.onClientInfoUpdated(updatedClientInfo)
+
+        // 3. Second horizontal gesture -> nested scroll should now trigger
+        val downTime2 = SystemClock.uptimeMillis()
+        helper.dispatchTouchEvent(obtainMotionEvent(MotionEvent.ACTION_DOWN, 100f, 100f, downTime2))
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_MOVE, 100f + moveDeltaX, 100f, downTime2)
+        )
+        helper.dispatchTouchEvent(
+            obtainMotionEvent(MotionEvent.ACTION_UP, 100f + moveDeltaX, 100f, downTime2)
+        )
+
+        verify(mockClient).onScrollStart(eq(SCROLL_AXIS_HORIZONTAL))
     }
 
     private fun createHelper(): NestedScrollTouchHelper {
