@@ -36,6 +36,9 @@ android_library {
         "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material_material-icons-core",
         "androidx.compose.material_material-icons-extended",
+        "hilt_android",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
     ],
 }
 

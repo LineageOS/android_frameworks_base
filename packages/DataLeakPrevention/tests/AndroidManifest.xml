@@ -27,7 +27,7 @@
     </application>
 
     <instrumentation
-        android:name="androidx.test.runner.AndroidJUnitRunner"
+        android:name="com.android.dataleakprevention.HiltTestRunner"
         android:targetPackage="com.android.dataleakprevention.tests"
         android:label="Tests for DataLeakPrevention" />
 </manifest>
