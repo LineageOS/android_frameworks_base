@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
 
+import com.android.server.devicepolicy.AdminKey;
 import com.android.server.devicepolicy.EnforcingAdmin;
 import com.android.server.devicepolicy.PolicyDefinition;
 import com.android.server.devicepolicy.PolicyState;
@@ -97,8 +98,6 @@ class PolicyStateAdapter {
         Objects.requireNonNull(transaction);
         Objects.requireNonNull(repository);
         Objects.requireNonNull(writer);
-
-        var store = transaction.getStore();
 
         // Write local policies for all user scopes present in the topology.
         for (Scope scope : transaction.getTopology().getScopes()) {
@@ -228,6 +227,36 @@ class PolicyStateAdapter {
             return null;
         }
         return (Scope.User) parentScopes.get(0);
+    }
+
+    /**
+     * Returns true if the policy value matches the value already set by the same admin on the
+     * parent scope of an inheritable profile.
+     */
+    @SuppressWarnings("unchecked")
+    <V> boolean isCarbonCopiedFromParent(
+            @NonNull ReadTransaction transaction,
+            @NonNull Scope scope,
+            @NonNull PolicyDefinition<V> policy,
+            @NonNull AdminKey adminKey,
+            @Nullable V value) {
+        Objects.requireNonNull(transaction);
+        Objects.requireNonNull(scope);
+        Objects.requireNonNull(policy);
+        Objects.requireNonNull(adminKey);
+        if (!policy.isInheritable() || !(scope instanceof Scope.User userScope)) {
+            return false;
+        }
+        Scope.User parentScope = getInheritableParentScope(transaction, userScope.userId());
+        if (parentScope == null) {
+            return false;
+        }
+        V parentValue =
+                (V)
+                        transaction
+                                .getStore()
+                                .getAdminPolicy(parentScope, policy.getPolicyKey(), adminKey);
+        return Objects.equals(parentValue, value);
     }
 
     /**
