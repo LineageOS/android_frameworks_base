@@ -580,6 +580,68 @@ public class CameraExtensionsProxyService extends Service {
                         return extender;
                     }
                 }
+
+                if (extensionType ==
+                        CameraExtensionCharacteristics.EXTENSION_SUBJECT_SEGMENTATION &&
+                        Flags.extensionGreenScreen()) {
+                    return new AdvancedExtenderImpl() {
+                        @Override
+                        public boolean isExtensionAvailable(String cameraId,
+                                Map<String, CameraCharacteristics> characteristicsMap) {
+                            return false;
+                        }
+
+                        @Override
+                        public void init(String cameraId,
+                                Map<String, CameraCharacteristics> characteristicsMap) { }
+
+                        @Nullable
+                        @Override
+                        public Range<Long> getEstimatedCaptureLatencyRange(String cameraId,
+                                Size captureOutputSize, int imageFormat) { return null; }
+
+                        @Override
+                        public Map<Integer, List<Size>> getSupportedPreviewOutputResolutions(
+                                String cameraId) { return Map.of(); }
+
+                        @Override
+                        public Map<Integer, List<Size>> getSupportedCaptureOutputResolutions(
+                                String cameraId) { return Map.of(); }
+
+                        @Override
+                        public Map<Integer, List<Size>> getSupportedPostviewResolutions(
+                                Size captureSize) { return Map.of(); }
+
+                        @Override
+                        public List<Size> getSupportedYuvAnalysisResolutions(String cameraId) {
+                            return List.of();
+                        }
+
+                        @Override
+                        public SessionProcessorImpl createSessionProcessor() { return null; }
+
+                        @Override
+                        public List<CaptureRequest.Key> getAvailableCaptureRequestKeys() {
+                            return List.of();
+                        }
+
+                        @Override
+                        public List<CaptureResult.Key> getAvailableCaptureResultKeys() {
+                            return List.of();
+                        }
+
+                        @Override
+                        public boolean isCaptureProcessProgressAvailable() { return false; }
+
+                        @Override
+                        public boolean isPostviewAvailable() { return false; }
+
+                        @Override
+                        public List<Pair<CameraCharacteristics.Key, Object>>
+                                getAvailableCharacteristicsKeyValues() { return List.of(); }
+                    };
+                }
+
                 throw new IllegalArgumentException("Unknown extension: " + extensionType);
         }
     }
