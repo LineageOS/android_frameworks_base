@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Produit inconnu (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Autoriser"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ne pas autoriser"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"Appareil de classe \"non spécifiée\""</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"Appareil de classe \"audio\""</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"Appareil de classe \"communications\""</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"Appareil de classe \"entrées\""</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"Clavier"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"Souris"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"Appareil de classe \"physique\""</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"Appareil de classe \"images\""</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"Appareil de classe \"imprimante\""</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"Appareil de classe \"stockage de masse\""</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"Appareil de classe \"hub\""</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"Appareil de classe \"CDC-Data\""</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"Appareil de classe \"carte à puce\""</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Appareil de classe \"sécurité du contenu\""</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"Appareil de classe \"vidéo\""</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Webcam"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Appareil de classe \"santé personnelle\""</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Appareil de classe \"audio/vidéo\""</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Appareil de classe \"Billboard\""</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"Appareil de classe \"pont USB Type-C\""</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"Appareil de classe \"appareils I3C\""</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Appareil de classe \"appareil de diagnostic\""</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Appareil de classe \"manettes sans fil\""</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"Appareil de classe \"divers\""</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Appareil de classe \"spécifique à l\'application\""</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Appareil de classe \"spécifique au fournisseur\""</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"Appareil composite USB"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"Appareil USB"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"Si vous cliquez sur \"Autoriser\", connectez-vous dans les 60 secondes pour approuver cet appareil USB. Sinon, vous devrez le déconnecter et le reconnecter."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"Si vous cliquez sur \"Autoriser\", connectez-vous dans les 60 secondes pour approuver ces appareils USB. Sinon, vous devrez les déconnecter et les reconnecter."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder à un périphérique d\'interface humaine (HID) ?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> a besoin d\'un accès direct à l\'HID suivant. Vérifiez que cette appli est fiable. Notez qu\'une seule appli peut accéder à votre HID à la fois."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Refuser"</string>
@@ -877,7 +847,7 @@
     <string name="accessibility_notification_section_header_gentle_clear_all" msgid="6490207897764933919">"Effacer toutes les notifications silencieuses"</string>
     <string name="accessibility_notification_section_header_open_settings" msgid="6235202417954844004">"Ouvrir les paramètres de notification"</string>
     <string name="modes_suppressing_shade_text" msgid="6037581130837903239">"{count,plural,offset:1 =0{Aucune notification}=1{Notifications suspendues par le mode {mode}}=2{Notifications suspendues par le mode {mode} et un autre mode}one{Notifications suspendues par le mode {mode} et # autre mode}many{Notifications suspendues par le mode {mode} et # d\'autres modes}other{Notifications suspendues par le mode {mode} et # autres modes}}"</string>
-    <string name="caught_up_shade_text" msgid="8166221989384139659">"Vous avez consulté toutes les recommandations"</string>
+    <string name="caught_up_shade_text" msgid="8166221989384139659">"Vous avez terminé"</string>
     <string name="media_projection_action_text" msgid="3634906766918186440">"Commencer"</string>
     <string name="empty_shade_text" msgid="8935967157319717412">"Aucune notification"</string>
     <string name="no_unseen_notif_text" msgid="395512586119868682">"Aucune nouvelle notification"</string>
@@ -1081,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Vous pouvez désormais obtenir un résumé rapide de vos conversations les plus longues"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Votre appareil et vos applis peuvent désormais résumer les conversations les plus longues pour vous donner un résumé rapide"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"L\'organisateur de notifications regroupe et coupe le son des notifications à faible priorité. Ajoutez d\'autres catégories dans les paramètres."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notification}one{# notification}many{# de notifications}other{# notifications}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"OK"</string>
@@ -1099,7 +1071,7 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Peut sonner ou vibrer en fonction des paramètres de l\'appareil. Les conversations provenant de <xliff:g id="APP_NAME">%1$s</xliff:g> s\'affichent sous forme de bulles par défaut."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Laisser le système déterminer si cette notification doit être accompagnée d\'un son ou d\'une vibration"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;État :&lt;/b&gt; Élevée à la catégorie \"Par défaut\""</string>
-    <string name="notification_channel_summary_bridged" msgid="3822133173709429984">"Vous pouvez gérer les notifications du <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> dans les paramètres"</string>
+    <string name="notification_channel_summary_bridged" msgid="3822133173709429984">"Vous pouvez gérer les notifications concernant <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> dans les paramètres"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;État :&lt;/b&gt; Abaissée à la catégorie \"Silencieux\""</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;État :&lt;/b&gt; Élevée d\'un niveau"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;État ::&lt;/b&gt; Abaissée d\'un niveau"</string>
@@ -2061,8 +2033,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Bouton Paramètres"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Bouton J\'aime"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Bouton Je n\'aime pas"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"Autoriser &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; à accéder aux données de votre écran et de vos notifications ?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> pourra accéder au contenu de vos applis à l\'écran, à vos notifications et à votre position pour vous proposer des suggestions.\n\nVos données seront partagées avec <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Autoriser pour toutes les applis"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Ne pas autoriser"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>

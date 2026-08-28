@@ -1051,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Your longer conversations can now be summarized to give you quick recaps"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Your device and apps can now summarize longer conversations to give you quick recaps"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Notification organizer bundles and silences lower priority notifications. Add more categories in Settings."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notification}other{# notifications}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Done"</string>
@@ -2031,8 +2033,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Settings button"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Thumbs up feedback button"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Thumbs down feedback button"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"Allow &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; to access data from your screen and notifications?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> will be able to access the content from your on screen apps, notifications, and location in order to make suggestions.\n\nYour data will be shared with <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Allow for all apps"</string>
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Allow &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; to use &lt;b&gt;Proactive Assistance&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"To show you personalized suggestions at the right time, <xliff:g id="APP_NAME">%1$s</xliff:g> needs to use Proactive Assistance, which can access info like:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Whats on your screen"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Notifications"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Location"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Allow"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Don\'t allow"</string>
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Send feedback to &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Do you want to share feedback with <xliff:g id="APP_NAME">%1$s</xliff:g> regarding this suggestion?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Send feedback"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Don\'t send"</string>
 </resources>

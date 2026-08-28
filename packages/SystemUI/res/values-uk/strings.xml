@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Невідомий продукт (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Дозволити"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Не дозволяти"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"Пристрій класу Unspecified"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"Пристрій класу Audio"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"Пристрій класу Communications"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"Пристрій класу Input"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"Клавіатура"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"Миша"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"Пристрій класу Physical"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"Пристрій класу Image"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"Пристрій класу Printer"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"Пристрій класу Mass Storage"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"Пристрій класу Hub"</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"Пристрій класу CDC-Data"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"Пристрій класу Smart Card"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Пристрій класу Content Security"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"Пристрій класу Video"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Вебкамера"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Пристрій класу Personal Healthcare"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Пристрій класу Audio/Video"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Пристрій класу Billboard"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"Пристрій класу USB Type-C Bridge"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"Пристрій класу I3C Device"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Пристрій класу Diagnostic Device"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Пристрій класу Wireless Controller"</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"Пристрій класу Miscellaneous"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Пристрій класу Application Specific"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Пристрій класу Vendor Specific"</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"Комбінований USB-пристрій"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"USB-пристрій"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"Натиснувши \"Дозволити\", увійдіть в обліковий запис протягом 60 секунд, щоб повністю довіряти цьому USB-пристрою. Інакше вам доведеться від’єднати й знову під’єднати його."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"Натиснувши \"Дозволити\", увійдіть в обліковий запис протягом 60 секунд, щоб повністю довіряти цим USB-пристроям. Інакше вам доведеться від’єднати й знову під’єднати їх."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Дозволити додатку <xliff:g id="APP_NAME">%1$s</xliff:g> доступ до пристрою взаємодії з людиною (HID)?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"Додатку <xliff:g id="APP_NAME">%1$s</xliff:g> потрібен прямий доступ до вказаного нижче пристрою HID. Переконайтеся, що довіряєте цьому додатку. Зверніть увагу: одночасно доступ до пристрою HID може мати лише один додаток."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Не дозволяти"</string>
@@ -1083,6 +1053,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Тепер ви можете отримувати короткі перекази довгих розмов"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Тепер ваш пристрій і додатки можуть створювати короткі перекази довгих розмов"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Органайзер сповіщень групує сповіщення з низьким пріоритетом і вимикає їх звук. Додайте інші категорії в налаштуваннях."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# сповіщення}one{# сповіщення}few{# сповіщення}many{# сповіщень}other{# сповіщення}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Готово"</string>
@@ -2063,8 +2035,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Кнопка налаштувань"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Кнопка \"Подобається\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Кнопка \"Не подобається\""</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"Дозволити додатку &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; доступ до даних на екрані й сповіщень?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"Щоб надавати пропозиції, додаток <xliff:g id="APP_NAME_0">%1$s</xliff:g> матиме доступ до контенту з додатків на екрані, сповіщень і геоданих.\n\nВаші дані надсилатимуться в сервіс <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Дозволити для всіх додатків"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Не дозволяти"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>
