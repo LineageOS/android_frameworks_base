@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Allow the app to determine relative position between nearby devices"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Preferred NFC Payment Service Information"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Allows the app to get preferred nfc payment service information like registered aids and route destination."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC Payment Card Emulation"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Allows applications to register Card Emulation services. If any registered AID is a protected payment AID, the entire registration will be rejected unless the application holds this permission."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC Payment Card Reading"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Allows applications to read external NFC cards. SELECT commands matching protected payment AIDs will be blocked, throwing a SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"control Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Allows the app to communicate with Near Field Communication (NFC) tags, cards, and readers."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Secure Element transaction event"</string>
@@ -2800,11 +2796,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do not disturb sync"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do not disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synced from your nearby device"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Working on automating the task on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> is automating <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stop task"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Disconnected from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cross-device screen automation"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Pasted from your clipboard on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"O armazenamento do tablet está cheio. Exclua alguns arquivos para liberar espaço."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Armazenamento do relógio cheio. Exclua alguns arquivos para liberar espaço."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"O armazenamento do dispositivo Android TV está cheio. Exclua alguns arquivos para liberar espaço."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"O armazenamento do dispositivo está cheio. Exclua alguns arquivos para liberar espaço."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"O armazenamento do telefone está cheio. Exclua alguns arquivos para liberar espaço."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Autoridade certificadora instalada}one{Autoridade certificadora instalada}many{Autoridades certificadoras instaladas}other{Autoridades certificadoras instaladas}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Por terceiros desconhecidos"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Seu tablet será desligado."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"O dispositivo Android TV será desligado."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Seu relógio será desligado."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Seu dispositivo será desligado."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"O seu telefone será desligado."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Quer desligar?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reiniciar no modo de segurança"</string>
@@ -1518,7 +1516,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"A rede móvel ficará indisponível até que você reinicie com um chip válido."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"O chip da operadora <xliff:g id="CARRIER">%1$s</xliff:g> está bloqueado"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"O chip está bloqueado"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Seu chip está bloqueado. Você vai precisar do PIN do chip para usá-lo em outro dispositivo."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"O chip está bloqueado. Você precisa do PIN do chip para usá-lo em outro dispositivo."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Ver PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Concluído"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Chip adicionado"</string>
@@ -1842,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Conectar ao dispositivo"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Transmitir tela para dispositivo"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Procurando dispositivos…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Durante a transmissão, a tela e o áudio do dispositivo serão compartilhados, exceto as notificações sensíveis. Tenha cuidado ao exibir informações pessoais."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Configurações"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desconectar"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Verificando..."</string>
@@ -2223,7 +2220,7 @@
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Bloqueio do app desativado"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"O bloqueio será adicionado ao app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"O bloqueio será removido do app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Este app está protegido com o recurso de bloqueio de app"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Este aplicativo está protegido com o bloqueio de app"</string>
     <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> e <xliff:g id="APP2">%2$s</xliff:g> estão protegidos com o recurso de bloqueio de app"</string>
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> e <xliff:g id="APP3">%3$s</xliff:g> estão protegidos com o recurso de bloqueio de app"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} e mais # app estão protegidos com o recurso de bloqueio de app}one{{app1}, {app2}, {app3} e mais # app estão protegidos com o recurso de bloqueio de app}many{{app1}, {app2}, {app3} e mais # de apps estão protegidos com o recurso de bloqueio de app}other{{app1}, {app2}, {app3} e mais # apps estão protegidos com o recurso de bloqueio de app}}"</string>
@@ -2804,20 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronização do modo Não Perturbe"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Não perturbe"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizado com seu dispositivo por perto"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Automatizando a tarefa no dispositivo <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> está automatizando <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Interromper atividade"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Desconectado de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automação de tela entre dispositivos"</string>
-    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado para seus dispositivos sincronizados"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
     <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado para os dispositivos sincronizados"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Colado da área de transferência em <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"O app <xliff:g id="APP_NAME">%1$s</xliff:g> colou conteúdo da sua área de transferência em <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"O status da app store mudou"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta app store não está mais registrada no Android. &lt;a href=%1$s&gt;Saiba mais&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Esta app store não está mais registrada no Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Informações importantes"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Este app tem permissão para instalar e gerenciar apps no seu dispositivo. Para atualizar suas preferências, acesse as "<annotation id="settings_link">"configurações"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fechar"</string>

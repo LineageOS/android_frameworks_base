@@ -235,8 +235,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"La mémoire de la tablette est pleine. Supprimez des fichiers pour libérer de l\'espace."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"La mémoire de la montre est saturée. Veuillez supprimer des fichiers pour libérer de l\'espace."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"L\'espace de stockage de l\'appareil Android TV est saturé. Supprimez certains fichiers pour libérer de l\'espace."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"L\'espace de stockage de l\'appareil est plein. Supprimez des fichiers pour libérer de l\'espace."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"La mémoire du téléphone est pleine. Veuillez supprimer des fichiers pour libérer de l\'espace."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Autorité de certification installée}one{Autorité de certification installée}many{Autorités de certification installées}other{Autorités de certification installées}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Par un tiers inconnu"</string>
@@ -296,8 +295,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Votre tablette va s\'éteindre."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Votre appareil Android TV va s\'éteindre."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"La montre va s\'éteindre."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Votre appareil va s\'éteindre."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Votre téléphone va s\'éteindre."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Voulez-vous éteindre l\'appareil ?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Redémarrer en mode sans échec"</string>
@@ -1844,8 +1842,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Connexion à l\'appareil"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Caster l\'écran sur l\'appareil"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Recherche d\'appareils…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Pendant la diffusion, votre écran et l\'audio de l\'appareil seront partagés, à l\'exception des notifications sensibles. Faites attention à ne pas afficher d\'informations personnelles."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Paramètres"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Déconnecter"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Analyse en cours..."</string>
@@ -2806,20 +2803,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation du mode Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé depuis votre appareil à proximité"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Automatisation de la tâche sur <xliff:g id="DEVICE_NAME">%1$s</xliff:g>…"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatise <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Arrêter la tâche"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Déconnecté de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatisation de l\'écran inter-appareil"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copié sur vos appareils synchronisés"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Collé depuis votre presse-papiers sur <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> a été collé depuis votre presse-papiers sur <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"État du magasin modifié"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ce magasin d\'applications n\'est plus enregistré auprès d\'Android. &lt;a href=%1$s&gt;En savoir plus&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ce magasin d\'applications n\'est plus enregistré auprès d\'Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"À noter"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Cette appli est autorisée à installer et à gérer des applis sur votre appareil. Vous pouvez modifier vos préférences dans les "<annotation id="settings_link">"paramètres"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fermer"</string>

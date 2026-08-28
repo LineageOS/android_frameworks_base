@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Geymslurými spjaldtölvunnar er fullt. Eyddu einhverjum skrám til að losa um pláss."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Geymsla úrsins er full. Eyddu einhverjum skrám til að búa til pláss."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Geymsla Android TV tækisins er full. Eyddu einhverjum skrám til að losa um pláss."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Geymslurými tækis er fullt. Eyddu einhverjum skrám til að losa um pláss."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Geymslurými símans er fullt. Eyddu einhverjum skrám til að losa um pláss."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Vottunaraðili settur upp}one{Vottunaraðilar settir upp}other{Vottunaraðilar settir upp}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Af óþekktum þriðja aðila"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Slökkt verður á spjaldtölvunni."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Slökkt verður á Android TV tækinu."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Slökkt verður á úrinu."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Tækið þitt mun slökkva á sér."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Slökkt verður á símanum."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Viltu slökkva?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Endurræsa í öruggri stillingu"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Tengjast tæki"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Varpa skjá í tæki"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Leitar að tækjum…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Á meðan þú varpar verður skjánum og hljóði tækisins deilt, fyrir utan viðkvæmar tilkynningar. Gættu þess að sýna ekki persónuupplýsingar."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Stillingar"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Aftengja"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skannar..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Samstilla „Ónáðið ekki“"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ónáðið ekki"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Samstillt úr nálægu tæki"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Vinnur að því að gera verkefnið sjálfvirkt í <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> er að gera <xliff:g id="APP_LIST">%2$s</xliff:g> sjálfvirkt"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stöðva verkefni"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Aftengt frá <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Sjálfvirkni á skjá á milli tækja"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Afritað í samstilltu tækin þín"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Límt af klippiborðinu í <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> límt af klippiborðinu þínu þann <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Staða verslunar breyttist"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Þessi forritaverslun er ekki lengur skráð hjá Android. &lt;a href=%1$s&gt;Nánar&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Þessi forritaverslun er ekki lengur skráð hjá Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hafðu í huga"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Þetta forrit hefur heimild til að setja upp og stjórna forritum í tækinu þínu. Þú getur breytt valinu í "<annotation id="settings_link">"stillingum"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Loka"</string>
@@ -2829,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ég skil"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Öryggi og persónuvernd"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Kveikt er á forvirkri aðstoð"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Þú færð sérsniðnar tillögur byggt á því sem er á skjánum, tilkynningum og staðsetningu"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ekki sýna aftur"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Traust á milli tækja"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Traustfulltrúi á milli tækja"</string>

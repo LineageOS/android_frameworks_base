@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"టాబ్లెట్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"వాచ్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV పరికరం స్టోరేజ్‌ నిండింది. కొంత ప్రదేశాన్ని ఖాళీ చేయడానికి కొన్ని ఫైల్‌‌‌లను తొలగించండి."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"డివైజ్ స్టోరేజ్ నిండిపోయింది. స్టోరేజ్ ఖాళీ చేయడం కోసం కొన్ని ఫైల్స్‌ను తొలగించండి."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ఫోన్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{సర్టిఫికెట్ అధికార యంత్రాంగం ఇన్‌స్టాల్ చేయబడింది}other{సర్టిఫికెట్ అధికార యంత్రాంగాలు ఇన్‌స్టాల్ చేయబడ్డాయి}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"తెలియని మూడవ పక్షం ద్వారా"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"మీ టాబ్లెట్ షట్‌డౌన్ చేయబడుతుంది."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"మీ Android TV పరికరం ఆఫ్ అవుతుంది."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"మీ వాచ్ షట్ డౌన్ చేయబడుతుంది."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"మీ డివైజ్ షట్ డౌన్ అవుతుంది."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"మీ ఫోన్ షట్‌డౌన్ చేయబడుతుంది."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"మీరు షట్ డౌన్ చేయాలనుకుంటున్నారా?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"సురక్షిత మోడ్‌కు రీబూట్ చేయండి"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"పరికరానికి కనెక్ట్ చేయండి"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"స్క్రీన్‌ను డివైజ్‌కు ప్రసారం చేయండి"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"డివైజ్‌ల కోసం వెతుకుతోంది…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ప్రసారం చేస్తున్నప్పుడు, సున్నితమైన నోటిఫికేషన్‌లు మినహా మీ స్క్రీన్, డివైజ్ ఆడియో షేర్ చేయవచ్చు. వ్యక్తిగత సమాచారాన్ని డిస్‌ప్లే చేసేటప్పుడు జాగ్రత్తగా ఉండండి."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"సెట్టింగ్‌లు"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"డిస్‌కనెక్ట్ చేయి"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"స్కాన్ చేస్తోంది..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'డిస్టర్బ్ చేయవద్దు\' సింక్"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"డిస్టర్బ్ చేయవద్దు"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"మీకు సమీపంలోని డివైజ్ నుండి సింక్ అయింది"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌లో టాస్క్‌ను ఆటోమేట్ చేసే పని జరుగుతోంది"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g>‌ను ఆటోమేట్ చేస్తోంది"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"టాస్క్‌ను ఆపివేయండి"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి డిస్‌కనెక్ట్ అయ్యింది"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"క్రాస్-డివైజ్ స్క్రీన్ ఆటోమేషన్"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"సింక్ అయిన మీ డివైజ్‌లకు కాపీ చేయబడింది"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌లో మీ క్లిప్‌బోర్డ్ నుండి పేస్ట్ చేయడం జరిగింది"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>‌లోని మీ క్లిప్‌బోర్డ్ నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయడం జరిగింది"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"స్టోర్ స్టేటస్ మారింది"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ఈ యాప్ స్టోర్ ఇకపై Androidతో రిజిస్టర్ అయి ఉండదు. &lt;a href=%1$s&gt;మరింత తెలుసుకోండి&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ఈ యాప్ స్టోర్ ఇకపై Androidతో రిజిస్టర్ అయి ఉండదు."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"గుర్తుంచుకోండి"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయడానికి, మేనేజ్ చేయడానికి ఈ యాప్‌నకు అనుమతి ఉంది. మీరు "<annotation id="settings_link">"సెట్టింగ్‌ల"</annotation>"లో మీ ప్రాధాన్యతను అప్‌డేట్ చేయవచ్చు"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"మూసివేయండి"</string>
@@ -2829,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"అర్థమైంది"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"సెక్యూరిటీ &amp; గోప్యత"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ముందస్తు సహాయం ఆన్‌లో ఉంది"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"మీ స్క్రీన్‌పై ఉన్న కంటెంట్, నోటిఫికేషన్‌లు, లొకేషన్ ఆధారంగా మీకు వ్యక్తిగతీకరించిన సూచనలు అందుతున్నాయి"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"మళ్లీ చూపవద్దు"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"క్రాస్-డివైజ్ ట్రస్ట్"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"క్రాస్-డివైజ్ విశ్వసనీయ ఏజెంట్"</string>

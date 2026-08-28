@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Isilondolozi sethebhulethi sigcwele! Susa amanye amafayela ukukhulula isikhala."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Isitoreji sokubuka sigcwele. Susa amanye amafayela ukukhulula isikhala."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Isitoreji sedivayisi ye-Android TV sigcwele. Sula amanye amafayela ukuze ukhulule isikhala."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Isitoreji sedivayisi sigcwele. Sula amanye amafayela ukuze ukhulule isikhala."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Isilondolozi sefoni sigcwele! Susa amanye amafayela ukukhulula isikhala."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Igunya lesitifiketi lifakiwe}one{Ukugunyazwa kwesitifiketi kufakiwe}other{Ukugunyazwa kwesitifiketi kufakiwe}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Ngenkampani yangaphandle engaziwa"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Ithebhulethi yakho izocima."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Idivayisi yakho ye-Android TV izovala."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Ukubuka kwakho kuzocima."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Idivayisi yakho izocisha."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Ifoni yakho izocima."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Ingabe ufuna ukucisha?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Qala kabusha emodini ephephile"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Xhuma kudivayisi"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Sakaza isikrini kudivayisi"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Isesha amadivayisi…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Ngesikhathi usakaza, isikrini sakho nomsindo wedivayisi kuzokwabelwana ngawo, ngaphandle kwezaziso ezibucayi. Qaphela ukubonisa ulwazi lomuntu siqu."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Izilungiselelo"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Nqamula"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Iyaskena..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Vumelanisa okuthi Ungaphazamisi"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ungaphazamisi"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Kuvunyelaniswe kusuka kudivayisi yakho eseduze"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Isebenzela ukwenza umsebenzi uzenzekele ku-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"I-<xliff:g id="OWNER_APP">%1$s</xliff:g> yenza i-<xliff:g id="APP_LIST">%2$s</xliff:g> izenzekele"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Misa umsebenzi"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Inqanyuliwe ku-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Ukuziqalisa kwesikrini samadivayisi amaningi"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kukopishelwe kumadivayisi akho avunyelanisiwe"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Inamathiselwe ebhodini lakho lokunamathisela ku-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"I-<xliff:g id="APP_NAME">%1$s</xliff:g> inamathiselwe ebhodini lakho lokunamathisela ku-<xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Isimo sesitolo sishintshile"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Le app store ayisabhalisiwe ne-Android. &lt;a href=%1$s&gt;Funda kabanzi&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Le app store ayisabhalisiwe ne-Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Khumbula"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Le app inemvume yokufaka nokulawula ama-app kudivayisi yakho. Ungabuyekeza okuncamelayo "<annotation id="settings_link">"kumasethingi"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Vala"</string>

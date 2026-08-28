@@ -1238,7 +1238,7 @@
     <string name="permdesc_setAlarm" msgid="2185033720060109640">"Дозвољава апликацији да подеси аларм у инсталираној апликацији будилника. Неке апликације будилника можда не примењују ову функцију."</string>
     <string name="permlab_addVoicemail" msgid="4770245808840814471">"додавање говорне поште"</string>
     <string name="permdesc_addVoicemail" msgid="5470312139820074324">"Дозвољава апликацији да додаје поруке у пријемно сандуче говорне поште."</string>
-    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> је прелепио/ла из привремене меморије"</string>
+    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> је прекопирано из привремене меморије"</string>
     <string name="more_item_label" msgid="7419249600215749115">"Још"</string>
     <string name="prepend_shortcut_label" msgid="1743716737502867951">"Мени+"</string>
     <string name="menu_meta_shortcut_label" msgid="1623390163674762478">"Meta+"</string>
@@ -2801,11 +2801,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Синхронизација режима Не узнемиравај"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не узнемиравај"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Синхронизовано са уређаја у близини"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Радимо на аутоматизацији задатка на уређају <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> аутоматизује: <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Заустави задатак"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Прекинута је веза са уређајем <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Аутоматизација екрана на више уређаја"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Копирано је на синхронизоване уређаје"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Налепљено из привремене меморије на уређају <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Апликација <xliff:g id="APP_NAME">%1$s</xliff:g> је налепила податке из привремене меморије на уређају <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Planšetdatora atmiņa ir pilna. Dzēsiet dažus failus, lai atbrīvotu vietu."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Pulksteņa atmiņa ir pilna. Dzēsiet dažus failus, lai atbrīvotu vietu."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV ierīces krātuve ir pilna. Dzēsiet dažus failus, lai atbrīvotu vietu."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Ierīces krātuve ir pilna. Dzēsiet dažus failus, lai atbrīvotu vietu."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Tālruņa atmiņa ir pilna! Dzēsiet dažus failus, lai atbrīvotu vietu."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Sertificēšanas iestādes sertifikāts ir instalēts}zero{Sertificēšanas iestāžu sertifikāti ir instalēti}one{Sertificēšanas iestāžu sertifikāti ir instalēti}other{Sertificēšanas iestāžu sertifikāti ir instalēti}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Nezināma trešā puse"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Planšetdators tiks beidzēts."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Android TV ierīce tiks izslēgta."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Pulkstenis tiks izslēgts."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Ierīce tiks izslēgta."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Tālrunis tiks izslēgts."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Vai vēlaties izslēgt?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Atsāknēšana drošajā režīmā"</string>
@@ -1842,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Savienojuma izveide ar ierīci"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Ekrāna apraide uz ierīci"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Notiek ierīču meklēšana…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Apraides laikā tiks kopīgots jūsu ekrāns un ierīces audio, izņemot sensitīvus paziņojumus. Esiet piesardzīgs, attēlojot personas informāciju."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Iestatījumi"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Atvienot"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Notiek meklēšana..."</string>
@@ -2804,20 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Režīma “Netraucēt” sinhronizācija"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Režīms “Netraucēt”"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizēts no tuvumā esošas ierīces"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Tiek automatizēts uzdevums ierīcē <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatizē <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Apturēt uzdevuma izpildi"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Pārtraukts savienojums ar <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Vairāku ierīču ekrāna automatizācija"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Tika kopēts uz jūsu sinhronizētajām ierīcēm"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Ielīmēts no starpliktuves ierīcē <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> ielīmēja datus no starpliktuves (ierīcē <xliff:g id="DEVICE_NAME">%2$s</xliff:g>)."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Veikala statuss ir mainīts"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Šis lietotņu veikals vairs nav reģistrēts Android platformā. &lt;a href=%1$s&amp;gtUzziniet vairāk&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Šis lietotņu veikals vairs nav reģistrēts Android platformā."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Svarīga informācija"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Šai lietotnei ir atļauja instalēt un pārvaldīt lietotnes jūsu ierīcē. Varat atjaunināt savu izvēli "<annotation id="settings_link">"iestatījumos"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Aizvērt"</string>
