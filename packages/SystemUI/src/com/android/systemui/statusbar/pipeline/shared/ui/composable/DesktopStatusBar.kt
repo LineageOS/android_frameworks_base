@@ -53,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -508,12 +507,7 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                                 resId = R.drawable.ic_notification_bell_unread_dot,
                                 contentDescription = null,
                             ),
-                        tint =
-                            if (chipHighlightModel is ChipHighlightModel.Transparent) {
-                                Color.Unspecified
-                            } else {
-                                tint
-                            },
+                        tint = tint,
                     )
                 }
             } else {
