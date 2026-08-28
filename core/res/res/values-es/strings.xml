@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Se ha agotado el espacio de almacenamiento del tablet. Elimina algunos archivos para liberar espacio."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"El almacenamiento del reloj está lleno. Elimina algunos archivos para liberar espacio."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"El espacio de almacenamiento de tu dispositivo Android TV está lleno. Elimina algunos archivos para liberar espacio."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"El espacio de almacenamiento en el dispositivo está lleno. Elimina algunos archivos para liberar espacio."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Se ha agotado el espacio de almacenamiento del teléfono. Elimina algunos archivos para liberar espacio."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Autoridad de certificación instalada}many{Autoridades de certificación instaladas}other{Autoridades de certificación instaladas}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Por un tercero desconocido"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"El tablet se apagará."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Tu dispositivo Android TV se apagará."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"El reloj se apagará."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"El dispositivo se apagará."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"El teléfono se apagará."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"¿Seguro que quieres apagar el dispositivo?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reiniciar en modo Seguro"</string>
@@ -1842,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Conectar a dispositivo"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Enviar pantalla a dispositivo"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Buscando dispositivos…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Al enviar contenido, se compartirán la pantalla y el audio del dispositivo, excepto las notificaciones sensibles. Ten cuidado al mostrar información personal."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Ajustes"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desconectar"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Analizando..."</string>
@@ -2804,20 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronización de No molestar"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No molestar"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizado desde tu dispositivo cercano"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Automatizando la tarea en <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> está automatizando <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Detener tarea"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Desconectado de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatización de pantalla multidispositivo"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado en tus dispositivos sincronizados"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Se ha pegado desde el portapapeles en <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha pegado contenido desde el portapapeles en <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Estado de la tienda cambiado"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta tienda de aplicaciones ya no está registrada en Android. &lt;a href=%1$s&gt;Más información&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Esta tienda de aplicaciones ya no está registrada en Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Importante"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Esta aplicación tiene permiso para instalar y gestionar aplicaciones en tu dispositivo. Puedes cambiar tus preferencias en "<annotation id="settings_link">"Ajustes"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Cerrar"</string>
@@ -2830,8 +2821,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad y privacidad"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Asistencia Proactiva está activada"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Recibes sugerencias personalizadas basadas en lo que aparece en tu pantalla, tus notificaciones y tu ubicación"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No volver a mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confianza multidispositivo"</string>

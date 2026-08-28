@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ಟ್ಯಾಬ್ಲೆಟ್ ಸಂಗ್ರಹಣೆ ಪೂರ್ಣಗೊಂಡಿದೆ. ಸ್ಥಳವನ್ನು ಖಾಲಿಯಾಗಿಸಲು ಕೆಲವು ಫೈಲ್‍‍ಗಳನ್ನು ಅಳಿಸಿ."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ವಾಚ್‌ ಸಂಗ್ರಹಣೆ ಪೂರ್ಣಗೊಂಡಿದೆ. ಸ್ಥಳವನ್ನು ಖಾಲಿಯಾಗಿಸಲು ಕೆಲವು ಫೈಲ್‍‍ಗಳನ್ನು ಅಳಿಸಿ."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV ಸಾಧನ ಸಂಗ್ರಹಣೆ ತುಂಬಿದೆ. ಸ್ಥಳವನ್ನು ಮುಕ್ತಗೊಳಿಸಲು ಕೆಲವು ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"ಸಾಧನದ ಸ್ಟೋರೇಜ್ ಭರ್ತಿಯಾಗಿದೆ. ಸ್ಥಳವನ್ನು ತೆರವುಗೊಳಿಸಲು ಕೆಲವು ಫೈಲ್‌ಗಳನ್ನು ಅಳಿಸಿ."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ಫೋನ್ ಸಂಗ್ರಹಣೆ ತಂಬಿದೆ. ಸ್ಥಳವನ್ನು ಖಾಲಿಯಾಗಿಸಲು ಕೆಲವು ಫೈಲ್‍‍ಗಳನ್ನು ಅಳಿಸಿ."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{ಪ್ರಮಾಣಪತ್ರ ಅಂಗೀಕಾರವನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗಿದೆ}one{ಪ್ರಮಾಣಪತ್ರ ಅಂಗೀಕಾರಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗಿದೆ}other{ಪ್ರಮಾಣಪತ್ರ ಅಂಗೀಕಾರಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗಿದೆ}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"ಅಪರಿಚಿತ ಥರ್ಡ್ ಪಾರ್ಟಿಯ ಪ್ರಕಾರ"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"ನಿಮ್ಮ ಟ್ಯಾಬ್ಲೆಟ್ ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"ನಿಮ್ಮ Android TV ಸಾಧನವು ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"ನಿಮ್ಮ ವಾಚ್‌ ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"ನಿಮ್ಮ ಸಾಧನವನ್ನು ಶಟ್ ಡೌನ್ ಮಾಡಲಾಗುತ್ತದೆ."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"ನಿಮ್ಮ ಫೋನ್ ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"ನೀವು ಸ್ಥಗಿತಗೊಳಿಸಲು ಬಯಸುವಿರಾ?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"ಸುರಕ್ಷಿತ ಮೋಡ್‍ಗೆ ರೀಬೂಟ್ ಮಾಡಿ"</string>
@@ -1239,7 +1237,7 @@
     <string name="permdesc_setAlarm" msgid="2185033720060109640">"ಸ್ಥಾಪಿಸಲಾದ ಅಲಾರಮ್ ಗಡಿಯಾರ ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ ಅಲಾರಮ್ ಹೊಂದಿಸಲು ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಅನುಮತಿಸುತ್ತದೆ. ಕೆಲವು ಅಲಾರಮ್ ಗಡಿಯಾರ ಅಪ್ಲಿಕೇಶನ್‌ಗಳು ಈ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಕಾರ್ಯಗತಗೊಳಿಸದಿರಬಹುದು."</string>
     <string name="permlab_addVoicemail" msgid="4770245808840814471">"ಧ್ವನಿಮೇಲ್ ಸೇರಿಸಿ"</string>
     <string name="permdesc_addVoicemail" msgid="5470312139820074324">"ನಿಮ್ಮ ದ್ವನಿಮೇಲ್‌ ಇನ್‌‌ಬಾಕ್ಸ್‌‌ಗೆ ಸಂದೇಶಗಳನ್ನು ಸೇರಿಸಲು ಅಪ್ಲಿಕೇಶನ್‌ಗೆ ಅನುಮತಿಸುತ್ತದೆ."</string>
-    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g>, ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿನ ಡೇಟಾವನ್ನು ಅಂಟಿಸಿದೆ"</string>
+    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಿದೆ"</string>
     <string name="more_item_label" msgid="7419249600215749115">"ಇನ್ನಷ್ಟು"</string>
     <string name="prepend_shortcut_label" msgid="1743716737502867951">"ಮೆನು+"</string>
     <string name="menu_meta_shortcut_label" msgid="1623390163674762478">"Meta+"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ಸಾಧನಕ್ಕೆ ಸಂಪರ್ಕಿಸಿ"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ಸ್ಕ್ರೀನ್ ಅನ್ನು ಸಾಧನದಲ್ಲಿ ಬಿತ್ತರಿಸಿ"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"ಸಾಧನಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ಕ್ಯಾಸ್ಟ್ ಮಾಡುವಾಗ, ಸೂಕ್ಷ್ಮವಾದ ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ಹೊರತುಪಡಿಸಿ ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮತ್ತು ಸಾಧನದ ಆಡಿಯೊವನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗುತ್ತದೆ. ವೈಯಕ್ತಿಕ ಮಾಹಿತಿಯನ್ನು ಪ್ರದರ್ಶಿಸುವ ಬಗ್ಗೆ ಗಮನವಿರಲಿ."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಿ"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…"</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"ಅಡಚಣೆ ಮಾಡಬೇಡಿ ಫೀಚರ್ ಅನ್ನು ಸಿಂಕ್ ಮಾಡಿ"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ಅಡಚಣೆ ಮಾಡಬೇಡಿ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ನಿಮ್ಮ ಸಮೀಪದ ಸಾಧನದಿಂದ ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಲ್ಲಿ ಕಾರ್ಯವನ್ನು ಸ್ವಯಂಚಾಲಿತಗೊಳಿಸುವ ಕುರಿತು ಕೆಲಸ ಮಾಡಲಾಗುತ್ತಿದೆ"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g> ಅನ್ನು ಆಟೋಮೇಟ್ ಮಾಡುತ್ತಿದೆ"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ಕಾರ್ಯವನ್ನು ನಿಲ್ಲಿಸಿ"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಿಂದ ಡಿಸ್‌ಕನೆಕ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ಕ್ರಾಸ್-ಸಾಧನ ಸ್ಕ್ರೀನ್ ಆಟೋಮೇಷನ್"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ನಿಮ್ಮ ಸಿಂಕ್ ಮಾಡಲಾದ ಸಾಧನಗಳಿಗೆ ಕಾಪಿ ಮಾಡಲಾಗಿದೆ"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಅನ್ನು <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ಸ್ಟೋರ್ ಸ್ಥಿತಿ ಬದಲಾಗಿದೆ"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್ನು ಮುಂದೆ Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗುವುದಿಲ್ಲ. &lt;a href=%1$s&gt;ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್ನು ಮುಂದೆ Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗುವುದಿಲ್ಲ."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ನೆನಪಿನಲ್ಲಿಡಿ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಮತ್ತು ನಿರ್ವಹಿಸಲು ಈ ಆ್ಯಪ್ ಅನುಮತಿಯನ್ನು ಹೊಂದಿದೆ. ನಿಮ್ಮ ಆದ್ಯತೆಯನ್ನು ನೀವು "<annotation id="settings_link">"ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ"</annotation>" ಅಪ್‌ಡೇಟ್ ಮಾಡಬಹುದು"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ಮುಚ್ಚಿರಿ"</string>
@@ -2829,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ಅರ್ಥವಾಯಿತು"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ಭದ್ರತೆ ಮತ್ತು ಗೌಪ್ಯತೆ"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಆನ್ ಆಗಿದೆ"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮೇಲಿರುವ ವಿಷಯ, ನೋಟಿಫಿಕೇಶನ್‌ಗಳು, ಸ್ಥಳದ ಆಧಾರದ ಮೇಲೆ ನೀವು ವೈಯಕ್ತೀಕರಿಸಿದ ಸಲಹೆಗಳನ್ನು ಪಡೆಯುತ್ತಿದ್ದೀರಿ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ಮತ್ತೊಮ್ಮೆ ತೋರಿಸಬೇಡಿ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹತೆ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹ ಏಜೆಂಟ್"</string>

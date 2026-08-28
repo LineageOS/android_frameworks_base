@@ -24,5 +24,4 @@
     <string name="vpn_text_long" msgid="278540576806169831">"Connectée à <xliff:g id="SESSION">%s</xliff:g>. Touchez ici pour gérer le réseau."</string>
     <string name="satellite_sos_not_provisioned_notification_summary" msgid="3127320958911180629">"Assurez-vous que vous êtes connectée à Internet et réessayez d\'effectuer la configuration"</string>
     <string name="satellite_messaging_not_provisioned_notification_summary" msgid="1060961852174442155">"Assurez-vous que vous êtes connectée à Internet et réessayez d\'effectuer la configuration"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Déconnectée de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
 </resources>

@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"L\'emmagatzematge de la tauleta és ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"L\'emmagatzematge del rellotge està ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"L\'espai d\'emmagatzematge del dispositiu Android TV és ple. Suprimeix alguns fitxers per alliberar espai."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"L\'emmagatzematge del dispositiu és ple. Suprimeix alguns fitxers per alliberar espai."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"L\'emmagatzematge del telèfon és ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{L\'autoritat de certificació s\'ha instal·lat}many{Les autoritats de certificació s\'han instal·lat}other{Les autoritats de certificació s\'han instal·lat}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Per un tercer desconegut"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"La tauleta s\'apagarà."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"El dispositiu Android TV s\'apagarà."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"El rellotge s\'apagarà."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"El dispositiu s\'apagarà."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"El telèfon s\'apagarà."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Vols apagar-lo?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reinicia en mode segur"</string>
@@ -1842,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Connexió al dispositiu"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Emet la pantalla al dispositiu"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"S\'estan cercant dispositius…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Durant l\'emissió, es compartiran la pantalla i l\'àudio del dispositiu, excepte les notificacions sensibles. Tingues cura de no mostrar informació personal."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Configuració"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desconnecta"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"S\'està cercant…"</string>
@@ -2804,20 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronització de No molestis"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No molestis"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"S\'ha sincronitzat des del dispositiu proper"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"S\'està treballant per automatitzar la tasca a <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> està automatitzant <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Atura la tasca"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"S\'ha desconnectat del dispositiu <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatització de la pantalla multidispositiu"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"S\'ha copiat als teus dispositius sincronitzats"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"S\'ha enganxat del porta-retalls a <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha enganxat del porta-retalls a <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"S\'ha canviat l\'estat de la botiga"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Aquesta botiga d\'aplicacions ja no està registrada a Android. &lt;a href=%1$s&gt;Més informació&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Aquesta botiga d\'aplicacions ja no està registrada a Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Recordatori"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Aquesta aplicació té permís per instal·lar i gestionar aplicacions al dispositiu. Pots actualitzar les teves preferències a la "<annotation id="settings_link">"configuració"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Tanca"</string>

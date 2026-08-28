@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"টেবলেটৰ ষ্ট’ৰেজত খালী ঠাই নাই। ঠাই খালী কৰিবলৈ কিছুমান ফাইল মচক।"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ঘড়ীৰ ষ্ট’ৰেজ ভৰি পৰিছে। খালী স্থান উলিয়াবলৈ কিছুমান ফাইল মচক।"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV ডিভাইচৰ ষ্ট’ৰেজ ভৰি পৰিছে। খালী ঠাই উলিয়াবলৈ কিছুমান ফাইল মচক।"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"ডিভাইচৰ ষ্ট’ৰেজ ভৰি পৰিছে। খালী ঠাই উলিয়াবলৈ কিছুমান ফাইল মচক।"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ফ\'নৰ ষ্ট’ৰেজত খালী ঠাই নাই। ঠাই খালী কৰিবলৈ কিছুমান ফাইল মচক।"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{প্ৰমাণপত্ৰ প্ৰদানকাৰী কৰ্তৃপক্ষ ইনষ্টল কৰা হ\'ল}one{প্ৰমাণপত্ৰ প্ৰদানকাৰী কৰ্তৃপক্ষ ইনষ্টল কৰা হ\'ল}other{প্ৰমাণপত্ৰ প্ৰদানকাৰী কৰ্তৃপক্ষ ইনষ্টল কৰা হ\'ল}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"এটা অজ্ঞাত তৃতীয় পক্ষৰদ্বাৰা"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"আপোনাৰ টে\'বলেটটো বন্ধ হ\'ব।"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"আপোনাৰ Android TV ডিভাইচটো শ্বাট ডাউন হ’ব।"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"আপোনাৰ ঘড়ী বন্ধ কৰা হ\'ব।"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"আপোনাৰ ডিভাইচটো শ্বাট ডাউন হ’ব।"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"আপোনাৰ ফ\'নটো বন্ধ হ\'ব।"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"আপুনি ফ\'নটোৰ পাৱাৰ অফ কৰিব বিচাৰেনে?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"সুৰক্ষিত ম\'ডলৈ ৰিবুট কৰক"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ডিভাইচৰ লগত সংযোগ কৰক"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ডিভাইচত স্ক্ৰীন কাষ্ট কৰক"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"ডিভাইচৰ সন্ধান কৰক…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"কাষ্ট কৰি থকাৰ সময়ত, সংবেদনশীল জাননীৰ বাহিৰে আপোনাৰ স্ক্ৰীন আৰু ডিভাইচৰ অডিঅ’ শ্বেয়াৰ কৰা হ’ব। ব্যক্তিগত তথ্য প্ৰদৰ্শন কৰাৰ ক্ষেত্ৰত সচেতন হওক।"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ছেটিংসমূহ"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"বিচ্ছিন্ন কৰক"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"স্কেন কৰি থকা হৈছে…"</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"অসুবিধা নিদিব ম’ডৰ ছিংক"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"অসুবিধা নিদিব"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"আপোনাৰ নিকটৱৰ্তী ডিভাইচৰ পৰা ছিংক কৰা হৈছে"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ত কাৰ্যটো অট’মেট কৰাৰ বাবে কাম কৰি থকা হৈছে"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>এ <xliff:g id="APP_LIST">%2$s</xliff:g> অট’মেট কৰি আছে"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"কাৰ্য বন্ধ কৰক"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ৰ পৰা সংযোগ বিচ্ছিন্ন কৰা হৈছে"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ক্ৰছ-ডিভাইচৰ স্ক্ৰীন অট’মেশ্বন"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপোনাৰ ছিংক কৰা ডিভাইচসমূহলৈ প্ৰতিলিপি কৰা হৈছে"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"আপোনাৰ ক্লিপব’ৰ্ডৰ পৰা <xliff:g id="DEVICE_NAME">%1$s</xliff:g>ত পে’ষ্ট কৰা হৈছে"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g>এ <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ত আপোনাৰ ক্লিপব’ৰ্ডৰ পৰা পে’ষ্ট কৰিছে"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ষ্ট’ৰৰ স্থিতি সলনি কৰা হৈছে"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"এই এপ্‌ ষ্ট’ৰটো Androidত আৰু পঞ্জীকৃত হৈ থকা নাই। &lt;a href=%1$s&gt;অধিক জানক&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"এই এপ্‌ ষ্ট’ৰটো Androidত আৰু পঞ্জীকৃত হৈ থকা নাই।"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"মনত ৰাখিব"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"এই এপ্‌টোৰ ওচৰত আপোনাৰ ডিভাইচত এপ্‌সমূহ ইনষ্টল আৰু পৰিচালনা কৰাৰ অনুমতি আছে। আপুনি "<annotation id="settings_link">"ছেটিঙ"</annotation>"ত আপোনাৰ অগ্ৰাধিকাৰ আপডে’ট কৰিব পাৰে"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"বন্ধ কৰক"</string>
@@ -2829,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"বুজি পালোঁ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"সুৰক্ষা আৰু গোপনীয়তা"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"সক্ৰিয় সহায় সুবিধাটো অন আছে"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"আপুনি আপোনাৰ স্ক্ৰীনত থকা সমল, জাননী, অৱস্থানৰ ওপৰত ভিত্তি কৰি ব্যক্তিগতকৃত পৰামৰ্শ লাভ কৰি আছে"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"পুনৰাই নেদেখুৱাব"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>

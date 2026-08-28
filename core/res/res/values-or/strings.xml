@@ -2800,11 +2800,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"ବିରକ୍ତ କରନ୍ତୁ ନାହିଁ ସିଙ୍କ"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ବିରକ୍ତ କରନ୍ତୁ ନାହିଁ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ଆପଣଙ୍କ ଆଖପାଖର ଡିଭାଇସରୁ ସିଙ୍କ କରାଯାଇଛି"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରେ ଟାସ୍କକୁ ଅଟୋମେଟ କରିବା ପାଇଁ କାମ କରାଯାଉଛି"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g>କୁ ଅଟୋମେଟ କରୁଛି"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ଟାସ୍କ ବନ୍ଦ କରନ୍ତୁ"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରୁ ବିଚ୍ଛିନ୍ନ କରାଯାଇଛି"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"କ୍ରସ-ଡିଭାଇସ ସ୍କ୍ରିନ ଅଟୋମେସନ"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ଆପଣଙ୍କ ସିଙ୍କ ହୋଇଥିବା ଡିଭାଇସଗୁଡ଼ିକୁ କପି କରାଯାଇଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରେ ଆପଣଙ୍କ କ୍ଲିପବୋର୍ଡରୁ ପେଷ୍ଟ କରାଯାଇଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ରେ ଆପଣଙ୍କ କ୍ଲିପବୋର୍ଡରୁ ପେଷ୍ଟ କରିଛି"</string>
@@ -2823,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ବୁଝିଗଲି"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ସିକ୍ୟୁରିଟି ଏବଂ ଗୋପନୀୟତା"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଚାଲୁ ଅଛି"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ଆପଣଙ୍କ ସ୍କ୍ରିନରେ କଣ ଅଛି, ବିଜ୍ଞପ୍ତି, ଲୋକେସନ ଆଧାରରେ ଆପଣ ପର୍ସନାଲାଇଜ କରାଯାଇଥିବା ପରାମର୍ଶଗୁଡ଼ିକ ପାଉଛନ୍ତି"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ପୁଣି ଦେଖାନ୍ତୁ ନାହିଁ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ ପରିବେଶ"</string>

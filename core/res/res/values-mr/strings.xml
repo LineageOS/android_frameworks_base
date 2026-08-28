@@ -2800,11 +2800,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"व्यत्यय आणू नका सिंक"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"व्यत्यय आणू नका"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तुमच्या जवळपासच्या डिव्हाइसवरून सिंक केले आहे"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> वर टास्क ऑटोमेट करण्यावर काम करत आहे"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> हे <xliff:g id="APP_LIST">%2$s</xliff:g> ऑटोमेट करत आहे"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"टास्क थांबवा"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> वरून डिस्कनेक्ट झाले"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"क्रॉस-डिव्हाइस स्क्रीन ऑटोमेशन"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"तुमच्या सिंक केलेल्या डिव्हाइसवर कॉपी केले आहे"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> रोजी तुमच्या क्लिपबोर्डवरून पेस्ट केले आहे"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> वर तुमच्या क्लिपबोर्डवरून <xliff:g id="APP_NAME">%1$s</xliff:g> पेस्ट केले आहे"</string>

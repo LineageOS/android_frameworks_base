@@ -233,7 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Pohrana tableta je puna. Izbrišite fajlove kako biste oslobodili prostor."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Prostor za gledanje je pun. Izbrišite neke fajlove da oslobodite prostor."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Pohrana na uređaju Android TV je puna. Izbrišite neke fajlove da oslobodite prostor."</string>
-    <string name="low_memory" product="desktop" msgid="461904490546137284">"Pohrana uređaja je puna. Izbrišite neke datoteke da biste oslobodili prostor."</string>
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Pohrana na uređaju je puna. Izbrišite neke fajlove da oslobodite prostor."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Pohrana telefona je puna. Izbrišite fajlove kako biste oslobodili prostor."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{CA certifikat je instaliran}one{CA certifikati su instalirani}few{CA certifikati su instalirani}other{CA certifikati su instalirani}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Od nepoznate treće strane"</string>
@@ -1840,7 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Povežite se s uređajem"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Emitiranje ekrana na uređaj"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Traženje uređaja…"</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Tijekom emitiranja dijelit će se vaš zaslon i zvuk uređaja, osim osjetljivih obavijesti. Pripazite na prikazivanje osobnih podataka."</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Tokom emitiranja dijelit će se ekran i zvuk uređaja, osim osjetljivih obavještenja. Pazite na prikazivanje ličnih informacija."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Postavke"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Prekini vezu"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skeniranje…"</string>
@@ -2801,17 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinhronizacija funkcije Ne ometaj"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne ometaj"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizirano je s uređaja u blizini"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Rad na automatizaciji zadatka na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"Aplikacija <xliff:g id="OWNER_APP">%1$s</xliff:g> automatizira aplikacije <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Zaustavi zadatak"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Prekinuta je veza s uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizacija ekrana na više uređaja"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano je na sinhronizirane uređaje"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Zalijepljeno iz međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> zalijepila je sadržaj iz vašeg međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Zalijepljeno je iz međumemorije na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zalijepila sadržaj iz međumemorije na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status trgovine je promijenjen"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ova trgovina aplikacija više nije registrirana u Androidu. &lt;a href=%1$s&gt;Saznajte više&lt;/a&gt;"</string>
-    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ova trgovina aplikacija više nije registrirana na Androidu."</string>
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ova trgovina aplikacija više nije registrirana u Androidu."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Imajte na umu"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ova aplikacija ima odobrenje za instaliranje aplikacija na uređaju i upravljanje njima. Svoj odabir možete ažurirati u "<annotation id="settings_link">"postavkama"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zatvori"</string>

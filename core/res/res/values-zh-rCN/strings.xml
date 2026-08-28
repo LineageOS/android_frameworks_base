@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"平板电脑存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"手表存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV 设备的存储空间已满。请删除一些文件以腾出空间。"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"设备存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"手机存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{已安装证书授权服务}other{已安装证书授权服务}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"受到不明第三方的监控"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"您的平板电脑会关闭。"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"您的 Android TV 设备将关闭。"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"您的手表即将关机。"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"您的设备将关机。"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"您的手机将会关机。"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"您要关机吗？"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"重新启动并进入安全模式"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"连接到设备"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"投屏到设备上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜索设备…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投屏时，系统会共享您的屏幕内容和设备音频，但敏感通知除外。请注意不要显示个人信息。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"设置"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"断开连接"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"正在扫描..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"同步“勿扰设置”"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"勿扰"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已同步附近设备的勿扰设置"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"正在自动执行<xliff:g id="DEVICE_NAME">%1$s</xliff:g>上的任务"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"“<xliff:g id="OWNER_APP">%1$s</xliff:g>”正在自动执行<xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"停止任务"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"已断开与<xliff:g id="DEVICE_NAME">%1$s</xliff:g>的连接"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"跨设备屏幕自动化操作"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已复制到同步的设备"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"已从“<xliff:g id="DEVICE_NAME">%1$s</xliff:g>”上的剪贴板粘贴内容"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已从“<xliff:g id="DEVICE_NAME">%2$s</xliff:g>”上的剪贴板粘贴内容"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店状态已更改"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"此应用商店已不再是 Android 注册商店。&lt;a href=%1$s&gt;了解详情&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"此应用商店已不再是 Android 注册商店。"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事项"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"此应用有权在您的设备上安装和管理应用。您可以在"<annotation id="settings_link">"设置"</annotation>"中更新偏好设置"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"关闭"</string>

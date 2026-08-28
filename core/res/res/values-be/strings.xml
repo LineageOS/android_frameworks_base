@@ -234,8 +234,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Памяць планшэта поўная. Выдаліце некаторыя файлы, каб вызваліць месца."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Сховішча гадзінніка перапоўнена. Выдаліце некаторыя файлы, каб вызваліць месца."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Сховішча прылады Android TV запоўнена. Выдаліце частку файлаў, каб вызваліць месца."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Сховішча прылады перапоўнена. Выдаліце частку файлаў, каб вызваліць месца."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Памяць тэлефона поўная. Выдаліце ​​некаторыя файлы, каб вызваліць месца."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Усталяваны цэнтр сертыфікацыі}one{Усталяваны цэнтры сертыфікацыі}few{Усталяваны цэнтры сертыфікацыі}many{Усталяваны цэнтры сертыфікацыі}other{Усталяваны цэнтры сертыфікацыі}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Невядомая трэцяя асоба"</string>
@@ -295,8 +294,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Планшэт будзе адключаны."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Ваша прылада Android TV будзе выключана."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Ваш гадзіннік будзе выключаны."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Прылада будзе выключана."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Ваш тэлефон будзе выключаны."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Закрыць?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Перазагрузка ў бяспечным рэжыме"</string>
@@ -1843,8 +1841,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Падключыцца да прылады"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Трансліраваць экран на прыладу"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Пошук прылад..."</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Падчас трансляцыі будуць абагульвацца экран і аўдыя прылады, за выключэннем апавяшчэнняў з канфідэнцыяльнай інфармацыяй. Не паказвайце асабістую інфармацыю."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Налады"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Адключыць"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Сканiраванне..."</string>
@@ -2805,20 +2802,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Сінхранізаваць рэжым \"Не турбаваць\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не турбаваць"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Сінхранізавана з прылады паблізу"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Ідзе аўтаматызацыя задачы на прыладзе \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"Праграма \"<xliff:g id="OWNER_APP">%1$s</xliff:g>\" аўтаматызуе наступныя праграмы: <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Спыніць выкананне задачы"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Адключана ад прылады \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Аўтаматызацыя экрана для некалькіх прылад"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скапіравана на сінхранізаваныя прылады"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Устаўлена з буфера абмену на прыладзе \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Даныя з буфера абмену ўстаўлены праграмай \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" на прыладзе \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\""</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Стан крамы зменены"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Гэта крама праграм больш не зарэгістравана ў Android. &lt;a href=%1$s&gt;Даведацца больш&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Гэта крама праграм больш не зарэгістравана ў Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Што трэба мець на ўвазе"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Гэта праграма мае дазвол на ўсталяванне праграм на прыладу і кіраванне імі. Змяніць гэты параметр можна ў "<annotation id="settings_link">"наладах"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрыць"</string>
