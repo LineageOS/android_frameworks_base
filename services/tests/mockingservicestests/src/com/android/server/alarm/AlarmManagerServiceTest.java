@@ -150,7 +150,6 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -172,6 +171,7 @@ import com.android.internal.app.IAppOpsCallback;
 import com.android.internal.app.IAppOpsService;
 import com.android.internal.util.ArrayUtils;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.AppStateTracker;
 import com.android.server.AppStateTrackerImpl;
@@ -429,7 +429,7 @@ public final class AlarmManagerServiceTest {
     }
 
     @Rule
-    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+    public final ExtendedMockitoRule extendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .setStrictness(Strictness.WARN)
             .spyStatic(ActivityManager.class)
             .mockStatic(CompatChanges.class)
@@ -442,7 +442,7 @@ public final class AlarmManagerServiceTest {
             .mockStatic(PermissionManagerService.class)
             .mockStatic(Process.class)
             .mockStatic(ServiceManager.class)
-            .mockStatic(SystemProperties.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .mockStatic(Environment.class)
             .spyStatic(UserHandle.class)
             .afterSessionFinished(
