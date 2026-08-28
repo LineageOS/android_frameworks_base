@@ -27,6 +27,14 @@
       "name": "FrameworksMockingServicesTests_android_server_pm"
     },
     {
+      "name": "MultiuserTests",
+      "options": [
+        {
+          "include-filter": "com.android.server.pm"
+        }
+      ]
+    },
+    {
       "file_patterns": ["(/|^)PackageManagerService\\.java","(/|^)UserManagerService\\.java"],
       "name": "CtsAppCloningDeviceTestCases",
       "options": [
@@ -609,6 +617,9 @@
           "exclude-annotation": "androidx.test.filters.FlakyTest"
         }
       ]
+    },
+    {
+      "name": "MultiuserIntegrationTests"
     }
   ],
   "desktop-presubmit": [
