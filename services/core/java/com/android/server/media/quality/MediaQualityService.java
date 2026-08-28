@@ -168,6 +168,11 @@ public class MediaQualityService extends SystemService {
     private static final int RETRY_DELAY_MS = 3000;
     private static final int MAX_RETRY_COUNT = 5;
 
+    /** Returns {@code true} if the Media Quality HAL service is declared on this device. */
+    public static boolean isServiceDeclared() {
+        return ServiceManager.isDeclared(IMediaQuality.DESCRIPTOR + "/default");
+    }
+
     public MediaQualityService(Context context) {
         super(context);
         mContext = context;
