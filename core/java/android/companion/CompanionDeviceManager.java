@@ -477,7 +477,7 @@ public final class CompanionDeviceManager {
      */
     @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
-    public static final int MESSAGE_ONEWAY_CROSS_DEVICE_TRUST_OOB_RANGING = 0x2B544F52; // +TOR
+    public static final int MESSAGE_ONEWAY_CROSS_DEVICE_TRUST_OOB_RANGING = 0x43544F52; // +TOR
 
     /**
      * Message channel assigned to Cross-Device Trust payloads.
