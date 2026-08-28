@@ -37,6 +37,7 @@ import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Process;
@@ -248,12 +249,17 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
                                             result != null
                                                     ? result.getDecisionCode()
                                                     : DECISION_DENY;
+                                    String reason =
+                                            result != null ? result.getReason() : "Unknown";
                                     try {
                                         callback.onError(
                                                 AppInteractionException.ERROR_UNKNOWN,
                                                 "Session update is blocked by safety policy."
                                                         + " Decision code: "
-                                                        + decisionCode);
+                                                        + decisionCode
+                                                        + (reason.isEmpty()
+                                                                ? ""
+                                                                : ". Reason: " + reason));
                                     } catch (RemoteException re) {
                                         Slog.w(TAG, "Failed to send update callback", re);
                                     }
@@ -400,18 +406,33 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
      * Evaluates a safety event within this session's safety evaluation scope.
      *
      * @param event The safety event to evaluate.
+     * @param cancellationSignal A signal to cancel the safety evaluation, or {@code null}.
      * @return An {@link AndroidFuture} containing the {@link SafetyEvaluationResult},
      *         or {@code null} if safety evaluation is not active on this session (e.g.
      *         disabled or optional extension library not installed).
      */
     @Nullable
     public AndroidFuture<SafetyEvaluationResult> evaluateSafetyEvent(
-            @NonNull SafetyEvent event) {
+            @NonNull SafetyEvent event,
+            @Nullable CancellationSignal cancellationSignal) {
         FutureSafetyEvaluationScope scope = mSafetyScope;
         if (scope == null) {
             return null;
         }
-        return scope.evaluateEvent(event);
+        return scope.evaluateEvent(event, cancellationSignal);
+    }
+
+    /**
+     * Evaluates a safety event on this session's safety scope.
+     *
+     * @param event The safety event to evaluate.
+     * @return Future with evaluation result, or {@code null} if evaluation is not possible (e.g.
+     *         disabled or optional extension library not installed).
+     */
+    @Nullable
+    public AndroidFuture<SafetyEvaluationResult> evaluateSafetyEvent(
+            @NonNull SafetyEvent event) {
+        return evaluateSafetyEvent(event, /* cancellationSignal= */ null);
     }
 
     private int getPackageUid(@NonNull Context context, @NonNull String packageName) {
@@ -536,12 +557,17 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
                                         result != null
                                                 ? result.getDecisionCode()
                                                 : DECISION_DENY;
+                                String reason =
+                                        result != null ? result.getReason() : "Unknown";
                                 try {
                                     callback.onError(
                                             AppInteractionException.ERROR_UNKNOWN,
                                             "Session creation is blocked by safety policy."
                                                     + " Decision code: "
-                                                    + decisionCode);
+                                                    + decisionCode
+                                                    + (reason.isEmpty()
+                                                            ? ""
+                                                            : ". Reason: " + reason));
                                 } catch (RemoteException re) {
                                     Slog.w(TAG, "Failed to send error callback", re);
                                 }

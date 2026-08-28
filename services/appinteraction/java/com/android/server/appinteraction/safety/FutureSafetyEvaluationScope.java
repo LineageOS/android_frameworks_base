@@ -21,6 +21,7 @@ import static com.android.extensions.safetyevaluator.SafetyEvaluationResult.DECI
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
+import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
 
@@ -92,12 +93,14 @@ public final class FutureSafetyEvaluationScope implements AutoCloseable {
      *     fails, the future completes exceptionally with {@link SafetyEvaluatorException}.
      */
     @NonNull
-    public AndroidFuture<SafetyEvaluationResult> evaluateEvent(@NonNull SafetyEvent event) {
+    public AndroidFuture<SafetyEvaluationResult> evaluateEvent(
+            @NonNull SafetyEvent event,
+            @Nullable CancellationSignal cancellationSignal) {
         Objects.requireNonNull(event);
         AndroidFuture<SafetyEvaluationResult> future = new AndroidFuture<>();
         mScope.evaluateEvent(
                 event,
-                /* cancellationSignal= */ null,
+                cancellationSignal,
                 Runnable::run,
                 new OutcomeReceiver<>() {
                     @Override
@@ -112,6 +115,18 @@ public final class FutureSafetyEvaluationScope implements AutoCloseable {
                     }
                 });
         return future;
+    }
+
+    /**
+     * Evaluates a safety event asynchronously.
+     *
+     * @param event The safety event to evaluate.
+     * @return An {@link AndroidFuture} with the {@link SafetyEvaluationResult}. If evaluation
+     *     fails, the future completes exceptionally with {@link SafetyEvaluatorException}.
+     */
+    @NonNull
+    public AndroidFuture<SafetyEvaluationResult> evaluateEvent(@NonNull SafetyEvent event) {
+        return evaluateEvent(event, /* cancellationSignal= */ null);
     }
 
     @Override
