@@ -2386,6 +2386,8 @@ public class JobStatusTest {
         }
     }
 
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
     @Test
     public void testLogJobStateChanged_Started() {
         JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
@@ -2405,6 +2407,8 @@ public class JobStatusTest {
         );
     }
 
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
     @Test
     public void testLogJobStateChanged_Scheduled() {
         JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT).build();
@@ -2421,6 +2425,8 @@ public class JobStatusTest {
                 false, 0L, 0L, 0L, 0L);
     }
 
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
     @Test
     public void testLogJobStateChanged_Cancelled() {
         JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT).build();
@@ -2437,6 +2443,8 @@ public class JobStatusTest {
                 false, 0L, 0L, 0L, 0L);
     }
 
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
     @Test
     public void testLogJobStateChanged_Finished() {
         JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT).build();
@@ -2578,5 +2586,103 @@ public class JobStatusTest {
                 .thenReturn(true);
 
         assertEquals(RESTRICTED_INDEX, job.getEffectiveStandbyBucket());
+    }
+
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testLogJobStateChanged_Started_withCategory() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus jobStatus = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+
+        jobStatus.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__STARTED,
+                JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN,
+                JobProtoEnums.STOP_REASON_UNDEFINED,
+                JobStatus.packStatesToBits(jobStatus),
+                1000L, /* jobStartLatencyMs */
+                android.app.ActivityManager.PROCESS_STATE_TOP,
+                false, /* aggressiveBackoff */
+                0L, 0L, 0L, 0L /* systemMeasured bytes */
+        );
+    }
+
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testLogJobStateChanged_Scheduled_withCategory() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus jobStatus = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+
+        jobStatus.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED,
+                JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN,
+                JobProtoEnums.STOP_REASON_UNDEFINED,
+                JobStatus.packStatesToBits(jobStatus)
+                        & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_SCHEDULE,
+                0L,
+                android.app.ActivityManager.PROCESS_STATE_TOP,
+                false, 0L, 0L, 0L, 0L);
+    }
+
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testLogJobStateChanged_Cancelled_withCategory() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus jobStatus = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+
+        jobStatus.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED,
+                JobParameters.INTERNAL_STOP_REASON_CANCELED,
+                JobParameters.STOP_REASON_CANCELLED_BY_APP,
+                JobStatus.packStatesToBits(jobStatus)
+                        & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_CANCEL,
+                0L,
+                android.app.ActivityManager.PROCESS_STATE_TOP,
+                false, 0L, 0L, 0L, 0L);
+    }
+
+    // TODO(b/553707527): This is currently a smoke test to avoid maintaining Mockito matchers
+    // for FrameworkStatsLog.write's many parameters. Verify it is called with expected parameters.
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testLogJobStateChanged_Finished_withCategory() {
+        final JobInfo jobInfo = new JobInfo.Builder(1234, TEST_JOB_COMPONENT)
+                .setCategory(JobInfo.CATEGORY_APP_UPDATES)
+                .build();
+        final JobStatus jobStatus = createJobStatus(jobInfo, TEST_PACKAGE, 1234, null, "test");
+
+        jobStatus.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED,
+                JobProtoEnums.INTERNAL_STOP_REASON_SUCCESSFUL_FINISH,
+                JobParameters.STOP_REASON_UNDEFINED,
+                JobStatus.packStatesToBits(jobStatus),
+                1000L /* jobStartLatencyMs */,
+                android.app.ActivityManager.PROCESS_STATE_TOP,
+                false, 0L, 0L, 0L, 0L);
+    }
+
+    @Test
+    @EnableFlags(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public void testGetCategoryForLogging() {
+        assertEquals(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_APP_UPDATES,
+                JobStatus.getCategoryForLogging(JobInfo.CATEGORY_APP_UPDATES));
+        assertEquals(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_NONE,
+                JobStatus.getCategoryForLogging(JobInfo.CATEGORY_NONE));
+        assertEquals(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_UNSPECIFIED,
+                JobStatus.getCategoryForLogging(-1));
     }
 }
