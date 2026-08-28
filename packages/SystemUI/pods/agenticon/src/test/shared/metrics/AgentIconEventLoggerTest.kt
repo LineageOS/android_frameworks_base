@@ -68,7 +68,7 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
                 mainContent = EventMainContentModel(text = "Event Text"),
                 instanceId = fakeInstanceId,
             )
-        underTest.logWhisperShown(testPkgName, event)
+        underTest.logTaskWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_APPEARED.id)
@@ -85,10 +85,34 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
                 mainContent = EventMainContentModel(text = "Contextual Event Text"),
                 instanceId = fakeInstanceId,
             )
-        underTest.logWhisperShown(testPkgName, event)
+        underTest.logContextualWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_APPEARED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
+    }
+
+    @Test
+    fun logTaskWhisperClicked() = kosmos.runTest {
+        val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(123)
+        underTest.logTaskWhisperClicked(testPkgName, fakeInstanceId)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_CLICKED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
+    }
+
+    @Test
+    fun logContextualWhisperClicked() = kosmos.runTest {
+        val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(456)
+        underTest.logContextualWhisperClicked(testPkgName, fakeInstanceId)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_CLICKED.id)
         assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
         assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
     }

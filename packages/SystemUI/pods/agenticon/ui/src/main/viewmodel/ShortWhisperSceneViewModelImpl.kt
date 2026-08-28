@@ -86,6 +86,7 @@ constructor(
                     }
                 }
             if (clickActionLaunched) {
+                interactor.logClick()
                 dismiss(reason = "user click")
             }
         }
