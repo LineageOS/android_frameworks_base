@@ -465,7 +465,8 @@ final class AppLockOverlayController {
                 return false;
             }
 
-            final boolean taskHasAppLockOverlay = isActivityAppLockOverlay(topNonFinishingActivity);
+            final boolean taskHasAppLockOverlay = isActivityAppLockOverlay(topNonFinishingActivity)
+                    || mPendingActivityOverlayTargets.contains(topNonFinishingActivity);
             final String owningPackage = task.realActivity.getPackageName();
 
             // Scan visible leaf TaskFragments to support Activity Embedding splits where multiple
@@ -482,7 +483,8 @@ final class AppLockOverlayController {
                 }
 
                 final boolean taskFragmentHasAppLockOverlay =
-                        taskHasAppLockOverlay || isActivityAppLockOverlay(topActivity);
+                        taskHasAppLockOverlay || isActivityAppLockOverlay(topActivity)
+                                || mPendingActivityOverlayTargets.contains(topActivity);
 
                 final TaskFragmentLockVisibility contentVisibilityState =
                         evaluateTaskFragmentLockVisibility(taskFragment, packageName, owningPackage,

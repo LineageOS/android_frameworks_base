@@ -796,6 +796,53 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
+    public void testGetAppLockTaskVisibilityState_pendingTaskOverlayTarget() {
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setComponent(TEST_COMPONENT_1)
+                .build();
+
+        activity.setVisibleRequested(true);
+        task.setVisibleRequested(true);
+
+        mAppLockOverlayController.mPendingActivityOverlayTargets.add(activity);
+
+        assertThat(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY)
+                .isEqualTo(mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                        TEST_USER_ID_1));
+    }
+
+    @Test
+    public void testGetAppLockTaskVisibilityState_pendingTaskFragmentOverlayTarget() {
+        final Task task = createLockedTask(/* isVisible= */ true);
+
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .build();
+        taskFragment.setVisibleRequested(true);
+        final ActivityRecord activityInFragment = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+
+        // Move into TaskFragment
+        activityInFragment.reparent(taskFragment, POSITION_TOP);
+        taskFragment.positionChildAt(POSITION_TOP, activityInFragment, false);
+
+        activityInFragment.setVisibleRequested(true);
+        taskFragment.setVisibleRequested(true);
+        task.setVisibleRequested(true);
+
+        mAppLockOverlayController.mPendingActivityOverlayTargets.add(activityInFragment);
+
+        assertThat(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY)
+                .isEqualTo(mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                        TEST_USER_ID_1));
+    }
+
+    @Test
     public void getAppLockTaskVisibilityState_taskFragmentWithOverlay_returnsAllHaveOverlay() {
         // GIVEN a visible task
         final Task task = createLockedTask(/* isVisible= */ true);
