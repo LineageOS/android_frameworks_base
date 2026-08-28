@@ -30,6 +30,7 @@ import com.android.systemui.qs.tiles.base.domain.actions.qsTileIntentUserInputHa
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInputTestKtx
 import com.android.systemui.qs.tiles.dialog.InternetDialogManager
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
+import com.android.systemui.settings.FakeUserFileManager
 import com.android.systemui.statusbar.connectivity.AccessPointController
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionsRepository
@@ -79,9 +80,11 @@ class MobileDataTileUserActionInteractorTest : SysuiTestCase() {
             intentHandler,
             dialogFactory,
             kosmos.testDispatcher,
+            kosmos.testDispatcher,
             dialogTransitionAnimator,
             internetDialogManager,
             accessPointController,
+            FakeUserFileManager(),
         )
 
     @Before
