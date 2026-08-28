@@ -274,11 +274,9 @@ public class RegisteredAppStoreController {
             @Override
             public void onAllowlistStatusChanged(@NonNull SignedPackage signedPackage,
                     int userId, boolean allowlisted) {
-                if (DEBUG) {
-                    Slog.i(TAG, "onAllowlistStatusChanged: package="
-                            + signedPackage.getPackageName() + ", userId=" + userId
-                            + ", allowlisted=" + allowlisted);
-                }
+                Slog.i(TAG, "onAllowlistStatusChanged: package="
+                        + signedPackage.getPackageName() + ", userId=" + userId
+                        + ", allowlisted=" + allowlisted);
                 if (allowlisted) {
                     mHandler.post(() -> handlePackageAllowlisted(signedPackage, userId));
                 } else {
@@ -333,11 +331,9 @@ public class RegisteredAppStoreController {
                 final String packageName = roleHolders.get(i);
                 boolean qualified = checkPackageQualified(snapshot, packageName, userId);
                 if (!qualified) {
-                    if (DEBUG) {
-                        Slog.i(TAG, "Package " + packageName
-                                + " holds ROLE_REGISTERED_APP_STORE but is not qualified for "
-                                + user + "; revoking role");
-                    }
+                    Slog.i(TAG, "Package " + packageName
+                            + " holds ROLE_REGISTERED_APP_STORE but is not qualified for "
+                            + user + "; revoking role");
                     revokeRole(packageName, user, mHandler::post, /* onComplete= */ null,
                             /* updateTransitionStatus= */ true);
                 } else {
@@ -483,10 +479,8 @@ public class RegisteredAppStoreController {
             mRoleManager.removeRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
                     /* flags= */ 0, user, executor, result -> {
                         if (result) {
-                            if (DEBUG) {
-                                Slog.i(TAG, "Successfully revoked ROLE_REGISTERED_APP_STORE from "
-                                         + packageName + " for user " + user);
-                            }
+                            Slog.i(TAG, "Successfully revoked ROLE_REGISTERED_APP_STORE from "
+                                    + packageName + " for user " + user);
                             if (updateTransitionStatus) {
                                 final int userId = user.getIdentifier();
                                 if (android.permission.flags.Flags.registeredAppStore()) {
@@ -608,10 +602,8 @@ public class RegisteredAppStoreController {
             mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
                     /* flags= */ 0, user, executor, result -> {
                         if (result) {
-                            if (DEBUG) {
-                                Slog.i(TAG, "Successfully granted ROLE_REGISTERED_APP_STORE to "
-                                        + packageName + " for user " + user);
-                            }
+                            Slog.i(TAG, "Successfully granted ROLE_REGISTERED_APP_STORE to "
+                                    + packageName + " for user " + user);
                             if (updateTransitionStatus) {
                                 final int userId = user.getIdentifier();
                                 updateRegisteredAppStoreTransitionState(
