@@ -53,22 +53,28 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
         val keyboard =
             uinputDeviceRule.createKeyboard(
                 instrumentation = instrumentation,
-                keys =
-                    listOf(
-                        EvdevInputEventCodes.KEY_ENTER.toString(),
-                        EvdevInputEventCodes.KEY_DOWN.toString(),
-                    ),
+                keys = listOf("KEY_TAB", "KEY_DOWN", "KEY_ENTER"),
             )
         // Search for a specific app to be able to validate it's been open
         val calculatorAppIcon =
             tapl.launchedAppState.taskbar
                 .openAllAppsFromKeyboardShortcut()
                 .qsb
+                .showSearchResult()
                 .searchForInput(calculatorApp.appName)
                 .findAppIcon(calculatorApp.appName)
 
-        sendKeyPress(keyboard, EvdevInputEventCodes.KEY_DOWN)
-        calculatorAppIcon.waitForFocus("down key press")
+        val isFloatingSearchBar = com.android.launcher3.Flags.allAppsFloatingSearchBar()
+        val keyCode =
+            if (isFloatingSearchBar) {
+                EvdevInputEventCodes.KEY_TAB
+            } else {
+                EvdevInputEventCodes.KEY_DOWN
+            }
+        val focusReason = if (isFloatingSearchBar) "tab key press" else "down key press"
+
+        sendKeyPress(keyboard, keyCode)
+        calculatorAppIcon.waitForFocus(focusReason)
         sendKeyPress(keyboard, EvdevInputEventCodes.KEY_ENTER)
         wmHelper
             .StateSyncBuilder()
