@@ -15,6 +15,7 @@
  */
 
 package com.android.server.personalcontext.component.client;
+
 import static com.android.server.personalcontext.component.client.BaseServiceClientComponent.UNBIND_TIMEOUT_MS;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -67,11 +68,19 @@ import java.util.Queue;
 import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class BaseServiceClientComponentTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private static final BaseServiceClientComponent.Injector TEST_INJECTOR =
+            new BaseServiceClientComponent.Injector() { };
+
+    private static final int TEST_MAX_PENDING_CALLS = TEST_INJECTOR.getMaxPendingCalls();
+    private static final long TEST_BINDER_CONNECTION_TIMEOUT_MS =
+            TEST_INJECTOR.getBinderConnectionTimeoutMs();
 
     @Mock
     private Context mContext;
@@ -98,7 +107,9 @@ public class BaseServiceClientComponentTest {
                 AccessController accessController,
                 UUID componentId,
                 ServiceInfo serviceInfo,
-                UserHandle userHandle, Executor executor, Handler handler) {
+                UserHandle userHandle,
+                Executor executor,
+                Handler handler) {
             super(
                     context,
                     accessController,
@@ -107,7 +118,8 @@ public class BaseServiceClientComponentTest {
                     userHandle,
                     executor,
                     handler,
-                    new OperatingModeProvider());
+                    new OperatingModeProvider(),
+                    TEST_INJECTOR);
         }
 
         @Override
@@ -130,16 +142,7 @@ public class BaseServiceClientComponentTest {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = "com.foo.bar";
         serviceInfo.name = "baz";
-        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
 
-        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
-            @Override
-            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
-                receivedCallbacks.push(opCallback);
-            }
-        };
-
-        // Request an operation on service, opening the connection.
         final TestServiceClientComponent component = new TestServiceClientComponent(
                 mContext,
                 mAccessController,
@@ -606,6 +609,106 @@ public class BaseServiceClientComponentTest {
         component.release();
 
         verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CLIENT_MEMORY_LEAK_FIX)
+    public void testMaxPendingCalls_dropsNewCallsWhenExceeded() {
+        final TestServiceClientComponent component = createComponent();
+        final int totalCalls = TEST_MAX_PENDING_CALLS + 2;
+
+        // Queue calls exceeding the max.
+        for (int i = 0; i < totalCalls; i++) {
+            component.runOp();
+        }
+        mFakeExecutor.runAll();
+
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.add(opCallback);
+            }
+        };
+
+        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+        connectionCaptor.getValue().onServiceConnected(mock(ComponentName.class),
+                testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // Exactly TEST_MAX_PENDING_CALLS should have been executed, newer calls have been dropped.
+        assertThat(receivedCallbacks).hasSize(TEST_MAX_PENDING_CALLS);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CLIENT_MEMORY_LEAK_FIX)
+    public void testMaxPendingCalls_flagDisabled_doesNotDropNewCalls() {
+        final TestServiceClientComponent component = createComponent();
+        final int totalCalls = TEST_MAX_PENDING_CALLS + 2;
+
+        // Queue calls exceeding the max.
+        for (int i = 0; i < totalCalls; i++) {
+            component.runOp();
+        }
+        mFakeExecutor.runAll();
+
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.add(opCallback);
+            }
+        };
+
+        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+        connectionCaptor.getValue().onServiceConnected(mock(ComponentName.class),
+                testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // When flag is disabled, all calls should be dispatched
+        assertThat(receivedCallbacks).hasSize(totalCalls);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_CLIENT_MEMORY_LEAK_FIX})
+    public void testBindWatchdogTimeout_triggersForceStopWhenNotConnected() {
+        final TestServiceClientComponent component = createComponent();
+
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Verify bindServiceAsUser was called
+        verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+        verify(mContext, never()).unbindService(any());
+
+        // Timeout the bind call.
+        mTestLooper.moveTimeForward(TEST_BINDER_CONNECTION_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Force stop should unbind the service
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_CLIENT_MEMORY_LEAK_FIX})
+    public void testBindWatchdogTimeout_cancelledOnServiceConnected() {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+
+        connectComponent(component, receivedCallbacks);
+
+        // Timeout the bind call.
+        mTestLooper.moveTimeForward(TEST_BINDER_CONNECTION_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Because service connected, timeout was cancelled and unbind was not called
+        verify(mContext, never()).unbindService(any());
     }
 
     private ServiceConnection connectToService(TestServiceClientComponent component) {
