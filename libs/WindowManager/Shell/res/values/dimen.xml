@@ -27,6 +27,9 @@
     <!-- The height of the PiP actions container in which the actions are vertically centered. -->
     <dimen name="pip_action_size">48dp</dimen>
 
+    <!-- The height and minimum width of the PiP UMO primary action button. -->
+    <dimen name="pip_umo_primary_action_height">48dp</dimen>
+
     <!-- The width and height of the PiP action asset drawn within the container. -->
     <dimen name="pip_action_inner_size">20dp</dimen>
 
