@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
@@ -115,6 +116,7 @@ import androidx.test.filters.MediumTest;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.window.flags.Flags;
 
 import org.junit.Assert;
@@ -132,6 +134,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.lang.reflect.Field;
 
 /**
  * Test class for {@link Task}.
@@ -3387,6 +3390,46 @@ public class TaskTests extends WindowTestsBase {
         assertNotNull(info.taskDescription);
         assertNull(info.taskDescription.getLabel());
         assertEquals(0, info.taskDescription.getPrimaryColor());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testIsSecure_dlpScreenCaptureDisallowed() throws Exception {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isScreenCaptureDisallowed(eq(task.effectiveUid)))
+                .thenReturn(true);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        final Field field = WindowManagerService.class.getDeclaredField("mDlpManagerInternal");
+        field.setAccessible(true);
+        field.set(mWm, dlpManager);
+        try {
+            assertTrue(task.isSecure());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+            field.set(mWm, null);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testIsSecure_dlpScreenCaptureAllowed() throws Exception {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isScreenCaptureDisallowed(eq(task.effectiveUid)))
+                .thenReturn(false);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        final Field field = WindowManagerService.class.getDeclaredField("mDlpManagerInternal");
+        field.setAccessible(true);
+        field.set(mWm, dlpManager);
+        try {
+            assertFalse(task.isSecure());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+            field.set(mWm, null);
+        }
     }
 
     @Test
