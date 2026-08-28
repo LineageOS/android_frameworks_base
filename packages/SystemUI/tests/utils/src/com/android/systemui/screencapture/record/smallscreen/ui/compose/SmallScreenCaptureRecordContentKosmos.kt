@@ -24,6 +24,7 @@ import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptu
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.cameraBackgroundPickerViewModelFactory
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.markupColorPickerViewModelFactory
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.smallScreenCaptureRecordViewModelFactory
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.touchableBoundsViewModelFactory
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 
 fun Kosmos.smallScreenCaptureRecordContent(
@@ -38,4 +39,5 @@ fun Kosmos.smallScreenCaptureRecordContent(
         markupColorPickerViewModelFactory = markupColorPickerViewModelFactory,
         cameraViewModelFactory = screenCaptureCameraViewModelFactory,
         cameraTransformationViewModelFactory = screenCaptureCameraTransformationViewModelFactory,
+        touchableBoundsViewModelFactory = touchableBoundsViewModelFactory,
     )

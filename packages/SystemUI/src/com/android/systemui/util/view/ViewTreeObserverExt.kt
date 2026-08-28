@@ -17,14 +17,18 @@
 package com.android.systemui.util.view
 
 import android.view.ViewTreeObserver
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 suspend fun ViewTreeObserver.listenToComputeInternalInsets(
     fillBounds: ViewTreeObserver.InternalInsetsInfo.() -> Unit
-) =
+): Nothing {
     suspendCancellableCoroutine<Unit> { continuation ->
-        val listener =
-            ViewTreeObserver.OnComputeInternalInsetsListener { inoutInfo -> fillBounds(inoutInfo) }
+        val listener = ViewTreeObserver.OnComputeInternalInsetsListener { inoutInfo ->
+            fillBounds(inoutInfo)
+        }
         addOnComputeInternalInsetsListener(listener)
         continuation.invokeOnCancellation { removeOnComputeInternalInsetsListener(listener) }
     }
+    awaitCancellation()
+}
