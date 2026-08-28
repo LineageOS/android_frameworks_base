@@ -209,9 +209,12 @@ private fun AgentUi(
                 ),
         ) {
             val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
+            val whisperStartPadding =
+                (insetStart + iconStartPadding - AgentIconDimensions.WhisperStartOffset)
+                    .coerceAtLeast(0.dp)
             ShortWhisperScene(
                 agentIconViewModel = viewModel,
-                modifier = Modifier.padding(start = insetStart + iconStartPadding),
+                modifier = Modifier.padding(start = whisperStartPadding),
             )
         }
     }
@@ -223,6 +226,9 @@ object AgentIconDimensions {
     val IconSize = 20.sp
     val WhisperHeight = StatusBarDimensions.ChipHeight
     val IconInWhisperSize = 20.dp
+
+    /** Offset of the Agent Icon from the Small Whisper inset. */
+    val WhisperStartOffset = 16.dp
 
     /** The spacing between trailing icons. */
     val IconSpacing = 2.dp
