@@ -235,8 +235,22 @@ public class ProtoLogCommandHandlerTest {
                         eq("MY_GROUP"), eq("MY_OTHER_GROUP"));
     }
 
+    @Test
+    public void handlesDumpCommand() {
+        final ProtoLogCommandHandler cmdHandler =
+                new ProtoLogCommandHandler(mProtoLogConfigurationService, mPrintWriter);
+
+        cmdHandler.exec(mMockBinder, FileDescriptor.in, FileDescriptor.out,
+                FileDescriptor.err, new String[] { "dump" });
+
+        Mockito.verify(mProtoLogConfigurationService, times(1))
+                .dump(eq(mPrintWriter));
+    }
+
     private void validateOnHelpPrinted() {
         Mockito.verify(mPrintWriter, times(1)).println(endsWith("help"));
+        Mockito.verify(mPrintWriter, times(1))
+                .println(endsWith("dump"));
         Mockito.verify(mPrintWriter, times(1))
                 .println(endsWith("groups (list | status)"));
         Mockito.verify(mPrintWriter, times(1))

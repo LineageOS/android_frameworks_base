@@ -673,6 +673,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     protected void readyToLogToLogcat() {
+        Log.i(LOG_TAG, "ProtoLog ready to log to logcat");
         mLogcatReady = true;
     }
 
@@ -780,9 +781,9 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     private void logToLogcat(@Nullable Throwable tr, @NonNull String tag, @NonNull LogLevel level,
             @NonNull Message message, @Nullable Object[] args) {
         if (!mLogcatReady) {
-            Log.w(LOG_TAG, "Trying to log a protolog message with hash "
-                    + message.getMessageHash() + " to logcat before the service is ready to accept "
-                    + "such requests.");
+            Log.w(LOG_TAG, "Trying to log a protolog message (tag=" + tag
+                    + ", hash=" + message.getMessageHash()
+                    + ") to logcat before the service is ready to accept such requests.");
             return;
         }
 
@@ -1104,6 +1105,9 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         if (!validateGroups(logger, groups)) {
             return -1;
         }
+
+        Log.i(LOG_TAG, "Setting logcat logging to " + value + " for groups: "
+                + Arrays.toString(groups));
 
         synchronized (mLogGroupsLock) {
             for (int i = 0; i < groups.length; i++) {

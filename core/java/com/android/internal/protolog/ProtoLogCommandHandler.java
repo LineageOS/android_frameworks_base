@@ -54,10 +54,17 @@ public class ProtoLogCommandHandler extends ShellCommand {
         }
 
         return switch (cmd) {
+            case "dump" -> handleDump();
             case "groups" -> handleGroupsCommands(getNextArg());
             case "logcat" -> handleLogcatCommands(getNextArg());
             default -> handleDefaultCommands(cmd);
         };
+    }
+
+    private int handleDump() {
+        final PrintWriter pw = getOutPrintWriter();
+        mProtoLogConfigurationService.dump(pw);
+        return 0;
     }
 
     @Override
@@ -78,6 +85,9 @@ public class ProtoLogCommandHandler extends ShellCommand {
         pw.println("ProtoLog commands:");
         pw.println("  help");
         pw.println("    Print this help text.");
+        pw.println();
+        pw.println("  dump");
+        pw.println("    Dumps the internal state of the ProtoLog service.");
         pw.println();
         pw.println("  groups (list | status)");
         pw.println("    list - Lists all ProtoLog groups registered with ProtoLog service");
