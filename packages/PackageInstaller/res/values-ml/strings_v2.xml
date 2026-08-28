@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"രജിസ്റ്റർ ചെയ്ത ആപ്പ് സ്റ്റോറുകളെ കുറിച്ച് "<annotation id="link">"കൂടുതലറിയുക"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"സ്റ്റോർ ഇൻസ്റ്റാൾ ചെയ്തു"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"സ്റ്റോർ അപ്ഡേറ്റ് ചെയ്തു"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ടാബ്‌ലെറ്റിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ടിവിയിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ഫോണിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>

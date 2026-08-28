@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"পঞ্জীকৃত এপ্‌ ষ্ট’ৰৰ বিষয়ে "<annotation id="link">"অধিক জানক"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"ষ্ট’ৰ ইনষ্টল কৰা হৈছে"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ষ্ট’ৰ আপডে’ট কৰা হৈছে"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"এই এপ্‌টোৱে সাধাৰণতে &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ৰ পৰা আপডে’ট লাভ কৰে। অন্য এটা উৎস ব্যৱহাৰ কৰি আপডে’ট কৰিলে, আপুনি যিকোনো উৎসৰ পৰা আপোনাৰ টেবলেটত অনাগত আপডে’টসমূহ পাব পাৰে। এপৰ কাৰ্যক্ষমতা সলনি হ’ব পাৰে।"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"এই এপ্‌টোৱে সাধাৰণতে &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ৰ পৰা আপডে’ট লাভ কৰে। অন্য এটা উৎস ব্যৱহাৰ কৰি আপডে’ট কৰিলে, আপুনি যিকোনো উৎসৰ পৰা আপোনাৰ টিভিত অনাগত আপডে’টসমূহ পাব পাৰে। এপৰ কাৰ্যক্ষমতা সলনি হ’ব পাৰে।"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"এই এপ্‌টোৱে সাধাৰণতে &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ৰ পৰা আপডে’ট লাভ কৰে। অন্য এটা উৎস ব্যৱহাৰ কৰি আপডে’ট কৰিলে, আপুনি যিকোনো উৎসৰ পৰা আপোনাৰ ফ’নত অনাগত আপডে’টসমূহ পাব পাৰে। এপৰ কাৰ্যক্ষমতা সলনি হ’ব পাৰে।"</string>

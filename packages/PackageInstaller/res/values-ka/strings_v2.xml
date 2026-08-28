@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"შეიტყვეთ მეტი"</annotation>" რეგისტრირებული აპების მაღაზიების შესახებ"</string>
     <string name="title_store_installed" msgid="381818133713397157">"მაღაზია დაინსტალირდა"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"მაღაზია განახლდა"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"როგორც წესი, ეს აპი განახლებებს იღებს &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;-იდან. შესაძლოა, მომავალი განახლებები თქვენს ტაბლეტზე მიიღოთ ნებისმიერი წყაროდან განახლებისთვის სხვა წყაროს გამოყენების შემთხვევაში. შესაძლოა, აპის ფუნქციები შეიცვალოს."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"როგორც წესი, ეს აპი განახლებებს იღებს &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;-იდან. შესაძლოა, მომავალი განახლებები თქვენს ტელევიზორზე მიიღოთ ნებისმიერი წყაროდან განახლებისთვის სხვა წყაროს გამოყენების შემთხვევაში. შესაძლოა, აპის ფუნქციები შეიცვალოს."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"ეს აპი, როგორც წესი, განახლებებს იღებს &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;-ისგან. თუ განახლებისთვის სხვა წყაროს გამოიყენებთ, მომავალში აპის განახლებები შეიძლება თქვენს ტელეფონზე არსებული ნებისმიერი წყაროდან მიიღოთ."</string>

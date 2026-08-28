@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"नोंदणी केलेल्या ॲप स्टोअरविषयी "<annotation id="link">"अधिक जाणून घ्या"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"स्टोअर इंस्टॉल केले आहे"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"स्टोअर अपडेट केले आहे"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या टॅबलेटवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या टीव्हीवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"या अ‍ॅपला सामान्यतः &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; कडून अपडेट मिळतात. वेगळा स्रोत वापरून अपडेट केल्याने, तुम्हाला तुमच्या फोनवरील कोणत्याही स्रोताकडून भविष्यातील अपडेट मिळू शकतात. अ‍ॅपची कार्यक्षमता बदलू शकते."</string>

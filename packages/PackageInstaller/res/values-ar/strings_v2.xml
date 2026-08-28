@@ -21,7 +21,7 @@
     <string name="title_install_blocked" msgid="8292546042865448054">"التثبيت محظور"</string>
     <string name="title_three_button_unknown_source" msgid="958180097614673619">"‏السماح لـ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; بتثبيت التطبيقات؟"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"جارٍ تجهيز التطبيق…"</string>
-    <string name="title_install" msgid="6806728682404990326">"هل المطلوب تثبيت هذا التطبيق؟"</string>
+    <string name="title_install" msgid="6806728682404990326">"تثبيت هذا التطبيق؟"</string>
     <string name="title_installing" msgid="3738380766257176010">"جارٍ التثبيت…"</string>
     <string name="title_installed" msgid="6551855346109302601">"تم تثبيت التطبيق"</string>
     <string name="title_reinstall" msgid="1750856338036455388">"هل المطلوب إعادة تثبيت هذا التطبيق؟"</string>
@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"مزيد من المعلومات"</annotation>" حول متاجر التطبيقات المسجَّلة"</string>
     <string name="title_store_installed" msgid="381818133713397157">"تم تثبيت المتجر"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"تم تحديث المتجر"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"‏يتلقّى هذا التطبيق التحديثات عادةً من &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. فإذا استخدمت مصدرًا آخر لتحديثه، قد يتلقّى تحديثات في المستقبل من أي مصدر على جهازك اللوحي. وقد تتغير وظائف التطبيق."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"‏يتلقّى هذا التطبيق التحديثات عادةً من &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. فإذا استخدمت مصدرًا آخر لتحديثه، قد يتلقّى تحديثات في المستقبل من أي مصدر على تلفزيونك. وقد تتغير وظائف التطبيق."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"‏يتلقّى هذا التطبيق التحديثات عادةً من &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. فإذا استخدمت مصدرًا آخر لتحديثه، قد يتلقّى تحديثات في المستقبل من أي مصدر على هاتفك. وقد تتغير وظائف التطبيق."</string>

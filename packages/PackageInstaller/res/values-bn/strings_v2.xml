@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"রেজিস্টার করা অ্যাপ স্টোর সম্পর্কে "<annotation id="link">"আরও জানুন"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"স্টোর ইনস্টল করা হয়েছে"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"স্টোর আপডেট করা হয়েছে"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার ট্যাবলেটে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার টিভিতে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার ফোনে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>

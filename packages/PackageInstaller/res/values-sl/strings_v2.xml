@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Več informacij"</annotation>" o registriranih trgovinah z aplikacijami"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Trgovina je nameščena"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Trgovina je posodobljena"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Ta aplikacija običajno prejema posodobitve iz vira &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Če jo posodobite iz drugega vira, boste prihodnje posodobitve v tabličnem računalniku morda prejemali iz katerega koli vira. Funkcija aplikacije se lahko spremeni."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Ta aplikacija običajno prejema posodobitve iz vira &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Če jo posodobite iz drugega vira, boste prihodnje posodobitve v televizorju morda prejemali iz katerega koli vira. Funkcija aplikacije se lahko spremeni."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Ta aplikacija običajno prejema posodobitve iz vira &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Če jo posodobite iz drugega vira, boste prihodnje posodobitve v telefonu morda prejemali iz katerega koli vira. Funkcija aplikacije se lahko spremeni."</string>
