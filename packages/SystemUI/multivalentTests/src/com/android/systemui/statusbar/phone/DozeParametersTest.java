@@ -45,6 +45,7 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.doze.AlwaysOnDisplayPolicy;
 import com.android.systemui.doze.DozeScreenState;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.flags.DisableSceneContainer;
 import com.android.systemui.keyguard.domain.interactor.DozeInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
@@ -167,6 +168,7 @@ public class DozeParametersTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableSceneContainer
     public void testSetControlScreenOffAnimation_setsDozeAfterScreenOff_correctly() {
         // If we want to control screen off, we do NOT want PowerManager to doze after screen off.
         // Obviously.
@@ -180,6 +182,7 @@ public class DozeParametersTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableSceneContainer
     public void testGetWallpaperAodDuration_when_shouldControlScreenOff() {
         mDozeParameters.setControlScreenOffAnimation(true);
         Assert.assertEquals(
@@ -236,6 +239,7 @@ public class DozeParametersTest extends SysuiTestCase {
      * the correct value depending on whether we want to control screen off.
      */
     @Test
+    @DisableSceneContainer
     public void testControlUnlockedScreenOffAnimation_dozeAfterScreenOff_false() {
         mDozeParameters.mKeyguardVisibilityCallback.onKeyguardVisibilityChanged(true);
 

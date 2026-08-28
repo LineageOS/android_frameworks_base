@@ -323,7 +323,11 @@ public class DozeParameters implements
             return;
         }
         mControlScreenOffAnimation = controlScreenOffAnimation;
-        mPowerManager.setDozeAfterScreenOff(!controlScreenOffAnimation);
+
+        // Handled in ControlScreenOffInteractor.
+        if (!SceneContainerFlag.isEnabled()) {
+            mPowerManager.setDozeAfterScreenOff(!controlScreenOffAnimation);
+        }
     }
 
     public void updateControlScreenOff() {
