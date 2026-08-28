@@ -132,6 +132,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.attributionCallback).isNotNull()
         event.attributionCallback?.invoke()
         verify(bridgeCallback).onWhisperLongClicked()
+
+        // Verify onWhisperDismissed is called when publishContextualEvent finishes
+        verify(bridgeCallback).onWhisperDismissed()
     }
 
     @Test

@@ -25,4 +25,8 @@ oneway interface IScreenWhisperBridgeCallback {
     /** Called when the user long-clicks on a Screen Whisper insight in SystemUI. */
     @RequiresNoPermission
     void onWhisperLongClicked();
+
+    /** Called when the Screen Whisper is dismissed or completed in SystemUI. */
+    @RequiresNoPermission
+    void onWhisperDismissed();
 }

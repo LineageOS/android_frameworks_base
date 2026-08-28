@@ -204,7 +204,14 @@ constructor(
                         Log.e(TAG, "Failed to send remote autofill long click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction, attributionCallback)
+                val dismissCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperDismissed()
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send remote autofill dismiss to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback, dismissCallback)
             }
 
             override fun showWhisper(
@@ -234,7 +241,14 @@ constructor(
                         Log.e(TAG, "Failed to send whisper long click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction, attributionCallback)
+                val dismissCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperDismissed()
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send whisper dismiss to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback, dismissCallback)
             }
 
             override fun dismissWhisper() {
@@ -247,6 +261,7 @@ constructor(
                 details: ExtractedDetails,
                 clickAction: EventClickAction? = null,
                 attributionCallback: (() -> Unit)? = null,
+                dismissCallback: (() -> Unit)? = null,
             ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
                 val whisperId = ++currentWhisperId
@@ -282,6 +297,7 @@ constructor(
                 serviceScope.launch {
                     interactor.publishContextualEvent(event)
                     resetWhisperState(whisperId)
+                    dismissCallback?.invoke()
                 }
             }
         }

@@ -310,6 +310,12 @@ public final class ScreenWhisperRenderer
                         insight,
                         InsightEvent.EVENT_USER_LONG_PRESS);
             }
+
+            @Override
+            @RequiresNoPermission
+            public void onWhisperDismissed() {
+                reportInsightEvent(insight, InsightEvent.EVENT_HIDE);
+            }
         };
     }
 
