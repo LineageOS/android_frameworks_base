@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.content.Intent.ACTION_SCREEN_OFF;
@@ -37,11 +37,13 @@ import static android.media.RoutingChangeInfo.SuggestionProviderFlags;
 import static android.permission.flags.Flags.accessLocalNetworkPermissionEnabled;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SESSION;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_DESELECT_ROUTE;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_RELEASE_SESSION;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_SELECT_ROUTE;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_TRANSFER_TO_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SESSION;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_DESELECT_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_RELEASE_SESSION;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_SELECT_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_TRANSFER_TO_ROUTE;
+
+import com.android.server.media.MediaServerUtils;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_COMMAND;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_ROUTE_ID;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_SESSION_ID;
@@ -127,7 +129,7 @@ import java.util.stream.Collectors;
  * Implements features related to {@link android.media.MediaRouter2} and
  * {@link android.media.MediaRouter2Manager}.
  */
-class MediaRouter2ServiceImpl {
+public class MediaRouter2ServiceImpl {
     private static final String TAG = "MR2ServiceImpl";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
@@ -299,7 +301,7 @@ class MediaRouter2ServiceImpl {
      * @see SystemMediaRoute2Provider2#maybeHandleVolumeKeyEventForSystemMediaSession
      */
 
-    /* package */ static boolean maybeHandleVolumeKeyEvent(
+    public static boolean maybeHandleVolumeKeyEvent(
             String callerLogTag, int direction, int suggestedStream) {
         var service = Flags.enableMirroringInMediaRouter2() ? sInstance.get() : null;
         var isRelevantStream =

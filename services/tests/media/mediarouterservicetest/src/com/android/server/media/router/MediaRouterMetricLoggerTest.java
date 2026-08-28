@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.media.MediaRoute2ProviderService.REASON_FAILED_TO_REROUTE_SYSTEM_MEDIA;
 import static android.media.MediaRoute2ProviderService.REASON_INVALID_COMMAND;
@@ -28,15 +28,15 @@ import static android.media.RoutingSessionInfo.TRANSFER_REASON_FALLBACK;
 import static android.media.RoutingSessionInfo.TRANSFER_REASON_SYSTEM_REQUEST;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SESSION;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SYSTEM_ROUTING_SESSION;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_DESELECT_ROUTE;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_RELEASE_SESSION;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_SCANNING_STARTED;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_SCANNING_STOPPED;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_SELECT_ROUTE;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_TRANSFER_TO_ROUTE;
-import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_UNSPECIFIED;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SESSION;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SYSTEM_ROUTING_SESSION;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_DESELECT_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_RELEASE_SESSION;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_SCANNING_STARTED;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_SCANNING_STOPPED;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_SELECT_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_TRANSFER_TO_ROUTE;
+import static com.android.server.media.router.MediaRouterMetricLogger.EVENT_TYPE_UNSPECIFIED;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SYSTEM_ROUTING_SESSION;
@@ -86,6 +86,7 @@ import android.os.SystemClock;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.media.MediaRouterStatsLog;
 
 import org.junit.Before;
 import org.junit.Rule;

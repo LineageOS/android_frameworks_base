@@ -40,13 +40,13 @@ import java.util.Set;
 /**
  * Monitors the state changes of audio players.
  */
-class AudioPlayerStateMonitor {
+public class AudioPlayerStateMonitor {
     private static final boolean DEBUG = MediaSessionService.DEBUG;
     private static String TAG = "AudioPlayerStateMonitor";
     /**
      * Listener for handling the active state changes of audio players.
      */
-    interface OnAudioPlayerActiveStateChangedListener {
+    public interface OnAudioPlayerActiveStateChangedListener {
         /**
          * Called when the active state of audio player is changed.
          *
@@ -117,7 +117,7 @@ class AudioPlayerStateMonitor {
      * @param context A context.
      * @return The constructed instance.
      */
-    static AudioPlayerStateMonitor getInstance(Context context) {
+    public static AudioPlayerStateMonitor getInstance(Context context) {
         return getInstance(context, Set.of());
     }
 
@@ -135,7 +135,7 @@ class AudioPlayerStateMonitor {
      *     AudioPlaybackConfiguration, boolean)}.
      * @return The constructed instance.
      */
-    static AudioPlayerStateMonitor getInstance(
+    public static AudioPlayerStateMonitor getInstance(
             Context context, Set<Integer> ignoredAudioUsageTypes) {
         return new AudioPlayerStateMonitor(context, ignoredAudioUsageTypes);
     }

@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
+import com.android.server.media.AudioPlayerStateMonitor;
 
 import android.Manifest;
 import android.annotation.NonNull;

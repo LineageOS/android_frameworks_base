@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.Manifest.permission.MEDIA_CONTENT_CONTROL;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
