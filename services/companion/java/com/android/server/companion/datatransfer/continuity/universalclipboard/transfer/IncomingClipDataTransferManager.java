@@ -149,7 +149,10 @@ public class IncomingClipDataTransferManager {
                 if (newClipToSet != null) {
                     final long ident = Binder.clearCallingIdentity();
                     try {
-                        mClipboardWrapper.setPrimaryClip(newClipToSet, associationId);
+                        mClipboardWrapper.setPrimaryClip(
+                                newClipToSet,
+                                associationId,
+                                mActiveTransfer.getReceivedTimestampMs());
                     } catch (Exception e) {
                         Slog.e(TAG, "Error when trying to set primary clip", e);
                     } finally {
@@ -170,7 +173,7 @@ public class IncomingClipDataTransferManager {
         }
     }
 
-    private void cancelActiveTransfer() {
+    public void cancelActiveTransfer() {
         synchronized (this) {
             if (mActiveTransfer != null) {
                 mTimeoutManager.cancelTimer(getTransferKey(mActiveTransfer));

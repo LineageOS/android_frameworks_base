@@ -43,7 +43,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
@@ -54,7 +53,6 @@ import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Bundle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.window.IDisplayAreaOrganizer;
@@ -574,7 +572,6 @@ public class WindowContainerTransactionTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
     public void testSetDisallowOverrideBoundsForChildren() {
         final Rect overrideBounds = new Rect(10, 10, 100, 100);
         final Rect emptyBounds = new Rect();
@@ -596,54 +593,13 @@ public class WindowContainerTransactionTests extends WindowTestsBase {
         assertEquals(emptyBounds, childTask.getResolvedOverrideBounds());
         // But the requested override bounds are NOT cleared.
         assertEquals(overrideBounds, childTask.getRequestedOverrideBounds());
-    }
 
-    @Test
-    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testSetAllowOverrideBoundsForOrganizedChildTasks() {
-        final Rect overrideBounds = new Rect(10, 10, 500, 500);
-        final Rect emptyBounds = new Rect();
-        final Task parentTask = createOrganizerTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
-                ACTIVITY_TYPE_STANDARD);
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setTaskDisplayArea(parentTask.getTaskDisplayArea())
-                .setParentTask(parentTask)
-                .build();
-
-        // By default, child task under organizer task disallows override bounds.
+        // Verifies the override bounds can be set even if the ancestor disallowed.
+        overrideBounds.offset(10, 10);
         childTask.setBounds(overrideBounds);
         assertEquals(overrideBounds, childTask.getRequestedOverrideBounds());
         assertEquals(emptyBounds, childTask.getResolvedOverrideBounds());
-
-        // Allowed the override bounds from the ancestor.
-        WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.setAllowOverrideBoundsForOrganizedChildTasks(parentTask.getTaskInfo().token, true);
-        applyTransaction(wct);
-
-        assertEquals(overrideBounds, childTask.getResolvedOverrideBounds());
     }
-
-    @Test
-    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testSetAllowOverrideBoundsForOrganizedChildTasks_flagDisabled_throwsException() {
-        final Task parentTask = createOrganizerTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
-                ACTIVITY_TYPE_STANDARD);
-        final WindowContainerTransaction wct = new WindowContainerTransaction();
-        assertThrows(UnsupportedOperationException.class, () ->
-                wct.setAllowOverrideBoundsForOrganizedChildTasks(
-                        parentTask.getTaskInfo().token, true));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testSetDisallowOverrideBoundsForChildren_flagEnabled_throwsException() {
-        final Task parentTask = createOrganizerTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
-                ACTIVITY_TYPE_STANDARD);
-        final WindowContainerTransaction wct = new WindowContainerTransaction();
-        assertThrows(UnsupportedOperationException.class, () ->
-                wct.setDisallowOverrideBoundsForChildren(parentTask.getTaskInfo().token, true));
-    }
-
 
     @Test
     public void testSetDisallowOverrideWindowingModeForChildren() {

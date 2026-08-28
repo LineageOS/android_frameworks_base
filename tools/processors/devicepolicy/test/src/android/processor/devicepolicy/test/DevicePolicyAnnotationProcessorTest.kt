@@ -58,6 +58,7 @@ class DevicePolicyAnnotationProcessorTest {
                     import android.processor.devicepolicy.IntegerResolutionMechanism;
                     import android.processor.devicepolicy.PolicyDefinition;
                     import android.app.admin.PolicyIdentifier;
+                    import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
         """
 
         fun loadTextResource(path: String): String {
@@ -97,7 +98,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
                         public static final PolicyIdentifier<Integer> LOST_POLICY =
-                            new PolicyIdentifier<>("LOST_POLICY");
+                            new SimplePolicyIdentifier<>("LOST_POLICY");
                     }
                 """
                     .trimIndent(),
@@ -142,7 +143,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
                         public static final PolicyIdentifier<Integer> TEST_POLICY =
-                            new PolicyIdentifier<>("TEST_POLICY");
+                            new SimplePolicyIdentifier<>("TEST_POLICY");
                     }
                 """
                     .trimIndent(),
@@ -178,7 +179,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> MY_POLICY =
-                        new PolicyIdentifier<>("MY_POLICY");
+                        new SimplePolicyIdentifier<>("MY_POLICY");
                 """,
                 packageName = "android.app.admin.policy",
                 className = "ClassA",
@@ -198,7 +199,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> MY_POLICY =
-                        new PolicyIdentifier<>("MY_POLICY");
+                        new SimplePolicyIdentifier<>("MY_POLICY");
                 """,
                 packageName = "android.app.admin.policy",
                 className = "ClassB",
@@ -238,7 +239,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Boolean> INVALID_TYPE =
-                    new PolicyIdentifier<>("INVALID_TYPE");
+                    new SimplePolicyIdentifier<>("INVALID_TYPE");
             """,
             expectedError =
                 "@IntegerPolicyDefinition can only be applied to policies of type java.lang.Integer",
@@ -258,7 +259,7 @@ class DevicePolicyAnnotationProcessorTest {
                         $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                 )
                 public static final PolicyIdentifier<Integer> INVALID_ANNOTATION =
-                    new PolicyIdentifier<>("INVALID_ANNOTATION");
+                    new SimplePolicyIdentifier<>("INVALID_ANNOTATION");
             """,
             expectedError =
                 "@PolicyDefinition can not be applied to any element, use a type-specific annotation such as @EnumPolicyDefinition instead",
@@ -278,7 +279,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> MISSING_DOCS =
-                    new PolicyIdentifier<>("MISSING_DOCS");
+                    new SimplePolicyIdentifier<>("MISSING_DOCS");
             """,
             expectedError = "Missing JavaDoc",
         )
@@ -300,7 +301,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> EMPTY_SCOPE_POLICY =
-                    new PolicyIdentifier<>("EMPTY_SCOPE");
+                    new SimplePolicyIdentifier<>("EMPTY_SCOPE");
             """,
             expectedError = "allowedScopes must not be empty",
         )
@@ -322,7 +323,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> EMPTY_SCOPE_POLICY =
-                    new PolicyIdentifier<>("INVALID_SCOPE");
+                    new SimplePolicyIdentifier<>("INVALID_SCOPE");
             """,
             expectedError = "allowedScopes contains an unknown value",
         )
@@ -344,7 +345,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> UNDEFINED_SCOPE =
-                    new PolicyIdentifier<>("UNDEFINED_SCOPE");
+                    new SimplePolicyIdentifier<>("UNDEFINED_SCOPE");
             """,
             expectedError = "allowedScopes contains an unknown value",
         )
@@ -366,7 +367,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> INVALID_AFFECTED_RESOURCE_POLICY =
-                    new PolicyIdentifier<>("INVALID_AFFECTED_RESOURCE");
+                    new SimplePolicyIdentifier<>("INVALID_AFFECTED_RESOURCE");
             """,
             expectedError = "affectedResource is set to an unknown value",
         )
@@ -388,7 +389,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> UNSPECIFIED_AFFECTED_RESOURCE_POLICY =
-                    new PolicyIdentifier<>("UNSPECIFIED_AFFECTED_RESOURCE");
+                    new SimplePolicyIdentifier<>("UNSPECIFIED_AFFECTED_RESOURCE");
             """,
             expectedError = "affectedResource is set to an unknown value",
         )
@@ -411,7 +412,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> INVALID_PERMISSION =
-                    new PolicyIdentifier<>("INVALID_PERMISSION");
+                    new SimplePolicyIdentifier<>("INVALID_PERMISSION");
             """,
             expectedError = "requiredCrossUserPermission was set to",
         )
@@ -439,7 +440,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> INVALID_DPC_TYPES =
-                    new PolicyIdentifier<>("INVALID_DPC_TYPES");
+                    new SimplePolicyIdentifier<>("INVALID_DPC_TYPES");
             """,
             expectedError =
                 "For streamlined policy annotation, if either of deviceOwner and managedProfileOwnerOfOrganizationOwnedDevice is ALLOWED",
@@ -469,7 +470,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> VALID_UNEQUAL_DPC_TYPES =
-                    new PolicyIdentifier<>("VALID_UNEQUAL_DPC_TYPES");
+                    new SimplePolicyIdentifier<>("VALID_UNEQUAL_DPC_TYPES");
             """
         )
     }
@@ -492,7 +493,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> FULL_USERS_ONLY_POLICY =
-                    new PolicyIdentifier<>("FULL_USERS_ONLY_POLICY");
+                    new SimplePolicyIdentifier<>("FULL_USERS_ONLY_POLICY");
             """
             )
 
@@ -515,7 +516,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 private PolicyIdentifier<Integer> MISSING_MODIFIERS =
-                    new PolicyIdentifier<>("MISSING_MODIFIERS");
+                    new SimplePolicyIdentifier<>("MISSING_MODIFIERS");
             """,
             expectedErrors =
                 listOf("Field must be static", "Field must be public", "Field must be final"),
@@ -539,7 +540,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> INVALID_INITIALIZER =
-                    new PolicyIdentifier<>(INVALID_INITIALIZER_KEY);
+                    new SimplePolicyIdentifier<>(INVALID_INITIALIZER_KEY);
             """,
             expectedError = "the argument to the constructor is not a literal",
         )
@@ -561,7 +562,7 @@ class DevicePolicyAnnotationProcessorTest {
                         resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> INVALID_KEY_POLICY =
-                    new PolicyIdentifier<>("WRONG_KEY_POLICY");
+                    new SimplePolicyIdentifier<>("WRONG_KEY_POLICY");
             """,
             expectedError = "the argument to the constructor should be \"INVALID_KEY_POLICY\"",
         )
@@ -583,7 +584,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> FLAGGED_POLICY =
-                            new PolicyIdentifier<>("FLAGGED_POLICY");
+                            new SimplePolicyIdentifier<>("FLAGGED_POLICY");
                 """
             )
 
@@ -638,7 +639,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> TEST_DEVICE_CONTROLLER_ROLE_ALLOWED =
-                            new PolicyIdentifier<>("TEST_DEVICE_CONTROLLER_ROLE_ALLOWED");
+                            new SimplePolicyIdentifier<>("TEST_DEVICE_CONTROLLER_ROLE_ALLOWED");
                 """
             )
 
@@ -671,6 +672,53 @@ class DevicePolicyAnnotationProcessorTest {
 
         assertThat(generatedProto.policyMetadataList)
             .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyMetadataList)
+    }
+
+    // TODO: b/493550644 - Remove this test when the migration is complete.
+    @Test
+    fun test_legacyPolicyIdentifier_compilesSuccessfully() {
+        val snippet =
+            """
+                /** Legacy form with PolicyIdentifier directly. */
+                @IntegerPolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<Integer> LEGACY_POLICY =
+                        new PolicyIdentifier<>("LEGACY_POLICY");
+            """
+        val result = compiler.compileExpectSuccess(snippet)
+        org.junit.Assert.assertEquals(1, result.policyMetadataCount)
+        org.junit.Assert.assertEquals(
+            "LEGACY_POLICY",
+            result.getPolicyMetadata(0).identifier.fieldName,
+        )
+    }
+
+    @Test
+    fun test_qualifiedPolicyIdentifierSimplePolicyIdentifier_failsToCompile() {
+        val snippet =
+            """
+                /** Qualified PolicyIdentifier.SimplePolicyIdentifier without direct import. */
+                @IntegerPolicyDefinition(
+                        base = @PolicyDefinition(
+                                allowedScopes = { POLICY_SCOPE_USER },
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                        ),
+                        resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                )
+                public static final PolicyIdentifier<Integer> QUALIFIED_POLICY =
+                        new PolicyIdentifier.SimplePolicyIdentifier<>("QUALIFIED_POLICY");
+            """
+        compiler.compileExpectError(
+            snippet,
+            expectedError = "found type PolicyIdentifier.SimplePolicyIdentifier<> instead",
+        )
     }
 
     @Test
@@ -707,7 +755,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> FILE_TEST_POLICY =
-                        new PolicyIdentifier<>("FILE_TEST_POLICY");
+                        new SimplePolicyIdentifier<>("FILE_TEST_POLICY");
 
                     /**
                     * Documenting the nested class.
@@ -730,7 +778,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
                         public static final PolicyIdentifier<Integer> NESTED_POLICY =
-                            new PolicyIdentifier<>("NESTED_POLICY");
+                            new SimplePolicyIdentifier<>("NESTED_POLICY");
                     }
                 }
                 """
@@ -768,7 +816,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> OTHER_FILE_TEST_POLICY =
-                        new PolicyIdentifier<>("OTHER_FILE_TEST_POLICY");
+                        new SimplePolicyIdentifier<>("OTHER_FILE_TEST_POLICY");
                 }
                 """
                     .trimIndent(),
@@ -848,7 +896,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> TEST_POLICY =
-                        new PolicyIdentifier<>("TEST_POLICY");
+                        new SimplePolicyIdentifier<>("TEST_POLICY");
                 }
                 """
                     .trimIndent(),
@@ -893,7 +941,7 @@ class DevicePolicyAnnotationProcessorTest {
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> FILE_TEST_POLICY =
-                        new PolicyIdentifier<>("FILE_TEST_POLICY");
+                        new SimplePolicyIdentifier<>("FILE_TEST_POLICY");
 
                     /** javadoc */
                     public static final class NestedClass {
@@ -907,7 +955,7 @@ class DevicePolicyAnnotationProcessorTest {
                                 resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                         )
                         public static final PolicyIdentifier<Integer> NESTED_POLICY =
-                            new PolicyIdentifier<>("NESTED_POLICY");
+                            new SimplePolicyIdentifier<>("NESTED_POLICY");
                     }
                 }
                 """

@@ -189,7 +189,99 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     }
 
     @Test
+    public void getEstimatedMinMenuSize_portrait_zeroOrOneRegularActions_minPortraitWidth() {
+        List<RemoteAction> actions = new ArrayList<>();
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        // Portrait bounds (width < height)
+        mPipUmoMenuView.setActions(new Rect(0, 0, 100, 150), actions, null, primary);
+
+        Size size = mPipUmoMenuView.getEstimatedMinMenuSize();
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int expectedWidth = Math.round(PipUmoMenuSpec.BREAKPOINT_PORTRAIT_MIN_WIDTH_DP * density);
+
+        assertEquals(expectedWidth, size.getWidth());
+    }
+
+    @Test
+    public void getEstimatedMinMenuSize_portrait_twoOrMoreRegularActions_midPortraitWidth() {
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        // Portrait bounds (width < height)
+        mPipUmoMenuView.setActions(new Rect(0, 0, 100, 150), actions, null, primary);
+
+        Size size = mPipUmoMenuView.getEstimatedMinMenuSize();
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int expectedWidth = Math.round(PipUmoMenuSpec.BREAKPOINT_PORTRAIT_MID_WIDTH_DP * density);
+
+        assertEquals(expectedWidth, size.getWidth());
+    }
+
+    @Test
+    public void getEstimatedMinMenuSize_landscape_zeroOrOneRegularActions_minLandscapeWidth() {
+        List<RemoteAction> actions = new ArrayList<>();
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        // Landscape bounds (width > height)
+        mPipUmoMenuView.setActions(new Rect(0, 0, 150, 100), actions, null, primary);
+
+        Size size = mPipUmoMenuView.getEstimatedMinMenuSize();
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int expectedWidth = Math.round(PipUmoMenuSpec.BREAKPOINT_LANDSCAPE_MIN_WIDTH_DP * density);
+
+        assertEquals(expectedWidth, size.getWidth());
+    }
+
+    @Test
+    public void getEstimatedMinMenuSize_landscape_twoOrMoreRegularActions_scrubberLandscapeWidth() {
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        // Landscape bounds (width > height)
+        mPipUmoMenuView.setActions(new Rect(0, 0, 150, 100), actions, null, primary);
+
+        Size size = mPipUmoMenuView.getEstimatedMinMenuSize();
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int expectedWidth = Math.round(PipUmoMenuSpec.BREAKPOINT_LANDSCAPE_MIN_WIDTH_DP * density);
+
+        assertEquals(expectedWidth, size.getWidth());
+    }
+
+    private void createMenuViewWithAccentColor(int accentColor) {
+        android.content.res.Resources.Theme spyTheme = org.mockito.Mockito.spy(mContext.getTheme());
+        android.content.res.TypedArray mockTypedArray = mock(android.content.res.TypedArray.class);
+
+        org.mockito.Mockito.doAnswer(invocation -> {
+            int[] attrs = invocation.getArgument(0);
+            if (attrs != null && attrs.length > 0 && attrs[0] == android.R.attr.colorAccent) {
+                return mockTypedArray;
+            }
+            return invocation.callRealMethod();
+        }).when(spyTheme).obtainStyledAttributes(org.mockito.ArgumentMatchers.any(int[].class));
+
+        when(mockTypedArray.getColor(
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(accentColor);
+
+        android.content.Context contextWrapper = new android.content.ContextWrapper(mContext) {
+            @Override
+            public android.content.res.Resources.Theme getTheme() {
+                return spyTheme;
+            }
+        };
+        mPipUmoMenuView = new PipUmoMenuView(contextWrapper, mMockController, mMockExecutor,
+                mMockHandler, mMockPipUiEventLogger);
+    }
+
+    @Test
     public void setActions_primaryAction_tintsIconDark() {
+        createMenuViewWithAccentColor(0xFFFFFFFF); // High-contrast white accent
+
         RemoteAction primaryAction = mock(RemoteAction.class);
         Icon mockIcon = mock(Icon.class);
         when(primaryAction.getIcon()).thenReturn(mockIcon);
@@ -208,6 +300,31 @@ public class PipUmoMenuViewTest extends ShellTestCase {
 
         // Verify tinting: 0xFF1C1C17 (black-ish color per UI mock)
         verify(mockDrawable).setTint(0xFF1C1C17);
+    }
+
+    @Test
+    public void setActions_primaryAction_lowContrastBackground_tintsIconWhite() {
+        createMenuViewWithAccentColor(0xFF000000); // Low-contrast black accent
+
+        RemoteAction primaryAction = mock(RemoteAction.class);
+        Icon mockIcon = mock(Icon.class);
+        when(primaryAction.getIcon()).thenReturn(mockIcon);
+        when(primaryAction.isEnabled()).thenReturn(true);
+
+        mPipUmoMenuView.setActions(new Rect(0, 0, 100, 100), Collections.emptyList(),
+                null /* closeAction */, primaryAction);
+
+        // Capture the listener passed to loadDrawableAsync
+        ArgumentCaptor<Icon.OnDrawableLoadedListener> listenerCaptor =
+                ArgumentCaptor.forClass(Icon.OnDrawableLoadedListener.class);
+        verify(mockIcon).loadDrawableAsync(any(), listenerCaptor.capture(), any());
+
+        Drawable mockDrawable = mock(Drawable.class);
+        listenerCaptor.getValue().onDrawableLoaded(mockDrawable);
+
+        // Verify tinting: android.graphics.Color.WHITE because of low contrast with
+        // dark background accent
+        verify(mockDrawable).setTint(android.graphics.Color.WHITE);
     }
 
     @Test
@@ -370,8 +487,8 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     }
 
     @Test
-    public void setActions_portraitWidthLessThan212dp_limitsTo1RegularAction() {
-        // Portrait, 144dp <= width < 212dp (e.g. 180px with 1.0 density)
+    public void setActions_portraitWidthLessThan192dp_limitsTo1RegularAction() {
+        // Portrait, 144dp <= width < 192dp (e.g. 180px with 1.0 density)
         float density = mContext.getResources().getDisplayMetrics().density;
         int width = (int) (180 * density);
         int height = (int) (250 * density);
@@ -405,8 +522,8 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     }
 
     @Test
-    public void setActions_portraitWidthGreaterThanOrEqualTo212dp_noLimitRegularActions() {
-        // Portrait, width >= 212dp (e.g. 250px with 1.0 density)
+    public void setActions_portraitWidthGreaterThanOrEqualTo192dp_noLimitRegularActions() {
+        // Portrait, width >= 192dp (e.g. 250px with 1.0 density)
         float density = mContext.getResources().getDisplayMetrics().density;
         int width = (int) (250 * density);
         int height = (int) (300 * density);
@@ -431,11 +548,11 @@ public class PipUmoMenuViewTest extends ShellTestCase {
     }
 
     @Test
-    public void setActions_landscapeWidthLessThan284dp_limitsTo1RegularAction() {
-        // Landscape, width < 284dp (e.g. 280px with 1.0 density)
+    public void setActions_landscapeWidthLessThan192dp_limitsTo1RegularAction() {
+        // Landscape, width < 192dp (e.g. 180px with 1.0 density)
         float density = mContext.getResources().getDisplayMetrics().density;
-        int width = (int) (280 * density);
-        int height = (int) (180 * density);
+        int width = (int) (180 * density);
+        int height = (int) (150 * density);
         Rect landscapeBounds = new Rect(0, 0, width, height);
         List<RemoteAction> actions = new ArrayList<>();
         actions.add(createRemoteAction("Secondary 1"));
@@ -453,13 +570,13 @@ public class PipUmoMenuViewTest extends ShellTestCase {
                 actionViewsCount++;
             }
         }
-        assertEquals("Should only add 1 regular action view when landscape width < 284dp",
+        assertEquals("Should only add 1 regular action view when landscape width < 192dp",
                 1, actionViewsCount);
     }
 
     @Test
-    public void setActions_landscapeWidthBetween284dpAnd320dp_noLimitRegularActions() {
-        // Landscape, 284dp <= width < 320dp (e.g. 300px with 1.0 density)
+    public void setActions_landscapeWidthBetween192dpAnd320dp_noLimitRegularActions() {
+        // Landscape, 192dp <= width < 320dp (e.g. 300px with 1.0 density)
         float density = mContext.getResources().getDisplayMetrics().density;
         int width = (int) (300 * density);
         int height = (int) (180 * density);
@@ -480,7 +597,7 @@ public class PipUmoMenuViewTest extends ShellTestCase {
                 actionViewsCount++;
             }
         }
-        assertEquals("Should add all regular action views when landscape width >= 284dp",
+        assertEquals("Should add all regular action views when landscape width >= 192dp",
                 2, actionViewsCount);
     }
 

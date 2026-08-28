@@ -68,7 +68,7 @@ class EnumProcessorTest {
                             resolutionMechanism = @EnumResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> SIMPLE_ENUM_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_ENUM_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_ENUM_POLICY");
                 """
             )
 
@@ -166,7 +166,7 @@ class EnumProcessorTest {
                         resolutionMechanism = @EnumResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
                 """,
             expectedError =
                 "The Protobuf enum value '0' is reserved for the default *_UNSPECIFIED case " +
@@ -205,7 +205,7 @@ class EnumProcessorTest {
                         resolutionMechanism = @EnumResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Integer> AUTO_TIME =
-                    new PolicyIdentifier<>("AUTO_TIME");
+                    new SimplePolicyIdentifier<>("AUTO_TIME");
             """
         )
     }
@@ -240,7 +240,7 @@ class EnumProcessorTest {
                         resolutionMechanism = @EnumResolutionMechanism()
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "In @EnumResolutionMechanism, a resolution mechanism must be set.",
         )
@@ -282,7 +282,7 @@ class EnumProcessorTest {
                         )
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError =
                 "In @EnumResolutionMechanism, a single resolution mechanism can be selected.",
@@ -324,7 +324,7 @@ class EnumProcessorTest {
                         })
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "mostRestrictive contains duplicate values: ENUM_ENTRY_FIRST",
         )
@@ -365,7 +365,7 @@ class EnumProcessorTest {
                         })
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "mostRestrictive contains unexpected values: 5,9",
         )
@@ -403,7 +403,7 @@ class EnumProcessorTest {
                         })
                 )
                 public static final PolicyIdentifier<Integer> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "mostRestrictive must also contain: ENUM_ENTRY_LAST",
         )
@@ -437,7 +437,7 @@ class EnumProcessorTest {
                                     mostRestrictive = {ENUM_ENTRY_1})
                     )
                     public static final PolicyIdentifier<Integer> MOST_RESTRICTIVE_ENUM_POLICY =
-                            new PolicyIdentifier<>("MOST_RESTRICTIVE_ENUM_POLICY");
+                            new SimplePolicyIdentifier<>("MOST_RESTRICTIVE_ENUM_POLICY");
                 """
             )
 
@@ -512,7 +512,7 @@ class EnumProcessorTest {
                             resolutionMechanism = @EnumResolutionMechanism(notCoexistable = true)
                     )
                     public static final PolicyIdentifier<Integer> NOT_COEXISTANT_ENUM_POLICY =
-                            new PolicyIdentifier<>("NOT_COEXISTANT_ENUM_POLICY");
+                            new SimplePolicyIdentifier<>("NOT_COEXISTANT_ENUM_POLICY");
                 """
             )
 

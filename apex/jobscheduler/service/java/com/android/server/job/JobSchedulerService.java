@@ -97,6 +97,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.ParcelDuration;
 import android.os.ParcelFileDescriptor;
+import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -5056,6 +5057,10 @@ public class JobSchedulerService extends com.android.server.SystemService
      * Binder stub trampoline implementation
      */
     final class JobSchedulerStub extends IJobScheduler.Stub {
+        JobSchedulerStub() {
+            super(PermissionEnforcer.fromContext(getContext()));
+        }
+
         // Enforce that only the app itself (or shared uid participant) can schedule a
         // job that runs one of the app's services, as well as verifying that the
         // named service properly requires the BIND_JOB_SERVICE permission
@@ -5426,6 +5431,27 @@ public class JobSchedulerService extends com.android.server.SystemService
 
             final long ident = Binder.clearCallingIdentity();
             try {
+                return JobSchedulerService.this.getPendingJob(
+                        uid, validateNamespace(namespace), jobId);
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+
+        @Override
+        @EnforcePermission(Manifest.permission.DUMP)
+        public JobInfo getPendingJobForPackage(@UserIdInt int userId, String packageName,
+                String namespace, int jobId) {
+            super.getPendingJobForPackage_enforcePermission();
+
+            Objects.requireNonNull(packageName, "packageName cannot be null");
+
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                final int uid = mLocalPM.getPackageUid(packageName, 0, userId);
+                if (uid < 0) {
+                    return null;
+                }
                 return JobSchedulerService.this.getPendingJob(
                         uid, validateNamespace(namespace), jobId);
             } finally {

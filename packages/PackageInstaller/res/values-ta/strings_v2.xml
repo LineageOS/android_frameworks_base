@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"பதிவுசெய்யப்பட்ட ஆப்ஸ்ஸ்டோர்கள் குறித்து "<annotation id="link">"மேலும் தெரிந்துகொள்ளுங்கள்"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"ஸ்டோர் நிறுவப்பட்டது"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ஸ்டோர் புதுப்பிக்கப்பட்டது"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"பொதுவாக இந்த ஆப்ஸ் &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; இல் இருந்து புதுப்பிப்புகளைப் பெறும். வேறு உரிமையாளர் மூலம் புதுப்பித்தால் எதிர்காலத்தில் டேப்லெட்டில் இடம்பெற்றுள்ள எந்த உரிமையாளரிடம் இருந்தும் புதுப்பிப்புகளைப் பெறக்கூடும். ஆப்ஸ் செயல்பாடுகள் மாறுபடக்கூடும்."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"பொதுவாக இந்த ஆப்ஸ் &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; இல் இருந்து புதுப்பிப்புகளைப் பெறும். வேறு உரிமையாளர் மூலம் புதுப்பித்தால் எதிர்காலத்தில் டிவியில் இடம்பெற்றுள்ள எந்த உரிமையாளரிடம் இருந்தும் புதுப்பிப்புகளைப் பெறக்கூடும். ஆப்ஸ் செயல்பாடுகள் மாறுபடக்கூடும்."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"பொதுவாக இந்த ஆப்ஸ் &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; இல் இருந்து புதுப்பிப்புகளைப் பெறும். வேறு உரிமையாளர் மூலம் புதுப்பித்தால் எதிர்காலத்தில் மொபைலில் இடம்பெற்றுள்ள எந்த உரிமையாளரிடம் இருந்தும் புதுப்பிப்புகளைப் பெறக்கூடும். ஆப்ஸ் செயல்பாடுகள் மாறுபடக்கூடும்."</string>

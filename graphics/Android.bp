@@ -21,13 +21,25 @@ package {
 aidl_interface {
     name: "imagedecoder_aidl_interface",
     unstable: true,
+    host_supported: true,
     local_include_dir: "aidl",
+    imports: [
+        "android.gui.arect",
+        "android.gui.size",
+    ],
+    include_dirs: [
+        "frameworks/base/core/java",
+        "frameworks/base/graphics/java",
+    ],
     srcs: [
         "aidl/**/*.aidl",
     ],
     backend: {
         java: {
             enabled: true,
+        },
+        cpp: {
+            enabled: false,
         },
         ndk: {
             enabled: true,

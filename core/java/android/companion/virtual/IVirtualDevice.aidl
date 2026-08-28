@@ -34,6 +34,8 @@ import android.graphics.Point;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
 import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
+import android.hardware.input.BaseVirtualTouchDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -151,7 +153,7 @@ interface IVirtualDevice {
     /**
      * Creates a new dpad and registers it with the input framework with the given token.
      */
-    IVirtualDpad createVirtualDpad(in VirtualDpadConfig config, IBinder token);
+    IVirtualDpad createVirtualDpad(in BaseVirtualInputDeviceConfig config, IBinder token);
 
     /**
      * Creates a new keyboard and registers it with the input framework with the given token.
@@ -161,29 +163,30 @@ interface IVirtualDevice {
     /**
      * Creates a new mouse and registers it with the input framework with the given token.
      */
-    IVirtualMouse createVirtualMouse(in VirtualMouseConfig config, IBinder token);
+    IVirtualMouse createVirtualMouse(in BaseVirtualInputDeviceConfig config, IBinder token);
 
     /**
      * Creates a new touchscreen and registers it with the input framework with the given token.
      */
-    IVirtualTouchscreen createVirtualTouchscreen(in VirtualTouchscreenConfig config, IBinder token);
+    IVirtualTouchscreen createVirtualTouchscreen(in BaseVirtualTouchDeviceConfig config,
+            IBinder token);
 
     /**
      * Creates a new navigation touchpad and registers it with the input framework with the given
      * token.
      */
     IVirtualNavigationTouchpad createVirtualNavigationTouchpad(
-            in VirtualNavigationTouchpadConfig config, IBinder token);
+            in BaseVirtualTouchDeviceConfig config, IBinder token);
 
     /**
      * Creates a new stylus and registers it with the input framework with the given token.
      */
-    IVirtualStylus createVirtualStylus(in VirtualStylusConfig config, IBinder token);
+    IVirtualStylus createVirtualStylus(in BaseVirtualTouchDeviceConfig config, IBinder token);
 
     /**
      * Creates a new rotary encoder and registers it with the input framework with the given token.
      */
-    IVirtualRotaryEncoder createVirtualRotaryEncoder(in VirtualRotaryEncoderConfig config,
+    IVirtualRotaryEncoder createVirtualRotaryEncoder(in BaseVirtualInputDeviceConfig config,
             IBinder token);
 
     /**

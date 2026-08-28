@@ -160,6 +160,6 @@ public final class ActivityManagerServiceInjectorTest {
 
     private void mockUmIsUsersOnSecondaryDisplaysEnabled(boolean enabled) {
         Log.d(TAG, "Mocking UserManager.isUsersOnSecondaryDisplaysEnabled() to return " + enabled);
-        doReturn(enabled).when(() -> UserManager.isVisibleBackgroundUsersEnabled());
+        doReturn(enabled).when(() -> UserManager.isVisibleBackgroundFullUsersEnabled());
     }
 }

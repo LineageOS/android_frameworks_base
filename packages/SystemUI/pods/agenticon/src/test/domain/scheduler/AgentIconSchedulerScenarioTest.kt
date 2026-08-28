@@ -32,11 +32,13 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
 import com.android.systemui.coroutines.assertNotCompleted
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.statusbar.chips.domain.interactor.fakePrivacySensitiveChipInteractor
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Before
@@ -65,7 +67,7 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
     private fun createContextualEvent(text: String = "Contextual Text"): AgentContextualEventModel =
         AgentContextualEventModel(mainContent = EventMainContentModel(text = text))
 
-    private fun createStateModel(
+    private fun Kosmos.createStateModel(
         desc: String = "Icon State",
         shouldInterrupt: Boolean = false,
     ): AgentTaskStateModel =
@@ -75,6 +77,7 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
                     icon = Icon.createWithResource("android", android.R.drawable.ic_menu_add),
                     contentDescription = desc,
                     appPackageName = "test.pkg",
+                    userId = selectedUserInteractor.getSelectedUserId(),
                 ),
             clickAction = null,
             shouldLoopAnimation = false,

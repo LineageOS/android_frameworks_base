@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.UserHandle
+import android.provider.Settings
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -29,6 +30,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.policy.NextAlarmController
 import com.android.systemui.util.kotlin.emitOnStart
 import com.android.systemui.util.time.SystemClock
@@ -67,6 +69,7 @@ constructor(
     private val nextAlarmController: NextAlarmController,
     @param:Main private val configurationRepository: ConfigurationRepository,
     secureSettingsRepository: SecureSettingsRepository,
+    systemSettingsRepository: SystemSettingsRepository,
 ) : ClockRepository {
 
     override val showSeconds: StateFlow<Boolean> =
@@ -127,7 +130,7 @@ constructor(
      */
     private fun broadcastFlowForActions(
         vararg actionsToFilter: String,
-        user: UserHandle? = null,
+        user: UserHandle = UserHandle.ALL,
     ): Flow<Unit> {
         return broadcastDispatcher.broadcastFlow(
             filter = IntentFilter().apply { actionsToFilter.forEach(::addAction) },
@@ -138,14 +141,14 @@ constructor(
     /** [Flow] that emits `Unit` whenever the time settings have changed. */
     override val onTimeFormatChange: Flow<Unit> =
         merge(
-                broadcastFlowForActions(
-                    Intent.ACTION_TIMEZONE_CHANGED,
-                    Intent.ACTION_TIME_CHANGED,
-                    Intent.ACTION_USER_SWITCHED,
-                ),
-                configurationRepository.onAnyConfigurationChange,
-            )
-            .emitOnStart()
+            broadcastFlowForActions(
+                Intent.ACTION_TIMEZONE_CHANGED,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_USER_SWITCHED,
+            ),
+            configurationRepository.onAnyConfigurationChange,
+            systemSettingsRepository.intSetting(Settings.System.TIME_12_24, 0).map {},
+        )
 
     override val nextAlarmIntent: StateFlow<PendingIntent?> =
         callbackFlow {

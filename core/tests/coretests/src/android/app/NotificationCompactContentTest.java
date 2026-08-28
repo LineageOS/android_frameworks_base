@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.graphics.drawable.Icon;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -358,5 +359,126 @@ public class NotificationCompactContentTest {
         assertThat(resolvedContent.getText()).isNotNull();
         assertThat(resolvedContent.getText()).isInstanceOf(metricValueType);
         return metricValueType.cast(resolvedContent.getText());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_API_NOTIFICATION_CHIP, Flags.FLAG_API_METRIC_STYLE})
+    public void compactText_useStyleMetric_parcelsCorrectly() {
+        CompactText original = CompactText.useStyleMetric(2);
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeTypedObject(original, 0);
+            parcel.writeInt(0xDEADBEEF);
+            parcel.setDataPosition(0);
+
+            CompactText unparceled = parcel.readTypedObject(CompactText.CREATOR);
+            assertThat(unparceled).isNotNull();
+            assertThat(parcel.readInt()).isEqualTo(0xDEADBEEF);
+
+            Notification n = new Notification.Builder(mContext, "channel")
+                    .setCompactContent(new BasicCompactContent(CompactIcon.auto(), unparceled))
+                    .setStyle(new MetricStyle()
+                            .addMetric(new Metric(new FixedText("metric0"), "m0"))
+                            .addMetric(new Metric(new FixedText("metric1"), "m1"))
+                            .addMetric(new Metric(new FixedText("metric2"), "m2")))
+                    .build();
+            ResolvedBasicCompactContent resolved = resolveBasicCompactContent(n);
+            assertThat(resolved.getText()).isInstanceOf(FixedText.class);
+            assertThat(((FixedText) resolved.getText()).getValue().toString())
+                    .isEqualTo("metric2");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_API_NOTIFICATION_CHIP, Flags.FLAG_API_METRIC_STYLE})
+    public void compactText_useStyleMetricZero_parcelsCorrectly() {
+        CompactText original = CompactText.useStyleMetric(0);
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeTypedObject(original, 0);
+            parcel.writeInt(0xDEADBEEF);
+            parcel.setDataPosition(0);
+
+            CompactText unparceled = parcel.readTypedObject(CompactText.CREATOR);
+            assertThat(unparceled).isNotNull();
+            assertThat(parcel.readInt()).isEqualTo(0xDEADBEEF);
+
+            Notification n = new Notification.Builder(mContext, "channel")
+                    .setCompactContent(new BasicCompactContent(CompactIcon.auto(), unparceled))
+                    .setStyle(new MetricStyle()
+                            .addMetric(new Metric(new FixedText("metric0"), "m0"))
+                            .addMetric(new Metric(new FixedText("metric1"), "m1")))
+                    .build();
+            ResolvedBasicCompactContent resolved = resolveBasicCompactContent(n);
+            assertThat(resolved.getText()).isInstanceOf(FixedText.class);
+            assertThat(((FixedText) resolved.getText()).getValue().toString())
+                    .isEqualTo("metric0");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_API_NOTIFICATION_CHIP, Flags.FLAG_API_METRIC_STYLE})
+    public void compactText_fromMetricValue_parcelsCorrectly() {
+        CompactText original = CompactText.fromMetricValue(new FixedText("custom_val"));
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeTypedObject(original, 0);
+            parcel.writeInt(0xDEADBEEF);
+            parcel.setDataPosition(0);
+
+            CompactText unparceled = parcel.readTypedObject(CompactText.CREATOR);
+            assertThat(unparceled).isNotNull();
+            assertThat(parcel.readInt()).isEqualTo(0xDEADBEEF);
+
+            Notification n = new Notification.Builder(mContext, "channel")
+                    .setCompactContent(new BasicCompactContent(CompactIcon.auto(), unparceled))
+                    .build();
+            ResolvedBasicCompactContent resolved = resolveBasicCompactContent(n);
+            assertThat(resolved.getText()).isInstanceOf(FixedText.class);
+            assertThat(((FixedText) resolved.getText()).getValue().toString())
+                    .isEqualTo("custom_val");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_API_NOTIFICATION_CHIP, Flags.FLAG_API_METRIC_STYLE,
+            Flags.FLAG_API_NOTIFICATION_SEMANTIC_STYLE})
+    public void basicCompactContent_parcelingPreservesAllFields() {
+        BasicCompactContent original = new BasicCompactContent(
+                CompactIcon.auto(),
+                CompactText.useStyleMetric(1))
+                .setSemanticStyle(Notification.SEMANTIC_STYLE_CAUTION);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeTypedObject(original, 0);
+            parcel.writeInt(0xDEADBEEF);
+            parcel.setDataPosition(0);
+
+            BasicCompactContent unparceled = parcel.readTypedObject(BasicCompactContent.CREATOR);
+            assertThat(unparceled).isNotNull();
+            assertThat(parcel.readInt()).isEqualTo(0xDEADBEEF);
+
+            Notification n = new Notification.Builder(mContext, "channel")
+                    .setCompactContent(unparceled)
+                    .setStyle(new MetricStyle()
+                            .addMetric(new Metric(new FixedText("metric0"), "m0"))
+                            .addMetric(new Metric(new FixedText("metric1"), "m1")))
+                    .build();
+            ResolvedBasicCompactContent resolved = resolveBasicCompactContent(n);
+            assertThat(resolved.getSemanticStyle())
+                    .isEqualTo(Notification.SEMANTIC_STYLE_CAUTION);
+            assertThat(resolved.getText()).isInstanceOf(FixedText.class);
+            assertThat(((FixedText) resolved.getText()).getValue().toString())
+                    .isEqualTo("metric1");
+        } finally {
+            parcel.recycle();
+        }
     }
 }

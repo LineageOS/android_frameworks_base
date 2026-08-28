@@ -20,14 +20,10 @@ import android.app.ActivityOptions
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.platform.test.annotations.Presubmit
 import android.window.PreferredDisplayLaunchRuleData
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID
+import android.window.PreferredDisplayLaunchRuleData.MAX_RESOLVER
+import android.window.PreferredDisplayLaunchRuleData.MIN_RESOLVER
 import android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_TDA_FEATURE_AND_DISPLAY_ID
 import android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_TDA_TOKEN
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_ACTIVITY_TDA_EXCEPT_VISIBLE_TASK
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_DISPLAY_ID
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_TDA
-import android.window.PreferredDisplayLaunchRuleData.RESOLVER_TARGET_TASK_TDA
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.server.wm.DisplayLaunchRule.Result
@@ -79,37 +75,8 @@ class PreferredDisplayLaunchRuleTest : WindowTestsBase() {
     }
 
     @Test
-    fun testEvaluate_optionDisplayResolverDefaultConstructor_returnsDisplayFromOptionNonStop() {
-        val data = PreferredDisplayLaunchRuleData(
-            intArrayOf(RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID),
-        )
-        val rule = PreferredDisplayLaunchRule(mAtm, data)
-
-        val options = ActivityOptions.makeBasic()
-        options.launchDisplayId = mDisplayContent.displayId
-        val args = launchArgs(reason = "launchDisplay", options = options)
-
-        val result = rule.evaluate(args, initResult)
-
-        assertThat(result.taskDisplayArea).isEqualTo(mDisplayContent.defaultTaskDisplayArea)
-        assertThat(result.reason).isEqualTo("display-from-option=0")
-        assertThat(result.hasCandidate()).isTrue()
-        assertThat(result.isFinal).isFalse()
-    }
-
-    @Test
-    fun testEvaluate_allResolversEmptyContext_returnsNoPreferredDisplay() {
-        val resolvers =
-            intArrayOf(
-                RESOLVER_ACTIVITY_OPTIONS_TDA_TOKEN,
-                RESOLVER_ACTIVITY_OPTIONS_TDA_FEATURE_AND_DISPLAY_ID,
-                RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID,
-                RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_TDA,
-                RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_DISPLAY_ID,
-                RESOLVER_SOURCE_ACTIVITY_TDA_EXCEPT_VISIBLE_TASK,
-                RESOLVER_TARGET_TASK_TDA,
-                RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID,
-            )
+    fun testEvaluate_allResolversEmptyArgs_returnsNoPreferredDisplay() {
+        val resolvers = (MIN_RESOLVER..MAX_RESOLVER).toList().toIntArray()
         val data = PreferredDisplayLaunchRuleData(resolvers)
         val rule = PreferredDisplayLaunchRule(mAtm, data)
 
@@ -122,14 +89,14 @@ class PreferredDisplayLaunchRuleTest : WindowTestsBase() {
     }
 
     @Test
-    fun testEvaluate_optionDisplayAllFallbacks_returnsDisplayFromOption() {
+    fun testEvaluate_activityOptionsLaunchDisplayId_returnsDisplayFromOption() {
         val resolvers = intArrayOf(RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID)
         val data = PreferredDisplayLaunchRuleData(resolvers, true /* resolveAsFinal */)
         val rule = PreferredDisplayLaunchRule(mAtm, data)
 
         val options = ActivityOptions.makeBasic()
         options.launchDisplayId = mDisplayContent.displayId
-        val args = launchArgs(reason = "launchDisplayFallbacks", options = options)
+        val args = launchArgs(reason = "launchDisplay", options = options)
 
         val result = rule.evaluate(args, initResult)
 
@@ -173,8 +140,11 @@ class PreferredDisplayLaunchRuleTest : WindowTestsBase() {
         options.launchDisplayId = display.displayId
         val homeActivity = ActivityBuilder(mAtm).setCreateTask(true).build()
         homeActivity.windowConfiguration.setActivityType(ACTIVITY_TYPE_HOME)
-        val args =
-            launchArgs(reason = "unsupportedHome", startActivity = homeActivity, options = options)
+        val args = launchArgs(
+            reason = "unsupportedHome",
+            startActivity = homeActivity,
+            options = options,
+        )
 
         val result = rule.evaluate(args, initResult)
 

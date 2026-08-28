@@ -2800,11 +2800,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"همگام‌سازی «مزاحم نشوید»"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"مزاحم نشوید"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"از دستگاه اطراف همگام‌سازی شد"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"درحال کار کردن روی خودکارسازی تکلیف در <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"‫<xliff:g id="OWNER_APP">%1$s</xliff:g> درحال خودکارسازی <xliff:g id="APP_LIST">%2$s</xliff:g> است"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"توقف وظیفه"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"اتصال از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> قطع شد"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"خودکارسازی صفحه بین‌دستگاهی"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"در دستگاه‌های همگام‌سازی‌شده شما کپی شد"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"از بریده‌دان شما در <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از بریده‌دان شما در <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>

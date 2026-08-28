@@ -63,6 +63,14 @@ public class EmbeddedSurfaceRootView extends FrameLayout {
     }
 
     /**
+     * Return the root view's {@link InsightSurfaceClientInfo} reference.
+     */
+    @NonNull
+    public InsightSurfaceClientInfo getClientInfo() {
+        return mClientInfo;
+    }
+
+    /**
      * Update the root view's {@link InsightSurfaceClientInfo} reference.
      *
      * @param clientInfo the new {@link InsightSurfaceClientInfo}

@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -29,10 +30,12 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 @RavenwoodKeepWholeClass
 public final class VirtualMouseConfig extends VirtualInputDeviceConfig implements Parcelable {
     @NonNull
-    public static final Creator<VirtualMouseConfig> CREATOR = new Creator<VirtualMouseConfig>() {
+    public static final Creator<VirtualMouseConfig> CREATOR = new Creator<>() {
         @Override
         public VirtualMouseConfig createFromParcel(Parcel in) {
-            return new VirtualMouseConfig(in);
+            BaseVirtualInputDeviceConfig baseConfig =
+                    BaseVirtualInputDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualMouseConfig(baseConfig);
         }
 
         @Override
@@ -41,24 +44,32 @@ public final class VirtualMouseConfig extends VirtualInputDeviceConfig implement
         }
     };
 
-    private VirtualMouseConfig(@NonNull VirtualMouseConfig.Builder builder) {
+    @Hide
+    public VirtualMouseConfig(@NonNull BaseVirtualInputDeviceConfig baseConfig) {
+        // Pass the base configuration to the parent class
+        super(baseConfig);
+        checkForAssociatedDisplay();
+    }
+
+    private VirtualMouseConfig(@NonNull Builder builder) {
         super(builder);
         checkForAssociatedDisplay();
     }
 
-    private VirtualMouseConfig(@NonNull Parcel in) {
-        super(in);
-        checkForAssociatedDisplay();
+    @Hide
+    @NonNull
+    public BaseVirtualInputDeviceConfig getAidlConfig() {
+        return mBaseAidlConfig;
     }
 
     @Override
     public int describeContents() {
-        return 0;
+        return getAidlConfig().describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
+        getAidlConfig().writeToParcel(dest, flags);
     }
 
     /**

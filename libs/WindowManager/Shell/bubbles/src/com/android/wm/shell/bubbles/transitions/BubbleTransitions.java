@@ -56,7 +56,6 @@ import android.view.View;
 import android.view.ViewRootImpl;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
-import android.window.WindowAnimationState;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
@@ -70,7 +69,6 @@ import androidx.core.animation.ValueAnimator;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.BubbleIconFactory;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.bubbles.Bubble;
 import com.android.wm.shell.bubbles.BubbleController;
@@ -94,17 +92,11 @@ import com.android.wm.shell.taskview.TaskView;
 import com.android.wm.shell.taskview.TaskViewRepository;
 import com.android.wm.shell.taskview.TaskViewTaskController;
 import com.android.wm.shell.taskview.TaskViewTransitions;
-import com.android.wm.shell.transition.AnimationPlan;
-import com.android.wm.shell.transition.DetachResult;
-import com.android.wm.shell.transition.ITransitionAnimation;
-import com.android.wm.shell.transition.ITransitionPlanner;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.transition.Transitions.TransitionHandler;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -131,10 +123,10 @@ public class BubbleTransitions {
     @NonNull private final Context mContext;
     @NonNull private final BubbleViewInfoTask.Factory mBubbleViewInfoTaskFactory;
     @NonNull private final BubbleHelper mBubbleHelper;
-    @NonNull private final BubbleTransitionsPlanner mBubbleTransitionsPlanner;
 
     // Map of a launch cookie (used to start an activity) to the associated transition handler
-    private final Map<IBinder, TransitionHandler> mPendingEnterTransitions = new HashMap<>();
+    @VisibleForTesting
+    final Map<IBinder, TransitionHandler> mPendingEnterTransitions = new HashMap<>();
 
     // Map of a running transition token to the associated transition handler
     private final Map<IBinder, TransitionHandler> mEnterTransitions = new HashMap<>();
@@ -156,11 +148,6 @@ public class BubbleTransitions {
         mContext = context;
         mBubbleViewInfoTaskFactory = bubbleViewInfoTaskFactory;
         mBubbleHelper = bubbleHelper;
-        mBubbleTransitionsPlanner =
-                new BubbleTransitionsPlanner(transitions, this, bubbleData, bubbleHelper);
-        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            transitions.addPlanner(mBubbleTransitionsPlanner);
-        }
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
@@ -202,6 +189,16 @@ public class BubbleTransitions {
             }
         }
         throw new IllegalStateException("Expected pending enter transition for the given request");
+    }
+
+    void storePendingEnterTransition(
+            @NonNull IBinder transition, @NonNull TransitionHandler handler) {
+        mPendingEnterTransitions.put(transition, handler);
+    }
+
+    @Nullable
+    TransitionHandler clearPendingEnterTransition(@NonNull IBinder transition) {
+        return mPendingEnterTransitions.remove(transition);
     }
 
     /**
@@ -294,6 +291,27 @@ public class BubbleTransitions {
             BubblePositioner positioner, BubbleStackView stackView,
             BubbleBarLayerView layerView, BubbleIconFactory iconFactory,
             boolean inflateSync, @Nullable BubbleBarLocation bubbleBarLocation) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new CreateBubblePlanner(
+                    bubble,
+                    mContext,
+                    expandedViewManager,
+                    factory,
+                    positioner,
+                    stackView,
+                    layerView,
+                    iconFactory,
+                    inflateSync,
+                    bubbleBarLocation,
+                    this,
+                    mTaskViewTransitions,
+                    mBubbleHelper,
+                    mTaskOrganizer,
+                    mRepository,
+                    mBubbleData,
+                    mMainExecutor,
+                    mBubbleViewInfoTaskFactory);
+        }
         return new LaunchOrConvertToBubble(bubble, mContext, expandedViewManager, factory,
                 positioner, stackView, layerView, iconFactory, inflateSync, bubbleBarLocation);
     }
@@ -1209,8 +1227,7 @@ public class BubbleTransitions {
      * was not previously visible) or a convert animation (if the task is currently visible).
      */
     @VisibleForTesting
-    class LaunchOrConvertToBubble implements TransitionHandler, BubbleTransition,
-            ITransitionPlanner {
+    class LaunchOrConvertToBubble implements TransitionHandler, BubbleTransition {
         final BubbleExpandedViewTransitionAnimator mExpandedViewAnimator;
         final BubblePositioner mPositioner;
         private final TransitionProgress mTransitionProgress;
@@ -1358,23 +1375,12 @@ public class BubbleTransitions {
         }
 
         @Override
-        public Transitions.RequestResult handleRequestOnly(@NonNull IBinder transition,
-                @Nullable TransitionRequestInfo request) {
+        public Transitions.RequestResult handleRequestOnly(
+                @NonNull IBinder transition, @NonNull TransitionRequestInfo request) {
             final WindowContainerTransaction wct = new WindowContainerTransaction();
             final Rect bounds = new Rect();
             mPositioner.getTaskViewRestBounds(bounds);
-            final WindowContainerToken bubbleRootTask =
-                    Objects.requireNonNull(mBubbleHelper.getAppBubbleRootTaskToken());
-            wct.setBounds(bubbleRootTask, bounds);
-            wct.setAlwaysOnTop(bubbleRootTask, true);
-
-            BubbleLog.d("LaunchOrConvertToBubble.handleRequest(), set root bounds %s", bounds);
-            if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-                return new Transitions.RequestResult(wct,
-                        Collections.singletonList(mBubbleTransitionsPlanner));
-            } else {
-                return new Transitions.RequestResult(wct, this);
-            }
+            return new Transitions.RequestResult(wct, this);
         }
 
         @Override
@@ -1626,114 +1632,7 @@ public class BubbleTransitions {
             return change;
         }
 
-        @Override
-        public void plan(@NonNull AnimationPlan plan, @NonNull TransitionInfo fullInfo,
-                @NonNull IBinder transition, @NonNull TransitionInfo plannableInfo,
-                @NonNull SurfaceControl.Transaction startTransaction) {
-            if (!Flags.enableBubbleTransitionPlanner()) {
-                throw new IllegalStateException(
-                        "ITransitionPlanner.plan() should not be called if guarding flag is"
-                            + " disabled");
-            }
-            BubbleLog.d("LaunchOrConvertToBubble.plan() bubble=%s", mBubble.getKey());
-            mPlayConvertTaskAnimation = false;
-            SurfaceControl.Transaction finishTransaction = new SurfaceControl.Transaction();
-            TransitionInfo.Change change =
-                    processChangesFindMatching(plannableInfo, startTransaction, finishTransaction);
-            final WindowContainerToken token = change == null ? null : change.getContainer();
-            if (token == null) {
-                String reason = change == null ? "change not found" : "no container for change";
-                BubbleLog.e("Expected a TaskView conversion in this transition but didn't get "
-                        + "one - %s, cleaning up the task view", reason);
-                mBubble.getTaskView().getController().setTaskNotFound();
-                cleanup();
-                return;
-            }
-            // Now update state (and talk to launcher) in parallel with snapshot stuff
-            mBubbleData.notificationEntryUpdated(mBubble, /* suppressFlyout= */ true,
-                    /* showInShade= */ false, mBubbleBarLocation);
-            final int left = mStartBounds.left - plannableInfo.getRoot(0).getOffset().x;
-            final int top = mStartBounds.top - plannableInfo.getRoot(0).getOffset().y;
 
-            if (mPlayConvertTaskAnimation) {
-                startTransaction.setCrop(mTaskLeash, mStartBounds);
-                startTransaction.setPosition(mTaskLeash, left, top);
-                startTransaction.show(mSnapshot);
-                // Move snapshot to root so that it remains visible while task is
-                // moved
-                // to taskview
-                startTransaction.reparent(mSnapshot, plannableInfo.getRoot(0).getLeash());
-                startTransaction.setPosition(mSnapshot, left, top);
-                startTransaction.setLayer(mSnapshot, Integer.MAX_VALUE);
-            } else {
-                startTransaction.setPosition(mTaskLeash, left, top);
-            }
-            startTransaction.apply();
-
-            mTaskViewTransitions.onExternalDone(mTransition);
-            mTransition = null;
-            mTransitionProgress.setTransitionReady();
-            plan.setAnimation(
-                    token,
-                    new ITransitionAnimation() {
-                        @NonNull
-                        @Override
-                        public DetachResult detach(
-                                @NonNull List<WindowContainerToken> containers,
-                                @NonNull SurfaceControl.Transaction startTransaction) {
-                            BubbleLog.w("ITransitionAnimation.detach()");
-                            final ArrayList<WindowAnimationState> states =
-                                    new ArrayList<>(containers.size());
-                            for (int i = 0; i < containers.size(); ++i) {
-                                WindowAnimationState state = null;
-                                if (containers.get(i).equals(token)) {
-                                    mHasPlayed = false;
-                                    state = mExpandedViewAnimator.cancelAnimation();
-                                    cleanup();
-                                }
-                                if (state == null) {
-                                    state = new WindowAnimationState();
-                                }
-                                states.add(state);
-                            }
-                            return new DetachResult(states);
-                        }
-
-                        @Override
-                        public void end() {
-                            mExpandedViewAnimator.cancelAnimation();
-                        }
-
-                        @Override
-                        public void start(
-                                @NonNull TransitionInfo info,
-                                @NonNull List<WindowAnimationState> from,
-                                @NonNull IFinishedCallback onFinished) {
-                            BubbleLog.d("LaunchOrConvertToBubble.ITransitionAnimation.start()");
-                            if (!from.isEmpty()) {
-                                WindowAnimationState state = from.getFirst();
-                                if (state.bounds != null) {
-                                    state.bounds.roundOut(mStartBounds);
-                                }
-                                mStartScale = state.scale;
-                            }
-                            mAnimationFinishCb = () -> onFinished.onFinished(finishTransaction);
-                            startExpandAnim();
-                        }
-
-                        @NonNull
-                        @Override
-                        public String getDebugName() {
-                            return "LaunchOrConvertToBubbleAnimation";
-                        }
-                    });
-        }
-
-        @NonNull
-        @Override
-        public String getDebugName() {
-            return "LaunchOrConvertToBubble";
-        }
     }
 
     /**

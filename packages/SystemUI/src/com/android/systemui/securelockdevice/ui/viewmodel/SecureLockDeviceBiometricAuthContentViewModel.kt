@@ -229,7 +229,7 @@ constructor(
         failedModality: BiometricModality = BiometricModality.None,
         // False for screenshot testing only - displays an error without clearing it
         clearError: Boolean = true,
-    ) = coroutineScope {
+    ): Unit = coroutineScope {
         if (_isAuthenticated.value.isAuthenticated) {
             return@coroutineScope
         }
@@ -299,7 +299,7 @@ constructor(
      * explicit confirmation (if required).
      */
     @VisibleForTesting
-    suspend fun showAuthenticated(modality: BiometricModality) = coroutineScope {
+    suspend fun showAuthenticated(modality: BiometricModality): Unit = coroutineScope {
         _isAuthenticating.value = false
         val needsUserConfirmation = needsExplicitConfirmation(modality)
         _isAuthenticated.value = PromptAuthState(true, modality, needsUserConfirmation)
@@ -333,7 +333,7 @@ constructor(
      * This should only be used after [showAuthenticated] when the operation requires explicit user
      * confirmation.
      */
-    private suspend fun confirmAuthenticated() = coroutineScope {
+    private suspend fun confirmAuthenticated(): Unit = coroutineScope {
         val authState = _isAuthenticated.value
         if (authState.isNotAuthenticated) {
             Log.w(TAG, "Cannot confirm authenticated when not authenticated")

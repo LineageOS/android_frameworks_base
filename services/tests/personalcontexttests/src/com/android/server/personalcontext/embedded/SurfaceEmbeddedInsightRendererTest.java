@@ -195,17 +195,6 @@ public class SurfaceEmbeddedInsightRendererTest {
     }
 
     @Test
-    public void testUpdateClientInfo() {
-        final InsightSurfaceClientInfo client = createClient();
-        mRenderer.registerInsightSurfaceClient(client);
-
-        final InsightSurfaceClientInfo updatedClient =
-                createClient(client.getId(), client.getClient());
-        mRenderer.updateClientInfo(client, updatedClient);
-        assertThat(mRenderer.getClients()).containsExactly(updatedClient);
-    }
-
-    @Test
     public void testRenderWithVisualizerBinder_forwardsInitialHint() throws RemoteException {
         final InsightSurfaceClientInfo client = createClient();
         mRenderer.registerInsightSurfaceClient(client);

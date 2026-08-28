@@ -16,11 +16,13 @@
 
 package com.android.systemui.agenticon.shared.model
 
+import android.annotation.UserIdInt
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.os.UserHandle
 import android.util.Log
 import com.android.systemui.graphics.ImageLoader
 import kotlin.coroutines.CoroutineContext
@@ -31,6 +33,7 @@ data class UntrustedIconModel(
     val icon: Icon,
     val contentDescription: String?,
     val appPackageName: String,
+    @UserIdInt val userId: Int,
 ) {
 
     /**
@@ -53,12 +56,14 @@ data class UntrustedIconModel(
                 if (appPackageName.isEmpty()) {
                     null
                 } else {
-                    // TODO: b/514310130 - Use `createPackageContextAsUser` to ensure the icon can
-                    // be loaded for other users.
                     val loadedDrawable =
                         imageLoader.loadDrawable(
                             icon,
-                            context.createPackageContext(appPackageName, /* flags= */ 0),
+                            context.createPackageContextAsUser(
+                                appPackageName,
+                                /* flags= */ 0,
+                                UserHandle.of(userId),
+                            ),
                             maxWidth = dimensions.widthPx,
                             maxHeight = dimensions.heightPx,
                             allocator = allocator,

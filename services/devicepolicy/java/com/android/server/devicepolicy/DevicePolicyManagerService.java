@@ -969,6 +969,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * <p>For apps targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} and above,
      * this change includes COPE and MUM as managed states. Apps targeting older SDKs
      * will only consider DO as managed.
+     *
+     * TODO(b/488989273): Update targetSdkVersion to 27Q2 SDK once defined.
      */
     @Hide
     @ChangeId
@@ -998,7 +1000,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private final ProvisioningPreconditionChecker mProvisioningPreconditionChecker;
 
     private final DevicePolicyCacheImpl mPolicyCache = new DevicePolicyCacheImpl();
-    private final DeviceStateCache mStateCache = new DeviceStateCache();
+
+    @VisibleForTesting
+    final DeviceStateCache mStateCache = new DeviceStateCache();
+
     private final Object mESIDInitilizationLock = new Object();
     private EnterpriseSpecificIdCalculator mEsidCalculator;
     private final Object mSubscriptionsChangedListenerLock = new Object();
@@ -2000,6 +2005,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     static void invalidateBinderCaches() {
         DevicePolicyManager.invalidateBinderCaches();
+    }
+
+    /**
+     * Invalidate the binder API caches if the managed device definition or multi-user management
+     * flags are enabled.
+     */
+    static void invalidateBinderCachesOnManagedDeviceStateChange() {
+        if (Flags.managedDeviceDefinitionExtended()
+                || Flags.multiUserManagementDeviceProvisioning()) {
+            invalidateBinderCaches();
+        }
     }
 
     /**
@@ -9763,9 +9779,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
             mDeviceAdmins.getOwners().setDeviceOwner(admin, userId);
             mDeviceAdmins.getOwners().writeDeviceOwner();
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
 
             //TODO(b/180371154): when provisionFullyManagedDevice is used in tests, remove this
             // hard-coded default value setting.
@@ -9870,18 +9884,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public boolean isDeviceManaged(String callerPackage) {
-        final CallerIdentity caller = Flags.managedDeviceDefinitionExtended()
+        final boolean anyExtendedManagementFlag = Flags.managedDeviceDefinitionExtended()
+                || Flags.multiUserManagementDeviceProvisioning();
+        final CallerIdentity caller = anyExtendedManagementFlag
                 ? getCallerIdentity(callerPackage)
                 : getCallerIdentity();
         boolean isDeviceManagedScopeExpanded = false;
 
-        if (Flags.managedDeviceDefinitionExtended()) {
-            isDeviceManagedScopeExpanded =  mInjector.isChangeEnabled(
-                    EXPAND_DEVICE_MANAGED_SCOPE,
-                    caller.getPackageName(),
-                    caller.getUserId()
-            );
-        }
+        isDeviceManagedScopeExpanded = mInjector.isChangeEnabled(
+                EXPAND_DEVICE_MANAGED_SCOPE,
+                caller.getPackageName(),
+                caller.getUserId()
+        );
 
         Preconditions.checkCallAuthorization(
                 mDeviceAdmins.isDefaultDeviceOwner(caller)
@@ -9895,22 +9909,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean isDeviceManagedUnchecked() {
-        return isDeviceManagedUnchecked(
-                Flags.managedDeviceDefinitionExtended());
+        // Internal system calls always have expanded scope enabled
+        return isDeviceManagedUnchecked(/* isDeviceManagedScopeExpanded= */ true);
     }
 
     private boolean isDeviceManagedUnchecked(boolean isDeviceManagedScopeExpanded) {
-        boolean isDeviceManaged = mDeviceAdmins.hasDeviceOwner();
-
-        if (Flags.multiUserManagementDeviceProvisioning()) {
-            isDeviceManaged = isDeviceManaged || mStateCache.isDeviceManaged();
+        if (mDeviceAdmins.hasDeviceOwner()) {
+            return true;
         }
 
-        if (isDeviceManagedScopeExpanded) {
-            isDeviceManaged = isDeviceManaged || isOrganizationOwnedDeviceWithManagedProfile();
+        if (isDeviceManagedScopeExpanded
+                && Flags.managedDeviceDefinitionExtended()
+                && isOrganizationOwnedDeviceWithManagedProfile()) {
+            return true;
         }
 
-        return isDeviceManaged;
+        if (isDeviceManagedScopeExpanded
+                && Flags.multiUserManagementDeviceProvisioning()
+                && mStateCache.isDeviceManaged()) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -10000,9 +10020,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 policy.mAdminRecordMap.remove(deviceControllerPackageName);
                 saveSettingsLocked(UserHandle.USER_SYSTEM);
             }
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
         }
         if (!Flags.useAdminRecord()) {
             mInjector.binderWithCleanCallingIdentity(() -> {
@@ -11029,6 +11047,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final int code = checkDeviceOwnerProvisioningPreConditionLocked(owner, deviceOwnerUserId,
                 caller.getUserId(), isAdb(caller), hasIncompatibleAccountsOrNonAdb);
+
         if (code != STATUS_OK) {
             final String provisioningErrorStringLocked = computeProvisioningErrorStringLocked(code,
                     deviceOwnerUserId, owner, showComponentOnError);
@@ -11037,6 +11056,16 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             } else {
                 throw new IllegalStateException(provisioningErrorStringLocked);
             }
+        }
+
+        if (android.app.admin.flags.Flags.moveAdbRoleBypassingCheck()
+                && android.app.admin.flags.Flags.secureAdbRoleBypassing()
+                && hasNonDefaultDevicePolicyManagementRoleHolder()
+                && !isPackageTestOnly(owner.getPackageName())) {
+            final String provisioningErrorStringLocked = computeProvisioningErrorStringLocked(
+                    STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS,
+                    deviceOwnerUserId, owner, showComponentOnError);
+            throw new IllegalStateException(provisioningErrorStringLocked);
         }
     }
 
@@ -12589,6 +12618,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void maybeSendAdminEnabledBroadcastLocked(int userHandle) {
         DevicePolicyData policyData = mDeviceAdmins.getUserData(userHandle);
         if (policyData.mAdminBroadcastPending) {
+            if (Flags.fixDeviceAdminEnabledRaceCondition()) {
+                if (!mUserManagerInternal.isUserRunning(userHandle)) {
+                    Slog.d(LOG_TAG, "User " + userHandle + " is not running. "
+                            + "Deferring ACTION_DEVICE_ADMIN_ENABLED broadcast.");
+                    return;
+                }
+            }
             // Send the initialization data to profile owner and delete the data
             ActiveAdmin admin = mDeviceAdmins.getProfileOwnerAdmin(userHandle);
             boolean clearInitBundle = true;
@@ -17716,8 +17752,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      * The device owner can only be set before the setup phase of the primary user has completed,
      * except for adb command if no accounts or additional users are present on the device.
      * <p>
-     * When a non-default package is holding the Device Policy Management Role Holder, only a
-     * testOnly napp can be set as the device owner.
      *
      * @param packageName The package name of the admin. Used for validation if {@code owner} is
      *                    null.
@@ -17748,7 +17782,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_NOT_RUNNING;
         }
 
-        if (android.app.admin.flags.Flags.secureAdbRoleBypassing()
+        if (!android.app.admin.flags.Flags.moveAdbRoleBypassingCheck()
+                && android.app.admin.flags.Flags.secureAdbRoleBypassing()
                 && hasNonDefaultDevicePolicyManagementRoleHolder()
                 && !isPackageTestOnly(effectivePackageName, deviceOwnerUserId)) {
             return STATUS_NON_DEFAULT_DEVICE_POLICY_MANAGEMENT_ROLE_HOLDER_EXISTS;
@@ -18564,9 +18599,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         // data, no need to do it manually.
         mDeviceAdmins.getOwners().setProfileOwnerOfOrganizationOwnedDevice(userId,
                 isProfileOwnerOnOrganizationOwnedDevice);
-        if (Flags.managedDeviceDefinitionExtended()) {
-            invalidateBinderCaches();
-        }
+        invalidateBinderCachesOnManagedDeviceStateChange();
     }
 
     private boolean isBootToUser0Enabled() {
@@ -23369,9 +23402,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
             mDeviceAdmins.getOwners().setDeviceControllerPackageName(
                     provisioningParams.deviceControllerPackageName);
-            if (Flags.managedDeviceDefinitionExtended()) {
-                invalidateBinderCaches();
-            }
+            invalidateBinderCachesOnManagedDeviceStateChange();
         }
 
         onProvisionMultiuserManagedDeviceCompleted(provisioningParams);

@@ -16,14 +16,17 @@
 
 package android.app.job;
 
+import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.TestApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.usage.UsageStatsManager;
@@ -515,6 +518,33 @@ public abstract class JobScheduler {
      *     if the supplied job ID does not correspond to any job.
      */
     public abstract @Nullable JobInfo getPendingJob(int jobId);
+
+    /**
+     * Look up the description of a scheduled job belonging to a specific package/user.
+     *
+     * <p>This includes jobs that are currently executing as well as those that are waiting to run.
+     *
+     * <p>Job lookups are scoped to the UID associated with {@code packageName} (so packages
+     * sharing a UID share the same job namespace).
+     *
+     * @param userId The user ID of the target package owner.
+     * @param packageName Package name owning the job.
+     * @param namespace The namespace the job was scheduled under. Passing {@code null} queries
+     *                  jobs in the default (non-namespaced) scope. If the namespace is unknown
+     *                  or does not match the scheduled job's namespace, {@code null} is returned.
+     * @param jobId The job ID.
+     * @return The {@link JobInfo} description of the scheduled job, or {@code null} if not found.
+     * @throws IllegalArgumentException If {@code namespace} is an empty string (after trimming).
+     * @throws NullPointerException If {@code packageName} is null.
+     */
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    @TestApi
+    @Nullable
+    @RequiresPermission(Manifest.permission.DUMP)
+    public JobInfo getPendingJobForPackage(@UserIdInt int userId, @NonNull String packageName,
+            @Nullable String namespace, int jobId) {
+        throw new RuntimeException("Not implemented. Must override in a subclass.");
+    }
 
     /**
      * Returns a reason why the job is pending and not currently executing. If there are multiple

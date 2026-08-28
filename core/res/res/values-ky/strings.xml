@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Планшеттин сактагычы толуп калды. Орун бошотуш үчүн кээ бир файлдарды өчүрүңүз."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Саат сактагычы толуп калды. Орун бошотуу үчүн айрым файлдарды жок кылыңыз."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV түзмөгүңүздө бош орун жок. Орун бошотуу үчүн айрым файлдарды өчүрүңүз."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Түзмөктүн сактагычы толуп калды. Орун бошотуу үчүн айрым файлдарды өчүрүңүз."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Телефондун сактагычы толуп калды. Орун бошотуш үчүн кээ бир файлдарды өчүрүңүз."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Тастыктама орнотулду}other{Тастыктамалар орнотулду}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Аныкталбаган үчүнчү тараптардан"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Планшетиңиз өчүрүлөт."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Android TV түзмөгүңүз өчүрүлөт."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Саатыңыз жабылат."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Түзмөгүңүз өчүрүлөт."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Телефонуңуз өчүрүлөт."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Жабылсынбы?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Кайра жандырып, корголгон абалга кирүү"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Түзмөккө туташуу"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Тышкы экранга чыгаруу"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Түзмөктөр изделүүдө..."</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Тышкы экранга чыгаруу учурунда купуя билдирмелерден тышкары экрандагы көрүнүштөр жана түзмөгүңүздүн аудиосу бөлүшүлөт. Жеке маалыматты көрсөтүүдө этият болуңуз."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Параметрлер"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Ажыратуу"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Скандоодо..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\"Тынчымды алба\" режими шайкештирүү"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Тынчымды алба"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Жакын жердеги түзмөгүңүздөн шайкештирилди"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> түзмөгүндө тапшырма автоматташтырылып жатат"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g> автоматташтырууда"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Ишти токтотуу"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> түзмөгүнөн ажыратылды"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Бир нече түзмөктүн экранын автоматташтыруу"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Шайкештирилген түзмөктөрүңүзгө көчүрүлдү"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Алмашуу буфериңиздеги маалымат <xliff:g id="DEVICE_NAME">%1$s</xliff:g>түзмөгүндө коюлду"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> түзмөгүндө <xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосу алмашуу буфериңиздеги материалдык койду"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Дүкөндүн статусу өзгөрдү"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Бул колдонмолор дүкөнү мындан ары Android\'де катталган эмес. &lt;a href=%1$s&gt;Көбүрөөк билүү&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Бул колдонмолор дүкөнү мындан ары Android\'де катталган эмес."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Эскертүү"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Бул колдонмого түзмөгүңүзгө колдонмолорду орнотууга жана тескөөгө уруксат берилген. Муну ыңгайлаштыруу үчүн "<annotation id="settings_link">"параметрлерге"</annotation>" өтүңүз"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Жабуу"</string>

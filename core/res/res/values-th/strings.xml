@@ -1156,7 +1156,7 @@
     <string name="lockscreen_sim_puk_locked_message" msgid="2867953953604224166">"SIM ถูกล็อกด้วย PUK"</string>
     <string name="lockscreen_sim_puk_locked_instructions" msgid="5307979043730860995">"ดูคู่มือผู้ใช้หรือติดต่อศูนย์บริการลูกค้า"</string>
     <string name="lockscreen_sim_locked_message" msgid="5911944931911850164">"SIM ถูกล็อก"</string>
-    <string name="lockscreen_sim_unlock_progress_dialog_message" msgid="8381565919325410939">"กำลังปลดล็อก SIM…"</string>
+    <string name="lockscreen_sim_unlock_progress_dialog_message" msgid="8381565919325410939">"กำลังปลดล็อกซิม…"</string>
     <string name="lockscreen_too_many_failed_attempts_dialog_message" msgid="6458790975898594240">"คุณวาดรูปแบบการปลดล็อกไม่ถูกต้องไป <xliff:g id="NUMBER_0">%1$d</xliff:g> ครั้งแล้ว\n\nโปรดลองอีกครั้งในอีก <xliff:g id="NUMBER_1">%2$d</xliff:g> วินาที"</string>
     <string name="lockscreen_too_many_failed_password_attempts_dialog_message" msgid="3118353451602377380">"คุณพิมพ์รหัสผ่านไม่ถูกต้องไป <xliff:g id="NUMBER_0">%1$d</xliff:g> ครั้งแล้ว\n\nลองอีกครั้งใน <xliff:g id="NUMBER_1">%2$d</xliff:g> วินาที"</string>
     <string name="lockscreen_too_many_failed_pin_attempts_dialog_message" msgid="2874278239714821984">"คุณพิมพ์ PIN ไม่ถูกต้องไป <xliff:g id="NUMBER_0">%1$d</xliff:g> ครั้งแล้ว\n\nลองอีกครั้งใน <xliff:g id="NUMBER_1">%2$d</xliff:g> วินาที"</string>
@@ -1864,7 +1864,7 @@
     <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"ซิมการ์ดถูกปิดใช้งานแล้วในตอนนี้ ป้อนรหัส PUK เพื่อดำเนินการต่อ โปรดติดต่อผู้ให้บริการสำหรับรายละเอียด"</string>
     <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"ป้อนรหัส PIN ที่ต้องการ"</string>
     <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"ยืนยันรหัส PIN ที่ต้องการ"</string>
-    <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"กำลังปลดล็อก SIM…"</string>
+    <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"กำลังปลดล็อกซิม…"</string>
     <string name="kg_password_wrong_pin_code" msgid="9013856346870572451">"รหัส PIN ไม่ถูกต้อง"</string>
     <string name="kg_invalid_sim_pin_hint" msgid="4821601451222564077">"พิมพ์ PIN ซึ่งเป็นเลข 4 ถึง 8 หลัก"</string>
     <string name="kg_invalid_sim_puk_hint" msgid="2539364558870734339">"รหัส PUK ต้องเป็นตัวเลข 8 หลัก"</string>
@@ -2800,11 +2800,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"การซิงค์โหมดห้ามรบกวน"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ห้ามรบกวน"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ซิงค์จากอุปกรณ์ที่อยู่ใกล้เคียงแล้ว"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"กำลังทำงานเพื่อทำให้งานใน <xliff:g id="DEVICE_NAME">%1$s</xliff:g> เป็นแบบอัตโนมัติ"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> กำลังทำให้ <xliff:g id="APP_LIST">%2$s</xliff:g> ทำงานโดยอัตโนมัติ"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"หยุดงาน"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ยกเลิกการเชื่อมต่อกับ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติข้ามอุปกรณ์"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"คัดลอกไปยังอุปกรณ์ที่ซิงค์แล้ว"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"วางจากคลิปบอร์ดลงใน <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"วาง <xliff:g id="APP_NAME">%1$s</xliff:g> จากคลิปบอร์ดใน <xliff:g id="DEVICE_NAME">%2$s</xliff:g> แล้ว"</string>

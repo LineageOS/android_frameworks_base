@@ -295,6 +295,12 @@ public final class ConnectionRequest implements Parcelable {
             int telemetryId) {
         mAccountHandle = accountHandle;
         mAddress = handle;
+        if (telemetryId != -1) {
+            if (extras == null) {
+                extras = new Bundle();
+            }
+            extras.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
+        }
         mExtras = extras;
         mVideoState = videoState;
         mTelecomCallId = telecomCallId;
@@ -309,7 +315,7 @@ public final class ConnectionRequest implements Parcelable {
     private ConnectionRequest(Parcel in) {
         mAccountHandle = in.readParcelable(getClass().getClassLoader(), android.telecom.PhoneAccountHandle.class);
         mAddress = in.readParcelable(getClass().getClassLoader(), android.net.Uri.class);
-        mExtras = in.readParcelable(getClass().getClassLoader(), android.os.Bundle.class);
+        Bundle extras = in.readParcelable(getClass().getClassLoader(), android.os.Bundle.class);
         mVideoState = in.readInt();
         mTelecomCallId = in.readString();
         mShouldShowIncomingCallUi = in.readInt() == 1;
@@ -321,6 +327,13 @@ public final class ConnectionRequest implements Parcelable {
 
         mIsAdhocConference = in.readInt() == 1;
         mTelemetryId = in.readInt();
+        if (mTelemetryId != -1) {
+            if (extras == null) {
+                extras = new Bundle();
+            }
+            extras.putInt(Connection.EXTRA_TELEMETRY_ID, mTelemetryId);
+        }
+        mExtras = extras;
     }
 
     /**

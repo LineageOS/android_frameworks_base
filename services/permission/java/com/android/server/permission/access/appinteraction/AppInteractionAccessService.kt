@@ -22,6 +22,7 @@ import android.Manifest
 import android.app.ActivityOptions
 import android.app.AppInteractionAccessInfo
 import android.app.AppInteractionAccessServiceInterface
+import android.app.AppInteractionContract
 import android.app.AppInteractionManager
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_ONE_TIME
@@ -134,8 +135,9 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val interactorPackageState =
             getFilteredPackageState(interactorPackageName, userId, methodName)
                 ?: return ACCESS_DENIED
-        val targetPackageState =
-            getFilteredPackageState(targetPackageName, userId, methodName) ?: return ACCESS_DENIED
+        val effectiveTargetPackageState =
+            getEffectiveTargetPackageState(targetPackageName, userId, methodName)
+                ?: return ACCESS_DENIED
 
         val isAppFunctionSupported =
             isAppFunctionSupported(interactorPackageName, targetPackageName, userId)
@@ -149,7 +151,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             getAccessFlags(
                 interactorPackageState,
                 userId,
-                targetPackageState,
+                effectiveTargetPackageState,
                 userId,
                 isAppFunctionSupported,
             )
@@ -179,16 +181,26 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         if (!userExists(methodName, userId)) {
             return null
         }
+        val effectiveTargetPackageNames =
+            targetPackageNames
+                .mapTo(LinkedHashSet()) { getEffectiveTargetPackageName(it) }
+                .toTypedArray()
         val interactorPackageState =
             getUnfilteredPackageState(interactorPackageName, userId, methodName) ?: return null
 
         val remoteCallback = RemoteCallback { bundle ->
+            val effectiveResults = bundle?.getIntArray(EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT)
             val results =
-                bundle?.getIntArray(EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT)
-                    ?: IntArray(targetPackageNames.size) { REQUEST_ACCESS_RESULT_DENIED }
-            results.forEachIndexed { i, result ->
-                if (i >= targetPackageNames.size) return@forEachIndexed
-                val targetPackageName = targetPackageNames[i]
+                IntArray(targetPackageNames.size) { index ->
+                    val effectiveTargetPackageName =
+                        getEffectiveTargetPackageName(targetPackageNames[index])
+                    val effectiveIndex =
+                        effectiveTargetPackageNames.indexOf(effectiveTargetPackageName)
+                    effectiveResults?.getOrNull(effectiveIndex) ?: REQUEST_ACCESS_RESULT_DENIED
+                }
+            results.forEachIndexed { index, result ->
+                if (index >= targetPackageNames.size) return@forEachIndexed
+                val targetPackageName = targetPackageNames[index]
                 val flagMask =
                     ACCESS_FLAG_MASK_USER or ACCESS_FLAG_ONE_TIME or ACCESS_FLAG_UNREQUESTABLE
                 val oldFlags =
@@ -224,7 +236,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val intent =
             Intent(ACTION_REQUEST_APP_INTERACTION_ACCESS).apply {
                 putExtra(EXTRA_INTERACTOR_PACKAGE_NAME, interactorPackageName)
-                putExtra(EXTRA_TARGET_PACKAGE_NAMES, targetPackageNames)
+                putExtra(EXTRA_TARGET_PACKAGE_NAMES, effectiveTargetPackageNames)
                 putExtra(Intent.EXTRA_USER, UserHandle.of(userId))
                 putExtra(Intent.EXTRA_REMOTE_CALLBACK, remoteCallback)
                 if (hasDisplayId) {
@@ -283,8 +295,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         val interactorPackageState =
             getFilteredPackageState(interactorPackageName, interactorUserId, methodName) ?: return 0
-        val targetPackageState =
-            getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return 0
+        val effectiveTargetPackageState =
+            getEffectiveTargetPackageState(targetPackageName, targetUserId, methodName) ?: return 0
 
         val isAppFunctionSupported =
             isAppFunctionSupported(interactorPackageName, targetPackageName, interactorUserId)
@@ -298,7 +310,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             getAccessFlags(
                 interactorPackageState,
                 interactorUserId,
-                targetPackageState,
+                effectiveTargetPackageState,
                 targetUserId,
                 isAppFunctionSupported,
             )
@@ -364,8 +376,9 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val interactorPackageState =
             getFilteredPackageState(interactorPackageName, interactorUserId, methodName)
                 ?: return false
-        val targetPackageState =
-            getFilteredPackageState(targetPackageName, targetUserId, methodName) ?: return false
+        val effectiveTargetPackageState =
+            getEffectiveTargetPackageState(targetPackageName, targetUserId, methodName)
+                ?: return false
 
         if (
             !isAppInteractionSupported(interactorPackageName, targetPackageName, interactorUserId)
@@ -380,7 +393,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                     updateAccessFlags(
                         interactorPackageState.appId,
                         interactorUserId,
-                        targetPackageState.appId,
+                        effectiveTargetPackageState.appId,
                         targetUserId,
                         flagMask,
                         flags,
@@ -438,18 +451,19 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             packageManagerLocal.withFilteredSnapshot().use { snapshot ->
                 buildMap {
                     targetPackageNames.forEachIndexed { _, targetPackageName ->
-                        val targetPackageState =
-                            filterPackageState(
-                                snapshot.getPackageState(targetPackageName),
+                        val effectiveTargetPackageState =
+                            getEffectiveTargetPackageState(
                                 targetPackageName,
                                 userId,
+                                methodName,
+                                snapshot,
                             )
-                        if (targetPackageState != null) {
+                        if (effectiveTargetPackageState != null) {
                             this[targetPackageName] =
                                 getAccessFlags(
                                     interactorPackageState,
                                     userId,
-                                    targetPackageState,
+                                    effectiveTargetPackageState,
                                     userId,
                                     appFunctionSupportedTargets?.contains(targetPackageName)
                                         ?: false,
@@ -476,8 +490,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        val targetPackageState =
-            getFilteredPackageState(packageName, userId, methodName) ?: return null
+        val effectiveTargetPackageState =
+            getEffectiveTargetPackageState(packageName, userId, methodName) ?: return null
         val interactorPackageNames = getInteractorsForTarget(packageName, userId) ?: return null
         val appFunctionSupportedInteractors =
             appFunctionManagerInternal?.getAgentPackageNamesForTarget(
@@ -501,7 +515,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                                 getAccessFlags(
                                     interactorPackageState,
                                     userId,
-                                    targetPackageState,
+                                    effectiveTargetPackageState,
                                     userId,
                                     appFunctionSupportedInteractors?.contains(interactorPackageName)
                                         ?: false,
@@ -534,8 +548,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         val interactorPackageState =
             getFilteredPackageState(interactorPackageName, userId, methodName) ?: return null
-        val targetPackageState =
-            getFilteredPackageState(targetPackageName, userId, methodName) ?: return null
+        val effectiveTargetPackageState =
+            getEffectiveTargetPackageState(targetPackageName, userId, methodName) ?: return null
 
         val isAppFunctionSupported =
             isAppFunctionSupported(interactorPackageName, targetPackageName, userId)
@@ -554,7 +568,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 getAccessFlags(
                     interactorPackageState,
                     userId,
-                    targetPackageState,
+                    effectiveTargetPackageState,
                     userId,
                     isAppFunctionSupported,
                 ),
@@ -891,6 +905,51 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         isAppFunctionSupported(interactorPackageName, targetPackageName, userId) ||
             isComputerControlSupported(interactorPackageName, targetPackageName, userId)
 
+    private fun getEffectiveTargetPackageState(
+        targetPackageName: String,
+        userId: Int,
+        methodName: String,
+        snapshot: PackageManagerLocal.FilteredSnapshot? = null,
+    ): PackageState? {
+        val targetPackageState =
+            if (snapshot != null) {
+                filterPackageState(
+                    snapshot.getPackageState(targetPackageName),
+                    targetPackageName,
+                    userId,
+                    methodName,
+                )
+            } else {
+                getFilteredPackageState(targetPackageName, userId, methodName)
+            } ?: return null
+
+        val effectiveTargetPackageName = getEffectiveTargetPackageName(targetPackageName)
+        if (targetPackageName == effectiveTargetPackageName) {
+            return targetPackageState
+        }
+
+        return if (snapshot != null) {
+            filterPackageState(
+                snapshot.getPackageState(effectiveTargetPackageName),
+                effectiveTargetPackageName,
+                userId,
+                methodName,
+            )
+        } else {
+            getFilteredPackageState(effectiveTargetPackageName, userId, methodName)
+        }
+    }
+
+    private fun getEffectiveTargetPackageName(targetPackageName: String): String {
+        val deviceAssistancePackageNames =
+            AppInteractionContract.getDeviceAssistancePackageNames(context)
+        return if (targetPackageName in deviceAssistancePackageNames) {
+            DEVICE_ASSISTANCE_PACKAGE_NAME
+        } else {
+            targetPackageName
+        }
+    }
+
     private class OnAccessChangeListeners(looper: Looper) :
         Handler(looper), AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
         private val listeners =
@@ -940,5 +999,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
     companion object {
         private val LOG_TAG = AppInteractionAccessService::class.java.simpleName
+
+        private const val DEVICE_ASSISTANCE_PACKAGE_NAME = "android"
     }
 }

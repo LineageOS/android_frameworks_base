@@ -377,23 +377,6 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         }
     }
 
-    /** Update the client info of an embedded client. */
-    public void updateClientInfo(
-            InsightSurfaceClientInfo oldClientInfo, InsightSurfaceClientInfo newClientInfo) {
-        mExecutorService.execute(
-                () -> {
-                    mRegisteredClients.replace(oldClientInfo.getId(), newClientInfo);
-                    if (mVisualizerViewHost != null) {
-                        try {
-                            mVisualizerViewHost.updateClientInfo(
-                                    new ParcelUuid(newClientInfo.getId()), newClientInfo);
-                        } catch (RemoteException e) {
-                            Slog.e(TAG, "Failed to forward updateClientInfo to visualizer host", e);
-                        }
-                    }
-                });
-    }
-
     @Override
     public void render(
             @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {

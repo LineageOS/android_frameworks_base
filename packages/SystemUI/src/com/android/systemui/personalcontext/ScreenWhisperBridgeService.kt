@@ -99,7 +99,7 @@ constructor(
             ) {
                 isImeVisible = (vis and InputMethodService.IME_VISIBLE) != 0
                 if (isImeVisible && isWhisperActive) {
-                    dismissWhisperInternal()
+                    dismissWhisperInternal("isImeVisible")
                 }
             }
         }
@@ -123,13 +123,13 @@ constructor(
                 currentTaskId != ActivityTaskManager.INVALID_TASK_ID &&
                 newTaskId != currentTaskId
         ) {
-            dismissWhisperInternal()
+            dismissWhisperInternal("handleTaskChange")
         }
     }
 
-    private fun dismissWhisperInternal() {
+    private fun dismissWhisperInternal(reason: String) {
         resetWhisperState(currentWhisperId)
-        agentIconInteractor.orElse(null)?.dismissWhisper()
+        agentIconInteractor.orElse(null)?.dismissWhisper(reason)
     }
 
     private fun resetWhisperState(whisperId: Int) {
@@ -245,6 +245,7 @@ constructor(
                                 icon = icon,
                                 contentDescription = details.contentDescription,
                                 appPackageName = packageName,
+                                userId = userId,
                             )
                         )
                     } ?: emptyList()

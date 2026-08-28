@@ -18,6 +18,7 @@ package com.android.systemui.scene.domain.interactor
 
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
+import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.deviceentry.domain.interactor.restrictedModeInteractor
@@ -52,5 +53,6 @@ val Kosmos.sharedSceneContainerStartableInteractor by Fixture {
         trustInteractor = trustInteractor,
         wakeDirectlyToGoneInteractor = keyguardWakeDirectlyToGoneInteractor,
         windowManagerLockscreenVisibilityManager = windowManagerLockscreenVisibilityManager,
+        simBouncerInteractor = simBouncerInteractor,
     )
 }

@@ -17,22 +17,27 @@
 package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
+import android.app.personalcontext.IOpCallback
 import android.app.personalcontext.understander.FeedbackRequest
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.IBinder
 import android.os.ParcelUuid
 import android.os.RemoteException
+import android.os.ResultReceiver
 import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.embedded.IInsightSurfaceClient
+import android.service.personalcontext.embedded.IInsightSurfaceSession
 import android.service.personalcontext.embedded.IInsightVisualizer
 import android.service.personalcontext.embedded.IRemoteViewsReceiver
 import android.service.personalcontext.embedded.IVisualizationEventCallback
 import android.service.personalcontext.embedded.IVisualizerViewHost
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo
+import android.service.personalcontext.embedded.InsightSurfaceClientUpdate
 import android.service.personalcontext.embedded.VisualizerViewAction
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
@@ -63,6 +68,7 @@ import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.anyOrNull
@@ -178,13 +184,6 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateClientInfo_withNullArguments_doesNotThrow() {
-        val binder = service.onBind(Intent()) as IVisualizerViewHost
-        binder.updateClientInfo(/* clientId= */ null, /* clientInfo= */ null)
-        executor.runAllReady()
-    }
-
-    @Test
     fun createVisualizerSession_withValidClientInfo_addsSessionToActiveSessions() {
         createSession()
 
@@ -268,13 +267,172 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateClientInfo_withActiveSession_reappliesRemoteViews() {
-        val binder = createSession()
+    fun onClientUpdated_withValidClientInfo_sendsUpdateOkAndSignalsCompletion() {
+        createSession()
 
-        binder.updateClientInfo(clientId, clientInfo)
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+        assertThat(sessionBinder).isNotNull()
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+        val update =
+            InsightSurfaceClientUpdate.Builder()
+                .setBackgroundColor(Color.valueOf(Color.RED))
+                .build()
+
+        sessionBinder.onClientUpdated(update, mockResultReceiver, mockOpCallback)
         executor.runAllReady()
 
-        assertThat(service.activeSessions.size).isEqualTo(1)
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_OK), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+    }
+
+    @Test
+    fun onClientUpdated_withoutSizingOrConfigChange_doesNotRequestRemoteViews() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+        val update =
+            InsightSurfaceClientUpdate.Builder()
+                .setBackgroundColor(Color.valueOf(Color.RED))
+                .setNestedScrollAxes(View.SCROLL_AXIS_VERTICAL)
+                .build()
+
+        sessionBinder.onClientUpdated(update, mockResultReceiver, mockOpCallback)
+        executor.runAllReady()
+
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_OK), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+
+        // createRemoteViewsForHints should only have been called once for initial sendHints
+        verify(mockVisualizer, times(1)).createRemoteViewsForHints(any(), any(), any())
+    }
+
+    @Test
+    fun onClientUpdated_updatesBackgroundColorOnRootFrame() {
+        createSession()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        val updatedColor = Color.RED
+        val update =
+            InsightSurfaceClientUpdate.Builder()
+                .setBackgroundColor(Color.valueOf(updatedColor))
+                .build()
+
+        sessionBinder.onClientUpdated(update, null, null)
+        executor.runAllReady()
+
+        val rootFrame = service.activeSessions[clientId.uuid]?.scvh?.view
+        assertThat(rootFrame?.background).isInstanceOf(ColorDrawable::class.java)
+        assertThat((rootFrame?.background as ColorDrawable).color).isEqualTo(updatedColor)
+    }
+
+    @Test
+    fun onClientUpdated_withSizingOrConfigChange_RequestsRemoteViews() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+        val newWidthSpec = View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY)
+        val update = InsightSurfaceClientUpdate.Builder().setMeasureSpecWidth(newWidthSpec).build()
+
+        sessionBinder.onClientUpdated(update, mockResultReceiver, mockOpCallback)
+        executor.runAllReady()
+
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_OK), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+
+        val infoCaptor = ArgumentCaptor.forClass(InsightSurfaceClientInfo::class.java)
+        val receiverCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), infoCaptor.capture(), receiverCaptor.capture())
+
+        assertThat(infoCaptor.allValues[0].measureSpecWidth).isEqualTo(clientInfo.measureSpecWidth)
+        assertThat(infoCaptor.allValues[1].measureSpecWidth).isEqualTo(newWidthSpec)
+    }
+
+    @Test
+    fun onClientUpdated_withNullClientInfo_sendsUpdateDeclined() {
+        createSession()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+
+        sessionBinder.onClientUpdated(null, mockResultReceiver, mockOpCallback)
+        executor.runAllReady()
+
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_DECLINED), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+    }
+
+    @Test
+    fun onClientUpdated_forClosedSession_sendsUpdateDeclined() {
+        val binder = createSession()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        binder.closeSession(clientId)
+        executor.runAllReady()
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+        val update = InsightSurfaceClientUpdate.Builder().build()
+
+        sessionBinder.onClientUpdated(update, mockResultReceiver, mockOpCallback)
+        executor.runAllReady()
+
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_DECLINED), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+    }
+
+    @Test
+    fun onClientUpdated_whenVisualizerThrows_removesSession() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IInsightSurfaceSession::class.java)
+        verify(mockClient).onSurfaceCreated(anyOrNull(), captor.capture())
+        val sessionBinder = captor.value
+
+        whenever(mockVisualizer.createRemoteViewsForHints(any(), any(), any()))
+            .thenThrow(RemoteException("Test failure"))
+
+        val mockResultReceiver = mock(ResultReceiver::class.java)
+        val mockOpCallback = mock(IOpCallback::class.java)
+        val newWidthSpec = View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY)
+        val update = InsightSurfaceClientUpdate.Builder().setMeasureSpecWidth(newWidthSpec).build()
+
+        sessionBinder.onClientUpdated(update, mockResultReceiver, mockOpCallback)
+        executor.runAllReady()
+
+        verify(mockResultReceiver).send(eq(IInsightSurfaceSession.UPDATE_OK), anyOrNull())
+        verify(mockOpCallback).signalCompletion()
+        assertThat(service.activeSessions.size).isEqualTo(0)
     }
 
     @Test
@@ -474,7 +632,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun sendHints_withNullRemoteViews_doesNotCrash() {
+    fun sendHints_withNullRemoteViews_removesSessionAndNotifiesServer() {
         val binder = createSession()
 
         binder.sendHints(clientId, emptyList())
@@ -486,7 +644,9 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         captor.value.onReceiveRemoteViews(null)
         executor.runAllReady()
 
-        assertThat(service.activeSessions.size).isEqualTo(1)
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test
@@ -508,13 +668,6 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         assertThat(service.activeSessions.size).isEqualTo(0)
         verify(mockEventCallback).onSessionClosedByHost(clientId)
         verify(mockScvh).release()
-    }
-
-    @Test
-    fun updateClientInfo_forUnknownClientId_doesNotThrow() {
-        val binder = service.onBind(Intent()) as IVisualizerViewHost
-        binder.updateClientInfo(ParcelUuid(UUID.randomUUID()), clientInfo)
-        executor.runAllReady()
     }
 
     @Test

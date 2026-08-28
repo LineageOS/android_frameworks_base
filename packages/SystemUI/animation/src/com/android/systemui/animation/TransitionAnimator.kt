@@ -143,6 +143,8 @@ class TransitionAnimator(
 
         fun wobblyLandingEnabled() = Flags.animationLibrarySpringWobble()
 
+        fun stableSpringPivotEnabled() = Flags.animationLibraryStableSpringPivot()
+
         private fun assertWobblyLanding() {
             check(wobblyLandingEnabled()) {
                 "Attempted to use wobbly landing, but the animationLibrarySpringWobble flag is " +
@@ -342,6 +344,22 @@ class TransitionAnimator(
         val useRight: Boolean = false,
         val useBottom: Boolean = false,
     ) {
+        companion object {
+            /** Calculates the [AnimationPivot] relative to [startState] and [endState]. */
+            fun create(
+                startState: State,
+                endState: State,
+                useDynamicPivot: Boolean,
+            ): AnimationPivot {
+                if (!useDynamicPivot) return AnimationPivot()
+                val useTop = endState.top > startState.top && endState.bottom > startState.bottom
+                val useBottom = endState.top < startState.top && endState.bottom < startState.bottom
+                val useLeft = endState.left > startState.left && endState.right > startState.right
+                val useRight = endState.left < startState.left && endState.right < startState.right
+                return AnimationPivot(useLeft, useTop, useRight, useBottom)
+            }
+        }
+
         init {
             check((!useLeft || !useRight) && (!useTop || !useBottom)) {
                 "The pivot cannot be on opposite edges at the same time: [useLeft=$useLeft, " +
@@ -856,24 +874,8 @@ class TransitionAnimator(
         useDynamicPivot: Boolean = false,
         useWobblyLanding: Boolean = false,
     ): Animation {
-        var endState = startState
-        var pivot = AnimationPivot()
-
-        /** Recalculates the end state and the animation pivot. */
-        fun updateEndStateAndPivot() {
-            endState = calculateEndState()
-
-            if (!useDynamicPivot) {
-                pivot = AnimationPivot()
-                return
-            }
-
-            val useTop = endState.top > startState.top && endState.bottom > startState.bottom
-            val useBottom = endState.top < startState.top && endState.bottom < startState.bottom
-            val useLeft = endState.left > startState.left && endState.right > startState.right
-            val useRight = endState.left < startState.left && endState.right < startState.right
-            pivot = AnimationPivot(useLeft, useTop, useRight, useBottom)
-        }
+        var endState = calculateEndState()
+        var pivot = AnimationPivot.create(startState, endState, useDynamicPivot)
 
         /** Extracts a set of coordinates from [state] representing the [pivot] point. */
         fun extractPivotAttributes(state: State, pivot: AnimationPivot): Pair<Float, Float> {
@@ -900,7 +902,6 @@ class TransitionAnimator(
         var springY: SpringAnimation? = null
         var movedBackgroundLayer = false
 
-        updateEndStateAndPivot()
         val (startX, startY) = extractPivotAttributes(startState, pivot)
         var (targetX, targetY) = extractPivotAttributes(endState, pivot)
 
@@ -910,11 +911,15 @@ class TransitionAnimator(
         val springState = SpringState(startX, startY)
 
         /**
-         * Recalculate the end state and pivot, and if the target has changed, recalibrate the
-         * springs.
+         * Recalculates the end state, and if the target coordinate has changed, recalibrate the
+         * springs. Pivot remains stable when [stableSpringPivotEnabled] is true.
          */
         fun maybeUpdateEndState() {
-            updateEndStateAndPivot()
+            endState = calculateEndState()
+
+            if (!stableSpringPivotEnabled()) {
+                pivot = AnimationPivot.create(startState, endState, useDynamicPivot)
+            }
 
             val (newTargetX, newTargetY) = extractPivotAttributes(endState, pivot)
             if (newTargetX != targetX) {

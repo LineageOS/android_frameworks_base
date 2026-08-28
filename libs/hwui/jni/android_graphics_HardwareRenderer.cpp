@@ -182,7 +182,7 @@ static jint android_view_ThreadedRenderer_getRenderThreadTid(JNIEnv* env, jobjec
 
 static jboolean android_view_ThreadedRenderer_isOoprEnabled(JNIEnv* env, jobject clazz) {
 #ifdef __ANDROID__
-    return android::OoprClient::getInstance()->isEnabled() ? JNI_TRUE : JNI_FALSE;
+    return android::OoprClient::getInstance() != nullptr ? JNI_TRUE : JNI_FALSE;
 #else
     return JNI_FALSE;
 #endif
@@ -190,7 +190,7 @@ static jboolean android_view_ThreadedRenderer_isOoprEnabled(JNIEnv* env, jobject
 
 static void android_view_ThreadedRenderer_enableOopr(JNIEnv* env, jobject clazz) {
 #ifdef __ANDROID__
-    android::OoprClient::getInstance()->enableOutOfProcessRendering();
+    android::OoprClient::enableOutOfProcessRendering();
 #endif
 }
 

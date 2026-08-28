@@ -21,6 +21,7 @@
 #include <queue>
 #include <climits>
 #include <string>
+#include <atomic>
 
 #include <stdint.h>
 #include <sys/types.h>
@@ -45,7 +46,7 @@ class SurfaceControl;
 
 // ---------------------------------------------------------------------------
 
-class BootAnimation : public Thread, public IBinder::DeathRecipient
+class BootAnimation : public IBinder::DeathRecipient
 {
 public:
     static constexpr int MAX_FADED_FRAMES_COUNT = std::numeric_limits<int>::max();
@@ -180,6 +181,10 @@ public:
     virtual ~BootAnimation();
     sp<SurfaceComposerClient> session() const;
 
+    status_t run();
+    void requestExit() { mExitPending = true; }
+    bool exitPending() const { return mExitPending; }
+
 public:
     class TextureLoadThread : public Thread {
     public:
@@ -206,8 +211,6 @@ public:
     };
 
 private:
-    virtual bool        threadLoop();
-    virtual status_t    readyToRun();
     virtual void        onFirstRef();
     virtual void        binderDied(const wp<IBinder>& who);
 
@@ -244,9 +247,9 @@ private:
     status_t initTextureFromPixels(void* pixels, int w, int h, int format, int* width, int* height);
     status_t initFont(Font* font, const char* fallback);
     void initShaders();
-    bool android(const Display& display);
+    void android(const Display& display);
     status_t initDisplaysAndSurfaces();
-    bool movie();
+    void movie();
     void drawText(const char* str, const Font& font, bool bold,
                   int* x, int* y, const Display& display);
     void drawClock(const Font& font, const int xPos, const int yPos, const Display& display);
@@ -317,6 +320,7 @@ private:
     GLuint mTextBoundingBoxLocation;
     GLuint mTextDisplaySizeLocation;
     GLuint mImageColorProgressLocation;
+    std::atomic<bool> mExitPending{false};
 };
 
 // ---------------------------------------------------------------------------

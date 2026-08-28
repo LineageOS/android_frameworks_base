@@ -61,24 +61,33 @@ class OnboardingAffordanceManager(
     }
 }
 
-@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME) annotation class Summarization
-
 @Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME) annotation class Bundles
+
+@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME) annotation class Highlights
+
+@Qualifier @MustBeDocumented @Retention(AnnotationRetention.RUNTIME) annotation class Summarization
 
 @Module
 object NotificationOnboardingAffordanceManagerModule {
     @Provides
     @SysUISingleton
-    @Summarization
-    fun provideSummaryAffordanceManager(headerVisProvider: SectionHeaderVisibilityProvider) =
-        OnboardingAffordanceManager(SUMMARY_ONBOARDING_LABEL, headerVisProvider)
-
-    @Provides
-    @SysUISingleton
     @Bundles
     fun provideBundleAffordanceManager(headerVisProvider: SectionHeaderVisibilityProvider) =
         OnboardingAffordanceManager(BUNDLE_ONBOARDING_LABEL, headerVisProvider)
+
+    @Provides
+    @SysUISingleton
+    @Highlights
+    fun provideHighlightAffordanceManager(headerVisProvider: SectionHeaderVisibilityProvider) =
+        OnboardingAffordanceManager(HIGHLIGHT_ONBOARDING_LABEL, headerVisProvider)
+
+    @Provides
+    @SysUISingleton
+    @Summarization
+    fun provideSummaryAffordanceManager(headerVisProvider: SectionHeaderVisibilityProvider) =
+        OnboardingAffordanceManager(SUMMARY_ONBOARDING_LABEL, headerVisProvider)
 }
 
 private const val BUNDLE_ONBOARDING_LABEL = "bundle onboarding"
+private const val HIGHLIGHT_ONBOARDING_LABEL = "highlight onboarding"
 private const val SUMMARY_ONBOARDING_LABEL = "summary onboarding"

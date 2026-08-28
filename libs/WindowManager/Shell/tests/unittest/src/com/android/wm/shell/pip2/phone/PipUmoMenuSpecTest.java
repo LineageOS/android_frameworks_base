@@ -57,58 +57,58 @@ public class PipUmoMenuSpecTest {
     }
 
     @Test
-    public void update_portrait_widthLessThan212dp_oneRegularAction() {
-        // Portrait mode, 144dp <= width (180dp) < 212dp
+    public void update_portrait_widthLessThan192dp_oneRegularAction() {
+        // Portrait mode, 144dp <= width (180dp) < 192dp
         mMenuSpec.update(180, 250, 1.0f);
 
-        assertFalse("Scrubber should be hidden when width < 212dp",
+        assertFalse("Scrubber should be hidden when width < 192dp",
                 mMenuSpec.isScrubberVisible());
         assertFalse("Should not be start-aligned in portrait mode",
                 mMenuSpec.isStartAligned());
-        assertEquals("Should allow only 1 regular action when width < 212dp",
+        assertEquals("Should allow only 1 regular action when width < 192dp",
                 1, mMenuSpec.getMaxRegularActionsCount());
         assertFalse("Primary action should not be centered when width >= 144dp",
                 mMenuSpec.isPrimaryActionCentered());
     }
 
     @Test
-    public void update_portrait_widthAtLeast212dp_allRegularActions() {
-        // Portrait mode, width (250dp) >= 212dp
+    public void update_portrait_widthAtLeast192dp_allRegularActions() {
+        // Portrait mode, width (250dp) >= 192dp
         mMenuSpec.update(250, 300, 1.0f);
 
-        assertFalse("Scrubber should be hidden when width >= 212dp",
+        assertFalse("Scrubber should be hidden when width >= 192dp",
                 mMenuSpec.isScrubberVisible());
         assertFalse("Should not be start-aligned in portrait mode",
                 mMenuSpec.isStartAligned());
-        assertEquals("Should allow unlimited regular actions when width >= 212dp",
+        assertEquals("Should allow unlimited regular actions when width >= 192dp",
                 Integer.MAX_VALUE, mMenuSpec.getMaxRegularActionsCount());
-        assertFalse("Primary action should not be centered when width >= 212dp",
+        assertFalse("Primary action should not be centered when width >= 192dp",
                 mMenuSpec.isPrimaryActionCentered());
     }
 
     @Test
-    public void update_landscapeWidthLessThan284dp_oneRegularAction() {
-        // Landscape (width > height), width (280dp) < 284dp
-        mMenuSpec.update(280, 200, 1.0f);
+    public void update_landscapeWidthLessThan192dp_oneRegularAction() {
+        // Landscape (width > height), width (180dp) < 192dp
+        mMenuSpec.update(180, 120, 1.0f);
 
-        assertFalse("Scrubber should be hidden in landscape when width < 284dp",
+        assertFalse("Scrubber should be hidden in landscape when width < 192dp",
                 mMenuSpec.isScrubberVisible());
-        assertTrue("Should be start-aligned in landscape when width < 284dp",
+        assertTrue("Should be start-aligned in landscape when width < 192dp",
                 mMenuSpec.isStartAligned());
-        assertEquals("Should allow only 1 regular action when landscape width < 284dp",
+        assertEquals("Should allow only 1 regular action when landscape width < 192dp",
                 1, mMenuSpec.getMaxRegularActionsCount());
     }
 
     @Test
-    public void update_landscapeWidthBetween284dpAnd320dp_allRegularActions() {
-        // Landscape (width > height), 284dp <= width (300dp) < 320dp
+    public void update_landscapeWidthBetween192dpAnd320dp_allRegularActions() {
+        // Landscape (width > height), 192dp <= width (300dp) < 320dp
         mMenuSpec.update(300, 200, 1.0f);
 
         assertFalse("Scrubber should be hidden in landscape when width < 320dp",
                 mMenuSpec.isScrubberVisible());
         assertTrue("Should be start-aligned in landscape when width < 320dp",
                 mMenuSpec.isStartAligned());
-        assertEquals("Should allow unlimited regular actions when landscape width >= 284dp",
+        assertEquals("Should allow unlimited regular actions when landscape width >= 192dp",
                 Integer.MAX_VALUE, mMenuSpec.getMaxRegularActionsCount());
     }
 

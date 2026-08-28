@@ -723,6 +723,16 @@ flag {
 }
 
 flag {
+    name: "enable_dynamic_window_decor_task_description"
+    namespace: "lse_desktop_experience"
+    description: "Enables TaskDescription resources (icon, label) and dynamic updates for allowlisted window headers."
+    bug: "432299378"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_exclude_tiled_tasks_from_remembered_bounds"
     namespace: "lse_desktop_experience"
     description: "Excludes tiled tasks from floating remembered bounds in Desktop Mode."
@@ -875,6 +885,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables peeking the home screen behind desktop tasks."
     bug: "447218327"
+}
+
+flag {
+    name: "enable_home_screen_peeking_input_channel"
+    namespace: "lse_desktop_experience"
+    description: "Uses window input channel in home screen peeking touch monitor to eliminate gralloc memory allocations."
+    bug: "553092036"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1683,6 +1703,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Remove the animation when moving a window to the next display."
     bug: "487404003"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "remove_status_bar_input_layer_on_desktop"
+    namespace: "lse_desktop_experience"
+    description: "Removes the status bar input layer used for the app handle on desktop devices."
+    bug: "444730302"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

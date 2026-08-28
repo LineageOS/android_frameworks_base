@@ -133,7 +133,7 @@ public class SessionTracker implements CoreStartable {
         final InstanceId instanceId = mInstanceIdGenerator.newInstanceId();
         mSessionToInstanceId.put(type, instanceId);
 
-        if (UserManager.isVisibleBackgroundUsersEnabled() && !mProcessWrapper.isSystemUser()
+        if (UserManager.isVisibleBackgroundFullUsersEnabled() && !mProcessWrapper.isSystemUser()
                 && !mProcessWrapper.isForegroundUserOrProfile()) {
             // TODO(b/341604160): Support visible background users properly.
             if (DEBUG) {
@@ -172,7 +172,7 @@ public class SessionTracker implements CoreStartable {
             if (endSessionUiEvent != null) {
                 mUiEventLogger.log(endSessionUiEvent, instanceId);
             }
-            if (UserManager.isVisibleBackgroundUsersEnabled() && !mProcessWrapper.isSystemUser()
+            if (UserManager.isVisibleBackgroundFullUsersEnabled() && !mProcessWrapper.isSystemUser()
                     && !mProcessWrapper.isForegroundUserOrProfile()) {
                 // TODO(b/341604160): Support visible background users properly.
                 if (DEBUG) {

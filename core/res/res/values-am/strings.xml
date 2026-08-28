@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"የጡባዊ ተኮ ማከማቻ ሙሉ ነው! ቦታ ነፃ ለማድረግ አንዳንድ ፋይሎች ሰርዝ።"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"የእጅ ሰዓት ማከማቻ ሙሉ ነው። ቦታ ለማስለቀቅ አንዳንድ ፋይሎችን ይሰርዙ።"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV መሣሪያ ማከማቻ ሙሉ ነው። ባዶ ቦታን ነፃ ለማድረግ አንዳንድ ፋይሎችን ይሰርዙ።"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"የመሣሪያ ማከማቻ ሞልቷል። ቦታ ነፃ ለማድረግ አንዳንድ ፋይሎችን ይሰርዙ።"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"የስልክ ማከማቻ ሙሉ ነው! ቦታ ነፃ ለማድረግ አንዳንድ ፋይሎች ሰርዝ።"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{የእውቅና ማረጋገጫ ባለስልጣን ተጭኗል}one{የእውቅና ማረጋገጫ ባለስልጣናት ተጭነዋል}other{የእውቅና ማረጋገጫ ባለስልጣናት ተጭነዋል}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"ባልታወቀ ሶስተኛ ወገን"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"ጡባዊዎ ይዘጋል።"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"የእርስዎ Android TV መሣሪያ ይዘጋል።"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"የእርስዎ የእጅ ሰዓት ይዘጋል።"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"መሣሪያዎ ይዘጋል።"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"ስልክዎ ይዘጋል።"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"ዘግተህ መውጣት  ትፈልጋለህ?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"በአስተማማኝ ኹነታ ውስጥ ዳግም አስጀምር"</string>
@@ -833,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"መሣሪያውን ወደ ቀኝዎ ያንቀሳቅሱ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ካሜራዎን ይበልጥ በቀጥታ ይመልከቱ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"የእርስዎን መልክ ማየት አይችልም። ስልክዎን በዓይን ትክክል ይያዙ።"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"መልክ አልተገኘም። የካሜራ ግላዊነት ማብሪያ/ማጥፊያን ይፈትሹ።"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ከልክ በላይ ብዙ እንቅስቃሴ። ስልኩን ቀጥ አድርገው ይያዙት።"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ከልክ በላይ ብዙ እንቅስቃሴ። መሣሪያውን እንዳይንቀሳቀስ አድርገው ይያዙ።"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"እባክዎ ፊትዎን እንደገና ያስመዝግቡ"</string>
@@ -1842,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ከመሳሪያ ጋር ያገናኙ"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ማያ ገጽን ወደ መሣሪያ ይውሰዱ"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"መሳሪያዎችን በመፈለግ ላይ…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"cast እያደረጉ ሳለ ልዩ ጥንቃቄ ከሚያስፈልጋቸው ማሳወቂያዎች በስተቀር የእርስዎ ማያ ገጽ እና የመሣሪያ ኦዲዮ ይጋራሉ። የግል መረጃን በማሳየት ላይ ጥንቃቄ ያድርጉ።"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ቅንብሮች"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ግንኙነት አቋርጥ"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"በመቃኘት ላይ..."</string>
@@ -2754,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ተጠቃሚ ቀይር"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ድምፀ-ከል አድርግ"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ድምፀ-ከል አድርግ ለማድረግ መታ ያድርጉ"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"ከሌሎች ተጠቃሚዎች የመጡ ድምፆች"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"አሳሽ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"ዕውቂያዎች"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ኢሜይል"</string>
@@ -2805,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"የአትረብሽ ሥምረት"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"አትረብሽ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"በአቅራቢያዎ ካለ መሣሪያ ላይ ሠምሯል"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ላይ ተግባሩን ራስ-ሰር በማድረግ ላይ በመሥራት ላይ"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g>ን በራስ-ሰር እየሰራ ነው"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ተግባር አቁም"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ጋር ያለው ግንኙነት ተቋርጧል"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"የመሣሪያ ተሻጋሪ የማያ ገጽ አውቶሜሽን"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ወደ የተሰመሩ መሣሪያዎችዎ ተቀድቷል"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ላይ ከእርስዎ ቅንጥብ ሰሌዳ ተለጥፏል"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ላይ ከእርስዎ ቅንጥብ ሰሌዳ ተለጥፏል"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"የመደብር ሁኔታ ተለውጧል"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ይህ የመተግበሪያ መደብር ከእንግዲህ በAndroid አልተመዘገበም። &lt;a href=%1$s&gt;የበለጠ ለመረዳት&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ይህ የመተግበሪያ መደብር ከእንግዲህ በAndroid አልተመዘገበም።"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ከግምት ውስጥ ያስገቡ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ይህ መተግበሪያ በመሣሪያዎ ላይ መተግበሪያዎችን ለመጫን እና ለማስተዳደር ፈቃድ አለው። ምርጫዎን "<annotation id="settings_link">"ቅንብሮች"</annotation>" ውስጥ ማዘመን ይችላሉ"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ዝጋ"</string>

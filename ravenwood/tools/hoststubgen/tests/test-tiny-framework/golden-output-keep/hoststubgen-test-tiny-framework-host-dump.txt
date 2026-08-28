@@ -2209,7 +2209,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental
          x: ldc           #x                 // String unsupported
          x: ldc           #x                 // String ()V
@@ -2217,13 +2217,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental
         x: ldc           #x                 // String unsupported
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'experimental\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/TinyFrameworkExperimental;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -7664,7 +7665,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m2_ignore
          x: ldc           #x                 // String ()V
@@ -7672,13 +7673,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m2_ignore
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -7691,7 +7693,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m3_throw
          x: ldc           #x                 // String ()V
@@ -7699,13 +7701,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m3_throw
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -7718,7 +7721,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m4_remove
          x: ldc           #x                 // String ()V
@@ -7726,13 +7729,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m4_remove
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/exp/ExpC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -10901,7 +10905,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m2_ignore
          x: ldc           #x                 // String ()V
@@ -10909,13 +10913,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m2_ignore
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -10928,7 +10933,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m3_throw
          x: ldc           #x                 // String ()V
@@ -10936,13 +10941,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m3_throw
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(
@@ -10955,7 +10961,7 @@ Constant pool:
     descriptor: ()V
     flags: (0x0001) ACC_PUBLIC
     Code:
-      stack=3, locals=1, args_size=1
+      stack=4, locals=1, args_size=1
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
          x: ldc           #x                 // String m4_remove
          x: ldc           #x                 // String ()V
@@ -10963,13 +10969,14 @@ Constant pool:
          x: ldc           #x                  // class com/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy
         x: ldc           #x                 // String m4_remove
         x: ldc           #x                 // String ()V
-        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z
+        x: ldc           #x                 // String file-override [method - \'exp\']
+        x: invokestatic  #x                 // Method com/android/hoststubgen/test/tinyframework/TinyFrameworkHooks.onExperimentalMethodCalled:(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z
         x: invokestatic  #x                 // Method com/android/hoststubgen/hosthelper/HostTestUtils.assertThatHookReturnedTrue:(Z)V
         x: return
       LineNumberTable:
       LocalVariableTable:
         Start  Length  Slot  Name   Signature
-           21       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
+           23       1     0  this   Lcom/android/hoststubgen/test/tinyframework/packagetest/KeepC7_MethodAnnotations_withMethodExpPolicy;
     RuntimeVisibleAnnotations:
       x: #x(#x=s#x)
         com.android.hoststubgen.hosthelper.HostStubGenProcessedAsExperimental(

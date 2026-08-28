@@ -1,26 +1,10 @@
-<!--
-  ~ Copyright (C) 2023 The Android Open Source Project
-  ~
-  ~ Licensed under the Apache License, Version 2.0 (the "License");
-  ~ you may not use this file except in compliance with the License.
-  ~ You may obtain a copy of the License at
-  ~
-  ~      http://www.apache.org/licenses/LICENSE-2.0
-  ~
-  ~ Unless required by applicable law or agreed to in writing, software
-  ~ distributed under the License is distributed on an "AS IS" BASIS,
-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  ~ See the License for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
-
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0"
-    android:tint="@color/colorControlNormal">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M3,9v6h4l5,5L12,4L7,9L3,9zM10,8.83v6.34L7.83,13L5,13v-2h2.83L10,8.83zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77 0,-4.28 -2.99,-7.86 -7,-8.77z"/>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <path android:pathData="M 30,0 C 46.5685,0 60,13.4315 60,30 C 60,46.5685 46.5685,60 30,60 C 13.4315,60 0,46.5685 0,30 C 0,13.4315 13.4315,0 30,0 Z" android:fillColor="#60D5F3" />
+    <path android:pathData="M33 43.0875V40.3875C35.35 39.7125 37.25 38.4125 38.7 36.4875C40.15 34.5625 40.875 32.3875 40.875 29.9625C40.875 27.5125 40.15 25.325 38.7 23.4C37.25 21.475 35.35 20.1875 33 19.5375V16.8375C36.1 17.5375 38.625 19.1125 40.575 21.5625C42.525 23.9875 43.5 26.7875 43.5 29.9625C43.5 33.1375 42.525 35.95 40.575 38.4C38.625 40.825 36.1 42.3875 33 43.0875ZM16.5 34.5V25.5H22.5L30 18V42L22.5 34.5H16.5ZM32.625 36.15V23.775C33.9 24.275 34.9 25.1 35.625 26.25C36.375 27.375 36.75 28.625 36.75 30C36.75 31.35 36.375 32.5875 35.625 33.7125C34.9 34.8375 33.9 35.65 32.625 36.15ZM27.375 24.4875L23.6625 28.125H19.125V31.875H23.6625L27.375 35.5125V24.4875Z" android:fillColor="#004E5D" />
 </vector>

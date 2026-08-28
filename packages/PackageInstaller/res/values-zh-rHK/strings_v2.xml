@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"進一步瞭解"</annotation>"已註冊的應用程式商店"</string>
     <string name="title_store_installed" msgid="381818133713397157">"已安裝商店"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"已更新商店"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，平板電腦未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，電視未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，手機未來可能會從任何來源接收更新。應用程式功能亦可能出現變化。"</string>
@@ -74,10 +78,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"為安全起見，你的電視目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"為安全起見，你的手錶目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"為安全起見，你的手機目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
-    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"你的裝置目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"你的裝置目前未設定為允許安裝此來源的應用程式。允許此來源安裝應用程式，可能會危害裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
     <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"你的電視目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
     <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"你的手錶目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
-    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"你的平板電腦目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"你的平板電腦目前未設定為允許安裝此來源的應用程式。允許此來源安裝應用程式，可能會危害裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"不明應用程式較容易攻擊你的手機和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致手機損壞或資料遺失的責任。"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"不明應用程式較容易攻擊你的平板電腦和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致平板電腦損壞或資料遺失的責任。"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"不明應用程式較容易攻擊你的電視和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致電視損壞或資料遺失的責任。"</string>

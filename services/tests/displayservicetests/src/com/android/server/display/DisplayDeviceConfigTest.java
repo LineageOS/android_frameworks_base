@@ -179,13 +179,13 @@ public final class DisplayDeviceConfigTest {
         assertNull(mDisplayDeviceConfig.getProximitySensor().type());
         assertNull(mDisplayDeviceConfig.getProximitySensor().name());
         assertEquals(TEMPERATURE_TYPE_SKIN, mDisplayDeviceConfig.getTempSensor().type());
-        assertEquals(List.of(), mDisplayDeviceConfig
-                .getIdleScreenRefreshRateTimeoutLuxThresholdPoint());
         assertNull(mDisplayDeviceConfig.getTempSensor().name());
+        assertEquals(List.of(), mDisplayDeviceConfig.getRefreshRateData()
+                .idleScreenTimeoutData().thresholds());
         assertTrue(mDisplayDeviceConfig.isAutoBrightnessAvailable());
         assertEquals(0, mDisplayDeviceConfig.getIdleStylusTimeoutMillis());
-        assertNull(mDisplayDeviceConfig.getRefreshRateData().defaults().workDurations());
-        assertNull(mDisplayDeviceConfig.getRefreshRateData().lowPower().workDurations());
+        assertNull(mDisplayDeviceConfig.getRefreshRateData().defaultData().workDurations());
+        assertNull(mDisplayDeviceConfig.getRefreshRateData().lowPowerData().workDurations());
         assertThat(mDisplayDeviceConfig.getThermalThrottlingData()
                 .getThermalThrottlingWorkDurations()).isEmpty();
     }
@@ -256,17 +256,17 @@ public final class DisplayDeviceConfigTest {
                 ambientIdleHysteresis.getDarkeningThresholdsPercentages(), ZERO_DELTA);
 
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
-        assertEquals(75, mDisplayDeviceConfig.getDefaultLowBlockingZoneRefreshRate());
-        assertEquals(90, mDisplayDeviceConfig.getDefaultHighBlockingZoneRefreshRate());
-        assertEquals(85, refreshRateData.defaults().peakRefreshRate());
-        assertEquals(45, refreshRateData.defaults().refreshRate());
-        assertEquals(2, mDisplayDeviceConfig.getRefreshRangeProfiles().size());
-        assertEquals(60, mDisplayDeviceConfig.getRefreshRange("test1").min, SMALL_DELTA);
-        assertEquals(60, mDisplayDeviceConfig.getRefreshRange("test1").max, SMALL_DELTA);
-        assertEquals(80, mDisplayDeviceConfig.getRefreshRange("test2").min, SMALL_DELTA);
-        assertEquals(90, mDisplayDeviceConfig.getRefreshRange("test2").max, SMALL_DELTA);
-        assertEquals(82, refreshRateData.defaults().refreshRateInHbmHdr());
-        assertEquals(83, refreshRateData.defaults().refreshRateInHbmSunlight());
+        assertEquals(75, refreshRateData.lowerBlockingZoneData().defaultRefreshRate());
+        assertEquals(90, refreshRateData.higherBlockingZoneData().defaultRefreshRate());
+        assertEquals(85, refreshRateData.defaultData().peakRefreshRate());
+        assertEquals(45, refreshRateData.defaultData().refreshRate());
+        assertEquals(2, refreshRateData.profilesData().map().size());
+        assertEquals(60, refreshRateData.profilesData().map().get("test1").min, SMALL_DELTA);
+        assertEquals(60, refreshRateData.profilesData().map().get("test1").max, SMALL_DELTA);
+        assertEquals(80, refreshRateData.profilesData().map().get("test2").min, SMALL_DELTA);
+        assertEquals(90, refreshRateData.profilesData().map().get("test2").max, SMALL_DELTA);
+        assertEquals(82, refreshRateData.defaultData().refreshRateInHbmHdr());
+        assertEquals(83, refreshRateData.defaultData().refreshRateInHbmSunlight());
 
         assertNotNull(mDisplayDeviceConfig.getHostUsiVersion());
         assertEquals(mDisplayDeviceConfig.getHostUsiVersion().getMajorVersion(), 2);
@@ -274,7 +274,7 @@ public final class DisplayDeviceConfigTest {
 
         List<IdleScreenRefreshRateTimeoutLuxThresholdPoint>
                 idleScreenRefreshRateTimeoutLuxThresholdPoints =
-                mDisplayDeviceConfig.getIdleScreenRefreshRateTimeoutLuxThresholdPoint();
+                refreshRateData.idleScreenTimeoutData().thresholds();
         assertEquals(2, idleScreenRefreshRateTimeoutLuxThresholdPoints.size());
         assertEquals(6, idleScreenRefreshRateTimeoutLuxThresholdPoints.get(0).getLux()
                 .intValue());
@@ -480,7 +480,7 @@ public final class DisplayDeviceConfigTest {
         assertEquals(0.6f, hbmData.minimumHdrPercentOfScreen, ZERO_DELTA);
 
         List<DisplayManagerInternal.RefreshRateLimitation> refreshRateLimitations =
-                mDisplayDeviceConfig.getRefreshRateLimitations();
+                mDisplayDeviceConfig.getRefreshRateData().limitationsData().list();
         assertEquals(1, refreshRateLimitations.size());
         assertEquals(DisplayManagerInternal.REFRESH_RATE_LIMIT_HIGH_BRIGHTNESS_MODE,
                 refreshRateLimitations.get(0).type);
@@ -670,10 +670,14 @@ public final class DisplayDeviceConfigTest {
 
         // Low/High zone thermal maps
         assertEquals(new SurfaceControl.RefreshRateRange(30, 40),
-                mDisplayDeviceConfig.getLowBlockingZoneThermalMap()
+                mDisplayDeviceConfig.getThermalRefreshRateThrottlingData(
+                        mDisplayDeviceConfig.getRefreshRateData()
+                                .lowerBlockingZoneData().thermalMapId())
                 .get(Temperature.THROTTLING_CRITICAL));
         assertEquals(new SurfaceControl.RefreshRateRange(40, 60),
-                mDisplayDeviceConfig.getHighBlockingZoneThermalMap()
+                mDisplayDeviceConfig.getThermalRefreshRateThrottlingData(
+                        mDisplayDeviceConfig.getRefreshRateData()
+                                .higherBlockingZoneData().thermalMapId())
                 .get(Temperature.THROTTLING_EMERGENCY));
 
         // Todo: Add asserts for DensityMapping,
@@ -732,15 +736,19 @@ public final class DisplayDeviceConfigTest {
         assertArrayEquals(new float[]{ NITS_TO_BRIGHTNESS_SPLINE.interpolate(50),
                         NITS_TO_BRIGHTNESS_SPLINE.interpolate(300),
                         NITS_TO_BRIGHTNESS_SPLINE.interpolate(300), -1},
-                mDisplayDeviceConfig.getLowDisplayBrightnessThresholds(), SMALL_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                        .displayBrightnessThresholds(), SMALL_DELTA);
         assertArrayEquals(new float[]{50, 60, -1, 60},
-                mDisplayDeviceConfig.getLowAmbientBrightnessThresholds(), ZERO_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                        .ambientBrightnessThresholds(), ZERO_DELTA);
         assertArrayEquals(new float[]{ NITS_TO_BRIGHTNESS_SPLINE.interpolate(80),
                         NITS_TO_BRIGHTNESS_SPLINE.interpolate(100),
                         NITS_TO_BRIGHTNESS_SPLINE.interpolate(100), -1},
-                mDisplayDeviceConfig.getHighDisplayBrightnessThresholds(), SMALL_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                        .displayBrightnessThresholds(), SMALL_DELTA);
         assertArrayEquals(new float[]{70, 80, -1, 80},
-                mDisplayDeviceConfig.getHighAmbientBrightnessThresholds(), ZERO_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                        .ambientBrightnessThresholds(), ZERO_DELTA);
     }
 
     @Test
@@ -749,16 +757,20 @@ public final class DisplayDeviceConfigTest {
 
         assertArrayEquals(displayBrightnessThresholdsIntToFloat(
                         LOW_BRIGHTNESS_THRESHOLD_OF_PEAK_REFRESH_RATE),
-                mDisplayDeviceConfig.getLowDisplayBrightnessThresholds(), SMALL_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                        .displayBrightnessThresholds(), SMALL_DELTA);
         assertArrayEquals(ambientBrightnessThresholdsIntToFloat(
                         LOW_AMBIENT_THRESHOLD_OF_PEAK_REFRESH_RATE),
-                mDisplayDeviceConfig.getLowAmbientBrightnessThresholds(), ZERO_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                        .ambientBrightnessThresholds(), ZERO_DELTA);
         assertArrayEquals(displayBrightnessThresholdsIntToFloat(
                         HIGH_BRIGHTNESS_THRESHOLD_OF_PEAK_REFRESH_RATE),
-                mDisplayDeviceConfig.getHighDisplayBrightnessThresholds(), SMALL_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                        .displayBrightnessThresholds(), SMALL_DELTA);
         assertArrayEquals(ambientBrightnessThresholdsIntToFloat(
                         HIGH_AMBIENT_THRESHOLD_OF_PEAK_REFRESH_RATE),
-                mDisplayDeviceConfig.getHighAmbientBrightnessThresholds(), ZERO_DELTA);
+                mDisplayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                        .ambientBrightnessThresholds(), ZERO_DELTA);
     }
 
     @Test
@@ -847,17 +859,17 @@ public final class DisplayDeviceConfigTest {
                 ambientIdleHysteresis.getDarkeningThresholdLevels(), ZERO_DELTA);
         assertArrayEquals(new float[]{0.29f, 0.30f, 0.31f},
                 ambientIdleHysteresis.getDarkeningThresholdsPercentages(), ZERO_DELTA);
-        assertEquals(mDisplayDeviceConfig.getDefaultLowBlockingZoneRefreshRate(),
+        assertEquals(refreshRateData.lowerBlockingZoneData().defaultRefreshRate(),
                 DEFAULT_LOW_BLOCKING_ZONE_REFRESH_RATE);
-        assertEquals(mDisplayDeviceConfig.getDefaultHighBlockingZoneRefreshRate(),
+        assertEquals(refreshRateData.higherBlockingZoneData().defaultRefreshRate(),
                 DEFAULT_HIGH_BLOCKING_ZONE_REFRESH_RATE);
-        assertEquals(refreshRateData.defaults().peakRefreshRate(),
+        assertEquals(refreshRateData.defaultData().peakRefreshRate(),
                 DEFAULT_PEAK_REFRESH_RATE);
-        assertEquals(refreshRateData.defaults().refreshRate(), DEFAULT_REFRESH_RATE);
-        assertEquals(0, mDisplayDeviceConfig.getRefreshRangeProfiles().size());
-        assertEquals(refreshRateData.defaults().refreshRateInHbmSunlight(),
+        assertEquals(refreshRateData.defaultData().refreshRate(), DEFAULT_REFRESH_RATE);
+        assertEquals(0, refreshRateData.profilesData().map().size());
+        assertEquals(refreshRateData.defaultData().refreshRateInHbmSunlight(),
                 DEFAULT_REFRESH_RATE_IN_HBM_SUNLIGHT);
-        assertEquals(refreshRateData.defaults().refreshRateInHbmHdr(),
+        assertEquals(refreshRateData.defaultData().refreshRateInHbmHdr(),
                 DEFAULT_REFRESH_RATE_IN_HBM_HDR);
 
         assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type());
@@ -894,8 +906,8 @@ public final class DisplayDeviceConfigTest {
 
         assertEquals(brightnessIntToFloat(35),
                 mDisplayDeviceConfig.getBrightnessCapForWearBedtimeMode(), ZERO_DELTA);
-        assertEquals(List.of(), mDisplayDeviceConfig
-                .getIdleScreenRefreshRateTimeoutLuxThresholdPoint());
+        assertEquals(List.of(), mDisplayDeviceConfig.getRefreshRateData()
+                .idleScreenTimeoutData().thresholds());
     }
 
     @Test
@@ -1164,12 +1176,12 @@ public final class DisplayDeviceConfigTest {
 
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
         assertNotNull(refreshRateData);
-        assertThat(refreshRateData.lowPower().supportedModes()).hasSize(2);
+        assertThat(refreshRateData.lowPowerData().supportedModes()).hasSize(2);
         SupportedModeData supportedModeData =
-                refreshRateData.lowPower().supportedModes().get(0);
+                refreshRateData.lowPowerData().supportedModes().get(0);
         assertThat(supportedModeData.refreshRate()).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate()).isEqualTo(60);
-        supportedModeData = refreshRateData.lowPower().supportedModes().get(1);
+        supportedModeData = refreshRateData.lowPowerData().supportedModes().get(1);
         assertThat(supportedModeData.refreshRate()).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate()).isEqualTo(120);
     }
@@ -1180,12 +1192,12 @@ public final class DisplayDeviceConfigTest {
 
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
         assertNotNull(refreshRateData);
-        assertThat(refreshRateData.lowerBlockingZone().supportedModes()).hasSize(2);
+        assertThat(refreshRateData.lowerBlockingZoneData().supportedModes()).hasSize(2);
         SupportedModeData supportedModeData =
-                refreshRateData.lowerBlockingZone().supportedModes().get(0);
+                refreshRateData.lowerBlockingZoneData().supportedModes().get(0);
         assertThat(supportedModeData.refreshRate()).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate()).isEqualTo(60);
-        supportedModeData = refreshRateData.lowerBlockingZone().supportedModes().get(1);
+        supportedModeData = refreshRateData.lowerBlockingZoneData().supportedModes().get(1);
         assertThat(supportedModeData.refreshRate()).isEqualTo(240);
         assertThat(supportedModeData.vsyncRate()).isEqualTo(240);
     }

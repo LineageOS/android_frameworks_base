@@ -23,7 +23,6 @@ import android.content.ClipDescription;
 import android.content.Context;
 import android.util.Slog;
 
-import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.LocalServices;
 import com.android.server.clipboard.ClipboardManagerInternal;
@@ -93,6 +92,17 @@ public class OutgoingClipDataTransferManager {
             return;
         }
 
+        if (description.isExcludedFromRemoteClipboard() || description.isRemoteClipboard()) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                            .CURRENT_CLIP_DOES_NOT_MATCH);
+            return;
+        }
+
         String label = description.getLabel() != null ? description.getLabel().toString() : null;
         if (description.getTimestamp() != encodedDescription.timestampMs()
                 || !Objects.equals(label, encodedDescription.label())) {
@@ -126,9 +136,7 @@ public class OutgoingClipDataTransferManager {
             synchronized (this) {
                 if (mLastToastShownClipTimestamp != description.getTimestamp()) {
                     mLastToastShownClipTimestamp = description.getTimestamp();
-                    mToastPresenter.showToast(
-                            mContext.getText(
-                                    R.string.universal_clipboard_transferred_to_nearby_devices));
+                    mToastPresenter.showTransferredToast();
                 }
             }
         }

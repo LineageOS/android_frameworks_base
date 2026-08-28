@@ -666,7 +666,9 @@ class InputManagerServiceTests {
                 .setAssociatedDisplayId(Display.DEFAULT_DISPLAY)
                 .build()
 
-        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+        assertThrows(SecurityException::class.java) {
+            service.createVirtualMouse(token, config.getAidlConfig())
+        }
     }
 
     @Test
@@ -692,7 +694,9 @@ class InputManagerServiceTests {
         }
         runWithShellPermissionIdentity { service.systemRunning() }
 
-        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+        assertThrows(SecurityException::class.java) {
+            service.createVirtualMouse(token, config.getAidlConfig())
+        }
     }
 
     @Test
@@ -718,7 +722,9 @@ class InputManagerServiceTests {
         }
         runWithShellPermissionIdentity { service.systemRunning() }
 
-        assertThrows(SecurityException::class.java) { service.createVirtualMouse(token, config) }
+        assertThrows(SecurityException::class.java) {
+            service.createVirtualMouse(token, config.getAidlConfig())
+        }
     }
 
     @Test

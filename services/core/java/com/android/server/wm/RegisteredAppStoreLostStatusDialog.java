@@ -30,6 +30,7 @@ import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Slog;
+import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
@@ -54,10 +55,12 @@ class RegisteredAppStoreLostStatusDialog extends AppWarnings.BaseDialog {
         super(manager, context, packageName, userId);
         mHasInstallPermission = hasInstallPermission;
 
-        final LayoutInflater inflater = LayoutInflater.from(mUiContext);
+        final Context themedContext = new ContextThemeWrapper(mUiContext,
+                R.style.Theme_DeviceDefault_Dialog_Alert_DayNight);
+        final LayoutInflater inflater = LayoutInflater.from(themedContext);
         final View view = inflater.inflate(R.layout.ras_lost_dialog, null);
 
-        final AlertDialog.Builder builder = new AlertDialog.Builder(mUiContext)
+        final AlertDialog.Builder builder = new AlertDialog.Builder(themedContext)
                 .setView(view);
 
         mDialog = builder.create();

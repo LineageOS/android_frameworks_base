@@ -45,7 +45,6 @@ import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 
-import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
 import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
 import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED;
@@ -251,7 +250,7 @@ public class PowerManagerServiceTest {
 
     @Rule public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
-    @Rule public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -5642,19 +5641,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testDisableWakelocksInLightDeviceIdle_FlagDisabled_BgApp() {
-        mSetFlagsRule.disableFlags(FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE);
-        createService();
-        startSystem();
-        WakeLock wakeLock = acquireWakeLock("fgsWakeLock", PowerManager.PARTIAL_WAKE_LOCK);
-        mService.updateUidProcStateInternal(wakeLock.mOwnerUid, PROCESS_STATE_RECEIVER);
-        mService.setDeviceIdleModeInternal(false);
-        mService.setLightDeviceIdleModeInternal(true);
-
-        assertThat(wakeLock.mDisabled).isFalse();
-    }
-
-    @Test
     public void testDisableWakelocks_whenForced() {
         createService();
         startSystem();
@@ -5871,12 +5857,11 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testDisableWakelocksInLightDeviceIdle_FlagDisabled_FgApp() {
-        mSetFlagsRule.disableFlags(FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE);
+    public void testLightDeviceIdle_doesNotDisableWakelocks_receiver() {
         createService();
         startSystem();
-        WakeLock wakeLock = acquireWakeLock("fgsWakeLock", PowerManager.PARTIAL_WAKE_LOCK);
-        mService.updateUidProcStateInternal(wakeLock.mOwnerUid, PROCESS_STATE_FOREGROUND_SERVICE);
+        WakeLock wakeLock = acquireWakeLock("receiverWakeLock", PowerManager.PARTIAL_WAKE_LOCK);
+        mService.updateUidProcStateInternal(wakeLock.mOwnerUid, PROCESS_STATE_RECEIVER);
         mService.setDeviceIdleModeInternal(false);
         mService.setLightDeviceIdleModeInternal(true);
 
@@ -5884,21 +5869,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testDisableWakelocksInLightDeviceIdle_FlagEnabled_BgApp() {
-        mSetFlagsRule.enableFlags(FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE);
-        createService();
-        startSystem();
-        WakeLock wakeLock = acquireWakeLock("fgsWakeLock", PowerManager.PARTIAL_WAKE_LOCK);
-        mService.updateUidProcStateInternal(wakeLock.mOwnerUid, PROCESS_STATE_RECEIVER);
-        mService.setDeviceIdleModeInternal(false);
-        mService.setLightDeviceIdleModeInternal(true);
-
-        assertThat(wakeLock.mDisabled).isTrue();
-    }
-
-    @Test
-    public void testDisableWakelocksInLightDeviceIdle_FlagEnabled_FgApp() {
-        mSetFlagsRule.enableFlags(FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE);
+    public void testLightDeviceIdle_doesNotDisableWakelocks_fgs() {
         createService();
         startSystem();
         WakeLock wakeLock = acquireWakeLock("fgsWakeLock", PowerManager.PARTIAL_WAKE_LOCK);

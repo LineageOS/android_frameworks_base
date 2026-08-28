@@ -12,13 +12,6 @@ flag {
 }
 
 flag {
-    name: "disable_wakelocks_in_light_idle"
-    namespace: "backstage_power"
-    description: "Disable wakelocks for background apps while Light Device Idle is active"
-    bug: "326607666"
-}
-
-flag {
     name: "enable_non_scheduled_exit_from_idle_pending"
     namespace: "backstage_power"
     description: "If the Device Idle state is IDLE_PENDING, allow directly going past the state if IDLE_AFTER_INACTIVE_TIMEOUT is 0."

@@ -32,7 +32,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEFAULT;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserHandle.getCallingUserId;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_2BUTTON_OVERLAY;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON_OVERLAY;
@@ -239,7 +239,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
     private IOverlayManager mOverlayManager;
 
-    private final boolean mVisibleBackgroundUsersEnabled;
+    private final boolean mVisibleBackgroundFullUsersEnabled;
 
     private class DeathRecipient implements IBinder.DeathRecipient {
         public void binderDied() {
@@ -377,7 +377,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         mTileRequestTracker = new TileRequestTracker(mContext);
         mSessionMonitor = new SessionMonitor(mContext);
 
-        mVisibleBackgroundUsersEnabled = isVisibleBackgroundUsersEnabled();
+        mVisibleBackgroundFullUsersEnabled = isVisibleBackgroundFullUsersEnabled();
     }
 
     /**
@@ -2756,7 +2756,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
      * current user is permitted to control the status bar.
      */
     private void enforceValidCallingUser() {
-        if (!mVisibleBackgroundUsersEnabled) {
+        if (!mVisibleBackgroundFullUsersEnabled) {
             return;
         }
 
@@ -2773,7 +2773,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     private boolean isVisibleBackgroundUser(int userId) {
-        if (!mVisibleBackgroundUsersEnabled) {
+        if (!mVisibleBackgroundFullUsersEnabled) {
             return false;
         }
         // The main use case for visible background users is the Automotive multi-display
@@ -2784,7 +2784,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     private boolean isVisibleBackgroundUserOnDisplay(int displayId) {
-        if (!mVisibleBackgroundUsersEnabled) {
+        if (!mVisibleBackgroundFullUsersEnabled) {
             return false;
         }
         int userId = mUserManagerInternal.getUserAssignedToDisplay(displayId);

@@ -28,6 +28,7 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +46,7 @@ class IconSceneInteractorTest : SysuiTestCase() {
             icon = Icon.createWithResource("android", android.R.drawable.ic_menu_add),
             contentDescription = "Test Icon",
             appPackageName = "com.test.pkg",
+            kosmos.selectedUserInteractor.getSelectedUserId(),
         )
 
     @Test

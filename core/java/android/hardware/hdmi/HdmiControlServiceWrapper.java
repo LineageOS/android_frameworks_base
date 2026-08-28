@@ -282,6 +282,18 @@ public final class HdmiControlServiceWrapper {
         }
 
         @Override
+        public int addVendorCommandForStandby(int deviceType, int targetAddress, byte[] params,
+                boolean hasVendorId) {
+            return HdmiControlServiceWrapper.this.addVendorCommandForStandby(deviceType,
+                    targetAddress, params, hasVendorId);
+        }
+
+        @Override
+        public void removeVendorCommandForStandby(int id) {
+            HdmiControlServiceWrapper.this.removeVendorCommandForStandby(id);
+        }
+
+        @Override
         public void addHdmiCecVolumeControlFeatureListener(
                 IHdmiCecVolumeControlFeatureListener listener) {
             HdmiControlServiceWrapper.this.addHdmiCecVolumeControlFeatureListener(listener);
@@ -522,6 +534,21 @@ public final class HdmiControlServiceWrapper {
 
     @Hide
     public void setSystemAudioModeOnForAudioOnlySource() {}
+
+    /**
+     * Add a vendor command to be sent when HDMI control enters standby.
+     */
+    @Hide
+    public int addVendorCommandForStandby(int deviceType, int targetAddress, byte[] params,
+            boolean hasVendorId) {
+        return 0;
+    }
+
+    /**
+     * Remove a registered vendor command for standby.
+     */
+    @Hide
+    public void removeVendorCommandForStandby(int id) {}
 
     @Hide
     public void addHdmiCecVolumeControlFeatureListener(

@@ -27,6 +27,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.RavenwoodInternalUtils.BoolCache;
 import com.android.ravenwood.common.RavenwoodInternalUtils.IntCache;
@@ -115,10 +116,10 @@ public final class RavenwoodEnvironment {
         mResourceApk = resourceApk;
         mTargetResourceApk = targetResourceApk;
 
-        mRootDir = Files.createTempDirectory("ravenwood-root-dir-").toFile();
+        mTempDir = new File(getDefaultTempDir());
+        mTempDir.mkdirs();
 
-        var tempDir = System.getProperty("java.io.tmpdir");
-        mTempDir = new File(tempDir);
+        mRootDir = Files.createTempDirectory(mTempDir.toPath(), "ravenwood-root-dir-").toFile();
 
         // Create the artifact directory. The path is passed by tradefed.
         // Note, after running each test, tradefed will upload all files in it
@@ -616,6 +617,24 @@ public final class RavenwoodEnvironment {
      */
     public boolean isShardedRun() {
         return !TextUtils.isEmpty(mStatFileMarker.get());
+    }
+
+    /**
+     * Determine the temporary directory path to use.
+     */
+    @VisibleForTesting
+    public static String getDefaultTempDir(
+            @Nullable String hostOut, @NonNull String defaultTempDir) {
+        if (hostOut != null && !hostOut.isEmpty()) {
+            return hostOut + "/ravenwood-temp";
+        } else {
+            return defaultTempDir;
+        }
+    }
+
+    private static String getDefaultTempDir() {
+        return getDefaultTempDir(System.getenv("ANDROID_HOST_OUT"),
+                System.getProperty("java.io.tmpdir"));
     }
 
     /**

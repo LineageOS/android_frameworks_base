@@ -17,6 +17,9 @@
 #include "ImageDecoderCommon.h"
 
 #include <HardwareBitmapUploader.h>
+#include <SkAndroidCodec.h>
+#include <SkAnimatedImage.h>
+#include <SkCodecAnimation.h>
 
 #include <mutex>
 
@@ -42,7 +45,7 @@ bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator alloca
         return false;
     }
 
-    if (colorType == kGray_8_SkColorType) {
+    if (colorType == kGray_8_SkColorType || colorType == kAlpha_8_SkColorType) {
         return false;
     }
 
@@ -84,8 +87,8 @@ SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
     const bool isHardware = isHardwareConfigAllowed(colorType, allocator,
                                     opts.test(DecodeOptions::MutableRequired));
 
-    if (colorType == kRGBA_F16_SkColorType && isHardware &&
-            !uirenderer::HardwareBitmapUploader::hasFP16Support()) {
+    bool hasFP16Support = !opts.test(DecodeOptions::NoFp16Hardware);
+    if (colorType == kRGBA_F16_SkColorType && isHardware && !hasFP16Support) {
         colorType = kN32_SkColorType;
     }
 
@@ -173,6 +176,34 @@ bool isP010SupportedForHEVC() {
     bool supportHEVC = false;
     checkP010SupportforAV1HEVC(supportAV1, supportHEVC);
     return supportHEVC;
+}
+
+std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec) {
+    if (codec.getEncodedFormat() != SkEncodedImageFormat::kWEBP) {
+        const int frameCount = codec.codec()->getFrameCount();
+        for (int i = 0; i < frameCount; ++i) {
+            SkCodec::FrameInfo frameInfo;
+            if (!codec.codec()->getFrameInfo(i, &frameInfo)) {
+                return std::nullopt;
+            }
+            if (frameInfo.fDisposalMethod == SkCodecAnimation::DisposalMethod::kRestorePrevious) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+int adjustFrameDuration(int durationMs, SkEncodedImageFormat format) {
+    if (durationMs == SkAnimatedImage::kFinished) {
+        return SkAnimatedImage::kFinished;
+    }
+
+    // Match Chrome & Firefox behavior that gifs with a duration <= 10ms is bumped to 100ms
+    if (format == SkEncodedImageFormat::kGIF) {
+        return durationMs <= 10 ? 100 : durationMs;
+    }
+    return durationMs;
 }
 
 }  // namespace android

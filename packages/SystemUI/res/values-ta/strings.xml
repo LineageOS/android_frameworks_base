@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"அறியப்படாத தயாரிப்பு (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"அனுமதி"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"அனுமதிக்க வேண்டாம்"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"குறிப்பிடப்படாத வகை சாதனம்"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"ஆடியோ வகை சாதனம்"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"தகவல்தொடர்பு வகை சாதனம்"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"உள்ளீடு வகை சாதனம்"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"கீபோர்டு"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"மவுஸ்"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"இயற்பியல் வகை சாதனம்"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"பட வகை சாதனம்"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"பிரிண்ட்டர் வகை சாதனம்"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"பெரும் சேமிப்பக வகை சாதனம்"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"ஹப் வகை சாதனம்"</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"CDC-தரவு வகை சாதனம்"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"ஸ்மார்ட் கார்டு வகை சாதனம்"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"உள்ளடக்கப் பாதுகாப்பு வகை சாதனம்"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"வீடியோ வகை சாதனம்"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"வெப்கேம்"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"தனிநபர் உடல்நலப் பராமரிப்பு வகை சாதனம்"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"ஆடியோ/வீடியோ வகை சாதனம்"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"பில்போர்டு வகை சாதனம்"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"USB டைப்-சி இணைப்பு வகை சாதனம்"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C சாதன வகை சாதனம்"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"திறன் கண்டறிதல் சாதன வகை சாதனம்"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"வயர்லெஸ் கன்ட்ரோலர் வகை சாதனம்"</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"இதர வகை சாதனம்"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"ஆப்ஸ் சார்ந்த வகை சாதனம்"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"விற்பனையாளர் சார்ந்த வகை சாதனம்"</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"USB தொகுப்புச் சாதனம்"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"USB சாதனம்"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"அனுமதி என்பதைக் கிளிக் செய்தால், இந்த USB சாதனத்தை முழுமையாக அங்கீகரிக்க 60 வினாடிகளுக்குள் உள்நுழையவும். இல்லையென்றால், அதன் இணைப்பை நீக்கிவிட்டு மீண்டும் இணைக்க வேண்டும்."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"அனுமதி என்பதைக் கிளிக் செய்தால், இந்த USB சாதனங்களை முழுமையாக அங்கீகரிக்க 60 வினாடிகளுக்குள் உள்நுழையவும். இல்லையென்றால், அவற்றை இணைப்பை நீக்கிவிட்டு மீண்டும் இணைக்க வேண்டும்."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"மனித இடைமுகச் சாதனத்தை (HID - Human Interface Device) <xliff:g id="APP_NAME">%1$s</xliff:g> அணுக அனுமதிக்கவா?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"பின்வரும் HIDக்கான நேரடி அணுகல் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்குத் தேவை. இது நம்பகமான ஆப்ஸ் என்பதை உறுதிசெய்துகொள்ளுங்கள். ஒரு நேரத்தில் ஓர் ஆப்ஸ் மட்டுமே உங்கள் HIDயை அணுக முடியும் என்பதை நினைவில்கொள்ளுங்கள்."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"வேண்டாம்"</string>
@@ -1081,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"உங்களின் நீண்ட உரையாடல்களை இப்போது சுருக்கி, விரைவு ரீகேப்களை உங்களுக்கு வழங்கலாம்"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"உங்கள் சாதனமும் ஆப்ஸும் இப்போது நீளமான உரையாடல்களை விரைவான சுருக்க விவரங்களாக உங்களுக்கு வழங்கும்"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"அறிவிப்பு ஒருங்கிணைப்பு குறைந்த முன்னுரிமையுள்ள அறிவிப்புகளைத் தொகுத்து ஒலியடக்குகிறது. அமைப்புகளில் கூடுதல் வகைகளைச் சேர்க்கலாம்."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# அறிவிப்பு}other{# அறிவிப்புகள்}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"முடிந்தது"</string>
@@ -2061,8 +2033,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"அமைப்புகள் பட்டன்"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"தம்ஸ்-அப் வழங்கும் பட்டன்"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"தம்ஸ்-டவுன் வழங்கும் பட்டன்"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"உங்கள் திரையிலும் அறிவிப்புகளிலும் உள்ள தரவை அணுக &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"பரிந்துரைகளை வழங்க, உங்கள் திரையிலுள்ள ஆப்ஸின் உள்ளடக்கம், அறிவிப்புகள், இருப்பிடம் ஆகியவற்றை <xliff:g id="APP_NAME_0">%1$s</xliff:g> ஆப்ஸால் அணுக முடியும்.\n\nஉங்கள் தரவு <xliff:g id="APP_NAME_1">%1$s</xliff:g> ஆப்ஸுடன் பகிரப்படும்."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"அனைத்து ஆப்ஸுக்கும் அனுமதி"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"அனுமதிக்காதே"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>

@@ -43,6 +43,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.apptoweb.AppToWebRepositoryImpl
 import com.android.wm.shell.apptoweb.AssistContentRequester
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
@@ -87,7 +88,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.atLeastOnce
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
@@ -105,6 +108,7 @@ import org.mockito.kotlin.whenever
 class AppHeaderControllerTests : ShellTestCase() {
     private val mockSplitScreenController = mock<SplitScreenController>()
     private val mockDisplayController = mock<DisplayController>()
+    private val mockDisplayLayout = mock<DisplayLayout>()
     private val mockWindowDecorationActions = mock<WindowDecorationActions>()
     private val mockTransitions = mock<Transitions>()
     private val mockTaskOrganizer = mock<ShellTaskOrganizer>()
@@ -169,6 +173,9 @@ class AppHeaderControllerTests : ShellTestCase() {
             callback.onAssistContentAvailable(mockAssistContent)
         }
         whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
+        whenever(mockDisplayController.getDisplayLayout(anyInt())).thenReturn(mockDisplayLayout)
+        whenever(mockDisplayLayout.width()).thenReturn(1000)
+        whenever(mockDisplayLayout.height()).thenReturn(2000)
         val mockDisplayAdjustments = mock<DisplayAdjustments>()
         val mockCompatibilityInfo = mock<CompatibilityInfo>()
         whenever(mockDisplay.getDisplayAdjustments()).thenReturn(mockDisplayAdjustments)
@@ -366,7 +373,7 @@ class AppHeaderControllerTests : ShellTestCase() {
         val immediateScope = TestScope(immediateDispatcher)
 
         val mockLoader = mock<WindowDecorTaskResourceLoader>()
-        whenever(mockLoader.getNameAndHeaderIcon(taskInfo)).thenReturn(Pair("Test", mock()))
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("Test", mock()))
 
         val controller =
             createAppHeaderController(
@@ -377,9 +384,6 @@ class AppHeaderControllerTests : ShellTestCase() {
 
         controller.relayout(taskInfo)
 
-        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
-        // should start immediately and call getNameAndHeaderIcon without waiting for the
-        // main test scheduler to advance.
         verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(taskInfo)
     }
 
@@ -447,6 +451,25 @@ class AppHeaderControllerTests : ShellTestCase() {
         verify(mockRepository, atLeastOnce()).notifyCaptionChanged(any())
     }
 
+    @Test
+    fun updateViewHolder_delegatesToResourceLoaderLoadIfInvalid() = runTest {
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("Test", mock()))
+        val task = createOpaqueAppHeaderTask()
+        val controller = createAppHeaderController(task, taskResourceLoader = mockLoader)
+
+        // Initial relayout creates caption view and loads initial name/icon
+        controller.relayout(task)
+        advanceUntilIdle()
+        verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(task)
+
+        // Subsequent relayout calls loadIfInvalid on the resource loader
+        clearInvocations(mockLoader)
+        controller.relayout(task)
+        advanceUntilIdle()
+        verify(mockLoader).loadIfInvalid(eq(task), any())
+    }
+
     private fun createAppHeaderController(
         taskInfo: RunningTaskInfo,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
@@ -502,5 +525,11 @@ class AppHeaderControllerTests : ShellTestCase() {
             finishT = StubTransaction(),
             insetsOwner = Binder(),
         )
+    }
+
+    companion object {
+        private const val APP_NAME = "App"
+        private const val UPDATED_LABEL = "Updated Label"
+        private const val HACKED_LABEL = "Hacked Label"
     }
 }

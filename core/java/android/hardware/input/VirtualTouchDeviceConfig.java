@@ -19,7 +19,10 @@ package android.hardware.input;
 import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.os.Parcel;
+
+import java.util.Objects;
 
 /**
  * Configurations to create a virtual touch-based device.
@@ -27,48 +30,65 @@ import android.os.Parcel;
 @Hide
 abstract class VirtualTouchDeviceConfig extends VirtualInputDeviceConfig {
 
-    /** The touch device width. */
-    private final int mWidth;
-    /** The touch device height. */
-    private final int mHeight;
+    private final BaseVirtualTouchDeviceConfig mBaseTouchConfig;
+
+    VirtualTouchDeviceConfig(@NonNull BaseVirtualTouchDeviceConfig baseConfig) {
+        super(Objects.requireNonNull(baseConfig.baseConfig,
+                "Missing baseConfig in AIDL structural payload"));
+        mBaseTouchConfig = baseConfig;
+        checkForAssociatedDisplay();
+    }
 
     VirtualTouchDeviceConfig(@NonNull Builder<? extends Builder<?>> builder) {
         super(builder);
         checkForAssociatedDisplay();
 
-        mWidth = builder.mWidth;
-        mHeight = builder.mHeight;
-    }
-
-    VirtualTouchDeviceConfig(@NonNull Parcel in) {
-        super(in);
-        checkForAssociatedDisplay();
-
-        mWidth = in.readInt();
-        mHeight = in.readInt();
+        mBaseTouchConfig = new BaseVirtualTouchDeviceConfig();
+        mBaseTouchConfig.baseConfig = this.mBaseAidlConfig;
+        mBaseTouchConfig.height = builder.mHeight;
+        mBaseTouchConfig.width = builder.mWidth;
     }
 
     /** Returns the touch device width. */
     public int getWidth() {
-        return mWidth;
+        return mBaseTouchConfig.width;
     }
 
     /** Returns the touch device height. */
     public int getHeight() {
-        return mHeight;
+        return mBaseTouchConfig.height;
+    }
+
+    @Hide
+    @NonNull
+    public BaseVirtualTouchDeviceConfig getAidlConfig() {
+        return mBaseTouchConfig;
     }
 
     @Override
     void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
-        dest.writeInt(mWidth);
-        dest.writeInt(mHeight);
+        mBaseTouchConfig.writeToParcel(dest, flags);
     }
 
     @Override
     @NonNull
     String additionalFieldsToString() {
-        return " width=" + mWidth + " height=" + mHeight;
+        return " width=" + getWidth() + " height=" + getHeight();
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof VirtualTouchDeviceConfig that)) {
+            return false;
+        }
+        return Objects.equals(mBaseTouchConfig, that.mBaseTouchConfig);
+    }
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(mBaseTouchConfig);
     }
 
     /**

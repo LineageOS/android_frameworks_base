@@ -475,7 +475,8 @@ public class MtpDatabase implements AutoCloseable {
     }
 
     @VisibleForNative
-    private MtpPropertyList getObjectPropertyList(int handle, int format, int property,
+    @VisibleForTesting
+    public MtpPropertyList getObjectPropertyList(int handle, int format, int property,
             int groupCode, int depth) {
         if (property == 0) {
             if (groupCode == 0) {
@@ -531,19 +532,25 @@ public class MtpDatabase implements AutoCloseable {
 
         MtpPropertyList ret = new MtpPropertyList(MtpConstants.RESPONSE_OK);
         MtpPropertyGroup propertyGroup;
+        final boolean enableMtpParameterLeakFix =
+                android.hardware.usb.flags.Flags.enableMtpParameterLeakFix();
         for (MtpStorageManager.MtpObject obj : objs) {
             if (property == 0xffffffff) {
-                if (format == 0 && handle != 0 && handle != 0xffffffff) {
+                int objFormat = format;
+                if (objFormat == 0 && handle != 0 && handle != 0xffffffff) {
                     // return properties based on the object's format
-                    format = obj.getFormat();
+                    objFormat = obj.getFormat();
+                }
+                if (!enableMtpParameterLeakFix) {
+                    format = objFormat;
                 }
                 // Get all properties supported by this object
                 // format should be the same between get & put
-                propertyGroup = mPropertyGroupsByFormat.get(format);
+                propertyGroup = mPropertyGroupsByFormat.get(objFormat);
                 if (propertyGroup == null) {
-                    final int[] propertyList = getSupportedObjectProperties(format);
+                    final int[] propertyList = getSupportedObjectProperties(objFormat);
                     propertyGroup = new MtpPropertyGroup(propertyList);
-                    mPropertyGroupsByFormat.put(format, propertyGroup);
+                    mPropertyGroupsByFormat.put(objFormat, propertyGroup);
                 }
             } else {
                 // Get this property value

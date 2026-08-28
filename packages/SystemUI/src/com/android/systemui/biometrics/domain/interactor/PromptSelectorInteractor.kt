@@ -48,6 +48,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.shared.model.isDefaultOrientation
 import com.android.systemui.kairos.awaitClose
 import com.android.systemui.log.SessionTracker
+import com.android.systemui.res.R
 import com.android.systemui.shared.system.SysUiStatsLog
 import com.android.systemui.util.kotlin.combine
 import javax.inject.Inject
@@ -377,16 +378,22 @@ constructor(
             // `isLandscape` after removing AuthContainerView.
             val isLargeScreen =
                 displayStateInteractor.isLargeScreen.value ||
-                    displayStateInteractor.isExtraLargeScreen.value ||
-                    applicationContext.resources.configuration.smallestScreenWidthDp >= 600
+                    displayStateInteractor.isExtraLargeScreen.value
             val isDesktop =
                 applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
             val isEmbedded = embeddedBpApi() && (promptInfo?.isEmbeddedPrompt ?: false)
+            val screenHeightDp = applicationContext.resources.configuration.screenHeightDp
+            val maxDesktopTwoPaneHeight =
+                applicationContext.resources.getInteger(
+                    R.integer.biometric_prompt_desktop_two_pane_max_height
+                )
+            val isDesktopHeightConstrained = isDesktop && screenHeightDp < maxDesktopTwoPaneHeight
             kind =
                 if (isLandscape) {
                     val paneType =
                         when {
-                            (!isDesktop && isLargeScreen) || (isDesktop && isEmbedded) ->
+                            (!isDesktop && isLargeScreen) ||
+                                (isDesktop && (isEmbedded || !isDesktopHeightConstrained)) ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_LARGE_SCREEN_LANDSCAPE
                             showBpWithoutIconForCredential ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_NO_SENSOR_LANDSCAPE

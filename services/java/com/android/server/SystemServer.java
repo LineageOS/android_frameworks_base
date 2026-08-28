@@ -201,11 +201,11 @@ import com.android.server.locksettings.LockSettingsService;
 import com.android.server.logcat.LogcatManagerService;
 import com.android.server.lskfreset.LskfResetManagerService;
 import com.android.server.media.MediaResourceMonitorService;
-import com.android.server.media.MediaRouterService;
 import com.android.server.media.MediaSessionService;
 import com.android.server.media.metrics.MediaMetricsManagerService;
 import com.android.server.media.projection.MediaProjectionManagerService;
 import com.android.server.media.quality.MediaQualityService;
+import com.android.server.media.router.MediaRouterService;
 import com.android.server.midi.MidiService;
 import com.android.server.modes.ContextualModeManagerService;
 import com.android.server.multisensory.MultisensoryService;
@@ -2793,7 +2793,7 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (mediaQualityFw() && isTv) {
+            if (mediaQualityFw() && isTv && MediaQualityService.isServiceDeclared()) {
                 t.traceBegin("StartMediaQuality");
                 mSystemServiceManager.startService(MediaQualityService.class);
                 t.traceEnd();

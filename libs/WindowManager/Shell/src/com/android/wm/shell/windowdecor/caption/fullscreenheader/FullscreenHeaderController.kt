@@ -757,6 +757,12 @@ class FullscreenHeaderController(
                     if (Flags.enableFullscreenImmersiveSupport()) inFullImmersive else false,
                 )
             )
+            taskResourceLoader.loadIfInvalid(taskInfo) { name, icon ->
+                viewHolder.setAppName(name)
+                viewHolder.setAppIcon(icon)
+                setCaptionAppName(name)
+                notifyCaptionStateChanged()
+            }
         }
 
     override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {

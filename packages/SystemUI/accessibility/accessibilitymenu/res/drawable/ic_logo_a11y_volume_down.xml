@@ -1,26 +1,10 @@
-<!--
-  ~ Copyright (C) 2023 The Android Open Source Project
-  ~
-  ~ Licensed under the Apache License, Version 2.0 (the "License");
-  ~ you may not use this file except in compliance with the License.
-  ~ You may obtain a copy of the License at
-  ~
-  ~      http://www.apache.org/licenses/LICENSE-2.0
-  ~
-  ~ Unless required by applicable law or agreed to in writing, software
-  ~ distributed under the License is distributed on an "AS IS" BASIS,
-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  ~ See the License for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
-
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0"
-    android:tint="@color/colorControlNormal">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M16,7.97v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02 0,-1.77 -1.02,-3.29 -2.5,-4.03zM5,9v6h4l5,5L14,4L9,9L5,9zM12,8.83v6.34L9.83,13L7,13v-2h2.83L12,8.83z"/>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <path android:pathData="M 30,0 C 46.5685,0 60,13.4315 60,30 C 60,46.5685 46.5685,60 30,60 C 13.4315,60 0,46.5685 0,30 C 0,13.4315 13.4315,0 30,0 Z" android:fillColor="#60D5F3" />
+    <path android:pathData="M19.5 34.5V25.5H25.5L33 18V42L25.5 34.5H19.5ZM35.625 36.15V23.775C36.875 24.25 37.875 25.0625 38.625 26.2125C39.375 27.3375 39.75 28.6 39.75 30C39.75 31.4 39.375 32.6625 38.625 33.7875C37.875 34.8875 36.875 35.675 35.625 36.15ZM30.375 24.4875L26.6625 28.125H22.125V31.875H26.6625L30.375 35.5125V24.4875Z" android:fillColor="#004E5D" />
 </vector>

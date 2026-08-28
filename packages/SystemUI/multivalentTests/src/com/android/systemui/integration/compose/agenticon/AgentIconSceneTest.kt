@@ -33,6 +33,8 @@ import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.kosmos.Kosmos
@@ -60,10 +62,10 @@ class AgentIconSceneTest : AgentIconTestBase() {
 
     @Test
     fun visibleInLockScreenStatusBar() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Lockscreen)
+        setupAgentIconOnScenes(initialScene = Scenes.Lockscreen)
 
         // Verify we are on the Lockscreen scene and default icon is shown.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Lockscreen)
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
@@ -72,16 +74,46 @@ class AgentIconSceneTest : AgentIconTestBase() {
         setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
 
         // verify we are still on the Lockscreen scene, and new icon is shown.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Lockscreen)
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+    }
+
+    @Test
+    fun visibleInLockscreenAndHomescreenStatusBar() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.Lockscreen)
+
+        // Verify we are on the Lockscreen scene and default icon is shown.
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Lockscreen)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
+
+        // Send task update.
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
+
+        // Verify we are still on the Lockscreen scene, and new icon is shown.
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Lockscreen)
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+
+        // Unlock to go to Gone scene (Home screen).
+        composeTestRule.runOnUiThread {
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = true, deviceUnlockSource = null)
+            sceneInteractor.changeScene(Scenes.Gone, "device_unlocked")
+        }
+        runCurrentAndIdle()
+
+        // Verify the Agent icon is visible on Home screen.
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Gone)
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
     @Test
     fun visibleInQqsHeader_duringActiveTask() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Shade)
+        setupAgentIconOnScenes(initialScene = Scenes.Shade)
 
         // Verify we are on the Shade scene and default icon is shown.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Shade)
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
@@ -90,16 +122,16 @@ class AgentIconSceneTest : AgentIconTestBase() {
         setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
 
         // Verify new icon is shown in the QQS / Shade status bar header.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Shade)
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
     @Test
     fun visibleInQsHeader_duringActiveTask() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.QuickSettings)
+        setupAgentIconOnScenes(initialScene = Scenes.QuickSettings)
 
         // Verify we are on the QuickSettings scene and default icon is shown.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.QuickSettings)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.QuickSettings)
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
@@ -119,7 +151,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
 
     @Test
     fun clearAgentTask_revertsToDefaultIcon() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Shade)
+        setupAgentIconOnScenes(initialScene = Scenes.Shade)
 
         setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
 
@@ -144,7 +176,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
     }
 
     private suspend fun Kosmos.verifyAgentIconClickInScene(scene: SceneKey) {
-        setupAgentIconContent(initialScene = scene)
+        setupAgentIconOnScenes(initialScene = scene)
 
         val pendingIntent = createPendingIntent(context)
         whenever(
@@ -160,7 +192,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
         )
 
         // Verify we are on the expected scene.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(scene)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(scene)
 
         // Verify icon is shown in the scene header.
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
@@ -183,6 +215,6 @@ class AgentIconSceneTest : AgentIconTestBase() {
             .postStartActivityDismissingKeyguard(eq(pendingIntent), anyOrNull<Intent>())
 
         // Verify scene transitioned to Gone.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Gone)
     }
 }

@@ -27,34 +27,32 @@ import com.android.systemui.statusbar.notification.promoted.domain.interactor.ao
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.wallpapers.domain.interactor.wallpaperFocalAreaInteractor
 
-val Kosmos.keyguardClockInteractor by
-    Kosmos.Fixture {
-        KeyguardClockInteractor(
-            mediaCarouselInteractor = mediaCarouselInteractor,
-            activeNotificationsInteractor = activeNotificationsInteractor,
-            aodPromotedNotificationInteractor = aodPromotedNotificationInteractor,
-            shadeModeInteractor = shadeModeInteractor,
-            keyguardInteractor = keyguardInteractor,
-            keyguardTransitionInteractor = keyguardTransitionInteractor,
-            headsUpNotificationInteractor = headsUpNotificationInteractor,
-            applicationScope = applicationCoroutineScope,
-            keyguardClockRepository = keyguardClockRepository,
-            wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
-        )
-    }
+val Kosmos.keyguardClockInteractor by Kosmos.Fixture {
+    KeyguardClockInteractor(
+        mediaCarouselInteractor = mediaCarouselInteractor,
+        activeNotificationsInteractor = activeNotificationsInteractor,
+        aodPromotedNotificationInteractor = aodPromotedNotificationInteractor,
+        shadeModeInteractor = shadeModeInteractor,
+        keyguardInteractor = keyguardInteractor,
+        keyguardTransitionInteractor = keyguardTransitionInteractor,
+        headsUpNotificationInteractor = headsUpNotificationInteractor,
+        applicationScope = applicationCoroutineScope,
+        keyguardClockRepository = keyguardClockRepository,
+        wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
+    )
+}
 
-val Kosmos.keyguardClockInteractorWithImpl by
-    Kosmos.Fixture {
-        KeyguardClockInteractor(
-            mediaCarouselInteractor = mediaCarouselInteractor,
-            activeNotificationsInteractor = activeNotificationsInteractor,
-            aodPromotedNotificationInteractor = aodPromotedNotificationInteractor,
-            shadeModeInteractor = shadeModeInteractor,
-            keyguardInteractor = keyguardInteractor,
-            keyguardTransitionInteractor = keyguardTransitionInteractor,
-            headsUpNotificationInteractor = headsUpNotificationInteractor,
-            applicationScope = applicationCoroutineScope,
-            keyguardClockRepository = keyguardClockRepositoryImpl,
-            wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
-        )
-    }
+val Kosmos.keyguardClockInteractorWithImpl by Kosmos.Fixture {
+    KeyguardClockInteractor(
+        mediaCarouselInteractor = mediaCarouselInteractor,
+        activeNotificationsInteractor = activeNotificationsInteractor,
+        aodPromotedNotificationInteractor = aodPromotedNotificationInteractor,
+        shadeModeInteractor = shadeModeInteractor,
+        keyguardInteractor = keyguardInteractor,
+        keyguardTransitionInteractor = keyguardTransitionInteractor,
+        headsUpNotificationInteractor = headsUpNotificationInteractor,
+        applicationScope = applicationCoroutineScope,
+        keyguardClockRepository = keyguardClockRepositoryImpl,
+        wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
+    )
+}

@@ -16,27 +16,41 @@
 
 package com.android.systemui.agenticon.shared.metrics
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.agenticon.shared.model.WhisperEventModel
 
 class AgentIconEventLoggerWithTracking(private val delegate: AgentIconEventLogger) :
     AgentIconEventLogger by delegate {
     var iconClicks: Int = 0
     var taskWhispersShown: Int = 0
+    var taskWhispersClicked: Int = 0
     var contextualWhispersShown: Int = 0
+    var contextualWhispersClicked: Int = 0
 
     override fun logIconClick(icon: UntrustedIconModel?) {
         iconClicks++
         delegate.logIconClick(icon)
     }
 
-    override fun logWhisperShown(packageName: String, event: WhisperEventModel) {
-        when (event) {
-            is AgentTaskEventModel -> taskWhispersShown++
-            is AgentContextualEventModel -> contextualWhispersShown++
-        }
-        delegate.logWhisperShown(packageName, event)
+    override fun logTaskWhisperShown(packageName: String, event: AgentTaskEventModel) {
+        taskWhispersShown++
+        delegate.logTaskWhisperShown(packageName, event)
+    }
+
+    override fun logContextualWhisperShown(packageName: String, event: AgentContextualEventModel) {
+        contextualWhispersShown++
+        delegate.logContextualWhisperShown(packageName, event)
+    }
+
+    override fun logTaskWhisperClicked(packageName: String, instanceId: InstanceId?) {
+        taskWhispersClicked++
+        delegate.logTaskWhisperClicked(packageName, instanceId)
+    }
+
+    override fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?) {
+        contextualWhispersClicked++
+        delegate.logContextualWhisperClicked(packageName, instanceId)
     }
 }

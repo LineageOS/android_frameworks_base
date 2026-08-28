@@ -101,6 +101,7 @@ class PolicyIdentifierCompiler() {
                 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
                 import android.app.admin.PolicyIdentifier;
+                import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
                 import android.annotation.IntDef;
                 import android.annotation.FlaggedApi;
                 import android.processor.devicepolicy.AllowedDpcTypes;
@@ -121,6 +122,8 @@ class PolicyIdentifierCompiler() {
                 import android.processor.devicepolicy.ComplexTypePolicyDefinition;
                 import android.processor.devicepolicy.ComplexTypeResolutionMechanism;
                 import android.processor.devicepolicy.ComplexTypePolicyValue;
+                import android.processor.devicepolicy.StringField;
+                import android.processor.devicepolicy.StringValidation;
                 import android.processor.devicepolicy.PolicyDefinition;
                 import android.processor.devicepolicy.StringPolicyDefinition;
                 import android.processor.devicepolicy.StringResolutionMechanism;
@@ -130,7 +133,7 @@ class PolicyIdentifierCompiler() {
                 import java.lang.annotation.RetentionPolicy;
                 import java.util.List;
 
-                public final class $className<T> {
+                public class $className<T> {
                     // Allow using the constants without having to build DevicePolicyManager
                     // in our tests.
                     public static final int POLICY_SCOPE_USER = 1;
@@ -142,6 +145,10 @@ class PolicyIdentifierCompiler() {
                     private final String mId;
                     public $className(String id) { this.mId = id; }
                     public String getId() { return mId; }
+
+                    public static final class SimplePolicyIdentifier<U> extends PolicyIdentifier<U> {
+                        public SimplePolicyIdentifier(String id) { super(id); }
+                    }
 
                     ${policies.trimIndent()}
                 }

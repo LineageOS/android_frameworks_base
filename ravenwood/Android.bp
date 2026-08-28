@@ -13,6 +13,8 @@ package {
 
 ravenwood_classpath_file = "texts/ravenwood-classpath.txt"
 
+// Policies that should be applied in hoststubgen for framework code in ravenwood-runtime
+// and ravenizer for test code.
 filegroup {
     name: "ravenwood-common-policies",
     srcs: [
@@ -21,38 +23,7 @@ filegroup {
     visibility: [":__subpackages__"],
 }
 
-filegroup {
-    name: "ravenwood-aidl-policies",
-    srcs: [
-        "texts/ravenwood-aidl-policies.txt",
-    ],
-    visibility: [":__subpackages__"],
-}
-
-filegroup {
-    name: "ravenwood-services-policies",
-    srcs: [
-        "texts/ravenwood-services-policies.txt",
-    ],
-    visibility: ["//visibility:private"],
-}
-
-filegroup {
-    name: "ravenwood-framework-policies",
-    srcs: [
-        "texts/ravenwood-framework-policies.txt",
-    ],
-    visibility: ["//visibility:private"],
-}
-
-filegroup {
-    name: "ravenwood-standard-options",
-    srcs: [
-        "texts/ravenwood-standard-options.txt",
-    ],
-    visibility: ["//visibility:private"],
-}
-
+// Shared commandline options that should be set in both hoststubgen and ravenizer.
 filegroup {
     name: "ravenwood-common-options",
     srcs: [
@@ -61,32 +32,13 @@ filegroup {
     visibility: [":__subpackages__"],
 }
 
+// Default commandline options passed to ravenizer.
 filegroup {
     name: "ravenizer-standard-options",
     srcs: [
         "texts/ravenizer-standard-options.txt",
     ],
     visibility: [":__subpackages__"],
-}
-
-filegroup {
-    name: "ravenwood-annotation-allowed-classes",
-    srcs: [
-        "texts/ravenwood-annotation-allowed-classes.txt",
-    ],
-    visibility: ["//visibility:private"],
-}
-
-filegroup {
-    name: "ravenwood-services-rename-policies",
-    srcs: ["texts/ravenwood-services-rename-policies.txt"],
-    visibility: ["//visibility:private"],
-}
-
-filegroup {
-    name: "ravenwood-module-utils-jarjar-rules",
-    srcs: ["texts/ravenwood-module-utils-jarjar-rules.txt"],
-    visibility: ["//visibility:private"],
 }
 
 filegroup {
@@ -125,7 +77,7 @@ java_library {
         "framework-annotations-lib",
     ],
     visibility: [":__subpackages__"],
-    jarjar_rules: ":ravenwood-module-utils-jarjar-rules",
+    jarjar_rules: "texts/ravenwood-module-utils-jarjar-rules.txt",
 }
 
 java_device_for_host {
@@ -184,6 +136,7 @@ java_import {
     name: "ravenwood-shared-deps",
     jars: [
         ":okhttp-for-host",
+        ":services.core",
     ],
     visibility: ["//visibility:private"],
 }
@@ -219,13 +172,26 @@ java_library {
         "framework-modules.ravenwood",
         "hoststubgen-runtime-helper",
         "ravenwood-framework",
-        "services.core.ravenwood",
         "objenesis",
         "mockito-ravenwood-prebuilt",
     ],
     sdk_version: "core_current",
     visibility: [":__subpackages__"],
     jarjar_rules: "texts/ravenwood-runtime-jarjar-rules.txt",
+}
+
+// We also need to build services.core-ravenwood-extra-sources without jarjar for
+// the case when a test statically links services.core.
+java_library {
+    name: "services.core-ravenwood-extra",
+    srcs: [
+        ":services.core-ravenwood-extra-sources",
+    ],
+    libs: [
+        "ravenwood-junit-impl",
+        "services.core",
+    ],
+    visibility: ["//visibility:private"],
 }
 
 java_device_for_host {
@@ -706,6 +672,7 @@ android_ravenwood_libgroup {
     name: "ravenwood-runtime.services.core",
     libs: [
         "services.core.ravenwood-jarjar",
+        "services.core-ravenwood-extra",
     ],
     // Install it along with "ravenwood-runtime".
     install_name: "ravenwood-runtime",

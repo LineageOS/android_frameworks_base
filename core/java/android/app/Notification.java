@@ -15325,16 +15325,15 @@ public class Notification implements Parcelable
         public static final @NonNull Creator<CompactText> CREATOR = new Creator<>() {
             @Override
             public CompactText createFromParcel(Parcel source) {
-                CompactText res = null;
                 int which = source.readInt();
                 if (Flags.apiMetricStyle()) {
+                    int styleMetricIndex = source.readInt();
                     if (source.readBoolean()) {
-                        int styleMetricIndex = source.readInt();
                         Metric customMetric = Metric.fromBundle(
                                 source.readBundle(getClass().getClassLoader()));
                         return new CompactText(which, styleMetricIndex, customMetric.getValue());
                     } else {
-                        return new CompactText(which, 0, null);
+                        return new CompactText(which, styleMetricIndex, null);
                     }
                 } else {
                     return new CompactText(which, 0, null);

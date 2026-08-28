@@ -19,10 +19,12 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.camera.CameraServiceProxy.CAMERA_SERVICE_PROXY_BINDER_NAME;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
@@ -33,6 +35,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.UserInfo;
 import android.hardware.usb.UsbManager;
+import android.os.Binder;
+import android.os.IBinder;
+import android.os.Process;
+import android.os.ResultReceiver;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.util.Log;
@@ -61,6 +67,7 @@ public final class CameraServiceProxyTest {
 
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .spyStatic(Binder.class)
             .mockStatic(LocalServices.class)
             .mockStatic(ServiceManager.class)
             .build();
@@ -175,6 +182,56 @@ public final class CameraServiceProxyTest {
             T service) {
         Log.d(TAG, "verifyLocalServicePublished(" + serviceClass + ", " + service + ")");
         verify(()-> LocalServices.addService(serviceClass, service));
+    }
+
+    @Test
+    public void testOnShellCommand_blocksNonShellAndNonRoot() {
+        IBinder proxy = getCameraServiceProxyBinder();
+
+        doReturn(Process.FIRST_APPLICATION_UID).when(Binder::getCallingUid);
+
+        ResultReceiver receiver = mock(ResultReceiver.class);
+        SecurityException exception = assertThrows(SecurityException.class, () -> {
+            proxy.shellCommand(/* in = */ null, /* out = */ null, /* err = */ null,
+                    new String[]{"dump_events"}, /* callback = */ null, receiver);
+        });
+
+        expect.that(exception).hasMessageThat().contains("ADB");
+        verify(receiver).send(eq(-1), isNull());
+    }
+
+    @Test
+    public void testOnShellCommand_allowsShellUid() throws Exception {
+        IBinder proxy = getCameraServiceProxyBinder();
+
+        doReturn(Process.SHELL_UID).when(Binder::getCallingUid);
+
+        ResultReceiver receiver = mock(ResultReceiver.class);
+        proxy.shellCommand(/* in = */ null, /* out = */ null, /* err = */ null,
+                new String[]{"dump_events"}, /* callback = */ null, receiver);
+
+        verify(receiver).send(eq(0), isNull());
+    }
+
+    @Test
+    public void testOnShellCommand_allowsRootUid() throws Exception {
+        IBinder proxy = getCameraServiceProxyBinder();
+
+        doReturn(Process.ROOT_UID).when(Binder::getCallingUid);
+
+        ResultReceiver receiver = mock(ResultReceiver.class);
+        proxy.shellCommand(/* in = */ null, /* out = */ null, /* err = */ null,
+                new String[]{"dump_events"}, /* callback = */ null, receiver);
+
+        verify(receiver).send(eq(0), isNull());
+    }
+
+    private IBinder getCameraServiceProxyBinder() {
+        mProxy.onStart();
+        ArgumentCaptor<IBinder> binder = ArgumentCaptor.forClass(IBinder.class);
+        verify(() -> ServiceManager.addService(
+                eq(CAMERA_SERVICE_PROXY_BINDER_NAME), binder.capture(), anyBoolean(), anyInt()));
+        return binder.getValue();
     }
 
     private static TargetUser newTargetUser(@UserIdInt int userId) {

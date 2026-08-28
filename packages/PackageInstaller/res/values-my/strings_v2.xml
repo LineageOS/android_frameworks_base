@@ -21,7 +21,7 @@
     <string name="title_install_blocked" msgid="8292546042865448054">"ထည့်သွင်းခြင်းကို ပိတ်ထားသည်"</string>
     <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; ကို အက်ပ်များ ထည့်သွင်းခွင့်ပြုမလား"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"အက်ပ်ကို အသင့်ပြင်နေသည်…"</string>
-    <string name="title_install" msgid="6806728682404990326">"ဤအက်ပ်ကို ထည့်သွင်းမလား။"</string>
+    <string name="title_install" msgid="6806728682404990326">"ဤအက်ပ်ကို ထည့်သွင်းမလား"</string>
     <string name="title_installing" msgid="3738380766257176010">"ထည့်သွင်းနေသည်…"</string>
     <string name="title_installed" msgid="6551855346109302601">"အက်ပ် ထည့်သွင်းပြီးပါပြီ"</string>
     <string name="title_reinstall" msgid="1750856338036455388">"ဤအက်ပ်ကို ပြန်ထည့်သွင်းမလား။"</string>
@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"မှတ်ပုံတင်ထားသော အက်ပ်စတိုးများအကြောင်း "<annotation id="link">"ပိုလေ့လာရန်"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"စတိုးကို ထည့်သွင်းလိုက်သည်"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"စတိုးကို အပ်ဒိတ်လုပ်လိုက်သည်"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ဤအက်ပ်သည် ပုံမှန်အားဖြင့် &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; ထံမှ အပ်ဒိတ်များရရှိသည်။ မတူညီသောရင်းမြစ်သုံး၍ အပ်ဒိတ်လုပ်ခြင်းဖြင့် တက်ဘလက်တွင် နောင်လာမည့်အပ်ဒိတ်များကို မည်သည့်ရင်းမြစ်မှမဆို လက်ခံရယူနိုင်သည်။ အက်ပ်လုပ်ဆောင်ချက် ပြောင်းလဲနိုင်သည်။"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"ဤအက်ပ်သည် ပုံမှန်အားဖြင့် &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; ထံမှ အပ်ဒိတ်များရရှိသည်။ မတူညီသောရင်းမြစ်သုံး၍ အပ်ဒိတ်လုပ်ခြင်းဖြင့် TV တွင် နောင်လာမည့်အပ်ဒိတ်များကို မည်သည့်ရင်းမြစ်မှမဆို လက်ခံရယူနိုင်သည်။ အက်ပ်လုပ်ဆောင်ချက် ပြောင်းလဲနိုင်သည်။"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"ဤအက်ပ်သည် ပုံမှန်အားဖြင့် &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; ထံမှ အပ်ဒိတ်များရရှိသည်။ မတူညီသောရင်းမြစ်သုံး၍ အပ်ဒိတ်လုပ်ခြင်းဖြင့် ဖုန်းတွင် နောင်လာမည့်အပ်ဒိတ်များကို မည်သည့်ရင်းမြစ်မှမဆို လက်ခံရယူနိုင်သည်။ အက်ပ်လုပ်ဆောင်ချက် ပြောင်းလဲနိုင်သည်။"</string>

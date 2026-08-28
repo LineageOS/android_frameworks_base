@@ -42,6 +42,7 @@ java_library {
     ],
 
     static_libs: [
+        "android.hardware.motioncontext-V1-java",
         "modules-utils-fastxmlserializer",
         "service-jobscheduler-job.flags-aconfig-java",
         "statslog-framework", // FrameworkStatsLog.java

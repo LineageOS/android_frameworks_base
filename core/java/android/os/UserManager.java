@@ -3626,32 +3626,6 @@ public class UserManager {
     }
 
     /**
-     * Checks if it's possible to add a private profile to the context user.
-     *
-     * Takes into account any possible considerations, including whether the user type is supported,
-     * maximum user limits, and UserRestrictions (and so is inconsistent with similar APIs in this
-     * class.)
-     *
-     * @return whether the context user can add a private profile.
-     * @deprecated evaluate canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0 instead
-     */
-    // TODO(b/394178333): Switch to canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0
-    @Deprecated
-    @TestApi
-    @RequiresPermission(anyOf = {
-            Manifest.permission.MANAGE_USERS,
-            Manifest.permission.CREATE_USERS,
-            Manifest.permission.QUERY_USERS})
-    @UserHandleAware
-    public boolean canAddPrivateProfile() {
-        if (android.multiuser.Flags.blockPrivateSpaceCreation()) {
-            return canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mUserId)
-                    && !hasUserRestriction(UserManager.DISALLOW_ADD_PRIVATE_PROFILE);
-        }
-        return true;
-    }
-
-    /**
      * Returns whether the context user has at least one restricted profile associated with it.
      * @return whether the user has a restricted profile associated with it
      */
@@ -3986,11 +3960,11 @@ public class UserManager {
     }
 
     /**
-     * @see #isVisibleBackgroundUsersSupported()
+     * @see #isVisibleBackgroundFullUsersSupported()
      */
     @Hide
     @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
-    public static boolean isVisibleBackgroundUsersEnabled() {
+    public static boolean isVisibleBackgroundFullUsersEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users",
                 Resources.getSystem()
                         .getBoolean(R.bool.config_multiuserVisibleBackgroundUsers));
@@ -4012,13 +3986,30 @@ public class UserManager {
     @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API)
     @SystemApi
     @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
+    public boolean isVisibleBackgroundFullUsersSupported() {
+        return isVisibleBackgroundFullUsersEnabled();
+    }
+
+    /**
+     * @deprecated Use {@link #isVisibleBackgroundFullUsersSupported()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API) // Flagged for removal
+    @TestApi
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public boolean isVisibleBackgroundUsersSupported() {
-        return isVisibleBackgroundUsersEnabled();
+        if (android.multiuser.Flags.isVbusersSystemApi()) {
+            // TODO(b/323391957): Delete this deprecated method entirely when the flag is
+            // cleaned up.
+            Log.w(TAG, "isVisibleBackgroundUsersSupported() is deprecated; "
+                    + "use isVisibleBackgroundFullUsersSupported() instead", new Throwable());
+        }
+        return isVisibleBackgroundFullUsersSupported();
     }
 
     @Hide
     @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
-    public static boolean isVisibleBackgroundUsersOnDefaultDisplayEnabled() {
+    public static boolean isVisibleBackgroundFullUsersOnDefaultDisplayEnabled() {
         return SystemProperties.getBoolean("fw.visible_bg_users_on_default_display",
                 Resources.getSystem()
                         .getBoolean(R.bool.config_multiuserVisibleBackgroundUsersOnDefaultDisplay));
@@ -4031,12 +4022,31 @@ public class UserManager {
      * @return {@code false} for most devices, except passenger-only automotive build (i.e., when
      * Android runs in a separate system in the back seat to manage the passenger displays).
      *
-     * @see #isVisibleBackgroundUsersSupported()
+     * @see #isVisibleBackgroundFullUsersSupported()
      */
+    @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API)
+    @TestApi
+    @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
+    public boolean isVisibleBackgroundFullUsersOnDefaultDisplaySupported() {
+        return isVisibleBackgroundFullUsersOnDefaultDisplayEnabled();
+    }
+
+    /**
+     * @deprecated Use {@link #isVisibleBackgroundFullUsersOnDefaultDisplaySupported()} instead.
+     */
+    @Deprecated
+    @FlaggedApi(android.multiuser.Flags.FLAG_IS_VBUSERS_SYSTEM_API) // Flagged for removal
     @TestApi
     @RavenwoodIgnore(reason = "Feature not available on Ravenwood")
     public boolean isVisibleBackgroundUsersOnDefaultDisplaySupported() {
-        return isVisibleBackgroundUsersOnDefaultDisplayEnabled();
+        if (android.multiuser.Flags.isVbusersSystemApi()) {
+            // TODO(b/323391957): Delete this deprecated method entirely when the flag is
+            // cleaned up.
+            Log.w(TAG, "isVisibleBackgroundUsersOnDefaultDisplaySupported() is deprecated; "
+                    + "use isVisibleBackgroundFullUsersOnDefaultDisplaySupported() instead",
+                    new Throwable());
+        }
+        return isVisibleBackgroundFullUsersOnDefaultDisplaySupported();
     }
 
     /**

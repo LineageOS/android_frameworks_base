@@ -1225,7 +1225,56 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         )
 
         // Check transition was NOT triggered because the flag was set
-        verify(transitions, never()).startTransition(eq(TRANSIT_TO_FRONT), any(), any())
+        verify(transitions, never()).startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull())
+    }
+
+    @Test
+    fun onFocusedTaskChanged_notFocusedGlobally_doesNotReorder() {
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+        whenever(focusTransitionObserver.isFocusedOnDisplay(task1)).thenReturn(true)
+
+        tilingDecoration.onFocusedTaskChanged(
+            task1,
+            isFocusedOnDisplay = true,
+            isFocusedGlobally = false,
+        )
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull())
+    }
+
+    @Test
+    fun onFocusedTaskChanged_differentDisplay_doesNotReorder() {
+        val taskOnOtherDisplay =
+            createFreeformTask(displayId = 1).also {
+                whenever(userRepositories.current.isVisibleTask(eq(it.taskId))).thenReturn(true)
+            }
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+        whenever(focusTransitionObserver.isFocusedOnDisplay(taskOnOtherDisplay)).thenReturn(true)
+
+        tilingDecoration.onFocusedTaskChanged(
+            taskOnOtherDisplay,
+            isFocusedOnDisplay = true,
+            isFocusedGlobally = true,
+        )
+
+        verify(transitions, never()).startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull())
+    }
+
+    @Test
+    fun onFocusedTaskChanged_focusedGloballyOnSameDisplay_reorders() {
+        val task1 = createVisibleTask()
+        setupTiledSession(task1)
+        whenever(focusTransitionObserver.isFocusedOnDisplay(task1)).thenReturn(true)
+
+        tilingDecoration.onFocusedTaskChanged(
+            task1,
+            isFocusedOnDisplay = true,
+            isFocusedGlobally = true,
+        )
+
+        verify(transitions).startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull())
     }
 
     @Test

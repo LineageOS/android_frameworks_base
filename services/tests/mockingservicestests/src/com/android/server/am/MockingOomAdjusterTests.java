@@ -93,6 +93,7 @@ import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_ALLOW_LIST;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_FREEZE_DEBOUNCE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED_LEGACY;
@@ -1732,6 +1733,144 @@ public class MockingOomAdjusterTests {
 
         assertProcStates(app, PROCESS_STATE_SERVICE, SERVICE_ADJ, SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_ALIGN_PROCESS_FREEZE_EXECUTION)
+    public void testUpdateOomAdj_DoOne_FreezeDebounce_ResetAndInitiate() {
+        mTestCachedAppOptimizer.mFreezerDebounceTimeout = 10_000L;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+
+        // 1. Process starts as cached (freezable); fresh debounce timer is initiated
+        final long startUptime = SystemClock.uptimeMillis();
+        updateOomAdj(app);
+
+        assertTrue(app.getSetAdj() >= CACHED_APP_MIN_ADJ);
+        assertTrue(app.getFrozenStartTimeMillis() >= startUptime
+                + mTestCachedAppOptimizer.mFreezerDebounceTimeout);
+        assertTrue(app.isFreezeDebouncing(startUptime));
+        assertThatProcess(app).hasCpuTimeCapability().withExactReasons(
+                CPU_TIME_REASON_FREEZE_DEBOUNCE);
+        assertThatProcess(app).notHasImplicitCpuTimeCapability();
+
+        // 2. Process starts a service below freezer cutoff; active debounce timer is cleared
+        ServiceRecord s = makeServiceRecord();
+        mProcessStateController.setStartRequested(s, true);
+        mProcessStateController.setServiceLastActivityTime(s, SystemClock.uptimeMillis());
+        app.mServices.startService(s);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        updateOomAdj(app);
+
+        // Process is below freezer cutoff without intrinsic CPU needs; debounce timer is cleared
+        assertProcStates(app, PROCESS_STATE_SERVICE, SERVICE_ADJ, SCHED_GROUP_BACKGROUND);
+        assertThatProcess(app).hasImplicitCpuTimeCapability();
+        assertThatProcess(app).notHasCpuTimeCapability();
+        assertEquals(0L, app.getFrozenStartTimeMillis());
+        assertFalse(app.isFreezeDebouncing(SystemClock.uptimeMillis()));
+
+        // 3. Service stops and process returns to cached; a fresh debounce timer is initiated
+        final long beforeStop = SystemClock.uptimeMillis();
+        app.mServices.stopService(s);
+        updateOomAdj(app);
+
+        assertTrue(app.getSetAdj() >= CACHED_APP_MIN_ADJ);
+        assertTrue(app.getFrozenStartTimeMillis() >= beforeStop
+                + mTestCachedAppOptimizer.mFreezerDebounceTimeout);
+        assertTrue(app.isFreezeDebouncing(beforeStop));
+        assertThatProcess(app).hasCpuTimeCapability().withExactReasons(
+                CPU_TIME_REASON_FREEZE_DEBOUNCE);
+        assertThatProcess(app).notHasImplicitCpuTimeCapability();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_ALIGN_PROCESS_FREEZE_EXECUTION)
+    public void testUpdateOomAdj_DoOne_FreezeDebounce_TopToService_NoDebounce() {
+        mTestCachedAppOptimizer.mFreezerDebounceTimeout = 10_000L;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+
+        // 1. Set app as TOP
+        setTopProcessState(PROCESS_STATE_TOP);
+        setTopProcess(app);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        updateOomAdj(app);
+
+        assertProcStates(app, PROCESS_STATE_TOP, FOREGROUND_APP_ADJ, SCHED_GROUP_TOP_APP);
+        assertThatProcess(app).hasImplicitCpuTimeCapability();
+        assertThatProcess(app).hasCpuTimeCapability();
+        assertEquals(0L, app.getFrozenStartTimeMillis());
+        assertFalse(app.isFreezeDebouncing(SystemClock.uptimeMillis()));
+
+        // 2. Transition directly from TOP to SERVICE (no longer TOP, but has started service)
+        setTopProcess(null);
+        ServiceRecord s = makeServiceRecord();
+        mProcessStateController.setStartRequested(s, true);
+        mProcessStateController.setServiceLastActivityTime(s, SystemClock.uptimeMillis());
+        app.mServices.startService(s);
+        updateOomAdj(app);
+
+        // Below cutoff without intrinsic CPU requirements: mFrozenStartTimeMillis must stay 0
+        assertProcStates(app, PROCESS_STATE_SERVICE, SERVICE_ADJ, SCHED_GROUP_BACKGROUND);
+        assertThatProcess(app).hasImplicitCpuTimeCapability();
+        assertThatProcess(app).notHasCpuTimeCapability();
+        assertEquals(0L, app.getFrozenStartTimeMillis());
+        assertFalse(app.isFreezeDebouncing(SystemClock.uptimeMillis()));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_ALIGN_PROCESS_FREEZE_EXECUTION)
+    public void testUpdateOomAdj_DoOne_FreezeDebounce_MaxAdjBelowCutoff_NoDebounce() {
+        mTestCachedAppOptimizer.mFreezerDebounceTimeout = 10_000L;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+
+        // Process has maxAdj capping it below freezer cutoff
+        mProcessStateController.setMaxAdj(app, PERCEPTIBLE_APP_ADJ);
+        updateOomAdj(app);
+
+        assertTrue(PERCEPTIBLE_APP_ADJ < mOomConstants.mFreezerCutoffAdj);
+        assertTrue(app.getSetAdj() <= PERCEPTIBLE_APP_ADJ);
+        assertThatProcess(app).hasImplicitCpuTimeCapability();
+        assertThatProcess(app).notHasCpuTimeCapability();
+        assertEquals(0L, app.getFrozenStartTimeMillis());
+        assertFalse(app.isFreezeDebouncing(SystemClock.uptimeMillis()));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @DisableFlags(Flags.FLAG_ALIGN_PROCESS_FREEZE_EXECUTION)
+    public void testUpdateOomAdj_DoOne_FreezeDebounce_FlagDisabled() {
+        mTestCachedAppOptimizer.mFreezerDebounceTimeout = 10_000L;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, false);
+
+        // Process starts as cached (freezable)
+        updateOomAdj(app);
+
+        assertTrue(app.getSetAdj() >= CACHED_APP_MIN_ADJ);
+        // With flag disabled, frozenStartTimeMillis is not tracked in
+        // processCpuCapabilityAndReasons
+        assertEquals(0L, app.getFrozenStartTimeMillis());
+        assertFalse(app.isFreezeDebouncing(SystemClock.uptimeMillis()));
+        assertThatProcess(app).notHasCpuTimeCapability();
+        assertThatProcess(app).notHasImplicitCpuTimeCapability();
+
+        // Process starts a service below freezer cutoff
+        ServiceRecord s = makeServiceRecord();
+        mProcessStateController.setStartRequested(s, true);
+        mProcessStateController.setServiceLastActivityTime(s, SystemClock.uptimeMillis());
+        app.mServices.startService(s);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        updateOomAdj(app);
+
+        assertProcStates(app, PROCESS_STATE_SERVICE, SERVICE_ADJ, SCHED_GROUP_BACKGROUND);
+        assertThatProcess(app).hasImplicitCpuTimeCapability();
+        assertThatProcess(app).notHasCpuTimeCapability();
+        assertEquals(0L, app.getFrozenStartTimeMillis());
     }
 
     @SuppressWarnings("GuardedBy")

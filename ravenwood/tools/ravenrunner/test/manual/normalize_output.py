@@ -24,7 +24,7 @@ ANDROID_BUILD_TOP = os.environ.get("ANDROID_BUILD_TOP", "")
 
 def clean_line(line):
     # 1. Normalize dynamic log directory paths
-    line = re.sub(r'/tmp/ravenrunner/logs/\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', '[LOG_DIR]', line)
+    line = re.sub(r'(?:/tmp|\S+/ravenwood-temp)/ravenrunner/logs/\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', '[LOG_DIR]', line)
     # 2. Normalize elapsed times [0s], [1s] etc. to [ELAPSED]
     line = re.sub(r'\[\d+s\]', '[ELAPSED]', line)
     # 3. Normalize stat file marker timestamps

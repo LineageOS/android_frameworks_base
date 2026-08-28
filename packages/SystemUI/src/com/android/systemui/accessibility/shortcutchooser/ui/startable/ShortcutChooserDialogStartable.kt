@@ -180,10 +180,16 @@ constructor(
                                         viewModel.getAssignedAccessibilityTargets(shortcutType)
                                     }
                                     .collectAsStateWithLifecycle(emptyList())
-
+                            val isEditButtonVisible by
+                                viewModel.isEditButtonVisible.collectAsStateWithLifecycle(false)
+                            val selectedTarget by
+                                viewModel.accessibilityButtonTargetComponent
+                                    .collectAsStateWithLifecycle(null)
                             NavBarMoreOptionsDialogContent(
                                 targets = assignedTargets,
-                                selectedTarget = viewModel.accessibilityButtonTargetComponent,
+                                selectedTarget = selectedTarget,
+                                showEditButton = isEditButtonVisible,
+                                onEditClick = viewModel::showEditDialog,
                                 onTargetSelected = { target ->
                                     with(applicationScope) {
                                         launchTraced {
@@ -191,7 +197,19 @@ constructor(
                                         }
                                     }
                                 },
-                                onDoneClick = ::dismissDialog,
+                                onDoneClick = {
+                                    val component = selectedTarget
+                                    if (
+                                        android.view.accessibility.Flags
+                                            .a11yButtonUsabilityImprovements() && component != null
+                                    )
+                                        viewModel.performAccessibilityShortcut(
+                                            displayId,
+                                            shortcutType,
+                                            component,
+                                        )
+                                    dismissDialog()
+                                },
                             )
                         }
                         else -> {}

@@ -59,6 +59,8 @@ class NodeSpecBuilderTest : SysuiTestCase() {
 
     private val bundleOnboardingMgr =
         OnboardingAffordanceManager("bundles", sectionHeaderVisibilityProvider)
+    private val highlightOnboardingMgr =
+        OnboardingAffordanceManager("highlights", sectionHeaderVisibilityProvider)
     private val summaryOnboardingMgr =
         OnboardingAffordanceManager("summarization", sectionHeaderVisibilityProvider)
 
@@ -97,6 +99,7 @@ class NodeSpecBuilderTest : SysuiTestCase() {
                 bundleBarn,
                 logger,
                 bundleOnboardingMgr,
+                highlightOnboardingMgr,
                 summaryOnboardingMgr,
             )
     }

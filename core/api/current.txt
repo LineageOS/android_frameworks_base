@@ -9353,8 +9353,12 @@ package android.app.admin {
     field public static final int PACKAGE_POLICY_BLOCKLIST = 1; // 0x1
   }
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class PolicyIdentifier<T> {
+    method @Deprecated @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_application_policy") public static final class PolicyIdentifier.SimplePolicyIdentifier<T> extends android.app.admin.PolicyIdentifier<T> {
+    method @NonNull public static <U> android.app.admin.PolicyIdentifier.SimplePolicyIdentifier<U> createForTesting(@NonNull String);
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {
@@ -18917,6 +18921,7 @@ package android.graphics {
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.ContentResolver, @NonNull android.net.Uri);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.res.AssetManager, @NonNull String);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.content.res.Resources, int);
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull android.os.ParcelFileDescriptor, long, long);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull byte[]);
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull byte[], int, int) throws ArrayIndexOutOfBoundsException;
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(@NonNull java.io.File);
@@ -18966,6 +18971,7 @@ package android.graphics {
     method public int getError();
     method @NonNull public android.graphics.ImageDecoder.Source getSource();
     field @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_gainmap_fail") public static final int GAINMAP_EXTRACTION_FAILED = 4; // 0x4
+    field @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static final int SANDBOX_UNREACHABLE = 5; // 0x5
     field public static final int SOURCE_EXCEPTION = 1; // 0x1
     field public static final int SOURCE_INCOMPLETE = 2; // 0x2
     field public static final int SOURCE_MALFORMED_DATA = 3; // 0x3
@@ -18987,6 +18993,8 @@ package android.graphics {
   }
 
   public abstract static class ImageDecoder.Source {
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public boolean isTrusted();
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public void setTrusted(boolean);
   }
 
   public class ImageFormat {
@@ -19984,6 +19992,7 @@ package android.graphics {
   }
 
   public class RuntimeShader extends android.graphics.Shader {
+    ctor @FlaggedApi("com.android.graphics.hwui.flags.runtime_shader_copy_constructor") public RuntimeShader(@NonNull android.graphics.RuntimeShader);
     ctor public RuntimeShader(@NonNull String);
     method public void setColorUniform(@NonNull String, @NonNull android.graphics.Color);
     method public void setColorUniform(@NonNull String, @ColorInt int);

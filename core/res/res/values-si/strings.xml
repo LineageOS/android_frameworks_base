@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ටැබ්ලට් ආචයනය පිරි ඇත. ඉඩ නිදහස් කිරීමට සමහර ගොනු මකන්න."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ඔරලෝසුවේ ආචනයනය පිරී ඇත. ඉඩ නිදහස් කිරීමට සමහර ගොනු මකන්න."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV උපාංගය උපාංග ගබඩාව පිරී ඇත ඉඩ නිදහස් කිරීමට සමහර ගොනු මකන්න."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"උපාංග ගබඩාව පිරී ඇත. ඉඩ නිදහස් කිරීමට සමහර ගොනු මකන්න."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"දුරකථන ආචයනය පිරී ඇත. ඉඩ නිදහස් කිරීමට සමහර ගොනු මකන්න."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{සහතික අධිකාරිය ස්ථාපනය කරන ලදී}one{සහතික අධිකාරි ස්ථාපනය කරන ලදී}other{සහතික අධිකාරි ස්ථාපනය කරන ලදී}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"නොදන්නා තෙවෙනි පාර්ශවයකින්"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"ඔබගේ ටැබ්ලටය වැසේ."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"ඔබගේ Android TV උපාංගය වැසෙනු ඇත."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"ඔබගේ ඔරලෝසුව වැසේ."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"ඔබේ උපාංගය වසා දමනු ඇත."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"ඔබගේ දුරකථනය වැසේ."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"ඔබට වසා දැමීමට අවශ්‍යද?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"ආරක්‍ෂිත ආකාරයට නැවත පණ ගන්වන්න"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"උපාංගයට සම්බන්ධ වන්න"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"තිරය උපාංගයට විකාශය කරන්න"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"උපාංග සඳහා සොයමින්…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"විකාශය කරන අතරතුර, සංවේදී දැනුම්දීම් හැර, ඔබේ තිරය සහ උපාංග ශ්‍රව්‍ය බෙදා ගනු ලැබේ. පුද්ගලික තොරතුරු පෙන්වීම ගැන සැලකිලිමත් වන්න."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"සැකසීම්"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"විසන්ධි කරන්න"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"පරිලෝකනය කරමින්…"</string>
@@ -2804,20 +2801,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"බාධා නොකරන්න සමමුහුර්ත කරන්න"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"බාධා නොකරන්න"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ඔබේ අවට උපාංගයෙන් සමමුහුර්ත කර ඇත"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> හි කාර්යය ස්වයංක්‍රීය කිරීම සඳහා කටයුතු කරමින්"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g> ස්වයංකරණය කරයි"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"කාර්යය නවත්වන්න"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> වෙතින් විසන්ධි කරන ලදි"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"හරස්-උපාංග තිර ස්වයංක්‍රීයකරණය"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ඔබේ සමමුහුර්ත උපාංග වෙත පිටපත් කර ඇත"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> හි ඔබේ පසුරු පුවරුවෙන් අලවන ලදි"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> හි ඔබේ පසුරු පුවරුවෙන් <xliff:g id="APP_NAME">%1$s</xliff:g> අලවන ලදි"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"වෙළඳසැලේ තත්ත්වය වෙනස් විය"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"මෙම App Store තවදුරටත් Android සමග ලියාපදිංචි වී නැත. &lt;a href=%1$s&gt;තව දැන ගන්න&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"මෙම App Store තවදුරටත් Android සමග ලියාපදිංචි වී නැත."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"මතක තබා ගන්න"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"මෙම යෙදුමට ඔබේ උපාංගයෙහි යෙදුම් ස්ථාපනය කිරීමට සහ කළමනාකරණය කිරීමට අවසර ඇත. ඔබට "<annotation id="settings_link">"සැකසීම්"</annotation>" තුළ ඔබේ මනාපය යාවත්කාලීන කළ හැක"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"වසන්න"</string>
@@ -2830,8 +2821,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"තේරුණා"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ආරක්ෂාව සහ පෞද්ගලිකත්වය"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"පූර්වසක්‍රිය සහය ක්‍රියාත්මකයි"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ඔබේ තිරයේ ඇති දේ, දැනුම්දීම්, ස්ථානය මත පදනම්ව ඔබට පෞද්ගලීකරණය කළ යෝජනා ලැබේ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"නැවත නොපෙන්වන්න"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"හරස් උපාංග විශ්වාසය"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"හරස්-උපාංග විශ්වාස නියෝජිතයා"</string>

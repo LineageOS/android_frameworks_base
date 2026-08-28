@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
+import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
@@ -82,6 +83,7 @@ constructor(
     private val trustInteractor: TrustInteractor,
     private val wakeDirectlyToGoneInteractor: KeyguardWakeDirectlyToGoneInteractor,
     private val windowManagerLockscreenVisibilityManager: WindowManagerLockscreenVisibilityManager,
+    private val simBouncerInteractor: SimBouncerInteractor,
 ) {
 
     fun maybeShowLockscreenOnStart() {
@@ -109,6 +111,27 @@ constructor(
                     overlay = Overlays.Bouncer,
                     loggingReason = "Authentication method changed to a non-secure one.",
                 )
+            }
+        }
+    }
+
+    /**
+     * Lock the device if the SIM PIN is platform-managed. The SIM will only become unlocked after
+     * the device is unlocked.
+     */
+    fun handlePlatformManagedSimPin(scope: CoroutineScope) {
+        scope.launch {
+            simBouncerInteractor.isAnySimSecure.collect { isSecure ->
+                if (
+                    isSecure &&
+                        simBouncerInteractor.isSimPinPlatformManaged() &&
+                        deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked
+                ) {
+                    deviceEntryInteractor.tryLockNow(
+                        debuggingReason = "Platform-managed SIM activated",
+                        overrideTrustState = true,
+                    )
+                }
             }
         }
     }

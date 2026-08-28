@@ -2515,32 +2515,40 @@ public final class Settings {
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_SETTINGS
-            = "android.settings.NOTIFICATION_SETTINGS";
+    public static final String ACTION_NOTIFICATION_SETTINGS =
+            "android.settings.NOTIFICATION_SETTINGS";
 
     /**
      * Activity Action: Show conversation settings.
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_CONVERSATION_SETTINGS
-            = "android.settings.CONVERSATION_SETTINGS";
+    public static final String ACTION_CONVERSATION_SETTINGS =
+            "android.settings.CONVERSATION_SETTINGS";
 
     /**
      * Activity Action: Show notification history screen.
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_HISTORY
-            = "android.settings.NOTIFICATION_HISTORY";
+    public static final String ACTION_NOTIFICATION_HISTORY =
+            "android.settings.NOTIFICATION_HISTORY";
 
     /**
      * Activity Action: Show notification bundling settings screen
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_BUNDLES
-            = "android.settings.NOTIFICATION_BUNDLES";
+    public static final String ACTION_NOTIFICATION_BUNDLES =
+            "android.settings.NOTIFICATION_BUNDLES";
+
+    /**
+     * Activity Action: Show notification highlights settings screen
+     */
+    @Hide
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_NOTIFICATION_HIGHLIGHTS =
+            "android.settings.NOTIFICATION_INTELLIGENCE_HIGHLIGHTS";
 
     /**
      * Activity Action: Show notification summarization settings screen
@@ -7445,6 +7453,7 @@ public final class Settings {
             MOVED_TO_GLOBAL.add(Settings.Global.WTF_IS_FATAL);
             MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_DISCHARGE_DURATION_THRESHOLD);
             MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_DISCHARGE_THRESHOLD);
+            MOVED_TO_GLOBAL.add(Settings.Global.BATTERY_ADVANCE_INFO_SETTINGS_ENABLED);
             MOVED_TO_GLOBAL.add(Settings.Global.SEND_ACTION_APP_ERROR);
             MOVED_TO_GLOBAL.add(Settings.Global.DROPBOX_AGE_SECONDS);
             MOVED_TO_GLOBAL.add(Settings.Global.DROPBOX_MAX_FILES);
@@ -11774,6 +11783,13 @@ public final class Settings {
         public static final String FLASHLIGHT_ENABLED = "flashlight_enabled";
 
         /**
+         * Whether or not to illuminate to brighten the screen in dim lighting.
+         */
+        @Hide
+        @Readable
+        public static final String ILLUMINATION_ENABLED = "illumination_enabled";
+
+        /**
          * Whether or not face unlock is allowed on Keyguard.
          */
         @Hide
@@ -12786,14 +12802,6 @@ public final class Settings {
         @Readable
         public static final String SUPPRESS_AUTO_BATTERY_SAVER_SUGGESTION =
                 "suppress_auto_battery_saver_suggestion";
-
-        /**
-         * Whether the battery advance info settings is enabled.
-         */
-        @Hide
-        @Readable
-        public static final String BATTERY_ADVANCE_INFO_SETTINGS_ENABLED =
-                "battery_advance_info_settings_enabled";
 
         /**
          * Whether the incompatible charger warning is disabled.
@@ -17267,6 +17275,14 @@ public final class Settings {
         @Hide
         @Readable
         public static final String BATTERY_TIP_CONSTANTS = "battery_tip_constants";
+
+        /**
+         * Whether the battery advance info settings is enabled.
+         */
+        @Hide
+        @Readable
+        public static final String BATTERY_ADVANCE_INFO_SETTINGS_ENABLED =
+                "battery_advance_info_enabled";
 
         /**
          * Battery anomaly detection specific settings

@@ -840,6 +840,10 @@ package android.app.job {
     field public static final int INTERNAL_STOP_REASON_USER_UI_STOP = 11; // 0xb
   }
 
+  public abstract class JobScheduler {
+    method @Nullable @RequiresPermission(android.Manifest.permission.DUMP) public android.app.job.JobInfo getPendingJobForPackage(int, @NonNull String, @Nullable String, int);
+  }
+
 }
 
 package android.app.modes {
@@ -1695,6 +1699,7 @@ package android.graphics {
     method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void crashSandbox() throws java.io.IOException;
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(android.content.res.Resources, @NonNull java.io.InputStream, int);
     method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void pingSandbox() throws java.io.IOException;
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void setForceUntrusted(boolean);
   }
 
   public final class Rect implements android.os.Parcelable {
@@ -2865,7 +2870,6 @@ package android.os {
   }
 
   public class UserManager {
-    method @Deprecated @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS, android.Manifest.permission.QUERY_USERS}) public boolean canAddPrivateProfile();
     method @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public android.content.pm.UserInfo createProfileForUser(@Nullable String, @NonNull String, int, int, @Nullable String[]);
     method @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public android.content.pm.UserInfo createRestrictedProfile(@Nullable String);
     method @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public android.content.pm.UserInfo createUser(@Nullable String, @NonNull String, int);
@@ -2880,7 +2884,9 @@ package android.os {
     method @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public boolean hasBaseUserRestriction(@NonNull String, @NonNull android.os.UserHandle);
     method public boolean isHeadlessSystemUserLoginScreen();
     method @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public boolean isUserTypeSupported(@NonNull String);
-    method public boolean isVisibleBackgroundUsersOnDefaultDisplaySupported();
+    method @FlaggedApi("android.multiuser.is_vbusers_system_api") public boolean isVisibleBackgroundFullUsersOnDefaultDisplaySupported();
+    method @Deprecated @FlaggedApi("android.multiuser.is_vbusers_system_api") public boolean isVisibleBackgroundUsersOnDefaultDisplaySupported();
+    method @Deprecated @FlaggedApi("android.multiuser.is_vbusers_system_api") public boolean isVisibleBackgroundUsersSupported();
     method @Deprecated @NonNull @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_USERS, android.Manifest.permission.CREATE_USERS}) public android.content.pm.UserInfo preCreateUser(@NonNull String) throws android.os.UserManager.UserOperationException;
     method @FlaggedApi("android.multiuser.user_admin_status_changed_broadcast") @RequiresPermission(allOf={android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, android.Manifest.permission.MANAGE_USERS}) public void revokeUserAdmin(int);
     method @FlaggedApi("android.multiuser.user_admin_status_changed_broadcast") @RequiresPermission(allOf={android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, android.Manifest.permission.MANAGE_USERS}) public void setUserAdmin(int);

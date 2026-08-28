@@ -22,18 +22,19 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
+import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.statusbar.policy.nextAlarmController
 import com.android.systemui.util.time.fakeSystemClock
 
-var Kosmos.clockRepositoryImpl: ClockRepositoryImpl by
-    Kosmos.Fixture {
-        ClockRepositoryImpl(
-            applicationScope = applicationCoroutineScope,
-            backgroundScope = backgroundScope,
-            systemClock = fakeSystemClock,
-            broadcastDispatcher = broadcastDispatcher,
-            nextAlarmController = nextAlarmController,
-            configurationRepository = configurationRepository,
-            secureSettingsRepository = secureSettingsRepository,
-        )
-    }
+var Kosmos.clockRepositoryImpl: ClockRepositoryImpl by Kosmos.Fixture {
+    ClockRepositoryImpl(
+        applicationScope = applicationCoroutineScope,
+        backgroundScope = backgroundScope,
+        systemClock = fakeSystemClock,
+        broadcastDispatcher = broadcastDispatcher,
+        nextAlarmController = nextAlarmController,
+        configurationRepository = configurationRepository,
+        secureSettingsRepository = secureSettingsRepository,
+        systemSettingsRepository = systemSettingsRepository,
+    )
+}

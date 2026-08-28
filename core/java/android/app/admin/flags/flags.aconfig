@@ -493,6 +493,13 @@ flag {
 }
 
 flag {
+  name: "move_adb_role_bypassing_check"
+  namespace: "enterprise"
+  description: "Do the adb role bypassing check before setting a DO instead of inside checkProvisioningPrecondition, where the test app might not be installed."
+  bug: "542631678"
+}
+
+flag {
   name: "introduce_generic_provisioning_error"
   namespace: "enterprise"
   description: "Add a generic provisioning error for forward compatibility."
@@ -1255,3 +1262,23 @@ flag {
   description: "Add public API to toggle advanced security logging."
   bug: "517940640"
 }
+
+flag {
+  name: "fix_device_admin_enabled_race_condition"
+  namespace: "enterprise"
+  description: "Fixes a race condition where the DEVICE_ADMIN_ENABLED broadcast is dropped by ActivityManager by deferring it until the user is fully running."
+  bug: "349467703"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "policy_streamlining_application_policy"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Add application policy support to policy engine"
+  bug: "521793346"
+}
+
+

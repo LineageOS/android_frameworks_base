@@ -1230,7 +1230,7 @@ public class TaskRestorationControllerTests extends WindowTestsBase {
         // Mock visibleBgUserId as a visible background full user (e.g. Passenger)
         doReturn(true).when(umi).isVisibleBackgroundFullUser(visibleBgUserId);
         // Enable MUMD features statically to allow visible background user checks to run
-        doReturn(true).when(() -> UserManager.isVisibleBackgroundUsersEnabled());
+        doReturn(true).when(() -> UserManager.isVisibleBackgroundFullUsersEnabled());
 
         final DisplayContent display0 = mDisplayContent;
         final TestDisplayContent display1 = new TestDisplayContent.Builder(mAtm, 1000, 1000)

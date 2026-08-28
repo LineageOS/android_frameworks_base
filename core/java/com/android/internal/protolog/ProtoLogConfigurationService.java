@@ -46,4 +46,10 @@ public interface ProtoLogConfigurationService extends IProtoLogConfigurationServ
      * @param groups we want to disable from being logged to logcat.
      */
     void disableProtoLogToLogcat(@NonNull PrintWriter pw, @NonNull String... groups);
+
+    /**
+     * Dumps the state of ProtoLogConfigurationService.
+     * @param pw The PrintWriter to dump the state to.
+     */
+    void dump(@NonNull PrintWriter pw);
 }

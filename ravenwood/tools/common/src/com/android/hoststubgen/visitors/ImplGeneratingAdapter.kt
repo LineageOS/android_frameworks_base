@@ -501,6 +501,7 @@ class ImplGeneratingAdapter(
                         ReturnDecidingMethodCallHookInjectingAdapter(
                             name,
                             descriptor,
+                            policy.reason,
                             listOf(options.experimentalMethodCallHook!!),
                             it,
                         ).withAnnotation(HostStubGenProcessedAsExperimental.CLASS_DESCRIPTOR, policy.reason)
@@ -681,6 +682,7 @@ class ImplGeneratingAdapter(
     private inner class ReturnDecidingMethodCallHookInjectingAdapter(
         val name: String,
         val descriptor: String,
+        val reason: String,
         val hooks: List<String>,
         next: MethodVisitor?,
     ) : MethodVisitor(OPCODE_VERSION, next) {
@@ -696,10 +698,11 @@ class ImplGeneratingAdapter(
                 mv.visitLdcInsn(Type.getType("L$currentClassName;"))
                 visitLdcInsn(name)
                 visitLdcInsn(descriptor)
+                visitLdcInsn(reason)
 
                 val (clazz, method) = hook.parseClassMethod()
                 visitMethodInsn(INVOKESTATIC, clazz, method,
-                    "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;)Z",
+                    "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z",
                     false
                 )
                 if (!allowReturn) {

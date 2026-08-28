@@ -72,6 +72,9 @@ class BucketQueueTest : SysuiTestCase() {
                     icon = Icon.createWithResource("android", android.R.drawable.ic_menu_add),
                     contentDescription = desc,
                     appPackageName = "test.pkg",
+                    // Use user 0 for safety. The package name for the app is fake, so this icon is
+                    // never loaded
+                    userId = 0,
                 ),
             clickAction = null,
         )

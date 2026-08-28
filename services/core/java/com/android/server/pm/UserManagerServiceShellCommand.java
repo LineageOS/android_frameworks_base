@@ -570,7 +570,7 @@ public class UserManagerServiceShellCommand extends ShellCommand {
             }
         }
 
-        boolean effective = UserManager.isVisibleBackgroundUsersEnabled();
+        boolean effective = UserManager.isVisibleBackgroundFullUsersEnabled();
         if (!verbose) {
             // NOTE: do not change output below, as it's used by ITestDevice
             // (it's ok to change the verbose option though)
@@ -599,7 +599,7 @@ public class UserManagerServiceShellCommand extends ShellCommand {
             }
         }
 
-        boolean effective = UserManager.isVisibleBackgroundUsersOnDefaultDisplayEnabled();
+        boolean effective = UserManager.isVisibleBackgroundFullUsersOnDefaultDisplayEnabled();
         if (!verbose) {
             // NOTE: do not change output below, as it's used by ITestDevice
             // (it's ok to change the verbose option though)

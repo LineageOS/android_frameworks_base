@@ -29,6 +29,9 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.job.JobParameters;
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
@@ -41,11 +44,22 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ChatMessageData;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ConversationEvent.ConversationEnterEvent;
+import android.service.personalcontext.hint.ConversationHint;
+import android.service.personalcontext.hint.MessagesHint;
+import android.service.personalcontext.hint.NotificationDetails;
+import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent;
+import android.service.personalcontext.hint.NotificationHint;
 import android.sysprop.PccProperties;
-import android.util.Base64;
+import android.util.ArrayMap;
+import android.util.ArraySet;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -62,10 +76,12 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -415,11 +431,8 @@ public class EgressValidationHelperTest {
         assertThat(serializedHints).hasLength(5);
 
         for (int i = 0; i < 5; i++) {
-            byte[] bytes = Base64.decode(serializedHints[i], Base64.NO_WRAP);
-            ContextHint decodedHint = EgressValidationUtils.toContextHint(bytes);
-            assertThat(decodedHint).isInstanceOf(BundleHint.class);
-            Bundle hintBundle = ((BundleHint) decodedHint).getDataBundle();
-            assertThat(hintBundle.getString("key_" + i)).isEqualTo("val_" + i);
+            assertThat(serializedHints[i]).startsWith("BundleHint{");
+            assertThat(serializedHints[i]).contains("mDataBundle.key_" + i + "=\"val_" + i + "\"");
         }
     }
 
@@ -783,6 +796,171 @@ public class EgressValidationHelperTest {
         mHelper.onUserUnlocking(TEST_USER_ID);
 
         assertThat(mDb.getHintsForSession(scopedKey)).isNotEmpty();
+    }
+
+    @Test
+    public void testSerializeConversationHint_flattensNestedConversationEvents() {
+        final Instant timestamp = Instant.ofEpochMilli(1700000000000L);
+        final ConversationEnterEvent enterEvent =
+                new ConversationEnterEvent(
+                        "test_conv_session_123", timestamp, timestamp);
+        final ConversationHint hint = new ConversationHint.Builder(enterEvent).build();
+
+        String[] serialized = EgressValidationUtils.serializeHintsToStrings(List.of(hint));
+        assertThat(serialized).hasLength(1);
+        assertThat(serialized[0]).startsWith("ConversationHint{");
+        assertThat(serialized[0])
+                .contains("mConversationEvent.mConversationSessionId=\"test_conv_session_123\"");
+    }
+
+    @Test
+    public void testSerializeNotificationHint_flattensNotificationEventAndExtras() {
+        final Notification notification = new Notification();
+        final StatusBarNotification sbn =
+                new StatusBarNotification(
+                        "com.example.notifier",
+                        "com.example.notifier",
+                        101,
+                        "tag_1",
+                        1000,
+                        0,
+                        notification,
+                        UserHandle.CURRENT,
+                        null,
+                        1700000000000L);
+        final NotificationDetails details = new NotificationDetails(sbn);
+        final NotificationChannel channel =
+                new NotificationChannel(
+                        "test_channel", "Test Channel", NotificationManager.IMPORTANCE_DEFAULT);
+        final NotificationListenerService.RankingMap rankingMap =
+                new NotificationListenerService.RankingMap(
+                        new NotificationListenerService.Ranking[0]);
+        final NotificationEnqueuedEvent enqueuedEvent =
+                new NotificationEnqueuedEvent(details, channel, rankingMap);
+        final NotificationHint hint = new NotificationHint.Builder(enqueuedEvent).build();
+
+        String[] serialized = EgressValidationUtils.serializeHintsToStrings(List.of(hint));
+        assertThat(serialized).hasLength(1);
+        assertThat(serialized[0]).startsWith("NotificationHint{");
+        assertThat(serialized[0])
+                .contains("mNotificationEvent.mNotificationChannel.mId=\"test_channel\"");
+        assertThat(serialized[0])
+                .contains("mNotificationEvent.mNotificationChannel.mName=\"Test Channel\"");
+        assertThat(serialized[0])
+                .contains(
+                        "mNotificationEvent.mNotificationDetails.mKey="
+                                + "\"-2|com.example.notifier|101|tag_1|1000\"");
+        assertThat(serialized[0])
+                .contains(
+                        "mNotificationEvent.mNotificationDetails.mPackageName="
+                                + "\"com.example.notifier\"");
+        assertThat(serialized[0])
+                .contains(
+                        "mNotificationEvent.mNotificationDetails.mPostTimeMillis="
+                                + "\"1700000000000\"");
+        assertThat(serialized[0])
+                .contains("mNotificationEvent.mNotificationDetails.mUser.mHandle=\"-2\"");
+    }
+
+    @Test
+    public void testSerializeMessagesHint_flattensChatMessageDataList() {
+        final ChatMessageData chatMessage =
+                new ChatMessageData.Builder()
+                        .setText("Hello from Alice")
+                        .setAuthor("Alice")
+                        .setReferenceTime(Instant.ofEpochMilli(1700000000000L))
+                        .setOutgoingMessage(false)
+                        .build();
+        final MessagesHint hint =
+                new MessagesHint.Builder("com.example.chat")
+                        .setChatMessages(List.of(chatMessage))
+                        .build();
+
+        String[] serialized = EgressValidationUtils.serializeHintsToStrings(List.of(hint));
+        assertThat(serialized).hasLength(1);
+        assertThat(serialized[0]).startsWith("MessagesHint{");
+        assertThat(serialized[0]).contains("mPackageName=\"com.example.chat\"");
+        assertThat(serialized[0]).contains("mChatMessages[0].mText=\"Hello from Alice\"");
+        assertThat(serialized[0]).contains("mChatMessages[0].mAuthor=\"Alice\"");
+        assertThat(serialized[0])
+                .contains("mChatMessages[0].mReferenceTime=\"2023-11-14T22:13:20Z\"");
+        assertThat(serialized[0]).contains("mChatMessages[0].mIsOutgoingMessage=\"false\"");
+    }
+
+    @Test
+    public void testSerializeBundleHint_flattensBundleDataAndArrays() {
+        final Bundle bundle = new Bundle();
+        bundle.putString("string_key", "sample_value");
+        bundle.putInt("int_key", 42);
+        bundle.putStringArray("array_key", new String[] {"item1", "item2"});
+
+        final Bundle innerBundle = new Bundle();
+        innerBundle.putBoolean("nested_bool", true);
+        bundle.putBundle("inner_bundle", innerBundle);
+
+        final BundleHint hint = new BundleHint.Builder().setDataBundle(bundle).build();
+
+        String[] serialized = EgressValidationUtils.serializeHintsToStrings(List.of(hint));
+        assertThat(serialized).hasLength(1);
+        assertThat(serialized[0]).startsWith("BundleHint{");
+        assertThat(serialized[0]).contains("mDataBundle.string_key=\"sample_value\"");
+        assertThat(serialized[0]).contains("mDataBundle.int_key=\"42\"");
+        assertThat(serialized[0]).contains("mDataBundle.array_key[0]=\"item1\"");
+        assertThat(serialized[0]).contains("mDataBundle.array_key[1]=\"item2\"");
+        assertThat(serialized[0]).contains("mDataBundle.inner_bundle.nested_bool=\"true\"");
+    }
+
+    @Test
+    public void testExtractFlattenedFields_handlesAllCollectionAndMapTypes() {
+        class ComplexContainer {
+            final List<String> mList = List.of("list_item_0", "list_item_1");
+            final ArraySet<String> mSet = new ArraySet<>(Set.of("set_item"));
+            final ArrayMap<String, String> mArrayMap = new ArrayMap<>();
+            final String[] mNativeArray = new String[] {"arr_0", "arr_1"};
+
+            ComplexContainer() {
+                mArrayMap.put("map_k1", "map_v1");
+            }
+        }
+
+        ComplexContainer container = new ComplexContainer();
+        Map<String, String> fields = EgressValidationUtils.extractFlattenedFields(container);
+
+        assertThat(fields).containsEntry("mList[0]", "list_item_0");
+        assertThat(fields).containsEntry("mList[1]", "list_item_1");
+        assertThat(fields).containsEntry("mSet[0]", "set_item");
+        assertThat(fields).containsEntry("mArrayMap.map_k1", "map_v1");
+        assertThat(fields).containsEntry("mNativeArray[0]", "arr_0");
+        assertThat(fields).containsEntry("mNativeArray[1]", "arr_1");
+    }
+
+    @Test
+    public void testExtractFlattenedFields_capsAtMaxFieldsLimit() {
+        Bundle largeBundle = new Bundle();
+        for (int i = 0; i < 1500; i++) {
+            largeBundle.putString("key_" + i, "val_" + i);
+        }
+
+        Map<String, String> fields = EgressValidationUtils.extractFlattenedFields(largeBundle);
+        assertThat(fields.size()).isEqualTo(1000);
+    }
+
+    @Test
+    public void testExtractFlattenedFields_handlesExceptionGracefully() {
+        // Passing null returns empty map
+        Map<String, String> nullFields = EgressValidationUtils.extractFlattenedFields(null);
+        assertThat(nullFields).isEmpty();
+
+        // Object whose field access or method might throw in unexpected ways
+        Object throwingObj = new Object() {
+            @Override
+            public String toString() {
+                throw new RuntimeException("Simulated exception during evaluation");
+            }
+        };
+
+        Map<String, String> fields = EgressValidationUtils.extractFlattenedFields(throwingObj);
+        assertThat(fields).isNotNull();
     }
 
     private static class TestInjector extends EgressValidationHelper.Injector {

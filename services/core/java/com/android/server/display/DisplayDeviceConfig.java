@@ -18,8 +18,6 @@ package com.android.server.display;
 
 import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.server.display.BrightnessMappingStrategy.INVALID_NITS;
-import static com.android.server.display.utils.DeviceConfigParsingUtils.ambientBrightnessThresholdsIntToFloat;
-import static com.android.server.display.utils.DeviceConfigParsingUtils.displayBrightnessThresholdsIntToFloat;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -27,8 +25,6 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
-import android.hardware.display.DisplayManagerInternal;
-import android.hardware.display.DisplayManagerInternal.RefreshRateLimitation;
 import android.hardware.input.HostUsiVersion;
 import android.os.Environment;
 import android.os.PowerManager;
@@ -37,7 +33,6 @@ import android.util.MathUtils;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.Spline;
-import android.view.FrameRateVelocityPoint;
 import android.view.SurfaceControl;
 
 import com.android.internal.R;
@@ -45,25 +40,19 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.config.AutoBrightness;
 import com.android.server.display.config.AutoBrightnessConfigData;
-import com.android.server.display.config.BlockingZoneConfig;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.BrightnessLimitMap;
 import com.android.server.display.config.Density;
 import com.android.server.display.config.DisplayBrightnessMappingConfig;
-import com.android.server.display.config.DisplayBrightnessPoint;
 import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.DisplayConfiguration;
 import com.android.server.display.config.DisplayDeviceConfigUtils;
 import com.android.server.display.config.DisplayQuirks;
 import com.android.server.display.config.EvenDimmerBrightnessData;
-import com.android.server.display.config.FrameRateVelocityData;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.HighBrightnessMode;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
-import com.android.server.display.config.IdleScreenRefreshRateTimeout;
-import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholdPoint;
-import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholds;
 import com.android.server.display.config.LuxDeltaRampLimitPoint;
 import com.android.server.display.config.LuxThrottling;
 import com.android.server.display.config.NitsMap;
@@ -73,10 +62,7 @@ import com.android.server.display.config.PowerThrottlingConfig;
 import com.android.server.display.config.PowerThrottlingMap;
 import com.android.server.display.config.PowerThrottlingPoint;
 import com.android.server.display.config.PredefinedBrightnessLimitNames;
-import com.android.server.display.config.RefreshRateConfigs;
 import com.android.server.display.config.RefreshRateData;
-import com.android.server.display.config.RefreshRateRange;
-import com.android.server.display.config.RefreshRateZone;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.config.SensorsConfigData;
 import com.android.server.display.config.ThermalStatus;
@@ -716,7 +702,6 @@ public class DisplayDeviceConfig {
 
     public static final String DEFAULT_ID = "default";
 
-    public static final int DEFAULT_LOW_REFRESH_RATE = 60;
     public static final long STABLE_FLAG = 1L << 62;
 
     @VisibleForTesting
@@ -730,7 +715,6 @@ public class DisplayDeviceConfig {
     public static final String STABLE_ID_SUFFIX_FORMAT = "id_%d";
     private static final String NO_SUFFIX_FORMAT = "%d";
 
-    private static final int DEFAULT_HIGH_REFRESH_RATE = 0;
     private static final float[] DEFAULT_BRIGHTNESS_THRESHOLDS = new float[]{};
 
     private static final int INTERPOLATION_DEFAULT = 0;
@@ -750,9 +734,6 @@ public class DisplayDeviceConfig {
     private final Context mContext;
 
     private SensorsConfigData mSensorsConfigData = SensorsConfigData.loadDefaultValues();
-
-    private final List<RefreshRateLimitation> mRefreshRateLimitations =
-            new ArrayList<>(2 /*initialCapacity*/);
 
     // Name of the display, if configured.
     @Nullable
@@ -827,64 +808,6 @@ public class DisplayDeviceConfig {
     // This stores the raw value loaded from the config file - true if not written.
     private boolean mDdcAutoBrightnessAvailable = true;
 
-    /**
-     * Default refresh rate in the high zone defined by brightness and ambient thresholds.
-     * If non-positive, then the refresh rate is unchanged even if thresholds are configured.
-     */
-    private int mDefaultHighBlockingZoneRefreshRate = DEFAULT_HIGH_REFRESH_RATE;
-
-    /**
-     * Default refresh rate in the zone defined by brightness and ambient thresholds.
-     * If non-positive, then the refresh rate is unchanged even if thresholds are configured.
-     */
-    private int mDefaultLowBlockingZoneRefreshRate = DEFAULT_LOW_REFRESH_RATE;
-
-    // Refresh rate profiles, currently only for concurrent mode profile and controlled by Layout
-    private final Map<String, SurfaceControl.RefreshRateRange> mRefreshRateZoneProfiles =
-            new HashMap<>();
-
-    /**
-     * The display uses different gamma curves for different refresh rates. It's hard for panel
-     * vendors to tune the curves to have exact same brightness for different refresh rate. So
-     * brightness flickers could be observed at switch time. The issue is worse at the gamma lower
-     * end. In addition, human eyes are more sensitive to the flicker at darker environment. To
-     * prevent flicker, we only support higher refresh rates if the display brightness is above a
-     * threshold. For example, no higher refresh rate if display brightness <= disp0 && ambient
-     * brightness <= amb0 || display brightness <= disp1 && ambient brightness <= amb1
-     *
-     * Brightness thresholds are paired with lux thresholds - they both have to be met.
-     *
-     * A negative brightness or lux value means that only one threshold should be used - e.g. if
-     * the brightness value is negative, only the lux threshold is applied.
-     */
-    private float[] mLowDisplayBrightnessThresholds = DEFAULT_BRIGHTNESS_THRESHOLDS;
-    private float[] mLowAmbientBrightnessThresholds = DEFAULT_BRIGHTNESS_THRESHOLDS;
-
-    /**
-     * The display uses different gamma curves for different refresh rates. It's hard for panel
-     * vendors to tune the curves to have exact same brightness for different refresh rate. So
-     * brightness flickers could be observed at switch time. The issue can be observed on the screen
-     * with even full white content at the high brightness. To prevent flickering, we support fixed
-     * refresh rates if the display and ambient brightness are equal to or above the provided
-     * thresholds. You can define multiple threshold levels as higher brightness environments may
-     * have lower display brightness requirements for the flickering is visible. For example, fixed
-     * refresh rate if display brightness >= disp0 && ambient brightness >= amb0 || display
-     * brightness >= disp1 && ambient brightness >= amb1
-     *
-     * Brightness thresholds are paired with lux thresholds - they both have to be met.
-     *
-     * A negative brightness or lux value means that only one threshold should be used - e.g. if
-     * the brightness value is negative, only the lux threshold is applied.
-     */
-    private float[] mHighDisplayBrightnessThresholds = DEFAULT_BRIGHTNESS_THRESHOLDS;
-    private float[] mHighAmbientBrightnessThresholds = DEFAULT_BRIGHTNESS_THRESHOLDS;
-
-    /**
-     * Thermal throttling maps for the low and high blocking zones.
-     */
-    private String mLowBlockingZoneThermalMapId = null;
-    private String mHighBlockingZoneThermalMapId = null;
-
     private final ThermalThrottlingData mThermalThrottlingData = new ThermalThrottlingData();
     private final Map<String, PowerThrottlingData>
             mPowerThrottlingDataMapByThrottlingId = new HashMap<>();
@@ -892,12 +815,7 @@ public class DisplayDeviceConfig {
     private final Map<BrightnessLimitMapType, Map<Float, Float>>
             mLuxThrottlingData = new HashMap<>();
 
-    /**
-     * The idle screen timeout configuration for switching to lower refresh rate
-     */
-    @NonNull
-    private List<IdleScreenRefreshRateTimeoutLuxThresholdPoint>
-            mIdleScreenRefreshRateTimeoutLuxThresholds = new ArrayList<>();
+
 
 
     @Nullable
@@ -910,7 +828,7 @@ public class DisplayDeviceConfig {
     @Nullable
     public EvenDimmerBrightnessData mEvenDimmerBrightnessData;
 
-    private RefreshRateData mRefreshRateData = RefreshRateData.load(null, null);
+    private RefreshRateData mRefreshRateData;
 
     /**
      * Maximum screen brightness setting when screen brightness capped in Wear Bedtime mode.
@@ -924,13 +842,9 @@ public class DisplayDeviceConfig {
 
     private boolean mArrSupportEnabled;
 
-
-
-    /**
-     * Frame rate / velocity thresholds mappings for Adaptive Refresh Rate (ARR).
-     */
-    @NonNull
-    private List<FrameRateVelocityPoint> mFrameRateVelocityMapping = new ArrayList<>();
+    @Nullable
+    private float[] mDozeBrightnessSensorValueToBrightness;
+    private float mDefaultDozeBrightness;
 
     @VisibleForTesting
     public DisplayDeviceConfig(Context context) {
@@ -1447,10 +1361,6 @@ public class DisplayDeviceConfig {
         return mLuxThrottlingData;
     }
 
-    public List<RefreshRateLimitation> getRefreshRateLimitations() {
-        return mRefreshRateLimitations;
-    }
-
     public DensityMapping getDensityMapping() {
         return mDensityMapping;
     }
@@ -1552,20 +1462,7 @@ public class DisplayDeviceConfig {
     }
 
     /**
-     * @return Default refresh rate in the higher blocking zone of the associated display
-     */
-    public int getDefaultHighBlockingZoneRefreshRate() {
-        return mDefaultHighBlockingZoneRefreshRate;
-    }
 
-    /**
-     * @return Default refresh rate in the lower blocking zone of the associated display
-     */
-    public int getDefaultLowBlockingZoneRefreshRate() {
-        return mDefaultLowBlockingZoneRefreshRate;
-    }
-
-    /**
      * @return HDR brightness related configuration
      */
     @Nullable
@@ -1574,81 +1471,7 @@ public class DisplayDeviceConfig {
     }
 
     /**
-     * @return Refresh rate range for specific profile id or null
-     */
-    @Nullable
-    public SurfaceControl.RefreshRateRange getRefreshRange(@Nullable String id) {
-        if (TextUtils.isEmpty(id)) {
-            return null;
-        }
-        return mRefreshRateZoneProfiles.get(id);
-    }
 
-    @NonNull
-    @VisibleForTesting
-    Map<String, SurfaceControl.RefreshRateRange> getRefreshRangeProfiles() {
-        return mRefreshRateZoneProfiles;
-    }
-
-    /**
-     * @return An array of lower display brightness thresholds. This, in combination with lower
-     * ambient brightness thresholds help define buckets in which the refresh rate switching is not
-     * allowed.
-     *
-     * A negative threshold value means that only the lux threshold is applied.
-     */
-    public float[] getLowDisplayBrightnessThresholds() {
-        return mLowDisplayBrightnessThresholds;
-    }
-
-    /**
-     * @return An array of lower ambient brightness thresholds. This, in combination with lower
-     * display brightness thresholds help define buckets in which the refresh rate switching is not
-     * allowed.
-     *
-     * A negative threshold value means that only the display brightness threshold is applied.
-     */
-    public float[] getLowAmbientBrightnessThresholds() {
-        return mLowAmbientBrightnessThresholds;
-    }
-
-    /**
-     * @return The refresh rate thermal map for low blocking zone.
-     */
-    public SparseArray<SurfaceControl.RefreshRateRange> getLowBlockingZoneThermalMap() {
-        return getThermalRefreshRateThrottlingData(mLowBlockingZoneThermalMapId);
-    }
-
-    /**
-     * @return An array of high display brightness thresholds. This, in combination with high
-     * ambient brightness thresholds help define buckets in which the refresh rate switching is not
-     * allowed.
-     *
-     * A negative threshold value means that only the lux threshold is applied.
-     */
-    public float[] getHighDisplayBrightnessThresholds() {
-        return mHighDisplayBrightnessThresholds;
-    }
-
-    /**
-     * @return An array of high ambient brightness thresholds. This, in combination with high
-     * display brightness thresholds help define buckets in which the refresh rate switching is not
-     * allowed.
-     *
-     * A negative threshold value means that only the display brightness threshold is applied.
-     */
-    public float[] getHighAmbientBrightnessThresholds() {
-        return mHighAmbientBrightnessThresholds;
-    }
-
-    /**
-     * @return The refresh rate thermal map for high blocking zone.
-     */
-    public SparseArray<SurfaceControl.RefreshRateRange> getHighBlockingZoneThermalMap() {
-        return getThermalRefreshRateThrottlingData(mHighBlockingZoneThermalMapId);
-    }
-
-    /**
      * @return A mapping from screen off brightness sensor readings to lux values. This estimates
      * the ambient lux when the screen is off to determine the initial brightness
      */
@@ -1688,13 +1511,7 @@ public class DisplayDeviceConfig {
     }
 
     /**
-     * @return true if display supports arr
-     */
-    public boolean isArrSupportEnabled() {
-        return mArrSupportEnabled;
-    }
 
-    /**
      * While the device is dozing, a designated light sensor is used to determine the brightness.
      * @return The mapping between doze brightness sensor values and brightness values. The value
      * -1 means that the current brightness should be kept.
@@ -1713,15 +1530,7 @@ public class DisplayDeviceConfig {
     }
 
     /**
-     * @return The mapping between frame rate and velocity that can be used to determine the
-     * appropriate frame rate based on the content velocity.
-     */
-    @NonNull
-    public List<FrameRateVelocityPoint> getFrameRateVelocityMapping() {
-        return mFrameRateVelocityMapping;
-    }
 
-    /**
      * @return The thermal throttling data including brightness throttling data map, refresh rate
      * throttling data map, thermal throttling work durations.
      */
@@ -1768,9 +1577,7 @@ public class DisplayDeviceConfig {
                 + "mScreenBrightnessHysteresis=" + mScreenBrightnessHysteresis
                 + "\n"
                 + "mScreenBrightnessIdleHysteresis=" + mScreenBrightnessIdleHysteresis
-                + "\n"
                 + "mSensorsConfigData=" + mSensorsConfigData
-                + ", mRefreshRateLimitations= " + Arrays.toString(mRefreshRateLimitations.toArray())
                 + ", mDensityMapping= " + mDensityMapping
                 + ", mAutoBrightnessConfigData= " + mAutoBrightnessConfigData
                 + ", mDisplayBrightnessMapping= " + mDisplayBrightnessMapping
@@ -1778,21 +1585,7 @@ public class DisplayDeviceConfig {
                 + ", mAutoBrightnessAvailable= " + mAutoBrightnessAvailable
                 + ", mIdleStylusTimeoutMillis= " + mIdleStylusTimeoutMillis
                 + "\n"
-                + "mDefaultLowBlockingZoneRefreshRate= " + mDefaultLowBlockingZoneRefreshRate
-                + ", mDefaultHighBlockingZoneRefreshRate= " + mDefaultHighBlockingZoneRefreshRate
-                + ", mRefreshRateData= " + mRefreshRateData
-                + ", mRefreshRateZoneProfiles= " + mRefreshRateZoneProfiles
-                + ", mLowBlockingZoneThermalMapId= " + mLowBlockingZoneThermalMapId
-                + ", mHighBlockingZoneThermalMapId= " + mHighBlockingZoneThermalMapId
-                + "\n"
-                + "mLowDisplayBrightnessThresholds= "
-                + Arrays.toString(mLowDisplayBrightnessThresholds)
-                + ", mLowAmbientBrightnessThresholds= "
-                + Arrays.toString(mLowAmbientBrightnessThresholds)
-                + ", mHighDisplayBrightnessThresholds= "
-                + Arrays.toString(mHighDisplayBrightnessThresholds)
-                + ", mHighAmbientBrightnessThresholds= "
-                + Arrays.toString(mHighAmbientBrightnessThresholds)
+                + "mRefreshRateData= " + mRefreshRateData
                 + "\n"
 
                 + "mUsiVersion= " + mHostUsiVersion + "\n"
@@ -1802,8 +1595,10 @@ public class DisplayDeviceConfig {
                 + "mEvenDimmerBrightnessData:" + (mEvenDimmerBrightnessData != null
                 ? mEvenDimmerBrightnessData.toString() : "null")
                 + "\n"
+                + "mDozeBrightnessSensorValueToBrightness= "
+                + Arrays.toString(mDozeBrightnessSensorValueToBrightness) + "\n"
+                + "mDefaultDozeBrightness= " + mDefaultDozeBrightness + "\n"
                 + "mArrSupported= " + mArrSupportEnabled + "\n"
-                + "mFrameRateVelocityMapping=" + mFrameRateVelocityMapping + "\n"
                 + "}";
     }
 
@@ -1871,13 +1666,6 @@ public class DisplayDeviceConfig {
                 };
                 mHbmData = HighBrightnessModeData.loadHighBrightnessModeData(config,
                         transitionPointProvider);
-                if (mHbmData.isHighBrightnessModeEnabled && mHbmData.refreshRateLimit != null) {
-                    // TODO(b/331650248): cleanup, DMD can use mHbmData.refreshRateLimit
-                    mRefreshRateLimitations.add(new RefreshRateLimitation(
-                            DisplayManagerInternal.REFRESH_RATE_LIMIT_HIGH_BRIGHTNESS_MODE,
-                            mHbmData.refreshRateLimit));
-                }
-
                 loadLuxThrottling(config);
                 loadQuirks(config);
                 // New brightness class
@@ -1886,19 +1674,21 @@ public class DisplayDeviceConfig {
                                 mContext.getResources());
                 mSensorsConfigData = SensorsConfigData.load(
                         config, mContext.getResources(), this::getBrightnessFromBacklight);
-                mRefreshRateData = RefreshRateData
-                        .load(config, mContext.getResources());
+                android.view.SurfaceControl.RefreshRateRange refreshRateLimit =
+                        mHbmData.isHighBrightnessModeEnabled ? mHbmData.refreshRateLimit : null;
+                mRefreshRateData = RefreshRateData.load(config,
+                        mContext.getResources(),
+                        (nits) -> getBrightnessFromBacklight(getBacklightFromNits(nits)),
+                        false /* isGlobalFallback */,
+                        refreshRateLimit);
                 loadAmbientHorizonFromDdc(config);
                 loadBrightnessChangeThresholds(config);
                 loadAutoBrightnessConfigValues(config);
-                loadRefreshRateSetting(config);
                 loadUsiVersion(config);
                 mHdrBrightnessData = HdrBrightnessData.loadConfig(config, transitionPointProvider);
                 loadBrightnessCapForWearBedtimeMode(config);
-                loadIdleScreenRefreshRateTimeoutConfigs(config);
                 loadBrightnessCapForMinMode(config);
                 mArrSupportEnabled = config.getSupportsVrr();
-                loadFrameRateVelocityMapping(config);
             } else {
                 Slog.w(TAG, "DisplayDeviceConfig file is null");
             }
@@ -1919,17 +1709,16 @@ public class DisplayDeviceConfig {
         mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadFromConfigXml(
                     mContext.getResources(), DisplayConfigSourceReason.REASON_DISPLAY_MISSING);
         mSensorsConfigData = SensorsConfigData.loadFromConfigXml(mContext.getResources());
-        mRefreshRateData = RefreshRateData
-                .load(null, mContext.getResources());
+        mRefreshRateData = RefreshRateData.load(null,
+                mContext.getResources(), (nits) -> -1f,
+                true /* isGlobalFallback */, null /* refreshRateLimit */);
         loadBrightnessChangeThresholdsFromXml();
         loadAutoBrightnessConfigsFromConfigXml();
         loadAutoBrightnessAvailableFromConfigXml();
         mAutoBrightnessConfigData = AutoBrightnessConfigData
                     .loadFromConfigXml(mContext.getResources(),
                             DisplayConfigSourceReason.REASON_DISPLAY_MISSING);
-        loadRefreshRateSetting(null);
         loadBrightnessCapForWearBedtimeModeFromConfigXml();
-        loadIdleScreenRefreshRateTimeoutConfigs(null);
         mLoadedFrom = "<config.xml>";
     }
 
@@ -1949,6 +1738,8 @@ public class DisplayDeviceConfig {
         mAutoBrightnessConfigData = AutoBrightnessConfigData.loadDefaultValues(
                 DisplayConfigSourceReason.REASON_DISPLAY_MISSING
                         | DisplayConfigSourceReason.REASON_GLOBAL_MISSING);
+        mRefreshRateData = RefreshRateData.load(null, null,
+                (nits) -> -1f, true /* isGlobalFallback */, null /* refreshRateLimit */);
     }
 
     private void copyUninitializedValuesFromSecondaryConfig(DisplayConfiguration defaultConfig) {
@@ -2145,193 +1936,6 @@ public class DisplayDeviceConfig {
                                                                    pollingWindowMinMillis);
     }
 
-    private void loadRefreshRateSetting(DisplayConfiguration config) {
-        final RefreshRateConfigs refreshRateConfigs =
-                (config == null) ? null : config.getRefreshRate();
-        BlockingZoneConfig lowerBlockingZoneConfig =
-                (refreshRateConfigs == null) ? null
-                        : refreshRateConfigs.getLowerBlockingZoneConfigs();
-        BlockingZoneConfig higherBlockingZoneConfig =
-                (refreshRateConfigs == null) ? null
-                        : refreshRateConfigs.getHigherBlockingZoneConfigs();
-        loadLowerRefreshRateBlockingZones(lowerBlockingZoneConfig);
-        loadHigherRefreshRateBlockingZones(higherBlockingZoneConfig);
-        loadRefreshRateZoneProfiles(refreshRateConfigs);
-    }
-
-
-
-
-    /** Loads the refresh rate profiles. */
-    private void loadRefreshRateZoneProfiles(RefreshRateConfigs refreshRateConfigs) {
-        if (refreshRateConfigs == null || refreshRateConfigs.getRefreshRateZoneProfiles() == null) {
-            return;
-        }
-        for (RefreshRateZone zone :
-                refreshRateConfigs.getRefreshRateZoneProfiles().getRefreshRateZoneProfile()) {
-            RefreshRateRange range = zone.getRefreshRateRange();
-            mRefreshRateZoneProfiles.put(
-                    zone.getId(),
-                    new SurfaceControl.RefreshRateRange(
-                    range.getMinimum().floatValue(), range.getMaximum().floatValue()));
-        }
-    }
-
-    /**
-     * Loads the refresh rate configurations pertaining to the lower blocking zones.
-     */
-    private void loadLowerRefreshRateBlockingZones(BlockingZoneConfig lowerBlockingZoneConfig) {
-        if (lowerBlockingZoneConfig != null) {
-            mLowBlockingZoneThermalMapId =
-                    lowerBlockingZoneConfig.getRefreshRateThermalThrottlingId();
-        }
-        loadLowerBlockingZoneDefaultRefreshRate(lowerBlockingZoneConfig);
-        loadLowerBrightnessThresholds(lowerBlockingZoneConfig);
-    }
-
-    /**
-     * Loads the refresh rate configurations pertaining to the upper blocking zones.
-     */
-    private void loadHigherRefreshRateBlockingZones(BlockingZoneConfig upperBlockingZoneConfig) {
-        if (upperBlockingZoneConfig != null) {
-            mHighBlockingZoneThermalMapId =
-                    upperBlockingZoneConfig.getRefreshRateThermalThrottlingId();
-        }
-        loadHigherBlockingZoneDefaultRefreshRate(upperBlockingZoneConfig);
-        loadHigherBrightnessThresholds(upperBlockingZoneConfig);
-    }
-
-    /**
-     * Loads the default peak refresh rate. Internally, this takes care of loading
-     * the value from the display config, and if not present, falls back to config.xml.
-     */
-    private void loadHigherBlockingZoneDefaultRefreshRate(
-                BlockingZoneConfig upperBlockingZoneConfig) {
-        if (upperBlockingZoneConfig == null) {
-            mDefaultHighBlockingZoneRefreshRate = mContext.getResources().getInteger(
-                com.android.internal.R.integer.config_fixedRefreshRateInHighZone);
-        } else {
-            mDefaultHighBlockingZoneRefreshRate =
-                upperBlockingZoneConfig.getDefaultRefreshRate().intValue();
-        }
-    }
-
-    /**
-     * Loads the default refresh rate. Internally, this takes care of loading
-     * the value from the display config, and if not present, falls back to config.xml.
-     */
-    private void loadLowerBlockingZoneDefaultRefreshRate(
-                BlockingZoneConfig lowerBlockingZoneConfig) {
-        if (lowerBlockingZoneConfig == null) {
-            mDefaultLowBlockingZoneRefreshRate = mContext.getResources().getInteger(
-                com.android.internal.R.integer.config_defaultRefreshRateInZone);
-        } else {
-            mDefaultLowBlockingZoneRefreshRate =
-                lowerBlockingZoneConfig.getDefaultRefreshRate().intValue();
-        }
-    }
-
-    /**
-     * Loads the lower brightness thresholds for refresh rate switching. Internally, this takes care
-     * of loading the value from the display config, and if not present, falls back to config.xml.
-     */
-    private void loadLowerBrightnessThresholds(BlockingZoneConfig lowerBlockingZoneConfig) {
-        if (lowerBlockingZoneConfig == null) {
-            int[] lowDisplayBrightnessThresholdsInt = mContext.getResources().getIntArray(
-                R.array.config_brightnessThresholdsOfPeakRefreshRate);
-            int[] lowAmbientBrightnessThresholdsInt = mContext.getResources().getIntArray(
-                R.array.config_ambientThresholdsOfPeakRefreshRate);
-            if (lowDisplayBrightnessThresholdsInt == null
-                    || lowAmbientBrightnessThresholdsInt == null
-                    || lowDisplayBrightnessThresholdsInt.length
-                    != lowAmbientBrightnessThresholdsInt.length) {
-                throw new RuntimeException("display low brightness threshold array and ambient "
-                    + "brightness threshold array have different length: "
-                    + "lowDisplayBrightnessThresholdsInt="
-                    + Arrays.toString(lowDisplayBrightnessThresholdsInt)
-                    + ", lowAmbientBrightnessThresholdsInt="
-                    + Arrays.toString(lowAmbientBrightnessThresholdsInt));
-            }
-
-            mLowDisplayBrightnessThresholds =
-                    displayBrightnessThresholdsIntToFloat(lowDisplayBrightnessThresholdsInt);
-            mLowAmbientBrightnessThresholds =
-                    ambientBrightnessThresholdsIntToFloat(lowAmbientBrightnessThresholdsInt);
-        } else {
-            List<DisplayBrightnessPoint> lowerThresholdDisplayBrightnessPoints =
-                    lowerBlockingZoneConfig.getBlockingZoneThreshold().getDisplayBrightnessPoint();
-            int size = lowerThresholdDisplayBrightnessPoints.size();
-            mLowDisplayBrightnessThresholds = new float[size];
-            mLowAmbientBrightnessThresholds = new float[size];
-            for (int i = 0; i < size; i++) {
-                float thresholdNits = lowerThresholdDisplayBrightnessPoints
-                        .get(i).getNits().floatValue();
-                if (thresholdNits < 0) {
-                    // A negative value means that there's no threshold
-                    mLowDisplayBrightnessThresholds[i] = thresholdNits;
-                } else {
-                    float thresholdBacklight = getBacklightFromNits(thresholdNits);
-                    mLowDisplayBrightnessThresholds[i] =
-                            getBrightnessFromBacklight(thresholdBacklight);
-                }
-
-                mLowAmbientBrightnessThresholds[i] = lowerThresholdDisplayBrightnessPoints
-                    .get(i).getLux().floatValue();
-            }
-        }
-    }
-
-    /**
-     * Loads the higher brightness thresholds for refresh rate switching. Internally, this takes
-     * care of loading the value from the display config, and if not present, falls back to
-     * config.xml.
-     */
-    private void loadHigherBrightnessThresholds(BlockingZoneConfig blockingZoneConfig) {
-        if (blockingZoneConfig == null) {
-            int[] highDisplayBrightnessThresholdsInt = mContext.getResources().getIntArray(
-                R.array.config_highDisplayBrightnessThresholdsOfFixedRefreshRate);
-            int[] highAmbientBrightnessThresholdsInt = mContext.getResources().getIntArray(
-                R.array.config_highAmbientBrightnessThresholdsOfFixedRefreshRate);
-            if (highDisplayBrightnessThresholdsInt == null
-                    || highAmbientBrightnessThresholdsInt == null
-                    || highDisplayBrightnessThresholdsInt.length
-                    != highAmbientBrightnessThresholdsInt.length) {
-                throw new RuntimeException("display high brightness threshold array and ambient "
-                    + "brightness threshold array have different length: "
-                    + "highDisplayBrightnessThresholdsInt="
-                    + Arrays.toString(highDisplayBrightnessThresholdsInt)
-                    + ", highAmbientBrightnessThresholdsInt="
-                    + Arrays.toString(highAmbientBrightnessThresholdsInt));
-            }
-
-            mHighDisplayBrightnessThresholds =
-                    displayBrightnessThresholdsIntToFloat(highDisplayBrightnessThresholdsInt);
-            mHighAmbientBrightnessThresholds =
-                    ambientBrightnessThresholdsIntToFloat(highAmbientBrightnessThresholdsInt);
-        } else {
-            List<DisplayBrightnessPoint> higherThresholdDisplayBrightnessPoints =
-                    blockingZoneConfig.getBlockingZoneThreshold().getDisplayBrightnessPoint();
-            int size = higherThresholdDisplayBrightnessPoints.size();
-            mHighDisplayBrightnessThresholds = new float[size];
-            mHighAmbientBrightnessThresholds = new float[size];
-            for (int i = 0; i < size; i++) {
-                float thresholdNits = higherThresholdDisplayBrightnessPoints
-                        .get(i).getNits().floatValue();
-                if (thresholdNits < 0) {
-                    // A negative value means that there's no threshold
-                    mHighDisplayBrightnessThresholds[i] = thresholdNits;
-                } else {
-                    float thresholdBacklight = getBacklightFromNits(thresholdNits);
-                    mHighDisplayBrightnessThresholds[i] =
-                            getBrightnessFromBacklight(thresholdBacklight);
-                }
-
-                mHighAmbientBrightnessThresholds[i] = higherThresholdDisplayBrightnessPoints
-                    .get(i).getLux().floatValue();
-            }
-        }
-    }
-
     private void loadAutoBrightnessConfigValues(DisplayConfiguration config) {
         final AutoBrightness autoBrightness = config.getAutoBrightness();
         mAutoBrightnessConfigData = AutoBrightnessConfigData.loadAutoBrightnessConfigData(
@@ -2405,10 +2009,6 @@ public class DisplayDeviceConfig {
         mRawNits = sysNits;
         mRawBacklight = sysBrightnessFloat;
         constrainNitsAndBacklightArrays();
-    }
-
-    private void loadFrameRateVelocityMapping(DisplayConfiguration config) {
-        mFrameRateVelocityMapping = FrameRateVelocityData.load(config);
     }
 
     private void setSimpleMappingStrategyValues() {
@@ -2613,53 +2213,10 @@ public class DisplayDeviceConfig {
         }
     }
 
-    private void loadIdleScreenRefreshRateTimeoutConfigs(@Nullable DisplayConfiguration config) {
-        if (config != null && config.getIdleScreenRefreshRateTimeout() != null) {
-            validateIdleScreenRefreshRateTimeoutConfig(
-                    config.getIdleScreenRefreshRateTimeout());
-            mIdleScreenRefreshRateTimeoutLuxThresholds = config
-                    .getIdleScreenRefreshRateTimeout().getLuxThresholds().getPoint();
-        }
-    }
 
 
 
-    private void validateIdleScreenRefreshRateTimeoutConfig(
-            IdleScreenRefreshRateTimeout idleScreenRefreshRateTimeoutConfig) {
-        IdleScreenRefreshRateTimeoutLuxThresholds idleScreenRefreshRateTimeoutLuxThresholds =
-                idleScreenRefreshRateTimeoutConfig.getLuxThresholds();
 
-        if (idleScreenRefreshRateTimeoutLuxThresholds != null) {
-            int previousLux = -1;
-            // Validate that the lux values are in the increasing order
-            for (IdleScreenRefreshRateTimeoutLuxThresholdPoint point :
-                    idleScreenRefreshRateTimeoutLuxThresholds.getPoint()) {
-                int newLux = point.getLux().intValue();
-                if (previousLux >= newLux) {
-                    throw new RuntimeException("Lux values should be in ascending order in the"
-                            + " idle screen refresh rate timeout config");
-                }
-
-                int timeout = point.getTimeout().intValue();
-                if (timeout < 0) {
-                    throw new RuntimeException("The timeout value cannot be negative in"
-                            + " idle screen refresh rate timeout config");
-                }
-                previousLux = newLux;
-            }
-        }
-    }
-
-    /**
-     * Gets the idle screen refresh rate timeout(in ms) configuration list. For each entry, the lux
-     * value represent the lower bound of the lux range, and the value of the lux in the next
-     * point(INF if not present) represents the upper bound for the corresponding timeout(in ms)
-     */
-    @NonNull
-    public List<IdleScreenRefreshRateTimeoutLuxThresholdPoint>
-            getIdleScreenRefreshRateTimeoutLuxThresholdPoint() {
-        return mIdleScreenRefreshRateTimeoutLuxThresholds;
-    }
 
     /**
      * Extracts a float array from the specified {@link TypedArray}.

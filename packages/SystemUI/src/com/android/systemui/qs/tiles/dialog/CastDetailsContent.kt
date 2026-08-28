@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.tiles.dialog
 
+import android.companion.virtualdevice.flags.Flags
 import android.content.Context
 import android.database.DataSetObserver
 import android.view.View
@@ -115,9 +116,14 @@ fun CastChooserView(
     val state = rememberAsyncDetailsLookaheadState()
 
     var inflatedView by remember { mutableStateOf<View?>(null) }
+    val layoutResId =
+        if (Flags.supportSingleAppMirroring()) {
+            R.layout.media_route_chooser_dialog_with_consent
+        } else {
+            R.layout.media_route_chooser_dialog
+        }
     LaunchedEffect(context) {
-        AsyncLayoutInflater(context).inflate(R.layout.media_route_chooser_dialog, null) { view, _, _
-            ->
+        AsyncLayoutInflater(context).inflate(layoutResId, null) { view, _, _ ->
             inflatedView = view
         }
     }
@@ -139,11 +145,30 @@ fun CastChooserView(
                 contentManager.bindViews(view)
                 contentManager.onAttachedToWindow()
 
+                val listContainer = view.findViewById<View>(R.id.media_route_list_container)
+                (listContainer?.layoutParams as? LinearLayout.LayoutParams)?.apply {
+                    weight = 0.0f
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    listContainer.layoutParams = this
+                }
+
                 val listView = view.findViewById<ListView>(R.id.media_route_list)
                 (listView.layoutParams as? LinearLayout.LayoutParams)?.apply {
                     weight = 0.0f
                     height = ViewGroup.LayoutParams.WRAP_CONTENT
                     listView.layoutParams = this
+                }
+
+                val consentContainer = view.findViewById<View>(R.id.media_route_consent_container)
+                consentContainer?.let {
+                    val horizontalPadding =
+                        context.resources.getDimensionPixelSize(TILE_DETAILS_HORIZONTAL_PADDING)
+                    it.setPaddingRelative(
+                        horizontalPadding,
+                        it.paddingTop,
+                        horizontalPadding,
+                        it.paddingBottom,
+                    )
                 }
 
                 customizeView(listView)

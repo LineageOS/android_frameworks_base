@@ -19,8 +19,8 @@ package com.android.server.wm;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.MODE_DEFAULT;
-import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
 import static android.app.AppOpsManager.OP_NONE;
+import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.content.pm.ActivityInfo.CONFIG_WINDOW_CONFIGURATION;
@@ -153,11 +153,11 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.SYNC_SEQ_ID;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.UNRESTRICTED_KEEP_CLEAR_AREAS;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.VIEW_VISIBILITY;
-import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_CONTAINER;
-import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_FRAMES;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_OFFSET_X;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_OFFSET_Y;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_ZOOM_OUT;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_CONTAINER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_FRAMES;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_LAYOUT;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.policy.WindowManagerPolicy.TRANSIT_ENTER;
@@ -2061,7 +2061,11 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return true;
         }
 
-        return !DevicePolicyCache.getInstance().isScreenCaptureAllowed(mShowUserId);
+        if (mWmService.mDlpManagerInternal != null) {
+            return mWmService.mDlpManagerInternal.isScreenCaptureDisallowed(getOwningUid());
+        } else {
+            return !DevicePolicyCache.getInstance().isScreenCaptureAllowed(mShowUserId);
+        }
     }
 
     /**
@@ -6417,6 +6421,11 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // Layout is not needed because the window will be hidden by the fade leash.
             postDrawTransaction = null;
             skipLayout = true;
+            if (syncActive) {
+                Slog.d(TAG, "Async rotated " + this + " with sync state");
+                layoutNeeded = onSyncFinishedDrawing();
+                skipLayout = false;
+            }
         } else if (syncActive) {
             // Currently in a Sync.
             if (mWmService.mAlwaysSeqId ? (syncSeqId >= mSyncSeqId && syncSeqId >= mBufferSeqId)

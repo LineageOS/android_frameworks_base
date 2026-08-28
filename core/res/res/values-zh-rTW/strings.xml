@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"平板電腦的儲存空間已滿。請刪除一些檔案，以釋放出可用空間。"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"手錶儲存空間已用盡，請刪除一些檔案以釋出可用空間。"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV 裝置的儲存空間已用盡。請刪除一些檔案，以釋出可用空間。"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"裝置儲存空間已滿。請刪除部分檔案，釋出可用空間。"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"手機儲存空間已滿。請刪除一些檔案，以釋放可用空間。"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{已安裝憑證授權單位憑證}other{已安裝憑證授權單位憑證}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"受到不明的第三方監控"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"你的平板電腦將會關機。"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"你的 Android TV 裝置即將關機。"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"你的手錶即將關機。"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"裝置即將關機。"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"手機即將關機。"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"你要關機嗎？"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"重新啟動進入安全模式"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"連線至裝置"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"將螢幕畫面投放到裝置上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜尋裝置..."</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投放時，系統會分享你的螢幕畫面和裝置音訊，但不會分享敏感通知。請留意顯示的個人資訊。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"設定"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"中斷連線"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"掃描中..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"零打擾同步"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"零打擾"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已從鄰近裝置同步處理"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"正在自動執行「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」上的工作"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"「<xliff:g id="OWNER_APP">%1$s</xliff:g>」正在自動控制「<xliff:g id="APP_LIST">%2$s</xliff:g>」"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"停止工作"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"已中斷與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的連線"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"跨裝置螢幕自動化"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已複製到同步的裝置"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"已貼上「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的剪貼簿內容"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> 已貼上「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」的剪貼簿內容"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店狀態已變更"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"這個應用程式商店已不再是 Android 註冊商店。&lt;a href=%1$s&gt;瞭解詳情&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"這個應用程式商店已不再是 Android 註冊商店。"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事項"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"這個應用程式有權在裝置上安裝及管理應用程式。你可以前往「"<annotation id="settings_link">"設定"</annotation>"」更新偏好設定"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"關閉"</string>

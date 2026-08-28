@@ -3642,7 +3642,7 @@ public class DisplayContentTests extends WindowTestsBase {
 
     @Test
     public void testHasAccessConsidersUserVisibilityForBackgroundVisibleUsers() {
-        doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
+        doReturn(true).when(UserManager::isVisibleBackgroundFullUsersEnabled);
         final int appId = 1234;
         final int userId1 = 11;
         final int userId2 = 12;
@@ -3659,7 +3659,7 @@ public class DisplayContentTests extends WindowTestsBase {
 
     @Test
     public void testHasAccessIgnoresUserVisibilityForPrivateDisplay() {
-        doReturn(true).when(UserManager::isVisibleBackgroundUsersEnabled);
+        doReturn(true).when(UserManager::isVisibleBackgroundFullUsersEnabled);
         final int appId = 1234;
         final int userId2 = 12;
         final int uid2 = UserHandle.getUid(userId2, appId);

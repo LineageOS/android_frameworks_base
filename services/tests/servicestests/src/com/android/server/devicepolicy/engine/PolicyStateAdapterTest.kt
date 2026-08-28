@@ -356,6 +356,130 @@ class PolicyStateAdapterTest {
         assertThat(captor.firstValue.currentResolvedPolicy?.value).isEqualTo(10L)
     }
 
+    @Test
+    fun isCarbonCopiedFromParent_nonInheritablePolicy_returnsFalse() {
+        transactionManager.writeTransaction { tx ->
+            tx.topology.processEvent(Event.InheritableProfile(USER_11_ID, USER_10_ID))
+        }
+        val nonInheritableDef =
+            createPolicyDef(POLICY_KEY_LONG, localOnly = true, inheritable = false)
+        setAdminPolicy(Scope.user(USER_10_ID), POLICY_KEY_LONG, ADMIN_1, 100L)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_11_ID),
+                    nonInheritableDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isFalse()
+    }
+
+    @Test
+    fun isCarbonCopiedFromParent_notAUserScope_returnsFalse() {
+        val inheritableDef = createPolicyDef(POLICY_KEY_LONG, globalOnly = true, inheritable = true)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.device(),
+                    inheritableDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isFalse()
+    }
+
+    @Test
+    fun isCarbonCopiedFromParent_userHasNoParentScope_returnsFalse() {
+        val inheritableDef = createPolicyDef(POLICY_KEY_LONG, localOnly = true, inheritable = true)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_10_ID),
+                    inheritableDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isFalse()
+    }
+
+    @Test
+    fun isCarbonCopiedFromParent_parentPolicyValueMissing_returnsFalse() {
+        transactionManager.writeTransaction { tx ->
+            tx.topology.processEvent(Event.InheritableProfile(USER_11_ID, USER_10_ID))
+        }
+        val inheritableDef = createPolicyDef(POLICY_KEY_LONG, localOnly = true, inheritable = true)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_11_ID),
+                    inheritableDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isFalse()
+    }
+
+    @Test
+    fun isCarbonCopiedFromParent_parentPolicyValueDifferent_returnsFalse() {
+        transactionManager.writeTransaction { tx ->
+            tx.topology.processEvent(Event.InheritableProfile(USER_11_ID, USER_10_ID))
+        }
+        val inheritableDef = createPolicyDef(POLICY_KEY_LONG, localOnly = true, inheritable = true)
+        setAdminPolicy(Scope.user(USER_10_ID), POLICY_KEY_LONG, ADMIN_1, 100L)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_11_ID),
+                    inheritableDef,
+                    ADMIN_1.adminKey,
+                    50L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isFalse()
+    }
+
+    @Test
+    fun isCarbonCopiedFromParent_matchesParentValue_returnsTrue() {
+        transactionManager.writeTransaction { tx ->
+            tx.topology.processEvent(Event.InheritableProfile(USER_11_ID, USER_10_ID))
+        }
+        val inheritableDef = createPolicyDef(POLICY_KEY_LONG, localOnly = true, inheritable = true)
+        setAdminPolicy(Scope.user(USER_10_ID), POLICY_KEY_LONG, ADMIN_1, 100L)
+
+        val isCarbonCopy =
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_11_ID),
+                    inheritableDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+
+        assertThat(isCarbonCopy).isTrue()
+    }
+
     /**
      * Tests that ReadOnlyPolicyState prevents mutations via V1 methods by throwing
      * UnsupportedOperationException.
@@ -432,6 +556,48 @@ class PolicyStateAdapterTest {
         assertThrows(NullPointerException::class.java) {
             transactionManager.readTransaction { tx ->
                 adapter.writePolicies(tx, policyRepository, null as Any? as PolicyWriter)
+            }
+        }
+        assertThrows(NullPointerException::class.java) {
+            adapter.isCarbonCopiedFromParent(
+                null as Any? as TransactionManager.ReadTransaction,
+                Scope.user(USER_10_ID),
+                policyDef,
+                ADMIN_1.adminKey,
+                100L,
+            )
+        }
+        assertThrows(NullPointerException::class.java) {
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    null as Any? as Scope,
+                    policyDef,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+        }
+        assertThrows(NullPointerException::class.java) {
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_10_ID),
+                    null as Any? as PolicyDefinition<Long>,
+                    ADMIN_1.adminKey,
+                    100L,
+                )
+            }
+        }
+        assertThrows(NullPointerException::class.java) {
+            transactionManager.readTransaction { tx ->
+                adapter.isCarbonCopiedFromParent(
+                    tx,
+                    Scope.user(USER_10_ID),
+                    policyDef,
+                    null as Any? as com.android.server.devicepolicy.AdminKey,
+                    100L,
+                )
             }
         }
     }

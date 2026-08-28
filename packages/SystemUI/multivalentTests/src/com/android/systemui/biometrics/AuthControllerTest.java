@@ -223,7 +223,7 @@ public class AuthControllerTest extends SysuiTestCase {
         when(mContextSpy.getPackageManager()).thenReturn(mPackageManager);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FACE)).thenReturn(true);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)).thenReturn(true);
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(false);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(false);
 
         when(mDialog1.getOpPackageName()).thenReturn("Dialog1");
         when(mDialog2.getOpPackageName()).thenReturn("Dialog2");
@@ -1067,7 +1067,7 @@ public class AuthControllerTest extends SysuiTestCase {
     public void testShowDialog_visibleBackgroundUser() {
         int backgroundUserId = 1001;
         int backgroundDisplayId = 1001;
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
         WindowManager wm =
                 mockBackgroundUser(
                         backgroundUserId,
@@ -1087,7 +1087,7 @@ public class AuthControllerTest extends SysuiTestCase {
     @Test
     public void testShowDialog_invisibleBackgroundUser_defaultWM() {
         int backgroundUserId = 1001;
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
         mockBackgroundUser(
                 backgroundUserId,
                 INVALID_DISPLAY,
@@ -1108,7 +1108,7 @@ public class AuthControllerTest extends SysuiTestCase {
             throws RemoteException {
         int backgroundUserId = 1001;
         int backgroundDisplayId = 1001;
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
         mockBackgroundUser(
                 backgroundUserId,
                 backgroundDisplayId,
@@ -1132,7 +1132,7 @@ public class AuthControllerTest extends SysuiTestCase {
     public void testShowDialog_visibleBackgroundUser_invalidDisplayId_dismissError()
             throws RemoteException {
         int backgroundUserId = 1001;
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
         mockBackgroundUser(
                 backgroundUserId,
                 INVALID_DISPLAY,
@@ -1157,7 +1157,7 @@ public class AuthControllerTest extends SysuiTestCase {
             throws RemoteException {
         int backgroundUserId = 1001;
         int backgroundDisplayId = 1001;
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
         mockBackgroundUser(
                 backgroundUserId,
                 backgroundDisplayId,

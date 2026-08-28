@@ -56,7 +56,7 @@ class ComputerControlCdmMonitor {
     @VisibleForTesting
     static final int MAX_PENDING_MESSAGES = 20;
     @VisibleForTesting
-    static final long MESSAGE_TTL_MS = 10000L;
+    static final long MESSAGE_TTL_MS = 3600000L;
 
     private final LongSupplier mClock;
     private final Handler mHandler;

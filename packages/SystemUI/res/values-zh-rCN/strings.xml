@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"未知商品（<xliff:g id="VENDOR_ID">%1$04X</xliff:g>：<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>）"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"允许"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"不允许"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"未指定类设备"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"音频类设备"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"通信类设备"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"输入类设备"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"键盘"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"鼠标"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"物理类设备"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"图像类设备"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"打印机类设备"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"大容量存储类设备"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"集线器类设备"</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"CDC 数据类设备"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"智能卡类设备"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"内容安全类设备"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"视频类设备"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"摄像头"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"个人医疗保健类设备"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"音频/视频类设备"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"广告牌类设备"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"USB Type-C 桥接类设备"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C 设备类设备"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"诊断设备类设备"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"无线控制器类设备"</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"其他类设备"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"应用专用类设备"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"供应商特定类设备"</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"USB 复合设备"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"USB 设备"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"如果您点击“允许”，请在 60 秒内登录，以完全信任此 USB 设备。否则，您将需要断开连接，然后重新连接。"</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"如果您点击“允许”，请在 60 秒内登录，以完全信任这些 USB 设备。否则，您将需要断开连接，然后重新连接。"</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"要允许“<xliff:g id="APP_NAME">%1$s</xliff:g>”访问人体学接口设备 (HID) 吗？"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”需要直接访问以下 HID。请确保您信任该应用。注意：一次只能有一个应用访问 HID。"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"拒绝"</string>
@@ -1081,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"现在，系统可以为您总结较长的对话，以便您快速了解重点"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"现在，您的设备和应用可为您总结较长的对话，快速生成重点摘要"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"通知整理助手会将优先级较低的通知归为一组并静音。您可以在“设置”中添加更多类别。"</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# 条通知}other{# 条通知}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>，<xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"完成"</string>
@@ -2061,8 +2033,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"“设置”按钮"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"“我喜欢”反馈按钮"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"“不喜欢”反馈按钮"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"要允许&lt;b&gt;“<xliff:g id="APP_NAME">%1$s</xliff:g>”&lt;/b&gt;访问屏幕和通知中的数据吗？"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"“<xliff:g id="APP_NAME_0">%1$s</xliff:g>”将能够访问屏幕上应用、通知和位置信息中的内容，以便提供建议。\n\n您的数据将共享给“<xliff:g id="APP_NAME_1">%1$s</xliff:g>”。"</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"允许所有应用使用"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"不允许"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>

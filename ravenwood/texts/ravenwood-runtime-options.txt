@@ -1,0 +1,28 @@
+# File containing options to HostStubGen for all framework code in ravenwood-runtime
+
+--warn
+# --debug # To enable debug log on console
+
+# Keep all classes / methods / fields, but make the methods throw.
+--default-throw
+
+--delete-finals
+
+--experimental-method-call-hook
+    android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledFromHostStubGen
+
+# Uncomment below lines to enable each feature.
+
+# Enable method call hook.
+#--default-method-call-hook
+#    android.platform.test.ravenwood.RavenwoodMethodCallLogger.logMethodCall
+
+#--default-class-load-hook
+#    com.android.hoststubgen.hosthelper.HostTestUtils.logClassLoaded
+
+# Method enter/exit logging. Use with the "log" policy.
+# Both of them have to be se
+--method-enter-hook
+    com.android.internal.ravenwood.RavenwoodHelperBridge.enterMethod
+--method-exit-hook
+    com.android.internal.ravenwood.RavenwoodHelperBridge.exitMethod

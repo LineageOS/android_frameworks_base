@@ -18,7 +18,9 @@ package com.android.systemui.statusbar.notification.collection.render
 
 import android.app.Notification
 import com.android.app.tracing.traceSection
+import com.android.systemui.notifications.stack.shared.BUCKET_HIGHLIGHTS
 import com.android.systemui.statusbar.notification.Bundles
+import com.android.systemui.statusbar.notification.Highlights
 import com.android.systemui.statusbar.notification.NotificationSectionsFeatureManager
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
 import com.android.systemui.statusbar.notification.Summarization
@@ -47,6 +49,7 @@ class NodeSpecBuilder(
     private val bundleBarn: BundleBarn,
     private val logger: NodeSpecBuilderLogger,
     @Bundles private val bundleOnboardingAffordanceManager: OnboardingAffordanceManager,
+    @Highlights private val highlightOnboardingAffordanceManager: OnboardingAffordanceManager,
     @Summarization private val summaryOnboardingAffordanceManager: OnboardingAffordanceManager,
 ) {
     private var lastSections = setOf<NotifSection?>()
@@ -68,6 +71,7 @@ class NodeSpecBuilder(
             val sectionHeaders = mutableMapOf<NotifSection?, NodeController?>()
             val sectionCounts = mutableMapOf<NotifSection?, Int>()
             var seenBundle = false
+            var seenHighlight = false
             var seenMessage = false
 
             for (entry in notifList) {
@@ -92,6 +96,15 @@ class NodeSpecBuilder(
                     currentSection = section
                     if (Compile.IS_DEBUG) {
                         sectionOrder.add(section)
+                    }
+                }
+
+                // The highlights section is at the top - if present for the first time, we show
+                // the onboarding affordance for it.
+                if (!seenHighlight && entry.bucket == BUCKET_HIGHLIGHTS) {
+                    seenHighlight = true
+                    highlightOnboardingAffordanceManager.nodeController?.let { controller ->
+                        root.children.add(NodeSpecImpl(root, controller))
                     }
                 }
 

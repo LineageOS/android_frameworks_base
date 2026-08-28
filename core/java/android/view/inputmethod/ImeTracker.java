@@ -622,6 +622,12 @@ public final class ImeTracker {
             return new Token(id, createTag(component));
         }
 
+        @NonNull
+        private static Token createChildToken(@Nullable Token parentToken) {
+            final String tag = parentToken != null ? parentToken.getTag() : "null token";
+            return createToken("[child of " + tag + "]");
+        }
+
         /**
          * Creates a logging tag.
          *
@@ -1017,6 +1023,36 @@ public final class ImeTracker {
             // This is already sent to ImeTrackerService to mark it finished during onDispatched.
 
             log("%s: onUserFinished %s", token.mTag, shown ? "shown" : "hidden");
+        }
+
+        /**
+         * Called when an IME request branches out and the new branch should be tracked with a
+         * separate token.
+         *
+         * @param parentToken the token associated with the request at the branching moment.
+         * @param phase the phase at which request branching occurred.
+         */
+        public Token onFork(@Nullable Token parentToken, @Phase int phase) {
+            final var childToken = Token.createChildToken(parentToken);
+
+            final long startWallTimeMs = System.currentTimeMillis();
+            final long startTimestampMs = SystemClock.elapsedRealtime();
+
+            var service = getService();
+            if (service != null) {
+                service.onFork(
+                        parentToken,
+                        childToken,
+                        phase,
+                        startWallTimeMs,
+                        startTimestampMs);
+            }
+
+            log("%s: onFork from %s at %s",
+                    childToken.mTag,
+                    parentToken != null ? parentToken.mTag : "null token",
+                    Debug.phaseToString(phase));
+            return childToken;
         }
 
         @VisibleForTesting

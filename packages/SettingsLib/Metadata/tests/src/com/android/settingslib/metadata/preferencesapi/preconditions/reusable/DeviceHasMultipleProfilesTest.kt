@@ -28,9 +28,9 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
-import org.junit.Assert.assertThrows
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -111,7 +111,8 @@ class DeviceHasMultipleProfilesTest {
         mockUserManager.stub {
             on { userProfiles } doReturn listOf(UserHandle.of(0))
         }
-        val preconditionWithCustomReason = DeviceHasMultipleProfiles(reasonString = "Custom Reason String")
+        val preconditionWithCustomReason =
+            DeviceHasMultipleProfiles(reasonString = "Custom Reason String")
 
         val result = preconditionWithCustomReason.evaluate(apiOperationContext)
 

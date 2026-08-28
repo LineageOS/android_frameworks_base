@@ -17,6 +17,7 @@
 package android.app.admin;
 
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APPLICATION_POLICY;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -33,7 +34,7 @@ import com.android.internal.annotations.VisibleForTesting;
  * <pre>{@code
  * {@literal @}TypePolicyDefinition
  * private static final PolicyIdentifier<Type> POLICY_NAME =
- *     new PolicyIdentifier<>("POLICY_NAME");
+ *     new SimplePolicyIdentifier<>("POLICY_NAME");
  * }</pre>
  *
  * <p>Currently policy definitions are restricted to the {@code android.app.admin.policy} namespace.
@@ -42,7 +43,7 @@ import com.android.internal.annotations.VisibleForTesting;
  * @param <T> Represents the type of the value that is associated with this identifier.
  */
 @FlaggedApi(FLAG_POLICY_STREAMLINING)
-public final class PolicyIdentifier<T> {
+public class PolicyIdentifier<T> {
     private final String mId;
 
     /**
@@ -60,11 +61,14 @@ public final class PolicyIdentifier<T> {
     /**
      * Create an instance of PolicyIdentifier for testing purposes. This must NOT be used in any
      * real production code.
+     *
+     * @deprecated Use {@link SimplePolicyIdentifier#createForTesting(String)} instead.
      */
     @NonNull
     @VisibleForTesting
+    @Deprecated
     public static <U> PolicyIdentifier<U> createForTesting(@NonNull String id) {
-        return new PolicyIdentifier<U>(id);
+        return SimplePolicyIdentifier.createForTesting(id);
     }
 
     /**
@@ -78,22 +82,46 @@ public final class PolicyIdentifier<T> {
         return mId;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof PolicyIdentifier)) return false;
-        PolicyIdentifier<?> that = (PolicyIdentifier<?>) o;
-        return mId.equals(that.mId);
-    }
+    /**
+     * Represents a type safe identifier for a generic policy that can be set on the device or a
+     * specific user, but which cannot be set on a per-application basis.
+     *
+     * @param <T> Represents the type of the value that is associated with this identifier.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APPLICATION_POLICY)
+    public static final class SimplePolicyIdentifier<T> extends PolicyIdentifier<T> {
+        @Hide
+        public SimplePolicyIdentifier(@NonNull String id) {
+            super(id);
+        }
 
-    @Override
-    public int hashCode() {
-        return mId.hashCode();
-    }
+        /**
+         * Create an instance of SimplePolicyIdentifier for testing purposes. This must NOT be used
+         * in any real production code.
+         */
+        @NonNull
+        @VisibleForTesting
+        public static <U> SimplePolicyIdentifier<U> createForTesting(@NonNull String id) {
+            return new SimplePolicyIdentifier<U>(id);
+        }
 
-    @Override
-    @NonNull
-    public String toString() {
-        return mId;
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof SimplePolicyIdentifier)) return false;
+            var that = (SimplePolicyIdentifier<?>) o;
+            return getId().equals(that.getId());
+        }
+
+        @Override
+        public int hashCode() {
+            return getId().hashCode();
+        }
+
+        @Override
+        @NonNull
+        public String toString() {
+            return getId();
+        }
     }
 }

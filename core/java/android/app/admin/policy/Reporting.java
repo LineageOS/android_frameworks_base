@@ -37,6 +37,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -135,7 +136,7 @@ public final class Reporting {
                     @EnumResolutionMechanism(
                             mostRestrictive = {NETWORK_LOGGING_ENABLED, NETWORK_LOGGING_DISABLED}))
     public static final PolicyIdentifier<Integer> NETWORK_LOGGING =
-            new PolicyIdentifier<>("NETWORK_LOGGING");
+            new SimplePolicyIdentifier<>("NETWORK_LOGGING");
 
     /** Security logging is enabled. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
@@ -190,7 +191,7 @@ public final class Reporting {
                                 SECURITY_LOGGING_DISABLED
                             }))
     public static final PolicyIdentifier<Integer> USER_SECURITY_LOGGING =
-            new PolicyIdentifier<>("USER_SECURITY_LOGGING");
+            new SimplePolicyIdentifier<>("USER_SECURITY_LOGGING");
 
     /**
      * Policy that controls whether device-wide security logging is enabled or disabled.
@@ -257,5 +258,5 @@ public final class Reporting {
                                 SECURITY_LOGGING_DISABLED
                             }))
     public static final PolicyIdentifier<Integer> DEVICE_SECURITY_LOGGING =
-            new PolicyIdentifier<>("DEVICE_SECURITY_LOGGING");
+            new SimplePolicyIdentifier<>("DEVICE_SECURITY_LOGGING");
 }

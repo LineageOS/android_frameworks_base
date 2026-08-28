@@ -17,16 +17,24 @@ package com.android.wm.shell.windowdecor.common
 
 import android.annotation.DimenRes
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityManager.TaskDescription
+import android.content.ContentProvider
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
+import android.content.res.Resources
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
 import android.os.Handler
 import android.os.LocaleList
 import android.os.UserHandle
 import android.util.Slog
+import androidx.core.graphics.drawable.toDrawable
 import androidx.tracing.Trace
 import com.android.internal.annotations.VisibleForTesting
 import com.android.launcher3.icons.BaseIconFactory
@@ -34,6 +42,7 @@ import com.android.launcher3.icons.BaseIconFactory.Companion.MODE_DEFAULT
 import com.android.launcher3.icons.IconProvider
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
+import com.android.wm.shell.common.ComponentUtils
 import com.android.wm.shell.common.UserProfileContexts
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -45,6 +54,7 @@ import java.io.PrintWriter
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -110,6 +120,15 @@ class WindowDecorTaskResourceLoaderImpl(
      */
     @VisibleForTesting val localeListOnCache = HashMap<Int, LocaleList>()
 
+    /** A map of task -> in-flight loading data to deduplicate and cancel stale fetches. */
+    private val inFlightDataToTask = HashMap<Int, InFlightJobData>()
+
+    private data class InFlightJobData(
+        val taskInfo: RunningTaskInfo,
+        val job: Job,
+        val callbacks: MutableList<(CharSequence, Bitmap) -> Unit> = mutableListOf(),
+    )
+
     init {
         shellInit.addInitCallback(this::onInit, this)
     }
@@ -122,6 +141,8 @@ class WindowDecorTaskResourceLoaderImpl(
                     // No need to hold on to resources for tasks of another profile.
                     taskToResourceCache.clear()
                     localeListOnCache.clear()
+                    inFlightDataToTask.values.forEach { it.job.cancel() }
+                    inFlightDataToTask.clear()
                 }
             }
         )
@@ -138,9 +159,9 @@ class WindowDecorTaskResourceLoaderImpl(
         assertMainThread()
         checkWindowDecorExists(taskInfo)
         val cachedResources = taskToResourceCache[taskInfo.taskId]
-        val localeListActiveOnCacheTime = localeListOnCache[taskInfo.taskId]
-        val isLocaleUnchanged = taskInfo.configuration.locales == localeListActiveOnCacheTime
-        if (isLocaleUnchanged && cachedResources != null) {
+        if (
+            cachedResources != null && isCacheValid(cachedResources, taskInfo, checkLocales = true)
+        ) {
             callback(cachedResources.appName)
             return
         }
@@ -175,24 +196,90 @@ class WindowDecorTaskResourceLoaderImpl(
         assertMainThread()
         checkWindowDecorExists(taskInfo)
         val cachedResources = taskToResourceCache[taskInfo.taskId]
-        val localeListActiveOnCacheTime = localeListOnCache[taskInfo.taskId]
-        if (
+        val valid =
             cachedResources?.appIcon != null &&
-                taskInfo.configuration.locales == localeListActiveOnCacheTime &&
-                cachedResources.densityDpi == taskInfo.configuration.densityDpi
-        ) {
-            callback(cachedResources.appName, cachedResources.appIcon)
+                isCacheValid(cachedResources, taskInfo, checkLocales = true)
+        if (valid) {
+            callback(
+                cachedResources.appName,
+                requireNotNull(cachedResources.appIcon) { "Expected cached appIcon to be non-null" },
+            )
             return
         }
 
-        mainScope.launch {
+        loadAppResourcesInternal(taskInfo, callback)
+    }
+
+    override fun loadIfInvalid(
+        taskInfo: RunningTaskInfo,
+        callback: (CharSequence, Bitmap) -> Unit,
+    ) {
+        assertMainThread()
+        checkWindowDecorExists(taskInfo)
+        val cachedResources = taskToResourceCache[taskInfo.taskId]
+        val valid =
+            cachedResources != null && isCacheValid(cachedResources, taskInfo, checkLocales = true)
+        if (valid) {
+            return
+        }
+
+        loadAppResourcesInternal(taskInfo, callback)
+    }
+
+    private fun isInFlightRequestMatching(
+        inFlightInfo: RunningTaskInfo,
+        taskInfo: RunningTaskInfo,
+    ): Boolean {
+        if (inFlightInfo.configuration.densityDpi != taskInfo.configuration.densityDpi) return false
+        if (inFlightInfo.configuration.locales != taskInfo.configuration.locales) return false
+        if (shouldUseTaskDescription(taskInfo)) {
+            if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                if (inFlightInfo.configuration.uiMode != taskInfo.configuration.uiMode) return false
+                if (inFlightInfo.configuration.assetsSeq != taskInfo.configuration.assetsSeq) {
+                    return false
+                }
+                return isTaskDescriptionMatching(
+                    inFlightInfo.taskDescription,
+                    taskInfo.taskDescription,
+                )
+            }
+        }
+        return true
+    }
+
+    private fun loadAppResourcesInternal(
+        taskInfo: RunningTaskInfo,
+        callback: (CharSequence, Bitmap) -> Unit,
+    ) {
+        val inFlight = inFlightDataToTask[taskInfo.taskId]
+        if (
+            inFlight != null &&
+                inFlight.job.isActive &&
+                isInFlightRequestMatching(inFlight.taskInfo, taskInfo)
+        ) {
+            inFlight.callbacks.add(callback)
+            return
+        }
+
+        inFlight?.job?.cancel()
+        val callbacks = inFlight?.callbacks ?: mutableListOf()
+        callbacks.add(callback)
+
+        val job = mainScope.launch {
             val resources = loadAppResources(taskInfo)
             if (resources.shouldCacheResult) {
                 taskToResourceCache[taskInfo.taskId] = resources
             }
-            localeListOnCache[taskInfo.taskId] = taskInfo.getConfiguration().getLocales()
-            callback(resources.appName, resources.appIcon!!)
+            localeListOnCache[taskInfo.taskId] = taskInfo.configuration.locales
+            inFlightDataToTask.remove(taskInfo.taskId)
+            callbacks.forEach { cb ->
+                cb(
+                    resources.appName,
+                    requireNotNull(resources.appIcon) { "Expected loaded appIcon to be non-null" },
+                )
+            }
         }
+        inFlightDataToTask[taskInfo.taskId] = InFlightJobData(taskInfo, job, callbacks)
     }
 
     override suspend fun getVeilIcon(taskInfo: RunningTaskInfo): Bitmap =
@@ -201,7 +288,7 @@ class WindowDecorTaskResourceLoaderImpl(
             val cachedResources = taskToResourceCache[taskInfo.taskId]
             if (
                 cachedResources?.veilIcon != null &&
-                    taskInfo.configuration.densityDpi == cachedResources.densityDpi
+                    isCacheValid(cachedResources, taskInfo, checkLocales = false)
             ) {
                 return@withContext cachedResources.veilIcon
             }
@@ -223,6 +310,19 @@ class WindowDecorTaskResourceLoaderImpl(
         existingTasks.remove(taskInfo.taskId)
         taskToResourceCache.remove(taskInfo.taskId)
         localeListOnCache.remove(taskInfo.taskId)
+        inFlightDataToTask.remove(taskInfo.taskId)?.job?.cancel()
+    }
+
+    /** Helper to check if task is in TaskDescription allowlist. */
+    override fun shouldUseTaskDescription(taskInfo: RunningTaskInfo): Boolean {
+        val basePackage = ComponentUtils.getPackageName(taskInfo)
+        val topPackage = taskInfo.topActivity?.packageName ?: taskInfo.topActivityInfo?.packageName
+
+        val isBaseAllowlisted =
+            basePackage != null && taskDescriptionAllowlist.contains(basePackage)
+        val isTopAllowlisted = topPackage != null && taskDescriptionAllowlist.contains(topPackage)
+
+        return isBaseAllowlisted || isTopAllowlisted
     }
 
     private fun checkWindowDecorExists(taskInfo: RunningTaskInfo) {
@@ -231,22 +331,122 @@ class WindowDecorTaskResourceLoaderImpl(
         }
     }
 
-    private fun shouldUseTaskDescription(taskInfo: RunningTaskInfo): Boolean {
-        val baseIntentPackage = taskInfo.baseIntent?.component?.packageName ?: return false
-        return taskDescriptionAllowlist.contains(baseIntentPackage)
+    private fun isCacheValid(
+        cached: AppResources,
+        taskInfo: RunningTaskInfo,
+        checkLocales: Boolean,
+    ): Boolean {
+        if (cached.densityDpi != taskInfo.configuration.densityDpi) return false
+        if (
+            checkLocales &&
+                taskInfo.getConfiguration().getLocales() != localeListOnCache[taskInfo.taskId]
+        ) {
+            return false
+        }
+        if (shouldUseTaskDescription(taskInfo)) {
+            if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                if (cached.uiMode != taskInfo.configuration.uiMode) return false
+                if (cached.assetsSeq != taskInfo.configuration.assetsSeq) return false
+                return isTaskDescriptionMatching(cached.taskDescription, taskInfo.taskDescription)
+            }
+            return true
+        }
+        return true
     }
 
     private fun getTaskDescriptionResources(
-        taskInfo: RunningTaskInfo
-    ): Pair<CharSequence?, Bitmap?> {
+        taskContext: Context,
+        taskInfo: RunningTaskInfo,
+    ): TaskDescriptionResources {
         val td = taskInfo.taskDescription
+        val rawIcon =
+            if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                loadIconSafely(td?.getRawIcon(), taskInfo, taskContext)
+            } else {
+                null
+            }
         val tdIcon =
-            td?.inMemoryIcon
-                ?: android.app.ActivityManager.TaskDescription.loadTaskDescriptionIcon(
-                    td?.iconFilename,
-                    taskInfo.userId,
+            rawIcon
+                ?: td?.inMemoryIcon?.toDrawable(taskContext.resources)
+                ?: runCatching {
+                        td?.iconFilename?.let {
+                            TaskDescription.loadTaskDescriptionIcon(it, taskInfo.userId)
+                        }
+                    }
+                    .getOrNull()
+                    ?.toDrawable(taskContext.resources)
+        val tdBadge =
+            if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                loadIconSafely(td?.getBadge(), taskInfo, taskContext)
+            } else {
+                null
+            }
+
+        val hasIconSource =
+            (Flags.enableDynamicWindowDecorTaskDescription() && td?.getRawIcon() != null) ||
+                td?.inMemoryIcon != null ||
+                td?.iconFilename != null
+        val shouldCache = !hasIconSource || tdIcon != null
+
+        return TaskDescriptionResources(td?.label, tdIcon, tdBadge, shouldCache)
+    }
+
+    private fun loadIconSafely(
+        icon: Icon?,
+        taskInfo: RunningTaskInfo,
+        context: Context,
+    ): Drawable? {
+        if (icon == null || !isSafeIconForTask(icon, taskInfo, context)) return null
+        return try {
+            icon.loadDrawable(context)
+        } catch (e: Resources.NotFoundException) {
+            Slog.w(TAG, "Failed to load icon from TaskDescription", e)
+            null
+        } catch (e: SecurityException) {
+            Slog.w(TAG, "SecurityException loading icon from TaskDescription", e)
+            null
+        } catch (e: IllegalArgumentException) {
+            Slog.w(TAG, "IllegalArgumentException loading icon from TaskDescription", e)
+            null
+        } catch (e: NullPointerException) {
+            Slog.w(TAG, "NullPointerException loading icon from TaskDescription", e)
+            null
+        }
+    }
+
+    private fun isSafeIconForTask(
+        icon: Icon?,
+        taskInfo: RunningTaskInfo,
+        taskContext: Context,
+    ): Boolean {
+        if (icon == null) return false
+        if (icon.type == Icon.TYPE_URI || icon.type == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
+            val uri = icon.uri ?: return false
+            val uriUserId = ContentProvider.getUserIdFromUri(uri, taskInfo.userId)
+            if (uriUserId != taskInfo.userId) {
+                Slog.w(TAG, "Rejecting cross-user URI icon from TaskDescription: $uri")
+                return false
+            }
+            val authority = ContentProvider.getAuthorityWithoutUserId(uri.authority) ?: return false
+            val providerInfo = taskContext.packageManager.resolveContentProvider(authority, 0)
+            val providerPackage = providerInfo?.packageName
+            val basePackage = ComponentUtils.getPackageName(taskInfo)
+            val topPackage =
+                taskInfo.topActivity?.packageName ?: taskInfo.topActivityInfo?.packageName
+            val isValidProvider =
+                providerPackage != null &&
+                    taskDescriptionAllowlist.contains(providerPackage) &&
+                    (providerPackage == basePackage || providerPackage == topPackage)
+            if (!isValidProvider) {
+                Slog.w(
+                    TAG,
+                    "Rejecting URI icon: provider package ($providerPackage) is not an allowlisted " +
+                        "package matching task ($basePackage / $topPackage)",
                 )
-        return Pair(td?.label, tdIcon)
+                return false
+            }
+        }
+        return true
     }
 
     private suspend fun loadAppResources(
@@ -255,69 +455,114 @@ class WindowDecorTaskResourceLoaderImpl(
     ): AppResources =
         withContext(bgDispatcher) {
             Trace.beginSection("$TAG#loadAppResources")
-            val userProfileContext = userProfilesContexts.getOrCreate(taskInfo.userId)
-            val taskContext = userProfileContext.createConfigurationContext(taskInfo.configuration)
-            val pm = taskContext.packageManager
-            val densityDpi = taskInfo.configuration.densityDpi
             try {
-                val activityInfo = getActivityInfo(taskInfo, pm)
-                val (tdLabel, tdIcon) =
+                val userProfileContext = userProfilesContexts.getOrCreate(taskInfo.userId)
+                val taskContext =
+                    userProfileContext.createConfigurationContext(taskInfo.configuration)
+                val pm = taskContext.packageManager
+                val densityDpi = taskInfo.configuration.densityDpi
+                val uiMode = taskInfo.configuration.uiMode
+                val assetsSeq = taskInfo.configuration.assetsSeq
+                val tdResources =
                     if (shouldUseTaskDescription(taskInfo)) {
-                        getTaskDescriptionResources(taskInfo)
+                        getTaskDescriptionResources(taskContext, taskInfo)
                     } else {
-                        Pair(null, null)
+                        null
+                    }
+
+                val activityInfo =
+                    if (tdResources?.label == null || tdResources.icon == null) {
+                        getActivityInfo(taskInfo, pm)
+                    } else {
+                        null
                     }
 
                 val appName =
-                    tdLabel
-                        ?: if (Flags.useBaseIntentLabelForAppHeaderTitle())
-                            activityInfo.loadLabel(pm)
-                        else pm.getApplicationLabel(activityInfo.applicationInfo)
+                    tdResources?.label
+                        ?: if (Flags.useBaseIntentLabelForAppHeaderTitle()) {
+                            activityInfo?.loadLabel(pm)
+                        } else {
+                            activityInfo?.let { pm.getApplicationLabel(it.applicationInfo) }
+                        }
+                        ?: ""
+
                 if (!loadBitmaps) {
                     return@withContext AppResources(
                         appName = appName,
                         appIcon = null,
                         veilIcon = null,
                         densityDpi = densityDpi,
-                        shouldCacheResult = true,
+                        uiMode = uiMode,
+                        assetsSeq = assetsSeq,
+                        taskDescription = taskInfo.taskDescription,
+                        shouldCacheResult = tdResources?.shouldCacheResult ?: true,
                     )
                 }
                 val appIconDrawable =
-                    if (tdIcon != null) {
-                        BitmapDrawable(taskContext.resources, tdIcon)
-                    } else {
-                        iconProvider.getIcon(activityInfo, densityDpi)
-                    }
+                    tdResources?.icon
+                        ?: activityInfo?.let { iconProvider.getIcon(it, densityDpi) }
+                        ?: pm.getDefaultActivityIcon()
+
                 val badgedAppIconDrawable =
                     pm.getUserBadgedIcon(appIconDrawable, taskInfo.userHandle())
                 val appIcon =
-                    headerIconFactory.createIconBitmap(badgedAppIconDrawable, /* scale= */ 1f)
+                    headerIconFactory.createScaledBitmap(badgedAppIconDrawable, MODE_DEFAULT)
                 val veilIcon = veilIconFactory.createScaledBitmap(appIconDrawable, MODE_DEFAULT)
+
+                // tdResources utilized here is only non-null for allowlisted apps. See
+                // shouldUseTaskDescription for more info.
+                if (tdResources?.badge != null) {
+                    val badgeBitmap =
+                        veilIconFactory.createScaledBitmap(tdResources.badge, MODE_DEFAULT).apply {
+                            setHasMipMap(true)
+                        }
+                    badgeWithBitmap(appIcon, badgeBitmap)
+                    badgeWithBitmap(veilIcon, badgeBitmap)
+                }
+
                 return@withContext AppResources(
                     appName = appName,
                     appIcon = appIcon,
                     veilIcon = veilIcon,
                     densityDpi = densityDpi,
-                    shouldCacheResult = true,
+                    uiMode = uiMode,
+                    assetsSeq = assetsSeq,
+                    taskDescription = taskInfo.taskDescription,
+                    shouldCacheResult = tdResources?.shouldCacheResult ?: true,
                 )
-            } catch (_: NameNotFoundException) {
-                Slog.e(TAG, "Failed to get app resources")
-                val defaultIconDrawable = pm.getDefaultActivityIcon()
-                val appIcon =
-                    headerIconFactory.createIconBitmap(defaultIconDrawable, /* scale= */ 1f)
-                val veilIcon = veilIconFactory.createScaledBitmap(defaultIconDrawable, MODE_DEFAULT)
-                // Do not cache the result when loading failed.
-                return@withContext AppResources(
-                    appName = "",
-                    appIcon = appIcon,
-                    veilIcon = veilIcon,
-                    densityDpi = densityDpi,
-                    shouldCacheResult = false,
-                )
+            } catch (e: NameNotFoundException) {
+                Slog.e(TAG, "Failed to get app resources", e)
+                return@withContext fallbackAppResources(taskInfo)
+            } catch (e: SecurityException) {
+                Slog.e(TAG, "SecurityException while loading app resources", e)
+                return@withContext fallbackAppResources(taskInfo)
+            } catch (e: IllegalStateException) {
+                Slog.e(TAG, "IllegalStateException while loading app resources", e)
+                return@withContext fallbackAppResources(taskInfo)
             } finally {
                 Trace.endSection()
             }
         }
+
+    private fun fallbackAppResources(taskInfo: RunningTaskInfo): AppResources {
+        val densityDpi = taskInfo.configuration.densityDpi
+        val uiMode = taskInfo.configuration.uiMode
+        val assetsSeq = taskInfo.configuration.assetsSeq
+        val pm = userProfilesContexts.getOrCreate(taskInfo.userId).packageManager
+        val defaultIconDrawable = pm.getDefaultActivityIcon()
+        val appIcon = headerIconFactory.createScaledBitmap(defaultIconDrawable, MODE_DEFAULT)
+        val veilIcon = veilIconFactory.createScaledBitmap(defaultIconDrawable, MODE_DEFAULT)
+        return AppResources(
+            appName = "",
+            appIcon = appIcon,
+            veilIcon = veilIcon,
+            densityDpi = densityDpi,
+            uiMode = uiMode,
+            assetsSeq = assetsSeq,
+            taskDescription = null,
+            shouldCacheResult = false,
+        )
+    }
 
     private fun getActivityInfo(taskInfo: RunningTaskInfo, pm: PackageManager): ActivityInfo {
         return pm.getActivityInfo(taskInfo.component(), /* flags= */ 0)
@@ -332,12 +577,34 @@ class WindowDecorTaskResourceLoaderImpl(
 
     private fun RunningTaskInfo.userHandle() = UserHandle.of(userId)
 
+    private fun badgeWithBitmap(target: Bitmap, badge: Bitmap) {
+        val canvas = Canvas(target)
+        val badgeSize = BaseIconFactory.getBadgeSizeForIconSize(target.width)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+        canvas.drawBitmap(
+            badge,
+            null,
+            Rect(target.width - badgeSize, target.height - badgeSize, target.width, target.height),
+            paint,
+        )
+    }
+
+    private data class TaskDescriptionResources(
+        val label: CharSequence?,
+        val icon: Drawable?,
+        val badge: Drawable?,
+        val shouldCacheResult: Boolean,
+    )
+
     data class AppResources(
         val appName: CharSequence,
         val appIcon: Bitmap? = null,
         val veilIcon: Bitmap? = null,
         val densityDpi: Int,
-        val shouldCacheResult: Boolean,
+        val uiMode: Int = 0,
+        val assetsSeq: Int = 0,
+        val shouldCacheResult: Boolean = true,
+        val taskDescription: TaskDescription? = null,
     )
 
     private fun dump(pw: PrintWriter, prefix: String) {
@@ -350,6 +617,24 @@ class WindowDecorTaskResourceLoaderImpl(
 
     companion object {
         private const val TAG = "AppResourceProvider"
+
+        /** Helper to check if two TaskDescriptions have matching resources (label, icon, badge). */
+        @JvmStatic
+        fun isTaskDescriptionMatching(
+            cachedTd: TaskDescription?,
+            newTd: TaskDescription?,
+        ): Boolean {
+            if (cachedTd === newTd) return true
+            if (cachedTd == null || newTd == null) return false
+            return cachedTd.label == newTd.label &&
+                isIconSame(cachedTd.getRawIcon(), newTd.getRawIcon()) &&
+                cachedTd.inMemoryIcon == newTd.inMemoryIcon &&
+                cachedTd.iconFilename == newTd.iconFilename &&
+                isIconSame(cachedTd.getBadge(), newTd.getBadge())
+        }
+
+        private fun isIconSame(icon1: Icon?, icon2: Icon?): Boolean =
+            icon1 === icon2 || (icon1 != null && icon2 != null && icon1.sameAs(icon2))
     }
 }
 

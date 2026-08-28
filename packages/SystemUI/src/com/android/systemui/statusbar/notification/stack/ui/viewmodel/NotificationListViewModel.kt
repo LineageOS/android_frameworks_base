@@ -72,6 +72,7 @@ constructor(
     val footerViewModelFactory: FooterViewModel.Factory,
     val emptyShadeViewModelFactory: EmptyShadeFlowViewModel.Factory,
     val bundleOnboarding: BundleOnboardingViewModel,
+    val highlightOnboarding: HighlightOnboardingViewModel,
     val summarizationOnboarding: SummarizationOnboardingViewModel,
     val logger: NotificationLoggerViewModel,
     val sceneInteractor: LegacySceneInteractor,

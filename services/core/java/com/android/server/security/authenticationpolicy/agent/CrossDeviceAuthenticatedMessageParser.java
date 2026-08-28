@@ -48,6 +48,7 @@ import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticated
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceTypeProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.ProtectedServiceExtensionsProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.UserIdProto;
 import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
 
 import java.io.ByteArrayInputStream;
@@ -188,7 +189,12 @@ public class CrossDeviceAuthenticatedMessageParser {
             for (String role : roles) {
                 proto.write(CallingPackageProto.ROLES, role);
             }
-            proto.write(CallingPackageProto.USER_ID, userId.getIdentifier());
+            if (userId != null && userId.getIdentifier() != UserHandle.USER_NULL) {
+                final long userIdToken = proto.start(CallingPackageProto.USER_ID);
+                proto.write(UserIdProto.VALUE, userId.getIdentifier());
+                proto.write(UserIdProto.IS_SET, true);
+                proto.end(userIdToken);
+            }
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -280,7 +286,12 @@ public class CrossDeviceAuthenticatedMessageParser {
                             role);
                 }
             }
-            proto.write(CallingPackageProto.USER_ID, deviceProps.getUserId());
+            if (deviceProps.getUserId() != UserHandle.USER_NULL) {
+                final long userIdToken = proto.start(CallingPackageProto.USER_ID);
+                proto.write(UserIdProto.VALUE, deviceProps.getUserId());
+                proto.write(UserIdProto.IS_SET, true);
+                proto.end(userIdToken);
+            }
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -406,7 +417,28 @@ public class CrossDeviceAuthenticatedMessageParser {
                                             CallingPackageProto.ROLES));
                                     break;
                                 case (int) CallingPackageProto.USER_ID:
-                                    userId = proto.readInt(CallingPackageProto.USER_ID);
+                                    final long userIdToken =
+                                            proto.start(CallingPackageProto.USER_ID);
+                                    int tempUserId = 0; // VALUE will be unset if 0 and IS_SET
+                                    boolean isSet = false;
+                                    while (true) {
+                                        final int nextUserIdField = proto.nextField();
+                                        if (nextUserIdField == ProtoInputStream.NO_MORE_FIELDS) {
+                                            break;
+                                        }
+                                        switch (nextUserIdField) {
+                                            case (int) UserIdProto.VALUE:
+                                                tempUserId = proto.readInt(UserIdProto.VALUE);
+                                                break;
+                                            case (int) UserIdProto.IS_SET:
+                                                isSet = proto.readBoolean(UserIdProto.IS_SET);
+                                                break;
+                                        }
+                                    }
+                                    proto.end(userIdToken);
+                                    if (isSet) {
+                                        userId = tempUserId;
+                                    }
                                     break;
                             }
                         }

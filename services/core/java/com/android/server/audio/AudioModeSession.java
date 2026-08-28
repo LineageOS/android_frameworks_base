@@ -31,7 +31,6 @@ import android.media.AudioManager;
 import android.media.AudioSystem;
 import android.media.IAudioFocusDispatcher;
 import android.media.audio.AudioModeSessionRequest;
-import android.media.audio.DeviceIdentity;
 import android.media.audio.IAudioModeSession;
 import android.media.audio.IAudioModeSessionCallback;
 import android.os.IBinder;
@@ -47,11 +46,11 @@ import com.android.server.utils.EventLogger;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -133,11 +132,15 @@ public class AudioModeSession extends IAudioModeSession.Stub
     @GuardedBy("mLock")
     private int mMode;
 
+    // Last mode dispatched to AudioService; tracks downstream state to avoid redundant calls.
+    @GuardedBy("mLock")
+    private int mSentMode = AudioSystem.MODE_INVALID;
+
     @GuardedBy("mLock")
     private boolean mIsDisplayActiveUseCase;
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route mRequestedRoute;
+    private Optional<IAudioModeSession.Route> mRequestedRoute = Optional.empty();
 
     @GuardedBy("mLock")
     private boolean mIsClientPaused = false;
@@ -164,13 +167,10 @@ public class AudioModeSession extends IAudioModeSession.Stub
     private int mPendingRequestId = 0;
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route mPendingRoute = null;
+    private Optional<IAudioModeSession.Route> mPendingRoute = Optional.empty();
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route mSelectedRoute = null;
-
-    @GuardedBy("mLock")
-    private IAudioModeSession.Route mSetCommRoute = null;
+    private Optional<IAudioModeSession.Route> mAppliedRoute = Optional.empty();
 
     /**
      * Called from broker when the available routes to route communication to changes (output
@@ -196,12 +196,13 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 return;
             }
             // update routing
-            if (mRequestedRoute != null) {
-                boolean shouldPreempt = !mFilteredRoutes.contains(mRequestedRoute);
+            if (mRequestedRoute.isPresent()) {
+                IAudioModeSession.Route requested = mRequestedRoute.get();
+                boolean shouldPreempt = !mFilteredRoutes.contains(requested);
                 if (!shouldPreempt) {
-                    final IAudioModeSession.Route preferred =
+                    Optional<IAudioModeSession.Route> preferred =
                             mDeviceBroker.getPreferredCommunicationRoute();
-                    final int requestedScore = getDeviceScore(mRequestedRoute, preferred);
+                    final int requestedScore = getDeviceScore(requested, preferred);
                     for (IAudioModeSession.Route r : mFilteredRoutes) {
                         if (!oldRoutes.contains(r)) {
                             if (getDeviceScore(r, preferred) <= requestedScore) {
@@ -212,7 +213,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                     }
                 }
                 if (shouldPreempt) {
-                    preemptClientRoute(null);
+                    overrideRequestedRoute(Optional.empty());
                 }
             } else {
                 updateDefaultRouting();
@@ -220,26 +221,20 @@ public class AudioModeSession extends IAudioModeSession.Stub
         }
     }
 
-    public static record SessionDeviceInfo(
-            @NonNull AudioModeSession session,
-            @Nullable IAudioModeSession.Route route,
+    public static record SessionDeviceRequest(
+            AudioModeSession session,
+            IAudioModeSession.Route route,
             int requestId) {}
 
-    public boolean initializeState(
-            @Nullable IAudioModeSession.Route stableRoute,
-            @NonNull List<IAudioModeSession.Route> availableRoutes) {
+    public boolean initializeState(@NonNull List<IAudioModeSession.Route> availableRoutes) {
         synchronized (mLock) {
             if (mIsClosed) {
                 return false;
             }
-            mSetCommRoute = stableRoute;
             mRoutes = availableRoutes;
             mFilteredRoutes = getFilteredSessionRoutes(availableRoutes);
-            logEvent("initializeState: stableRoute=" + stableRoute
-                    + " availableRoutes=" + availableRoutes
+            logEvent("initializeState: availableRoutes=" + availableRoutes
                     + " (filtered: " + mFilteredRoutes + ")");
-            updateAudioFocus();
-            mAudioService.setModeForSession(mMode, mCallback.asBinder(), mAttributionSource);
             final var routes = new ArrayList<>(mFilteredRoutes);
             dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
             return true;
@@ -247,12 +242,14 @@ public class AudioModeSession extends IAudioModeSession.Stub
     }
 
     public void onRequestFulfilled(
-            int reqId, boolean success, @Nullable IAudioModeSession.Route appliedRoute) {
+            int reqId,
+            boolean success,
+            Optional<IAudioModeSession.Route> appliedRoute) {
         synchronized (mLock) {
             if (reqId == mPendingRequestId) {
-                mSetCommRoute = appliedRoute;
-                final IAudioModeSession.Route pRoute = mPendingRoute;
-                mPendingRoute = null;
+                mAppliedRoute = appliedRoute;
+                final var pRoute = mPendingRoute;
+                mPendingRoute = Optional.empty();
                 mPendingRequestId = 0;
                 logEvent("onRequestFulfilled: reqId=" + reqId
                         + " success=" + success
@@ -261,15 +258,16 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 dispatchRemote(
                         () ->
                                 mCallback.onRoutingResult(
-                                        reqId,
-                                        pRoute,
-                                        success
-                                                ? ROUTING_RESULT_SUCCESSFUL
-                                                : ROUTING_RESULT_FAILED));
-                if (!success) {
-                    IAudioModeSession.Route fallback = getFallbackRoute(pRoute);
-                    if (fallback != null && !fallback.equals(pRoute)) {
-                        preemptClientRoute(fallback);
+                                       reqId,
+                                       pRoute.orElse(null),
+                                       success
+                                               ? ROUTING_RESULT_SUCCESSFUL
+                                               : ROUTING_RESULT_FAILED));
+                if (!success && pRoute.isPresent()) {
+                    Optional<IAudioModeSession.Route> fallback =
+                            getFallbackRoute(pRoute.get());
+                    if (fallback.isPresent() && !fallback.equals(pRoute)) {
+                        overrideRequestedRoute(fallback);
                     }
                 }
             } else {
@@ -281,12 +279,6 @@ public class AudioModeSession extends IAudioModeSession.Stub
         }
     }
 
-    public @Nullable IAudioModeSession.Route getSetCommRoute() {
-        synchronized (mLock) {
-            return mSetCommRoute;
-        }
-    }
-
     public void onAudioServerDied() {
         synchronized (mLock) {
             if (mIsClosed) {
@@ -294,8 +286,8 @@ public class AudioModeSession extends IAudioModeSession.Stub
             }
             if (mPendingRequestId != 0) {
                 final int pRequestId = mPendingRequestId;
-                final IAudioModeSession.Route pRoute = mPendingRoute;
-                mPendingRoute = null;
+                final var pRoute = mPendingRoute.orElse(null);
+                mPendingRoute = Optional.empty();
                 logEventW("onAudioServerDied: failing pending reqId=" + pRequestId
                         + " route=" + pRoute);
                 dispatchRemote(
@@ -313,9 +305,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 return;
             }
             logEvent("onAudioServerConnected: requestedRoute=" + mRequestedRoute);
-            if (mRequestedRoute != null && !mFilteredRoutes.contains(mRequestedRoute)) {
-                mRequestedRoute = null;
-            }
+            mRequestedRoute = mRequestedRoute.filter(mFilteredRoutes::contains);
             applyRouteAndTrack();
         }
     }
@@ -347,6 +337,16 @@ public class AudioModeSession extends IAudioModeSession.Stub
                     CALL_AUDIO_ATTRIBUTES,
                     mAudioFocusDispatcher);
             mHasFocus = false;
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void updateAudioMode() {
+        int targetMode = (mIsClosed || mIsClientPaused) ? AudioManager.MODE_NORMAL : mMode;
+        if (mSentMode != targetMode) {
+            var unused = mAudioService.setModeForSession(
+                    targetMode, mCallback.asBinder(), mAttributionSource);
+            mSentMode = targetMode;
         }
     }
 
@@ -435,7 +435,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
             }
             logEvent("setDisplayActiveUseCase: " + isDisplayActiveUseCase);
             mIsDisplayActiveUseCase = isDisplayActiveUseCase;
-            if (mRequestedRoute == null) {
+            if (mRequestedRoute.isEmpty()) {
                 updateDefaultRouting();
             }
         }
@@ -460,10 +460,10 @@ public class AudioModeSession extends IAudioModeSession.Stub
             dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
             if (isLive()) {
                 updateAudioFocus();
-                mAudioService.setModeForSession(mode, mCallback.asBinder(), mAttributionSource);
-                if (mRequestedRoute != null) {
-                    if (!routes.contains(mRequestedRoute)) {
-                        preemptClientRoute(null);
+                updateAudioMode();
+                if (mRequestedRoute.isPresent()) {
+                    if (!routes.contains(mRequestedRoute.get())) {
+                        overrideRequestedRoute(Optional.empty());
                     }
                 } else {
                     updateDefaultRouting();
@@ -475,21 +475,29 @@ public class AudioModeSession extends IAudioModeSession.Stub
     @Override
     @PermissionManuallyEnforced
     public int setRequestedRoute(@Nullable IAudioModeSession.Route route) {
+        if (route != null) {
+            Objects.requireNonNull(
+                    route.output, "setRequestedRoute: route.output must be non-null");
+            Objects.requireNonNull(
+                    route.output.address,
+                    "setRequestedRoute: route.output.address must be non-null");
+            if (route.input != null) {
+                Objects.requireNonNull(
+                        route.input.address,
+                        "setRequestedRoute: route.input.address must be non-null");
+            }
+        }
         synchronized (mLock) {
             if (mIsClosed || mIsClientPaused) {
                 logEventW("setRequestedRoute: rejected (invalid lifecycle), route=" + route);
                 return -1;
             }
-            if (route != null) {
-                Objects.requireNonNull(
-                        route.output, "setRequestedRoute: route.output must be non-null");
-                if (!mFilteredRoutes.contains(route)) {
-                    logEventW("setRequestedRoute: rejected (ineligible for mode "
-                            + AudioSystem.modeToString(mMode) + "), route=" + route);
-                    return -1;
-                }
+            if (route != null && !mFilteredRoutes.contains(route)) {
+                logEventW("setRequestedRoute: rejected (ineligible for mode "
+                        + AudioSystem.modeToString(mMode) + "), route=" + route);
+                return -1;
             }
-            mRequestedRoute = route;
+            mRequestedRoute = Optional.ofNullable(route);
             int reqId = applyRouteAndTrack();
             logEvent("setRequestedRoute: route=" + route + " reqId=" + reqId);
             return reqId;
@@ -508,10 +516,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             mDeviceBroker.pauseAudioModeSession(this, isPaused);
             if (mIsClientPaused) {
                 preemptPending();
-                mAudioService.setModeForSession(
-                        AudioManager.MODE_NORMAL, mCallback.asBinder(), mAttributionSource);
-            } else {
-                mAudioService.setModeForSession(mMode, mCallback.asBinder(), mAttributionSource);
+                updateAudioMode();
+            } else if (isLive()) {
+                updateAudioMode();
             }
         }
     }
@@ -579,8 +586,8 @@ public class AudioModeSession extends IAudioModeSession.Stub
             mIsServerPaused = true;
             if (mPendingRequestId != 0) {
                 final int pRequestId = mPendingRequestId;
-                final IAudioModeSession.Route pRoute = mPendingRoute;
-                mPendingRoute = null;
+                final var pRoute = mPendingRoute.orElse(null);
+                mPendingRoute = Optional.empty();
                 logEvent("serverPause: isServerPaused=true preempting reqId="
                         + pRequestId + " route=" + pRoute);
                 dispatchRemote(
@@ -596,56 +603,59 @@ public class AudioModeSession extends IAudioModeSession.Stub
     }
 
     /** Message from the stack that this is now the owning session. */
-    @Nullable
-    public SessionDeviceInfo serverResume() {
+    public Optional<SessionDeviceRequest> serverResume() {
         synchronized (mLock) {
             mIsServerPaused = false;
             if (!isLive()) {
                 logEvent("serverResume: not live (clientPaused=" + mIsClientPaused + ")");
-                return null;
+                return Optional.empty();
             }
-            mSelectedRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
-            final IAudioModeSession.Route route = mSelectedRoute;
+            updateAudioFocus();
+            updateAudioMode();
+            var target = mRequestedRoute.or(this::getComputedRoute);
+            if (target.isEmpty()) {
+                return Optional.empty();
+            }
             int requestId = generateNextRequestId();
             mPendingRequestId = requestId;
-            mPendingRoute = route;
+            mPendingRoute = target;
             logEvent("serverResume: reqId=" + requestId
-                    + " selectedRoute=" + route
-                    + (mRequestedRoute != null
+                    + " target=" + target.get()
+                    + (mRequestedRoute.isPresent()
                             ? " (requested)" : " (default from " + mFilteredRoutes + ")"));
             dispatchRemote(
                     () -> {
                         mCallback.onResumed(requestId);
                     });
-            return new SessionDeviceInfo(this, route, requestId);
+            return Optional.of(new SessionDeviceRequest(this, target.get(), requestId));
         }
     }
 
     /*
-     * Iff this particular route is routed to (either by user preference *or* default,
+     * Iff this particular route is routed to (either by user preference *or* default),
      * force routing back to earpiece/speaker.
      * Typically used for HFP remote endpoint audio disconnect.
      */
-    public void preemptRoute(@Nullable IAudioModeSession.Route route) {
-        if (route == null) {
-            return;
-        }
+    public void evictRouteIfActive(@NonNull IAudioModeSession.Route route) {
+        Objects.requireNonNull(route, "evictRouteIfActive: route must be non-null");
         synchronized (mLock) {
             if (mIsClosed) {
                 return;
             }
-            var winningRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
-            if (winningRoute != null && winningRoute.equals(route)) {
-                IAudioModeSession.Route fallback = getFallbackRoute(route);
-                logEvent("preemptRoute: route=" + route + " -> fallback=" + fallback);
-                preemptClientRoute(fallback);
+            Optional<IAudioModeSession.Route> winningRoute =
+                    mRequestedRoute.or(this::getComputedRoute);
+            if (winningRoute.isEmpty() || !winningRoute.get().equals(route)) {
+                return;
             }
+            Optional<IAudioModeSession.Route> fallback = getFallbackRoute(route);
+            logEvent("evictRouteIfActive: route=" + route + " -> fallback=" + fallback);
+            overrideRequestedRoute(fallback);
         }
     }
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route getFallbackRoute(
-            @Nullable IAudioModeSession.Route failedRoute) {
+    private Optional<IAudioModeSession.Route> getFallbackRoute(
+            IAudioModeSession.Route failedRoute) {
         IAudioModeSession.Route earpiece = null;
         IAudioModeSession.Route speaker = null;
         for (IAudioModeSession.Route route : mFilteredRoutes) {
@@ -666,53 +676,49 @@ public class AudioModeSession extends IAudioModeSession.Stub
         }
 
         if (Objects.equals(failedRoute, secondary)) {
-            return null;
+            return Optional.empty();
         }
         if (Objects.equals(failedRoute, primary)) {
-            return secondary;
+            return Optional.ofNullable(secondary);
         }
-        return primary;
+        return Optional.ofNullable(primary);
     }
 
-    public void preemptClientRoute(@Nullable IAudioModeSession.Route route) {
-        if (route != null) {
-            Objects.requireNonNull(
-                    route.output, "preemptClientRoute: route.output must be non-null");
-        }
+    public void overrideRequestedRoute(Optional<IAudioModeSession.Route> route) {
         synchronized (mLock) {
             if (mIsClosed || (mPendingRequestId == 0 && Objects.equals(route, mRequestedRoute))) {
                 return;
             }
             mRequestedRoute = route;
             int requestId = applyRouteAndTrack();
-            logEvent("preemptClientRoute: route=" + route + " reqId=" + requestId);
-            if (requestId != -1) {
-                dispatchRemote(() -> mCallback.onExternalRequestedRouteChanged(route, requestId));
+            logEvent("overrideRequestedRoute: route=" + route + " reqId=" + requestId);
+            if (requestId == -1) {
+                return;
             }
+            dispatchRemote(() -> mCallback.onExternalRequestedRouteChanged(
+                    route.orElse(null), requestId));
         }
     }
 
     @GuardedBy("mLock")
     private int applyRouteAndTrack() {
-        mSelectedRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
-        if (!isLive()) {
+        var target = mRequestedRoute.or(this::getComputedRoute);
+        if (!isLive() || target.isEmpty()) {
             return -1;
         }
         int requestId = generateNextRequestId();
-        if (mSelectedRoute == null) {
-            return -1;
-        }
         // Preempt previous if exists
         if (mPendingRequestId != 0) {
             final int pRequestId = mPendingRequestId;
-            final IAudioModeSession.Route pRoute = mPendingRoute;
+            final var pRoute = mPendingRoute.orElse(null);
             dispatchRemote(
                     () -> mCallback.onRoutingResult(pRequestId, pRoute, ROUTING_RESULT_PREEMPTED));
         }
-        SessionDeviceInfo deviceInfo = new SessionDeviceInfo(this, mSelectedRoute, requestId);
-        mDeviceBroker.setCommunicationDeviceForSession(deviceInfo);
+        SessionDeviceRequest deviceRequest =
+                new SessionDeviceRequest(this, target.get(), requestId);
+        mDeviceBroker.setCommunicationDeviceForSession(deviceRequest);
         mPendingRequestId = requestId;
-        mPendingRoute = mSelectedRoute;
+        mPendingRoute = target;
         return requestId;
     }
 
@@ -730,7 +736,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                         sEventLogger.enqueue(new EventLogger.StringEvent(
                                 "[" + mShortId + "] dispatchRemote: client died: "
                                         + e.getMessage()));
-                        Slog.wtf(TAG, "[" + mShortId + "] Client died", e);
+                        Slog.w(TAG, "[" + mShortId + "] Client died", e);
                     }
                 });
     }
@@ -739,10 +745,11 @@ public class AudioModeSession extends IAudioModeSession.Stub
     private void preemptPending() {
         if (mPendingRequestId != 0) {
             final int pRequestId = mPendingRequestId;
-            final IAudioModeSession.Route pRoute = mPendingRoute;
-            mPendingRoute = null;
+            final var pRoute = mPendingRoute;
+            mPendingRoute = Optional.empty();
             dispatchRemote(
-                    () -> mCallback.onRoutingResult(pRequestId, pRoute, ROUTING_RESULT_PREEMPTED));
+                    () -> mCallback.onRoutingResult(
+                            pRequestId, pRoute.orElse(null), ROUTING_RESULT_PREEMPTED));
             mPendingRequestId = 0;
         }
     }
@@ -757,8 +764,8 @@ public class AudioModeSession extends IAudioModeSession.Stub
         if (!isLive()) {
             return;
         }
-        IAudioModeSession.Route newRoute = getComputedRoute();
-        if (mPendingRequestId != 0 || !Objects.equals(mSelectedRoute, newRoute)) {
+        Optional<IAudioModeSession.Route> newRoute = getComputedRoute();
+        if (mPendingRequestId != 0 || !mAppliedRoute.equals(newRoute)) {
             int reqId = applyRouteAndTrack();
             logEvent("updateDefaultRouting: selectedRoute=" + newRoute + " from="
                     + mFilteredRoutes + " reqId=" + reqId);
@@ -767,19 +774,21 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     @GuardedBy("mLock")
     private int getDeviceScore(
-            @NonNull IAudioModeSession.Route route, @Nullable IAudioModeSession.Route preferred) {
+            IAudioModeSession.Route route,
+            Optional<IAudioModeSession.Route> preferred) {
         int score = getDevicePriority(route, mIsDisplayActiveUseCase);
-        if (score > 40 && route.equals(preferred)) {
+        if (score > 40 && preferred.isPresent() && route.equals(preferred.get())) {
             score = 40;
         }
         return score;
     }
 
     @GuardedBy("mLock")
-    private IAudioModeSession.Route getComputedRoute() {
-        final IAudioModeSession.Route preferred = mDeviceBroker.getPreferredCommunicationRoute();
+    private Optional<IAudioModeSession.Route> getComputedRoute() {
         IAudioModeSession.Route bestRoute = null;
         int bestScore = Integer.MAX_VALUE;
+        Optional<IAudioModeSession.Route> preferred =
+                mDeviceBroker.getPreferredCommunicationRoute();
         for (IAudioModeSession.Route route : mFilteredRoutes) {
             if (route == null) {
                 continue;
@@ -790,7 +799,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                 bestRoute = route;
             }
         }
-        return bestRoute;
+        return Optional.ofNullable(bestRoute);
     }
 
     @GuardedBy("mLock")
@@ -852,8 +861,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
                     + " hasFocus=" + mHasFocus
                     + " isLive=" + isLive());
             pw.println(prefix + "  requestedRoute: " + mRequestedRoute);
-            pw.println(prefix + "  selectedRoute: " + mSelectedRoute);
-            pw.println(prefix + "  appliedRoute: " + mSetCommRoute);
+            pw.println(prefix + "  appliedRoute: " + mAppliedRoute);
             pw.println(prefix + "  pendingRequest: reqId=" + mPendingRequestId
                     + " route=" + mPendingRoute
                     + " (currentReqId=" + mCurrentRequestId + ")");

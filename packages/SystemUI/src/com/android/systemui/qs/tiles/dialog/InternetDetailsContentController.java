@@ -215,7 +215,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     private volatile boolean mHasActiveSubIdOnDds;
     private volatile boolean mIsMobileDataEnabled = false;
     private UserRepository mUserRepository;
-    private boolean mHasMultipleFullUsers = false;
+    private boolean mHasMultipleNonProfileUsers = false;
 
     @VisibleForTesting
     Map<Integer, ServiceState> mSubIdServiceState = new ConcurrentHashMap<>();
@@ -380,9 +380,9 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         JavaAdapterKt.collectFlow(
                 coroutineScope,
-                mUserRepository.getHasMultipleFullUsers(),
-                hasMultipleFullUsers -> {
-                    mHasMultipleFullUsers = hasMultipleFullUsers;
+                mUserRepository.getHasMultipleNonProfileUsers(),
+                hasMultipleNonProfileUsers -> {
+                    mHasMultipleNonProfileUsers = hasMultipleNonProfileUsers;
                     scanWifiAccessPoints();
                 }
         );
@@ -1833,7 +1833,7 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         // Network is "owned" if it's a single-user device OR if the creator
         // matches the current user
-        return !mHasMultipleFullUsers || (currentUserId == creatorUserId);
+        return !mHasMultipleNonProfileUsers || (currentUserId == creatorUserId);
     }
 
     Intent getConfiguratorQrCodeGeneratorIntentOrNull(WifiEntry wifiEntry) {

@@ -48,7 +48,8 @@ public class IncomingClipDataTransferTest {
     @Before
     public void setUp() {}
 
-    private IncomingClipDataTransfer createTransfer(EncodedClipDescription description, int itemCount) {
+    private IncomingClipDataTransfer createTransfer(
+            EncodedClipDescription description, int itemCount) {
         return new IncomingClipDataTransfer(ASSOCIATION_ID, description, itemCount);
     }
 
@@ -69,7 +70,8 @@ public class IncomingClipDataTransferTest {
 
     @Test
     public void testConstructor_setsCancelledIfExpectedItemCountExceedsMax() {
-        IncomingClipDataTransfer transfer = createTransfer(DESCRIPTION, IncomingClipDataTransfer.MAX_ITEM_COUNT + 1);
+        IncomingClipDataTransfer transfer =
+                createTransfer(DESCRIPTION, IncomingClipDataTransfer.MAX_ITEM_COUNT + 1);
         assertFalse(transfer.isFinished());
     }
 
@@ -129,7 +131,17 @@ public class IncomingClipDataTransferTest {
 
     @Test
     public void testGetNextClipDataItemToRequest_onCancelled_returnsMinusOne() {
-        IncomingClipDataTransfer transfer = createTransfer(DESCRIPTION, IncomingClipDataTransfer.MAX_ITEM_COUNT + 1);
+        IncomingClipDataTransfer transfer =
+                createTransfer(DESCRIPTION, IncomingClipDataTransfer.MAX_ITEM_COUNT + 1);
         assertEquals(-1, transfer.getNextClipDataItemToRequest());
+    }
+
+    @Test
+    public void testGetReceivedTimestampMs() {
+        long before = System.currentTimeMillis();
+        IncomingClipDataTransfer transfer = createTransfer(DESCRIPTION, 1);
+        long after = System.currentTimeMillis();
+        assertTrue(transfer.getReceivedTimestampMs() >= before);
+        assertTrue(transfer.getReceivedTimestampMs() <= after);
     }
 }

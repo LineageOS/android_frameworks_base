@@ -2801,11 +2801,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinkronizacija načina Ne uznemiravaj"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne uznemiravaj"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinkronizirano s uređaja u blizini"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"U tijeku je automatizacija zadatka na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatizira <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Zaustavi zadatak"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Prekinuta je veza s uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizacija zaslona na različitim uređajima"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano na vaše sinkronizirane uređaje"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Zalijepljeno iz međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> zalijepila je sadržaj iz vašeg međuspremnika na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2824,8 +2821,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Shvaćam"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sigurnost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivna pomoć je uključena"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dobivate personalizirane prijedloge na temelju sadržaja zaslona, obavijesti i lokacije"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovno"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Pouzdanost na različitim uređajima"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent za pouzdanost na različitim uređajima"</string>

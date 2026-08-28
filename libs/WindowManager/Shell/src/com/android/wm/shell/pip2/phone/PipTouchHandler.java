@@ -87,7 +87,7 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
             SystemProperties.getLong("persist.wm.debug.pip_keep_clear_areas_delay", 200);
 
     // Allow PIP to resize to a slightly bigger state upon touch
-    private boolean mEnableResize;
+    @VisibleForTesting boolean mEnableResize;
     private Context mContext;
     private final ShellCommandHandler mShellCommandHandler;
     private final PipBoundsAlgorithm mPipBoundsAlgorithm;
@@ -766,7 +766,9 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
     }
 
     private Rect getAdjustedNormalBounds() {
-        final Size minMenuSize = mMenuController.getEstimatedMinMenuSize();
+        final Size minMenuSize = mMenuController.hasOverlayActions()
+                ? null
+                : mMenuController.getEstimatedMinMenuSize();
         final Size defaultSize = mSizeSpecSource.getDefaultSize(mPipBoundsState.getAspectRatio());
         final Rect normalBounds = new Rect(0, 0, defaultSize.getWidth(), defaultSize.getHeight());
         return mPipBoundsAlgorithm.adjustNormalBoundsToFitMenu(normalBounds, minMenuSize);
@@ -1152,7 +1154,7 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
      * PiP window size that is too small to hold all the actions.
      */
     private boolean willResizeMenu() {
-        if (!mEnableResize) {
+        if (!mEnableResize || mMenuController.hasOverlayActions()) {
             return false;
         }
         final Size estimatedMinMenuSize = mMenuController.getEstimatedMinMenuSize();

@@ -114,6 +114,7 @@ public class SizeChangeAnimation {
      */
     public SizeChangeAnimation(Rect startBounds, Rect endBounds, float initialScale,
             float scaleFactor) {
+        mAnimator.setTraceName("SizeChangeAnimation#animator");
         mIsCollapsing = isCollapsing(endBounds);
         if (mIsCollapsing) {
             mAnimation = buildCollapsingAnimation(startBounds, endBounds);

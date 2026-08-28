@@ -29,9 +29,11 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
 import com.android.systemui.coroutines.assertNotCompleted
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -55,7 +57,7 @@ class AgentIconSchedulerTest : SysuiTestCase() {
     private fun createTaskEvent(text: String = "Task Text"): AgentTaskEventModel =
         AgentTaskEventModel(mainContent = EventMainContentModel(text = text))
 
-    private fun createStateModel(
+    private fun Kosmos.createStateModel(
         desc: String = "Icon State",
         shouldInterrupt: Boolean = false,
     ): AgentTaskStateModel =
@@ -65,6 +67,7 @@ class AgentIconSchedulerTest : SysuiTestCase() {
                     icon = Icon.createWithResource("android", android.R.drawable.ic_menu_add),
                     contentDescription = desc,
                     appPackageName = "test.pkg",
+                    userId = selectedUserInteractor.getSelectedUserId(),
                 ),
             clickAction = null,
             shouldLoopAnimation = false,

@@ -5305,7 +5305,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertThat(result)
             .isEqualTo(DesktopTasksController.CloseTaskResult.NOT_CLOSED_DISABLED_DESKTOP_ENTRY)
-        verify(splitScreenController, never()).closeTask(anyInt())
+        verify(splitScreenController, never()).closeTask(anyInt(), anyBoolean())
     }
 
     @Test
@@ -5382,7 +5382,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun closeTask_splitScreen_requestsCloseTask() {
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_splitScreen_desktopHideAndRemoveEnabled_requestsCloseTaskWithHideAndRemove() {
         val task = createSplitScreenTask()
         task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
         val otherTask = createSplitScreenTask()
@@ -5397,7 +5398,27 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertThat(result)
             .isEqualTo(DesktopTasksController.CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN)
-        verify(splitScreenController).closeTask(eq(task.taskId))
+        verify(splitScreenController).closeTask(eq(task.taskId), eq(true))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_splitScreen_desktopHideAndRemoveDisabled_requestsCloseTaskWithoutHideAndRemove() {
+        val task = createSplitScreenTask()
+        task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
+        val otherTask = createSplitScreenTask()
+
+        whenever(splitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        whenever(splitScreenController.getSplitPosition(task.taskId))
+            .thenReturn(SPLIT_POSITION_TOP_OR_LEFT)
+        whenever(splitScreenController.getTaskInfo(SPLIT_POSITION_BOTTOM_OR_RIGHT))
+            .thenReturn(otherTask)
+
+        val result = controller.closeTask(task)
+
+        assertThat(result)
+            .isEqualTo(DesktopTasksController.CloseTaskResult.CLOSE_REQUESTED_SPLIT_SCREEN)
+        verify(splitScreenController).closeTask(eq(task.taskId), eq(false))
     }
 
     @Test

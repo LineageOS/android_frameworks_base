@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
+// CHECKSTYLE:OFF Generated code
 package android.app.admin;
 
 /** This is a test version of PolicyIdentifier which is used to verify the annotation processor. */
-public final class PolicyIdentifier<T> {
+public class PolicyIdentifier<T> {
     private final String mId;
 
     public PolicyIdentifier(String id) {
@@ -26,5 +27,11 @@ public final class PolicyIdentifier<T> {
 
     public String getId() {
         return mId;
+    }
+
+    public static final class SimplePolicyIdentifier<T> extends PolicyIdentifier<T> {
+        public SimplePolicyIdentifier(String id) {
+            super(id);
+        }
     }
 }

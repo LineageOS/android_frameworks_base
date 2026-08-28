@@ -29,7 +29,6 @@ import android.util.Slog;
 /**
  * Coder/Decoder for {@link PackageDetails} using {@link PackageDetailsTransport}.
  *
- * @hide
  */
 @Hide
 @FlaggedApi(FLAG_PACKAGE_FAILURE_SECURITY_LOGGING_ENABLED)

@@ -32,7 +32,7 @@ import android.widget.HorizontalScrollView
  * nested scroll axis at a time.
  */
 class EmbeddedHorizontalScrollView(context: Context, clientInfo: InsightSurfaceClientInfo) :
-    HorizontalScrollView(context) {
+    HorizontalScrollView(context), ClientInfoListener {
 
     init {
         isFillViewport = true
@@ -45,6 +45,10 @@ class EmbeddedHorizontalScrollView(context: Context, clientInfo: InsightSurfaceC
             clientInfo = clientInfo,
             canHostScrollHorizontally = { direction -> super.canScrollHorizontally(direction) },
         )
+
+    override fun onClientInfoUpdated(clientInfo: InsightSurfaceClientInfo) {
+        touchHelper.onClientInfoUpdated(clientInfo)
+    }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (touchHelper.isLockedToVertical()) {

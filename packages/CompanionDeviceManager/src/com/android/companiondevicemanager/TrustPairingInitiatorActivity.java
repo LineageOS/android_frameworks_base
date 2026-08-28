@@ -35,9 +35,12 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.ResultReceiver;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -126,9 +129,18 @@ public class TrustPairingInitiatorActivity extends Activity {
             appLabel = "";
         }
 
-        titleView.setText(getHtmlFromResources(this,
-                R.string.trust_pairing_initiator_title, appLabel, mCompanionDeviceName));
-        summaryView.setText(getHtmlFromResources(this, R.string.trust_pairing_initiator_summary));
+        String localDeviceName = Settings.Global.getString(
+                getContentResolver(), Settings.Global.DEVICE_NAME);
+        if (TextUtils.isEmpty(localDeviceName)) {
+            localDeviceName = Build.MODEL;
+        }
+
+        titleView.setText(getString(R.string.trust_pairing_initiator_title));
+        summaryView.setText(getHtmlFromResources(this,
+                R.string.trust_pairing_initiator_summary,
+                TextUtils.htmlEncode(appLabel.toString()),
+                TextUtils.htmlEncode(mCompanionDeviceName.toString()),
+                TextUtils.htmlEncode(localDeviceName)));
         pinCodeView.setText(mPinCode);
 
         RecyclerView trustTypeListRecyclerView = findViewById(R.id.trust_type_list);

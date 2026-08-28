@@ -16,8 +16,10 @@
 
 package com.android.systemui.agenticon.shared.metrics
 
+import com.android.internal.logging.InstanceId
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.agenticon.shared.model.WhisperEventModel
 
 /**
  * AgentIconEventLogger logs UI events representing user interactions with the status bar agent icon
@@ -28,6 +30,15 @@ interface AgentIconEventLogger {
     /** Logs a click on the agent icon. */
     fun logIconClick(icon: UntrustedIconModel?)
 
-    /** Logs when a task event or contextual event (whisper) is shown. */
-    fun logWhisperShown(packageName: String, event: WhisperEventModel)
+    /** Logs when a task event (whisper) is shown. */
+    fun logTaskWhisperShown(packageName: String, event: AgentTaskEventModel)
+
+    /** Logs when a contextual event (whisper) is shown. */
+    fun logContextualWhisperShown(packageName: String, event: AgentContextualEventModel)
+
+    /** Logs when a task event (whisper) is clicked. */
+    fun logTaskWhisperClicked(packageName: String, instanceId: InstanceId?)
+
+    /** Logs when a contextual event (whisper) is clicked. */
+    fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?)
 }

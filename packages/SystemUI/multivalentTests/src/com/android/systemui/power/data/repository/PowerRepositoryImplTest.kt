@@ -18,6 +18,7 @@
 package com.android.systemui.power.data.repository
 
 import android.content.Intent
+import android.content.applicationContext
 import android.os.PowerManager
 import android.os.powerManager
 import android.platform.test.flag.junit.FlagsParameterization
@@ -64,95 +65,90 @@ class PowerRepositoryImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             whenever(this.isInteractive).then { this@PowerRepositoryImplTest.isInteractive }
         }
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            PowerRepositoryImpl(
-                manager,
-                context.applicationContext,
-                kosmos.testScope.backgroundScope,
-                kosmos.testScope.backgroundScope,
-                kosmos.fakeSystemClock,
-                kosmos.broadcastDispatcher,
-                kosmos.userActivityNotifier,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        PowerRepositoryImpl(
+            manager,
+            context.applicationContext,
+            kosmos.testScope.backgroundScope,
+            kosmos.testScope.backgroundScope,
+            kosmos.fakeSystemClock,
+            kosmos.broadcastDispatcher,
+            kosmos.userActivityNotifier,
+            kosmos.applicationContext,
+        )
+    }
 
     @Test
-    fun isInteractive_emitsInitialTrueValueIfScreenWasOn() =
-        kosmos.runTest {
-            isInteractive = true
-            val value by collectLastValue(underTest.isInteractive)
+    fun isInteractive_emitsInitialTrueValueIfScreenWasOn() = kosmos.runTest {
+        isInteractive = true
+        val value by collectLastValue(underTest.isInteractive)
 
-            verifyRegistered()
-            assertThat(value).isTrue()
-        }
-
-    @Test
-    fun isInteractive_emitsInitialFalseValueIfScreenWasOff() =
-        kosmos.runTest {
-            isInteractive = false
-            val value by collectLastValue(underTest.isInteractive)
-
-            verifyRegistered()
-            assertThat(value).isFalse()
-        }
+        verifyRegistered()
+        assertThat(value).isTrue()
+    }
 
     @Test
-    fun isInteractive_emitsTrueWhenTheScreenTurnsOn() =
-        kosmos.runTest {
-            val value by collectLastValue(underTest.isInteractive)
-            verifyRegistered()
+    fun isInteractive_emitsInitialFalseValueIfScreenWasOff() = kosmos.runTest {
+        isInteractive = false
+        val value by collectLastValue(underTest.isInteractive)
 
-            isInteractive = true
-
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_SCREEN_ON),
-            )
-
-            assertThat(value).isTrue()
-        }
+        verifyRegistered()
+        assertThat(value).isFalse()
+    }
 
     @Test
-    fun isInteractive_emitsFalseWhenTheScreenTurnsOff() =
-        kosmos.runTest {
-            val value by collectLastValue(underTest.isInteractive)
-            verifyRegistered()
+    fun isInteractive_emitsTrueWhenTheScreenTurnsOn() = kosmos.runTest {
+        val value by collectLastValue(underTest.isInteractive)
+        verifyRegistered()
 
-            isInteractive = false
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_SCREEN_OFF),
-            )
+        isInteractive = true
 
-            assertThat(value).isFalse()
-        }
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_SCREEN_ON),
+        )
+
+        assertThat(value).isTrue()
+    }
 
     @Test
-    fun isInteractive_emitsCorrectlyOverTime() =
-        kosmos.runTest {
-            isInteractive = true
-            val values by collectValues(underTest.isInteractive)
-            verifyRegistered()
+    fun isInteractive_emitsFalseWhenTheScreenTurnsOff() = kosmos.runTest {
+        val value by collectLastValue(underTest.isInteractive)
+        verifyRegistered()
 
-            isInteractive = false
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_SCREEN_OFF),
-            )
-            isInteractive = true
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_SCREEN_ON),
-            )
-            isInteractive = false
-            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_SCREEN_OFF),
-            )
+        isInteractive = false
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_SCREEN_OFF),
+        )
 
-            assertThat(values).isEqualTo(listOf(true, false, true, false))
-        }
+        assertThat(value).isFalse()
+    }
+
+    @Test
+    fun isInteractive_emitsCorrectlyOverTime() = kosmos.runTest {
+        isInteractive = true
+        val values by collectValues(underTest.isInteractive)
+        verifyRegistered()
+
+        isInteractive = false
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_SCREEN_OFF),
+        )
+        isInteractive = true
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_SCREEN_ON),
+        )
+        isInteractive = false
+        broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_SCREEN_OFF),
+        )
+
+        assertThat(values).isEqualTo(listOf(true, false, true, false))
+    }
 
     @Test
     fun wakeUp_notifiesPowerManager() {

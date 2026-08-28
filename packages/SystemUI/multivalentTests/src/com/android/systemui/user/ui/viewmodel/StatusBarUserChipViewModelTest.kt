@@ -33,12 +33,13 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.process.ProcessWrapperFake
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.telephony.data.repository.FakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.TelephonyInteractor
+import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
 import com.android.systemui.user.data.repository.FakeUserRepository
 import com.android.systemui.user.data.repository.UserIconProvider
@@ -86,6 +87,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
     private lateinit var guestUserInteractor: GuestUserInteractor
     private lateinit var refreshUsersScheduler: RefreshUsersScheduler
 
+    private val kosmos = testKosmos()
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
@@ -152,86 +154,82 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun shouldShowChipCriteria_singleUser() =
-        testScope.runTest {
-            userRepository.setUserInfos(listOf(USER_0))
-            userRepository.setSelectedUserInfo(USER_0)
-            userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = true))
+    fun shouldShowChipCriteria_singleUser() = testScope.runTest {
+        userRepository.setUserInfos(listOf(USER_0))
+        userRepository.setSelectedUserInfo(USER_0)
+        userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = true))
 
-            val values = mutableListOf<Boolean>()
+        val values = mutableListOf<Boolean>()
 
-            val job = launch { underTest.isChipVisible.toList(values) }
-            advanceUntilIdle()
+        val job = launch { underTest.isChipVisible.toList(values) }
+        advanceUntilIdle()
 
-            assertThat(values).containsExactly(false)
+        assertThat(values).containsExactly(false)
 
-            job.cancel()
-        }
-
-    @Test
-    fun shouldShowChipCriteria_multipleUsers() =
-        testScope.runTest {
-            setMultipleUsers()
-
-            var latest: Boolean? = null
-            val job = underTest.isChipVisible.onEach { latest = it }.launchIn(this)
-            yield()
-
-            assertThat(latest).isTrue()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun userChipName_showsSelectedUserInfo() =
-        testScope.runTest {
-            setMultipleUsers()
+    fun shouldShowChipCriteria_multipleUsers() = testScope.runTest {
+        setMultipleUsers()
 
-            var latest: Text? = null
-            val job = underTest.userName.onEach { latest = it }.launchIn(this)
+        var latest: Boolean? = null
+        val job = underTest.isChipVisible.onEach { latest = it }.launchIn(this)
+        yield()
 
-            userRepository.setSelectedUserInfo(USER_0)
-            assertThat(latest).isEqualTo(USER_NAME_0)
+        assertThat(latest).isTrue()
 
-            userRepository.setSelectedUserInfo(USER_1)
-            assertThat(latest).isEqualTo(USER_NAME_1)
-
-            userRepository.setSelectedUserInfo(USER_2)
-            assertThat(latest).isEqualTo(USER_NAME_2)
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun userChipAvatar_showsSelectedUserInfo() =
-        testScope.runTest {
-            setMultipleUsers()
+    fun userChipName_showsSelectedUserInfo() = testScope.runTest {
+        setMultipleUsers()
 
-            // A little hacky. System server passes us bitmaps and we wrap them in the interactor.
-            // Unwrap them to make sure we're always tracking the current user's bitmap
-            var latest: Bitmap? = null
-            val job =
-                underTest.userAvatar
-                    .onEach {
-                        if (it !is BitmapDrawable) {
-                            latest = null
-                        }
+        var latest: Text? = null
+        val job = underTest.userName.onEach { latest = it }.launchIn(this)
 
-                        latest = (it as BitmapDrawable).bitmap
+        userRepository.setSelectedUserInfo(USER_0)
+        assertThat(latest).isEqualTo(USER_NAME_0)
+
+        userRepository.setSelectedUserInfo(USER_1)
+        assertThat(latest).isEqualTo(USER_NAME_1)
+
+        userRepository.setSelectedUserInfo(USER_2)
+        assertThat(latest).isEqualTo(USER_NAME_2)
+
+        job.cancel()
+    }
+
+    @Test
+    fun userChipAvatar_showsSelectedUserInfo() = testScope.runTest {
+        setMultipleUsers()
+
+        // A little hacky. System server passes us bitmaps and we wrap them in the interactor.
+        // Unwrap them to make sure we're always tracking the current user's bitmap
+        var latest: Bitmap? = null
+        val job =
+            underTest.userAvatar
+                .onEach {
+                    if (it !is BitmapDrawable) {
+                        latest = null
                     }
-                    .launchIn(this)
 
-            userRepository.setSelectedUserInfo(USER_0)
-            assertThat(latest).isEqualTo(USER_IMAGE_0)
+                    latest = (it as BitmapDrawable).bitmap
+                }
+                .launchIn(this)
 
-            userRepository.setSelectedUserInfo(USER_1)
-            assertThat(latest).isEqualTo(USER_IMAGE_1)
+        userRepository.setSelectedUserInfo(USER_0)
+        assertThat(latest).isEqualTo(USER_IMAGE_0)
 
-            userRepository.setSelectedUserInfo(USER_2)
-            assertThat(latest).isEqualTo(USER_IMAGE_2)
+        userRepository.setSelectedUserInfo(USER_1)
+        assertThat(latest).isEqualTo(USER_IMAGE_1)
 
-            job.cancel()
-        }
+        userRepository.setSelectedUserInfo(USER_2)
+        assertThat(latest).isEqualTo(USER_IMAGE_2)
+
+        job.cancel()
+    }
 
     private fun viewModel(): StatusBarUserChipViewModel {
         val featureFlags = FakeFeatureFlags().apply { set(Flags.FULL_SCREEN_USER_SWITCHER, false) }
@@ -245,9 +243,7 @@ class StatusBarUserChipViewModelTest : SysuiTestCase() {
                     applicationContext = context,
                     repository = userRepository,
                     activityStarter = activityStarter,
-                    keyguardInteractor =
-                        KeyguardInteractorFactory.create(featureFlags = featureFlags)
-                            .keyguardInteractor,
+                    keyguardInteractor = kosmos.keyguardInteractor,
                     featureFlags = featureFlags,
                     manager = manager,
                     headlessSystemUserMode = headlessSystemUserMode,

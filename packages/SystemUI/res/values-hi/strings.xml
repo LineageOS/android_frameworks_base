@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"इस प्रॉडक्ट की कोई जानकारी मौजूद नहीं है (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"अनुमति दें"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"अनुमति न दें"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"यूएसबी डिवाइस का पता नहीं चला"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"ऑडियो के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"कम्यूनिकेशन के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"इनपुट डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"कीबोर्ड के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"माउस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"फ़िज़िकल डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"इमेज के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"प्रिंटर के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"मास स्टोरेज के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"हब के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"CDC-Data के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"स्मार्ट कार्ड के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"कॉन्टेंट सुरक्षा के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"वीडियो के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"वेबकैम के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"निजी स्वास्थ्य सेवा के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"ऑडियो/वीडियो के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"बिलबोर्ड के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"यूएसबी टाइप-सी के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"गड़बड़ी का पता लगाने वाले डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"वायरलेस कंट्रोलर डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"अन्य डिवाइस के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"खास ऐप्लिकेशन के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"वेंडर के लिए इस्तेमाल होने वाला यूएसबी डिवाइस"</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"यूएसबी कंपोज़िट डिवाइस"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"यूएसबी डिवाइस"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"अगर आपने \'अनुमति दें\' पर क्लिक किया है, तो इस यूएसबी डिवाइस के भरोसेमंद होने की पुष्टि करने के लिए, 60 सेकंड के अंदर साइन इन करें. ऐसा न करने पर, आपको इसे डिसकनेक्ट करके फिर से कनेक्ट करना होगा."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"अगर आपने \'अनुमति दें\' पर क्लिक किया है, तो इन यूएसबी डिवाइसों के भरोसेमंद होने की पुष्टि करने के लिए, 60 सेकंड के अंदर साइन इन करें. ऐसा न करने पर, आपको इन्हें डिसकनेक्ट करके फिर से कनेक्ट करना होगा."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"क्या आपको <xliff:g id="APP_NAME">%1$s</xliff:g> को ह्यूमन इंटरफ़ेस डिवाइस (एचआईडी) ऐक्सेस करने की अनुमति देनी है?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> को इस एचआईडी का सीधे तौर पर ऐक्सेस चाहिए. पक्का करें कि यह ऐप्लिकेशन सुरक्षित हो. ध्यान दें कि एक बार में सिर्फ़ एक ऐप्लिकेशन ही आपके एचआईडी को ऐक्सेस कर सकता है."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"अनुमति न दें"</string>
@@ -1081,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"अब आपको अपनी लंबी बातचीत की खास जानकारी, रीकैप के तौर पर तुरंत मिल सकती है"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"अब आपका डिवाइस और ऐप्लिकेशन आपको लंबी बातचीत की खास जानकारी दे सकते हैं. इससे आपको बातचीत का रीकैप फटाफट मिल जाएगा"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"सूचनाओं को व्यवस्थित करने की सेटिंग, ऐसी सूचनाओं को बंडल करती है और उनकी आवाज़ बंद करती है जो ज़्यादा अहम नहीं होती हैं. सेटिंग में जाकर, ज़्यादा कैटगरी जोड़ें."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# सूचना}one{# सूचना}other{# सूचनाएं}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"हो गया"</string>
@@ -2061,8 +2033,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"\'सेटिंग\' बटन"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"\'पसंद है\' बटन"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"\'नापसंद है\' बटन"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"क्या &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; को आपकी स्क्रीन पर दिख रहे कॉन्टेंट और सूचनाओं का डेटा ऐक्सेस करने की अनुमति देनी है?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"सुझाव देने के लिए <xliff:g id="APP_NAME_0">%1$s</xliff:g>, आपकी सूचनाएं, जगह की जानकारी, और स्क्रीन पर दिख रहे ऐप्लिकेशन के कॉन्टेंट को ऐक्सेस कर पाएगा.\n\nआपका डेटा, <xliff:g id="APP_NAME_1">%1$s</xliff:g> के साथ शेयर किया जाएगा."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"सभी ऐप्लिकेशन के लिए अनुमति दें"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"अनुमति न दें"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>

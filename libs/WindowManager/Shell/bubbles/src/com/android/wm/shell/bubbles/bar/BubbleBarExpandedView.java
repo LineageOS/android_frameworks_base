@@ -34,7 +34,6 @@ import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
 import android.util.IntProperty;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.SurfaceControl;
 import android.view.View;
@@ -287,6 +286,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mBubble = bubble;
         mManager = expandedViewManager;
         mPositioner = positioner;
+        setFocusable(true);
 
         if (mFeatureConfig != null && !mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
             setElevation(
@@ -647,7 +647,13 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mMenuViewController.updateMenu(bubble);
         if (mBubble != null) {
             getHandleView().setContentDescription(mBubble.getAppName());
-            setAccessibilityPaneTitle(mContext.getString(R.string.bubble_accessibility_pane_title,
+        }
+        if (mIsOverflow) {
+            setContentDescription(mContext.getString(
+                    R.string.bubble_overflow_button_content_description));
+        } else if (mBubble != null) {
+            setContentDescription(mContext.getString(
+                    R.string.bubble_accessibility_pane_title,
                     mBubble.getAppName()));
         }
     }

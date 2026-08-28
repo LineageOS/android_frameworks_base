@@ -24,3 +24,11 @@ flag {
     bug: "441599653"
     is_exported: true
 }
+
+flag {
+    name: "content_restriction_api_v2"
+    namespace: "content_restriction"
+    description: "Update the ContentRestrictionService and ContentSafetyAppService."
+    bug: "553003111"
+}
+

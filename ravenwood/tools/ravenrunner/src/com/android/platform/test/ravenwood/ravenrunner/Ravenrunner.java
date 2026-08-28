@@ -16,6 +16,8 @@
 
 package com.android.platform.test.ravenwood.ravenrunner;
 
+import com.google.common.annotations.VisibleForTesting;
+
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -329,6 +331,15 @@ public class Ravenrunner {
         printSummary(allPassed.get());
     }
 
+    @VisibleForTesting
+    static File getDefaultLogBaseDir(String hostOut) {
+        if (hostOut != null && !hostOut.isEmpty()) {
+            return new File(hostOut, "ravenwood-temp/ravenrunner/logs");
+        } else {
+            return new File("/tmp/ravenrunner/logs");
+        }
+    }
+
     private static File createLogDir() {
         String envLogDir = System.getenv("RAVENRUNNER_LOG_DIR");
         if (envLogDir != null && !envLogDir.isEmpty()) {
@@ -337,7 +348,7 @@ public class Ravenrunner {
                 return logDir;
             }
         }
-        File logBaseDir = new File("/tmp/ravenrunner/logs");
+        File logBaseDir = getDefaultLogBaseDir(System.getenv("ANDROID_HOST_OUT"));
         String timestamp = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date());
         String uniqueId = UUID.randomUUID().toString().substring(0, 8);
         File logDir = new File(logBaseDir, timestamp + "-" + uniqueId);

@@ -63,7 +63,12 @@ var Kosmos.iconSceneInteractor: IconSceneInteractor by Kosmos.Fixture {
 val Kosmos.fakeIconSceneInteractor by Kosmos.Fixture { FakeIconSceneInteractor() }
 
 val Kosmos.realShortWhisperSceneInteractor by Kosmos.Fixture {
-    ShortWhisperSceneInteractorImpl(repository = shortWhisperSceneRepository)
+    ShortWhisperSceneInteractorImpl(
+        repository = shortWhisperSceneRepository,
+        agentIconRepository = agentIconRepository,
+        eventLogger = agentIconEventLogger,
+        logBuffer = agentIconLogger,
+    )
 }
 
 var Kosmos.shortWhisperSceneInteractor: ShortWhisperSceneInteractor by Kosmos.Fixture {
@@ -110,7 +115,7 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     CurrentAssistantInteractor(
         applicationContext = applicationContext,
         roleManager = roleManager,
-        packageManager = packageManager,
+        userSystemPackageManager = packageManager,
         selectedUserInteractor = selectedUserInteractor,
         userLockedInteractor = userLockedInteractor,
         packageChangeInteractor = packageChangeInteractor,
@@ -121,13 +126,15 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     )
 }
 
-val Kosmos.defaultAgentIcon by Kosmos.Fixture {
+val Kosmos.defaultAgentIcon by Kosmos.Fixture { defaultAgentIcon() }
+
+fun Kosmos.defaultAgentIcon(@UserIdInt userId: Int = selectedUserInteractor.getSelectedUserId()) =
     UntrustedIconModel(
         Icon.createWithResource(PACKAGE_NAME, android.R.drawable.ic_menu_add),
         "Default Icon 1",
         PACKAGE_NAME,
+        userId,
     )
-}
 
 /** An [AgentDefaultStateModel] for the currentUser */
 val Kosmos.defaultAgentIconState by Kosmos.Fixture { defaultAgentIconState() }

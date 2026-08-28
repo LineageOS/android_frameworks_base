@@ -50,8 +50,9 @@ shift $(($OPTIND - 1))
 
 source_dirs="$@"
 
-OUT_SCRIPT="${OUT_SCRIPT:-/tmp/add-annotations.sh}"
+OUT_SCRIPT="${OUT_SCRIPT:-${ANDROID_HOST_OUT:?}/ravenwood-temp/add-annotations.sh}"
 
+mkdir -p "$(dirname "$OUT_SCRIPT")"
 rm -f "$OUT_SCRIPT"
 
 run() {

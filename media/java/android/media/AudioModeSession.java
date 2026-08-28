@@ -169,13 +169,13 @@ public final class AudioModeSession implements AutoCloseable {
                 var output = new DeviceIdentity(
                         AudioDeviceAttributes.ROLE_OUTPUT,
                         mOutputDevice.getType(),
-                        mOutputDevice.getAddress());
+                        mOutputDevice.getAddress() != null ? mOutputDevice.getAddress() : "");
                 DeviceIdentity input = null;
                 if (mInputDevice != null) {
                     input = new DeviceIdentity(
                             AudioDeviceAttributes.ROLE_INPUT,
                             mInputDevice.getType(),
-                            mInputDevice.getAddress());
+                            mInputDevice.getAddress() != null ? mInputDevice.getAddress() : "");
                 }
                 return new AudioRoute(new IAudioModeSession.Route(output, input));
             }
@@ -565,7 +565,6 @@ public final class AudioModeSession implements AutoCloseable {
         Reference.reachabilityFence(this);
     }
 
-    /** @hide */
     @Hide
     @Override
     protected void finalize() throws Throwable {

@@ -21,6 +21,7 @@ import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_NONE;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_RIGHT;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_TOP;
 import static com.android.wm.shell.pip2.phone.PipTransition.ANIMATING_BOUNDS_CHANGE_DURATION;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,6 +32,7 @@ import android.graphics.PointF;
 import android.graphics.Rect;
 import android.hardware.input.InputManager;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 import android.view.BatchedInputEventReceiver;
 import android.view.Choreographer;
@@ -45,9 +47,12 @@ import android.view.ViewConfiguration;
 
 import androidx.annotation.VisibleForTesting;
 
+import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.Preconditions;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.common.ThemedCustomPointerIconManager;
 import com.android.wm.shell.common.pip.PipBoundsAlgorithm;
 import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDesktopState;
@@ -122,6 +127,11 @@ public class PipResizeGestureHandler implements
     private int mCtrlType;
     private int mOhmOffset;
 
+    @Nullable
+    private ThemedCustomPointerIconManager mThemedCustomPointerIconManager;
+    private int mLastCursorType = PointerIcon.TYPE_DEFAULT;
+    private boolean mIsViolatingSizeConstraints;
+
     private final @NonNull PipSurfaceTransactionHelper mSurfaceTransactionHelper;
     private final MotionEvent.PointerProperties mTmpPointerProperties =
             new MotionEvent.PointerProperties();
@@ -190,6 +200,10 @@ public class PipResizeGestureHandler implements
     }
 
     private void disposeInputChannel() {
+        if (mThemedCustomPointerIconManager != null) {
+            mThemedCustomPointerIconManager.dispose();
+            mThemedCustomPointerIconManager = null;
+        }
         if (mInputEventReceiver != null) {
             mInputEventReceiver.dispose();
             mInputEventReceiver = null;
@@ -222,6 +236,10 @@ public class PipResizeGestureHandler implements
         disposeInputChannel();
 
         if (mIsEnabled) {
+            if (Flags.enablePipNoResizeCursor()) {
+                mThemedCustomPointerIconManager = new ThemedCustomPointerIconManager(mContext,
+                        new Handler(Looper.myLooper()));
+            }
             // Register input event receiver
             mInputMonitor = mInputManager.monitorGestureInput(
                     "pip-resize", mPipDisplayLayoutState.getDisplayId());
@@ -379,10 +397,63 @@ public class PipResizeGestureHandler implements
                     ? PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW
                     : PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW;
         }
+        mLastCursorType = cursorType;
+        if (Flags.enablePipNoResizeCursor() && hasOngoingGesture() && mThresholdCrossed) {
+            updateCursorForMove(ev);
+        } else {
+            updatePointerIcon(cursorType, ev);
+        }
+    }
+
+    private void updatePointerIcon(int cursorType, MotionEvent ev) {
+        if (mInputEventReceiver == null) {
+            return;
+        }
         ev.getPointerProperties(0, mTmpPointerProperties);
         mInputManager.setPointerIcon(PointerIcon.getSystemIcon(mContext, cursorType),
                 ev.getDisplayId(), ev.getDeviceId(), mTmpPointerProperties.id,
                 mInputEventReceiver.getToken());
+    }
+
+    void onSizeConstraintViolationChanged(boolean violatingSizeConstraints, MotionEvent ev) {
+        if (!Flags.enablePipNoResizeCursor()) {
+            return;
+        }
+        if (mIsViolatingSizeConstraints != violatingSizeConstraints) {
+            ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,
+                    "%s: onSizeConstraintViolationChanged: %b -> %b",
+                    TAG, mIsViolatingSizeConstraints, violatingSizeConstraints);
+            mIsViolatingSizeConstraints = violatingSizeConstraints;
+            updateCursorForMove(ev);
+        }
+    }
+
+    private void updateCursorForMove(MotionEvent ev) {
+        if (mInputEventReceiver == null) {
+            return;
+        }
+        PointerIcon icon = null;
+        if (mIsViolatingSizeConstraints && mThemedCustomPointerIconManager != null) {
+            final int iconResId = switch (mLastCursorType) {
+                case PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW ->
+                        R.drawable.pointer_no_resize_top_left_diagonal_double_arrow_vector;
+                case PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW ->
+                        R.drawable.pointer_no_resize_top_right_diagonal_double_arrow_vector;
+                default -> Resources.ID_NULL;
+            };
+            if (iconResId != Resources.ID_NULL) {
+                icon = mThemedCustomPointerIconManager.getThemedPointerIcon(iconResId);
+                ProtoLog.v(WM_SHELL_PICTURE_IN_PICTURE,
+                        "%s: updateCursorForMove: using custom no-resize icon (resId=%d)",
+                        TAG, iconResId);
+            }
+        }
+        if (icon == null) {
+            icon = PointerIcon.getSystemIcon(mContext, mLastCursorType);
+        }
+        ev.getPointerProperties(0, mTmpPointerProperties);
+        mInputManager.setPointerIcon(icon, ev.getDisplayId(), ev.getDeviceId(),
+                mTmpPointerProperties.id, mInputEventReceiver.getToken());
     }
 
     private void snapToMovementBoundsEdge(Rect bounds, Rect movementBounds) {
@@ -487,6 +558,7 @@ public class PipResizeGestureHandler implements
         mOngoingPinchToResize = false;
         mAllowGesture = false;
         mThresholdCrossed = false;
+        mIsViolatingSizeConstraints = false;
     }
 
     void setUserResizeBounds(Rect bounds) {

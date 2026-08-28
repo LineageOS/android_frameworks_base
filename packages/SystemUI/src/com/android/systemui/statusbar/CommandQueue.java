@@ -1253,7 +1253,7 @@ public class CommandQueue extends IStatusBar.Stub implements
             @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) {
         if (displayId == INVALID_DISPLAY) return;
 
-        boolean isConcurrentMultiUserModeEnabled = UserManager.isVisibleBackgroundUsersEnabled()
+        boolean isConcurrentMultiUserModeEnabled = UserManager.isVisibleBackgroundFullUsersEnabled()
                 && mContext.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled);
 
         if (!isConcurrentMultiUserModeEnabled

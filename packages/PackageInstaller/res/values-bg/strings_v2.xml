@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Научете повече"</annotation>" за регистрираните магазини за приложения"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Магазинът е инсталиран"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Магазинът е актуализиран"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Това приложение обикновено получава актуализации от &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ако инсталирате актуализация посредством друг източник, може да получавате бъдещи актуализации на таблета си от който и да е източник. Функционалността на приложението може да се промени."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Това приложение обикновено получава актуализации от &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ако инсталирате актуализация посредством друг източник, може да получавате бъдещи актуализации на телевизора си от който и да е източник. Функционалността на приложението може да се промени."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Това приложение обикновено получава актуализации от &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ако инсталирате актуализация посредством друг източник, може да получавате бъдещи актуализации на телефона си от който и да е източник. Функционалността на приложението може да се промени."</string>

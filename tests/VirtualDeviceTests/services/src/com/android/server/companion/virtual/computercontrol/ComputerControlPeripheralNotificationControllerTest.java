@@ -58,7 +58,9 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -88,6 +90,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
     private Notification mNotification;
     @Mock
     private IBinder mClientToken;
+    @Mock
+    private Executor mMockMainExecutor;
 
     private ComputerControlPeripheralNotificationController mController;
     private AutoCloseable mMockitoSession;
@@ -119,8 +123,11 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         when(mContext.createContextAsUser(any(UserHandle.class), anyInt())).thenReturn(mContext);
         when(mContext.getSystemService(NotificationManager.class)).thenReturn(mNotificationManager);
+        when(mContext.getMainExecutor()).thenReturn(mMockMainExecutor);
         when(mCompanionDeviceManager.getAssociationByAssociationToken(any()))
                 .thenReturn(createAssociation());
+        when(mCompanionDeviceManager.getAllAssociations()).thenReturn(
+                Collections.singletonList(createAssociation()));
 
         when(mParams.getNotificationId()).thenReturn(NOTIFICATION_ID);
         when(mParams.getNotificationTag()).thenReturn(NOTIFICATION_TAG);
@@ -235,6 +242,29 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
                         .getBytes());
 
+        verify(mContext).createContextAsUser(eq(UserHandle.of(USER_ID)), eq(0));
+        verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
+                eq(NOTIFICATION_ID), eq(mNotification));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
+    }
+
+    @Test
+    public void onMessageReceived_multipleActiveState_showsNotificationOnce() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+        // Send a second active message
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        // We verify that these interactions occurred exactly once.
         verify(mContext).createContextAsUser(eq(UserHandle.of(USER_ID)), eq(0));
         verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
                 eq(NOTIFICATION_ID), eq(mNotification));
@@ -470,6 +500,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
         verify(mClientToken).unlinkToDeath(any(), eq(0));
+
+        // Assert that a runnable is posted for disconnection (which shows a Toast).
+        verify(mMockMainExecutor).execute(any(Runnable.class));
     }
 
     @Test
@@ -539,6 +572,23 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         assertThat(mController.hasComputerControlPeripheralNotificationChannel(
                 PACKAGE_NAME, USER_ID, "wrong_channel")).isFalse();
+    }
+
+    @Test
+    public void onMessageReceived_invalidProto_doesNotCrashOrChangeState() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        byte[] invalidProtoBytes = new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF};
+        mController.onMessageReceived(ASSOCIATION_ID, invalidProtoBytes);
+
+        verify(mNotificationManager, never())
+                .notifyAsPackage(anyString(), anyString(), anyInt(), any());
+        verify(mNotificationManagerInternal, never())
+                .removeComputerControlFlagFromNotification(anyString(), anyInt(), anyInt());
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
     }
 
     private static AssociationInfo createAssociation() {

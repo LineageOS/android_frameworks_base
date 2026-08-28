@@ -304,6 +304,19 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     private final SplitTransitionModifier mSplitTransitionModifier;
 
     /**
+     * A map from the transition token to the {@link TaskInfo} of the task to be removed after the
+     * completion of the transition.
+     */
+    private final Map<IBinder, TaskInfo> mTransitionToHideAndRemoveTaskInfoMap = new HashMap<>();
+    /**
+     * The {@link TaskInfo} of the task to be removed after the completion of the dismiss
+     * transition. This task is added to {@link #mTransitionToHideAndRemoveTaskInfoMap} after the
+     * fling animation is complete.
+     */
+    @Nullable
+    private TaskInfo mHideAndRemoveTaskAfterDismissal;
+
+    /**
      * Since StageCoordinator only coordinates MainStage and SideStage, it shouldn't support
      * CompatUI layouts. CompatUI is handled separately by MainStage and SideStage.
      */
@@ -405,7 +418,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
     }
 
-    private final SplitWindowManager.ParentContainerCallbacks mParentContainerCallbacks =
+    @VisibleForTesting
+    final SplitWindowManager.ParentContainerCallbacks mParentContainerCallbacks =
             new SplitWindowManager.ParentContainerCallbacks() {
                 @Override
                 public void attachToParentSurface(SurfaceControl.Builder b) {
@@ -431,6 +445,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
                 @Override
                 public void onSplitLayoutAnimating(boolean animating) {
+                    if (Flags.desktopHideAndRemove() && !animating
+                            && mHideAndRemoveTaskAfterDismissal != null) {
+                        // If the fling animation started by task closing is canceled, this field
+                        // may be set here. Clean it up because the actual task close is dropped
+                        // together with the canceled fling animation.
+                        mHideAndRemoveTaskAfterDismissal = null;
+                    }
                     notifySplitAnimationStatus(animating);
                 }
             };
@@ -2499,15 +2520,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         wct.reparent(mMainStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
         wct.reparent(mSideStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
 
-        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            // Allow stage root tasks to override bounds from the split root task.
-            wct.setAllowOverrideBoundsForOrganizedChildTasks(mSplitRootTaskInfo.token, true);
-        } else {
-            // Disallow child tasks to override bounds and always inherit from the stage
-            // root tasks.
-            wct.setDisallowOverrideBoundsForChildren(mMainStage.mRootTaskInfo.token, true);
-            wct.setDisallowOverrideBoundsForChildren(mSideStage.mRootTaskInfo.token, true);
-        }
+        // Disallow child tasks to override bounds and always inherits from the stage root tasks
+        wct.setDisallowOverrideBoundsForChildren(mMainStage.mRootTaskInfo.token, true);
+        wct.setDisallowOverrideBoundsForChildren(mSideStage.mRootTaskInfo.token, true);
         // Inherit Windowing Mode from the root stage tasks.
         wct.setDisallowOverrideWindowingModeForChildren(mMainStage.mRootTaskInfo.token, true);
         wct.setDisallowOverrideWindowingModeForChildren(mSideStage.mRootTaskInfo.token, true);
@@ -2735,7 +2750,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             wct.setDoNotPip(mSplitRootTaskInfo.token);
         }
 
-        mSplitTransitions.startDismissTransition(wct, this, dismissTop, EXIT_REASON_DRAG_DIVIDER);
+        final IBinder transition = mSplitTransitions.startDismissTransition(wct, this,
+                dismissTop, EXIT_REASON_DRAG_DIVIDER);
+        if (mHideAndRemoveTaskAfterDismissal != null) {
+            mTransitionToHideAndRemoveTaskInfoMap.put(transition, mHideAndRemoveTaskAfterDismissal);
+            mHideAndRemoveTaskAfterDismissal = null;
+        }
     }
 
     @Override
@@ -3442,6 +3462,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     public void onTransitionConsumed(@NonNull IBinder transition, boolean aborted,
             @Nullable SurfaceControl.Transaction finishT) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onTransitionConsumed");
+        removeTaskToHideAndRemoveIfNeeded(transition);
         mSplitTransitions.onTransitionConsumed(transition, aborted, finishT);
     }
 
@@ -3451,6 +3472,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction,
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
+        if (removeTaskToHideAndRemoveIfNeeded(transition)
+                && !mSplitTransitions.isPendingTransition(transition)) {
+            // This is a hide and remove transition that doesn't dismiss the split screen.
+            return false;
+        }
         if (!mSplitTransitions.isPendingTransition(transition)) {
             // Not entering or exiting, so just do some house-keeping and validation.
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "startAnimation: transition=%d isSplitActive=%b",
@@ -3668,6 +3694,23 @@ public class StageCoordinator extends StageCoordinatorAbstract {
 
         return startPendingAnimation(transition, info, startTransaction, finishTransaction,
                 finishCallback);
+    }
+
+    /**
+     * Actually remove the task after hiding it in a hide-and-remove operation.
+     *
+     * @param transition the token of the transition that hides the task
+     * @return {@code true} if there is a task to be removed; or {@code false} if not
+     */
+    private boolean removeTaskToHideAndRemoveIfNeeded(IBinder transition) {
+        final TaskInfo taskToRemove = mTransitionToHideAndRemoveTaskInfoMap.remove(transition);
+        if (taskToRemove == null) return false;
+        mTransitions.runOnIdle(() ->
+                mTransitions.startTransition(
+                        TRANSIT_CLOSE,
+                        new WindowContainerTransaction().removeTask(taskToRemove.token),
+                        /* handler= */null));
+        return true;
     }
 
     /**
@@ -4047,9 +4090,10 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     /**
      * Closes the task in split screen.
      * @param taskId ID of a task to be closed.
+     * @param hideAndRemove whether the task needs to be hidden first before removed
      * @return Result of the close operation.
      */
-    CloseTaskResult closeTask(int taskId) {
+    CloseTaskResult closeTask(int taskId, boolean hideAndRemove) {
         if (!isSplitActive()) {
             ProtoLog.w(WM_SHELL_SPLIT_SCREEN, "closeTask: taskId=%d: %s", taskId,
                     CloseTaskResult.NOT_ACTIVE);
@@ -4094,15 +4138,39 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
 
         final WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.removeTask(taskInfo.token);
+        final boolean isHideAndRemoveSuccessful;
+        if (Flags.desktopHideAndRemove() && hideAndRemove) {
+            final DisplayAreaInfo tdaInfo =
+                    mRootTDAOrganizer.getDisplayAreaInfo(taskInfo.displayId);
+            final boolean isDividerFlinging = mSplitLayout.isCurrentlyDividerFlinging();
+            if (tdaInfo != null && !isDividerFlinging) {
+                wct.reparent(taskInfo.token, tdaInfo.token, /* toTop= */ false);
+                isHideAndRemoveSuccessful = true;
+            } else {
+                ProtoLog.w(WM_SHELL_SPLIT_SCREEN, "closeTask: taskId=%d: Fall back to "
+                        + "direct removal. TDA=%s isDividerFlinging=%b",
+                        taskId, tdaInfo, isDividerFlinging);
+                isHideAndRemoveSuccessful = false;
+            }
+        } else {
+            isHideAndRemoveSuccessful = false;
+        }
+        if (!isHideAndRemoveSuccessful) {
+            wct.removeTask(taskInfo.token);
+        }
         stage.markToBeVanished(taskId);
         if (!stage.areAllTasksToBeVanished()) {
-            mTransitions.startTransition(TRANSIT_CLOSE, wct, null);
+            final IBinder token = mTransitions.startTransition(
+                    TRANSIT_CLOSE, wct, isHideAndRemoveSuccessful ? this : null);
+            if (isHideAndRemoveSuccessful) {
+                mTransitionToHideAndRemoveTaskInfoMap.put(token, taskInfo);
+            }
             ProtoLog.i(WM_SHELL_SPLIT_SCREEN, "closeTask: taskId=%d: %s", taskId,
                     CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED);
             return CloseTaskResult.CLOSED_TASK_SPLIT_REMAINED;
         }
 
+        mHideAndRemoveTaskAfterDismissal = isHideAndRemoveSuccessful ? taskInfo : null;
         mSplitLayout.flingDividerToDismiss(
                 /* toEnd= */ closingStagePosition == SPLIT_POSITION_BOTTOM_OR_RIGHT,
                 EXIT_REASON_APP_FINISHED, wct);

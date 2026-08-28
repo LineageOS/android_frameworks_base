@@ -58,8 +58,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>All state of this class is modified on a handler thread.
  *
- * <p><b>NOTE: </b>this class should not be extended directly, you should extend either
- * {@link AbstractSinglePendingRequestRemoteService} or
+ * <p><b>NOTE: </b>this class should not be extended directly, you should extend
  * {@link AbstractMultiplePendingRequestsRemoteService}.
  *
  * <p>See {@code com.android.server.autofill.RemoteFillService} for a concrete

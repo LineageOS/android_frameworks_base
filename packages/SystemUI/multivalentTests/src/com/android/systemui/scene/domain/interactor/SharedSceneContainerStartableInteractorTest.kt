@@ -20,6 +20,8 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration
 import android.platform.test.flag.junit.FlagsParameterization
 import android.service.dreams.Flags.FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION
+import android.telephony.TelephonyManager
+import android.telephony.telephonyManager
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
@@ -28,6 +30,7 @@ import com.android.internal.policy.IKeyguardDismissCallback
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.bouncer.data.repository.fakeSimBouncerRepository
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryBypassRepository
@@ -75,6 +78,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -178,6 +182,74 @@ class SharedSceneContainerStartableInteractorTest(flags: FlagsParameterization) 
         verify(windowManagerLockscreenVisibilityManager)
             .setLockscreenShowing(eq(false), any(), any())
     }
+
+    @Test
+    fun handlePlatformManagedSimPin_simSecure_platformManaged_deviceUnlocked_locksDevice() =
+        kosmos.runTest {
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
+            assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+
+            fakeSimBouncerRepository.setSubscriptionId(1)
+            whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+                .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED)
+
+            underTest.handlePlatformManagedSimPin(backgroundScope)
+
+            fakeMobileConnectionsRepository.isAnySimSecure.value = true
+
+            assertThat(deviceEntryInteractor.isUnlocked.value).isFalse()
+        }
+
+    @Test
+    fun handlePlatformManagedSimPin_simSecure_notPlatformManaged_deviceUnlocked_doesNotLockDevice() =
+        kosmos.runTest {
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
+            assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+
+            fakeSimBouncerRepository.setSubscriptionId(1)
+            whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+                .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_MANUALLY_MANAGED)
+
+            underTest.handlePlatformManagedSimPin(backgroundScope)
+
+            fakeMobileConnectionsRepository.isAnySimSecure.value = true
+
+            assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+        }
+
+    @Test
+    fun handlePlatformManagedSimPin_simNotSecure_platformManaged_deviceUnlocked_doesNotLockDevice() =
+        kosmos.runTest {
+            prepareState(isDeviceUnlocked = true, initialSceneKey = Scenes.Gone)
+            assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+
+            fakeSimBouncerRepository.setSubscriptionId(1)
+            whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+                .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED)
+
+            underTest.handlePlatformManagedSimPin(backgroundScope)
+
+            fakeMobileConnectionsRepository.isAnySimSecure.value = false
+
+            assertThat(deviceEntryInteractor.isUnlocked.value).isTrue()
+        }
+
+    @Test
+    fun handlePlatformManagedSimPin_simSecure_platformManaged_deviceAlreadyLocked_remainsLocked() =
+        kosmos.runTest {
+            prepareState(isDeviceUnlocked = false, initialSceneKey = Scenes.Lockscreen)
+            assertThat(deviceEntryInteractor.isUnlocked.value).isFalse()
+
+            fakeSimBouncerRepository.setSubscriptionId(1)
+            whenever(telephonyManager.getSimAutoPinManagementEnrollmentStatus())
+                .thenReturn(TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED)
+
+            underTest.handlePlatformManagedSimPin(backgroundScope)
+
+            fakeMobileConnectionsRepository.isAnySimSecure.value = true
+
+            assertThat(deviceEntryInteractor.isUnlocked.value).isFalse()
+        }
 
     @Test
     fun handleBouncerHiding_authMethodChangedToNone_hidesBouncer() = kosmos.runTest {

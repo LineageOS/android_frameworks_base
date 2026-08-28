@@ -183,12 +183,11 @@ class InstallViewModel(application: Application, val repository: InstallReposito
     fun trackInstallStage(installStage: InstallStage) {
         // 1. Log the corresponding StatsD stage
         when (installStage.stageCode) {
-            InstallStage.STAGE_STAGING -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_STAGING)
-            InstallStage.STAGE_USER_ACTION_REQUIRED -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_USER_ACTION_REQUIRED)
-            InstallStage.STAGE_INSTALLING -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_INSTALLING)
-            InstallStage.STAGE_SUCCESS -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_SUCCESS)
-            InstallStage.STAGE_FAILED -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_FAILED)
-            InstallStage.STAGE_VERIFICATION_FAILURE -> repository.piaTelemetryTracker.startRecordingNextStage(PIA_INSTALL_STAGE_VERIFICATION_FAILURE)
+            InstallStage.STAGE_STAGING -> startRecordingNextStage(PIA_INSTALL_STAGE_STAGING)
+            InstallStage.STAGE_INSTALLING -> startRecordingNextStage(PIA_INSTALL_STAGE_INSTALLING)
+            InstallStage.STAGE_SUCCESS -> startRecordingNextStage(PIA_INSTALL_STAGE_SUCCESS)
+            InstallStage.STAGE_FAILED -> startRecordingNextStage(PIA_INSTALL_STAGE_FAILED)
+            InstallStage.STAGE_VERIFICATION_FAILURE -> startRecordingNextStage(PIA_INSTALL_STAGE_VERIFICATION_FAILURE)
         }
 
         // 2. Stop recording and log if this is a terminal stage
@@ -209,6 +208,10 @@ class InstallViewModel(application: Application, val repository: InstallReposito
 
     fun logDialogAction(stageCode: Int, action: Int) {
         repository.piaTelemetryTracker.recordDialogAction(stageCode, action)
+    }
+
+    fun startRecordingNextStage(newStage: Int) {
+        repository.piaTelemetryTracker.startRecordingNextStage(newStage)
     }
 
     val stagedSessionId: Int

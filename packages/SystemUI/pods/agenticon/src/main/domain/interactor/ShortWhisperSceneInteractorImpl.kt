@@ -17,18 +17,30 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import com.android.internal.logging.InstanceId
+import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
+import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import javax.inject.Inject
 import kotlin.time.Duration
 
 @SysUISingleton
 class ShortWhisperSceneInteractorImpl
 @Inject
-constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperSceneInteractor {
+constructor(
+    private val repository: ShortWhisperSceneRepository,
+    private val agentIconRepository: AgentIconRepository,
+    private val eventLogger: AgentIconEventLogger,
+    @AgentIconLog logBuffer: LogBuffer,
+) : ShortWhisperSceneInteractor {
+    private val logger = Logger(logBuffer, tag = "WhisperSceneInteractor")
+
     override val mainContent: EventMainContentModel?
         get() = repository.mainContent
 
@@ -49,4 +61,14 @@ constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperS
 
     override val instanceId: InstanceId?
         get() = repository.instanceId
+
+    override fun logClick() {
+        agentIconRepository.defaultState?.let {
+            when (repository.isShowingTaskWhisper) {
+                true -> eventLogger.logTaskWhisperClicked(it.packageName, instanceId)
+                false -> eventLogger.logContextualWhisperClicked(it.packageName, instanceId)
+                null -> logger.w("attempted to log click with null isShowingTaskWhisper")
+            }
+        } ?: logger.w("attempted to log click with null defaultState")
+    }
 }

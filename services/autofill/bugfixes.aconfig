@@ -149,3 +149,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "add_accessibility_title_for_inline_suggestion"
+  namespace: "autofill"
+  description: "Add accessibility title for autofill inline suggestion"
+  bug: "517027999"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

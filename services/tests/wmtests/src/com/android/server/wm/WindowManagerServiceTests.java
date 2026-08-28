@@ -93,6 +93,7 @@ import android.app.IApplicationThread;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -2205,7 +2206,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
     @Test
     public void testAddOverlayWindowToUnassignedDisplay_notAllowed_ForVisibleBackgroundUsers() {
-        doReturn(true).when(() -> UserManager.isVisibleBackgroundUsersEnabled());
+        doReturn(true).when(() -> UserManager.isVisibleBackgroundFullUsersEnabled());
         int uid = 100000; // uid for non-system user
         Session session = createTestSession(mAtm, 1234 /* pid */, uid);
         DisplayContent dc = createNewDisplay();
@@ -4006,16 +4007,14 @@ public class WindowManagerServiceTests extends WindowTestsBase {
      */
     @Test
     public void testUpdateMaximumObscuringOpacityForTouch_nanValue_fallsBackToDefault() {
-        // Store Float.NaN into settings for maximum obscuring opacity
-        Settings.Global.putFloat(mContext.getContentResolver(),
-                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, Float.NaN);
+        try (TouchOpacitySettingsSession session = new TouchOpacitySettingsSession()) {
+            // Store Float.NaN into settings for maximum obscuring opacity
+            session.set(Float.NaN);
 
-        // Trigger settings update
-        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
-
-        // Verify that NaN is rejected and falls back to default opacity
-        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
-                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+            // Verify that NaN is rejected and falls back to default opacity
+            assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                    mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+        }
     }
 
     /**
@@ -4024,25 +4023,44 @@ public class WindowManagerServiceTests extends WindowTestsBase {
      */
     @Test
     public void testUpdateMaximumObscuringOpacityForTouch_validAndInvalidValues() {
-        // Valid value in range [0.0, 1.0]
-        Settings.Global.putFloat(mContext.getContentResolver(),
-                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, 0.5f);
-        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
-        assertEquals(0.5f, mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+        try (TouchOpacitySettingsSession session = new TouchOpacitySettingsSession()) {
+            // Valid value in range [0.0, 1.0]
+            session.set(0.5f);
+            assertEquals(0.5f, mWm.mMaximumObscuringOpacityForTouch, 0.001f);
 
-        // Out of bounds (< 0.0)
-        Settings.Global.putFloat(mContext.getContentResolver(),
-                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, -0.1f);
-        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
-        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
-                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+            // Out of bounds (< 0.0)
+            session.set(-0.1f);
+            assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                    mWm.mMaximumObscuringOpacityForTouch, 0.001f);
 
-        // Out of bounds (> 1.0)
-        Settings.Global.putFloat(mContext.getContentResolver(),
-                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, 1.2f);
-        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
-        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
-                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+            // Out of bounds (> 1.0)
+            session.set(1.2f);
+            assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                    mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+        }
+    }
+
+    private class TouchOpacitySettingsSession implements AutoCloseable {
+        private final ContentResolver mResolver = mContext.getContentResolver();
+        private final String mInitialValue;
+
+        TouchOpacitySettingsSession() {
+            mInitialValue = Settings.Global.getString(mResolver,
+                    Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH);
+        }
+
+        void set(float opacity) {
+            Settings.Global.putFloat(mResolver,
+                    Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, opacity);
+            mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+        }
+
+        @Override
+        public void close() {
+            Settings.Global.putString(mResolver,
+                    Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, mInitialValue);
+            mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+        }
     }
 }
 

@@ -1062,6 +1062,267 @@ public class ImeTrackerServiceTest {
         }
     }
 
+    /** Check that spawning a child token inherits expected properties from the parent token. */
+    @Test
+    public void testFork() {
+        final int parentId = 73;
+        final var parentTag = "Parent";
+        final var parentToken = new ImeTracker.Token(parentId, parentTag);
+        final int uid = 10012;
+        final int type = ImeTracker.TYPE_SHOW;
+        final int origin = ImeTracker.ORIGIN_CLIENT;
+        final int reason = SoftInputShowHideReason.SHOW_SOFT_INPUT;
+        final boolean fromUser = true;
+        final int userId = 10;
+        final int displayId = 2;
+
+        mService.onStart(parentToken, uid, type, origin, reason, fromUser, userId, displayId,
+                System.currentTimeMillis() /* startWallTimeMs */,
+                SystemClock.elapsedRealtime() /* startTimestampMs */);
+
+        final int childId = 85;
+        final var childTag = "Child";
+        final var childToken = new ImeTracker.Token(childId, childTag);
+        final int forkPhase = ImeTracker.PHASE_SHELL_ANIMATION_RUNNING;
+
+        mService.onFork(parentToken, childToken, forkPhase,
+                System.currentTimeMillis() /* startWallTimeMs */,
+                SystemClock.elapsedRealtime() /* startTimestampMs */);
+
+        synchronized (mService.mLock) {
+            final var childEntry = mHistory.getActive(childId);
+            assertWithMessage("Created child entry").that(childEntry).isNotNull();
+            assertWithMessage("Child inherited uid").that(childEntry.mUid).isEqualTo(uid);
+            assertWithMessage("Child inherited type").that(childEntry.mType).isEqualTo(type);
+            assertWithMessage("Child inherited userId").that(childEntry.mUserId).isEqualTo(userId);
+            assertWithMessage("Child inherited displayId")
+                    .that(childEntry.mDisplayId).isEqualTo(displayId);
+            assertWithMessage("Child has correct phase")
+                    .that(childEntry.mPhase).isEqualTo(forkPhase);
+            assertWithMessage("Child origin is NOT_SET")
+                    .that(childEntry.mOrigin).isEqualTo(ImeTracker.ORIGIN_NOT_SET);
+            assertWithMessage("Child reason is NOT_SET")
+                    .that(childEntry.mReason).isEqualTo(SoftInputShowHideReason.NOT_SET);
+        }
+
+        mService.onShown(childToken);
+        mService.onShown(parentToken); // Clean up parent as well
+
+        advanceTime(TIMEOUT_MS);
+
+        // Verify the child entry metrics match the inherited and overwritten properties
+        final var recordedChild = mRecordedEntries.stream()
+                .filter(e -> e.mTag.equals(childTag))
+                .findFirst()
+                .orElseThrow();
+
+        verifyEntry(recordedChild, childTag, uid, type, ImeTracker.STATUS_SUCCESS,
+                ImeTracker.ORIGIN_NOT_SET, SoftInputShowHideReason.NOT_SET,
+                forkPhase, false /* fromUser */, userId, displayId);
+    }
+
+    /** Check that forking from an unknown parent token also works. */
+    @Test
+    public void testForkFromUnknownParent() {
+        final var parentToken = new ImeTracker.Token(73, "UnknownParent");
+        final int childId = 85;
+        final var childToken = new ImeTracker.Token(childId, "Child");
+
+        // We skip starting the parent token so it does not exist in active entries
+
+        mService.onFork(parentToken, childToken, ImeTracker.PHASE_SERVER_HAS_IME,
+                System.currentTimeMillis() /* startWallTimeMs */,
+                SystemClock.elapsedRealtime() /* startTimestampMs */);
+
+        synchronized (mService.mLock) {
+            final var childEntry = mHistory.getActive(childId);
+            assertWithMessage("Created child entry").that(childEntry).isNotNull();
+            assertWithMessage("Child uid is -1").that(childEntry.mUid).isEqualTo(-1);
+            assertWithMessage("Child type is NOT_SET")
+                    .that(childEntry.mType).isEqualTo(ImeTracker.TYPE_NOT_SET);
+            assertWithMessage("Child user ID is USER_NULL")
+                    .that(childEntry.mUserId).isEqualTo(UserHandle.USER_NULL);
+            assertWithMessage("Child display ID is INAVLID_DISPLAY")
+                    .that(childEntry.mDisplayId).isEqualTo(Display.INVALID_DISPLAY);
+            assertWithMessage("Child has correct phase")
+                    .that(childEntry.mPhase).isEqualTo(ImeTracker.PHASE_SERVER_HAS_IME);
+            assertWithMessage("Child origin is NOT_SET")
+                    .that(childEntry.mOrigin).isEqualTo(ImeTracker.ORIGIN_NOT_SET);
+            assertWithMessage("Child reason is NOT_SET")
+                    .that(childEntry.mReason).isEqualTo(SoftInputShowHideReason.NOT_SET);
+        }
+
+        mService.onShown(childToken);
+    }
+
+    /** Check that forking from a null parent token also works. */
+    @Test
+    public void testForkFromNullParent() {
+        final int childId = 85;
+        final var childToken = new ImeTracker.Token(childId, "Child");
+
+        // We skip starting the parent token so it does not exist in active entries
+
+        mService.onFork(null, childToken, ImeTracker.PHASE_SERVER_HAS_IME,
+                System.currentTimeMillis() /* startWallTimeMs */,
+                SystemClock.elapsedRealtime() /* startTimestampMs */);
+
+        synchronized (mService.mLock) {
+            final var childEntry = mHistory.getActive(childId);
+            assertWithMessage("Created child entry").that(childEntry).isNotNull();
+            assertWithMessage("Child uid is -1").that(childEntry.mUid).isEqualTo(-1);
+            assertWithMessage("Child type is NOT_SET")
+                    .that(childEntry.mType).isEqualTo(ImeTracker.TYPE_NOT_SET);
+            assertWithMessage("Child user ID is USER_NULL")
+                    .that(childEntry.mUserId).isEqualTo(UserHandle.USER_NULL);
+            assertWithMessage("Child display ID is INAVLID_DISPLAY")
+                    .that(childEntry.mDisplayId).isEqualTo(Display.INVALID_DISPLAY);
+            assertWithMessage("Child has correct phase")
+                    .that(childEntry.mPhase).isEqualTo(ImeTracker.PHASE_SERVER_HAS_IME);
+            assertWithMessage("Child origin is NOT_SET")
+                    .that(childEntry.mOrigin).isEqualTo(ImeTracker.ORIGIN_NOT_SET);
+            assertWithMessage("Child reason is NOT_SET")
+                    .that(childEntry.mReason).isEqualTo(SoftInputShowHideReason.NOT_SET);
+        }
+
+        mService.onShown(childToken);
+    }
+
+    /** Check that forking the same child token twice ignores the second attempt. */
+    @Test
+    public void testForkTwice() {
+        final int parentId = 73;
+        final var parentTag = "Parent";
+        final var parentToken = new ImeTracker.Token(parentId, parentTag);
+        final int uid = 10012;
+        final int type = ImeTracker.TYPE_SHOW;
+        final int origin = ImeTracker.ORIGIN_CLIENT;
+        final int reason = SoftInputShowHideReason.SHOW_SOFT_INPUT;
+        final boolean fromUser = true;
+        final int userId = 10;
+        final int displayId = 2;
+
+        mService.onStart(parentToken, uid, type, origin, reason, fromUser, userId, displayId,
+                System.currentTimeMillis() /* startWallTimeMs */,
+                SystemClock.elapsedRealtime() /* startTimestampMs */);
+
+        final int childId = 85;
+        final var childToken = new ImeTracker.Token(childId, "Child");
+        final int forkPhase = ImeTracker.PHASE_SHELL_ANIMATION_RUNNING;
+
+        // First fork
+        mService.onFork(parentToken, childToken, forkPhase,
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
+
+        synchronized (mService.mLock) {
+            assertWithMessage("Child entry created").that(mHistory.getActive(childId)).isNotNull();
+        }
+
+        // Second fork
+        mService.onFork(parentToken, childToken, ImeTracker.PHASE_SERVER_SYSTEM_READY,
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
+
+        synchronized (mService.mLock) {
+            final var childEntry = mHistory.getActive(childId);
+            assertWithMessage("Created child entry").that(childEntry).isNotNull();
+            assertWithMessage("Child inherited uid").that(childEntry.mUid).isEqualTo(uid);
+            assertWithMessage("Child inherited type").that(childEntry.mType).isEqualTo(type);
+            assertWithMessage("Child inherited userId").that(childEntry.mUserId).isEqualTo(userId);
+            assertWithMessage("Child inherited displayId")
+                    .that(childEntry.mDisplayId).isEqualTo(displayId);
+            assertWithMessage("Child has correct phase")
+                    .that(childEntry.mPhase).isEqualTo(ImeTracker.PHASE_SERVER_SYSTEM_READY);
+            assertWithMessage("Child origin is NOT_SET")
+                    .that(childEntry.mOrigin).isEqualTo(ImeTracker.ORIGIN_NOT_SET);
+            assertWithMessage("Child reason is NOT_SET")
+                    .that(childEntry.mReason).isEqualTo(SoftInputShowHideReason.NOT_SET);
+        }
+    }
+
+    /**
+     * Check that forking a child token that has already been finished completes it immediately.
+     */
+    @Test
+    public void testForkAfterChildFinished() {
+        final int parentId = 73;
+        final var parentToken = new ImeTracker.Token(parentId, "Parent");
+        final int uid = 10012;
+        final int type = ImeTracker.TYPE_SHOW;
+        final int userId = 10;
+        final int displayId = 0;
+
+        mService.onStart(parentToken, uid, type, ImeTracker.ORIGIN_CLIENT,
+                SoftInputShowHideReason.SHOW_SOFT_INPUT, false, userId, displayId,
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
+
+        final int childId = 85;
+        final var childTag = "Child";
+        final var childToken = new ImeTracker.Token(childId, childTag);
+
+        // Cancel the child BEFORE it is forked (creates an unstarted active entry in history)
+        mService.onCancelled(childToken, ImeTracker.PHASE_SERVER_SHOULD_HIDE);
+
+        synchronized (mService.mLock) {
+            assertWithMessage("Child entry exists but is not started")
+                    .that(mHistory.getActive(childId)).isNotNull();
+        }
+
+        final int forkPhase = ImeTracker.PHASE_SERVER_HAS_IME;
+
+        // Spawn the child – since it's already marked finished, it should complete immediately
+        mService.onFork(parentToken, childToken, forkPhase,
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
+
+        synchronized (mService.mLock) {
+            assertWithMessage("Child entry should be removed from active entries upon completion")
+                    .that(mHistory.getActive(childId)).isNull();
+        }
+
+        advanceTime(TIMEOUT_MS);
+
+        final var recordedChild = mRecordedEntries.stream()
+                .filter(e -> e.mTag.equals(childTag))
+                .findFirst()
+                .orElseThrow();
+
+        // The status should be CANCEL (from onCancelled), but inherit UID/Type/Display from fork
+        verifyEntry(recordedChild, childTag, uid, type, ImeTracker.STATUS_CANCEL,
+                ImeTracker.ORIGIN_NOT_SET, SoftInputShowHideReason.NOT_SET,
+                forkPhase, false /* fromUser */, userId, displayId);
+    }
+
+    /** Verifies that no child request entries can be created when active entries is full. */
+    @Test
+    public void testCannotForkWhenActiveFull() {
+        final int uid = 10012;
+        final int type = ImeTracker.TYPE_SHOW;
+
+        // Fill the active entries history
+        synchronized (mService.mLock) {
+            for (int id = 0; id < History.ACTIVE_CAPACITY; id++) {
+                var token = new ImeTracker.Token(id, "tag#" + id);
+                mService.onStart(token, uid, type, ImeTracker.ORIGIN_CLIENT,
+                        SoftInputShowHideReason.SHOW_SOFT_INPUT, false, 10, 0,
+                        System.currentTimeMillis(), SystemClock.elapsedRealtime());
+            }
+            assertWithMessage("Active entries should be full")
+                    .that(mHistory.isActiveFull()).isTrue();
+        }
+
+        // Parent is token 0 (which is inside the active list)
+        final var parentToken = new ImeTracker.Token(0, "tag#0");
+        final int childId = History.ACTIVE_CAPACITY + 1;
+        final var childToken = new ImeTracker.Token(childId, "Child");
+
+        mService.onFork(parentToken, childToken, ImeTracker.PHASE_SERVER_HAS_IME,
+                System.currentTimeMillis(), SystemClock.elapsedRealtime());
+
+        synchronized (mService.mLock) {
+            assertWithMessage("Child entry should not be created when active entries are full")
+                    .that(mHistory.getActive(childId)).isNull();
+        }
+    }
+
     /**
      * Advances the time on the test handler by the specified amount.
      *

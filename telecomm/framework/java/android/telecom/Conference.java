@@ -1150,7 +1150,20 @@ public abstract class Conference extends Conferenceable {
      * @return The extras associated with this connection.
      */
     public final Bundle getExtras() {
-        return mExtras;
+        Bundle extras = null;
+        synchronized (mExtrasLock) {
+            if (mExtras != null) {
+                extras = new Bundle(mExtras);
+            }
+            int telemetryId = getTelemetryId();
+            if (telemetryId != -1) {
+                if (extras == null) {
+                    extras = new Bundle();
+                }
+                extras.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
+            }
+        }
+        return extras;
     }
 
     /**
@@ -1449,8 +1462,5 @@ public abstract class Conference extends Conferenceable {
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
     public void setTelemetryId(int telemetryId) {
         mTelemetryId = telemetryId;
-        Bundle b = new Bundle();
-        b.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
-        putExtras(b);
     }
 }

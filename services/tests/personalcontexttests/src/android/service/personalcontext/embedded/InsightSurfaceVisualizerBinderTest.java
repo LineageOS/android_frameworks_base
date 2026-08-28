@@ -179,14 +179,16 @@ public class InsightSurfaceVisualizerBinderTest {
     @Test
     public void testClientUpdateSession_success() throws RemoteException {
         when(mHost.onClientUpdated(any(), any())).thenReturn(true);
+        InsightSurfaceClientInfo newClientInfo = mock(InsightSurfaceClientInfo.class);
+        when(mClientInfo.createInfoFromUpdate(any())).thenReturn(newClientInfo);
         IInsightSurfaceSession session = connectClientAndGetSession();
 
         // Trigger update via session
-        InsightSurfaceClientInfo newClientInfo = mock(InsightSurfaceClientInfo.class);
-        when(newClientInfo.getId()).thenReturn(mClientId);
+        InsightSurfaceClientUpdate update =
+                new InsightSurfaceClientUpdate.Builder().build();
         ResultReceiver receiver = mock(ResultReceiver.class);
 
-        session.onClientUpdated(mClientInfo, newClientInfo, receiver, mOpCallback);
+        session.onClientUpdated(update, receiver, mOpCallback);
         mFakeExecutor.runAll();
 
         verify(mHost).onClientUpdated(mClientInfo, newClientInfo);
@@ -196,14 +198,16 @@ public class InsightSurfaceVisualizerBinderTest {
     @Test
     public void testClientUpdateSession_declined() throws RemoteException {
         when(mHost.onClientUpdated(any(), any())).thenReturn(false); // Decline
+        InsightSurfaceClientInfo newClientInfo = mock(InsightSurfaceClientInfo.class);
+        when(mClientInfo.createInfoFromUpdate(any())).thenReturn(newClientInfo);
         IInsightSurfaceSession session = connectClientAndGetSession();
 
         // Trigger update
-        InsightSurfaceClientInfo newClientInfo = mock(InsightSurfaceClientInfo.class);
-        when(newClientInfo.getId()).thenReturn(mClientId);
+        InsightSurfaceClientUpdate update =
+                new InsightSurfaceClientUpdate.Builder().build();
         ResultReceiver receiver = mock(ResultReceiver.class);
 
-        session.onClientUpdated(mClientInfo, newClientInfo, receiver, mOpCallback);
+        session.onClientUpdated(update, receiver, mOpCallback);
         mFakeExecutor.runAll();
 
         verify(mHost).onClientUpdated(mClientInfo, newClientInfo);

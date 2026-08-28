@@ -22,13 +22,14 @@
     android:importantForAccessibility="no">
 
     <LinearLayout
+        android:id="@+id/activity_confirmation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
         android:importantForAccessibility="no">
 
         <LinearLayout
-            android:id="@+id/data_transfer_confirmation"
+            android:id="@+id/trust_pairing_confirmation"
             style="@style/ContainerLayout">
 
             <ImageView

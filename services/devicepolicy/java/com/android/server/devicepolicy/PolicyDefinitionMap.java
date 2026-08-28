@@ -108,7 +108,7 @@ public class PolicyDefinitionMap implements PolicyRepository {
      * Allow overriding the policy definition for unit testing. Does not set any generic policy
      * definitions.
      */
-    PolicyDefinitionMap(Map<String, PolicyDefinition<?>> policyDefinitions) {
+    public PolicyDefinitionMap(Map<String, PolicyDefinition<?>> policyDefinitions) {
         this(policyDefinitions, new HashSet<>());
     }
 

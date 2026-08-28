@@ -3641,7 +3641,7 @@ class ContextImpl extends Context {
             }
             mIsVisibleBackgroundUsersEnabled =
                     pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-                            ? UserManager.isVisibleBackgroundUsersEnabled() : false;
+                            ? UserManager.isVisibleBackgroundFullUsersEnabled() : false;
         }
 
         return mIsVisibleBackgroundUsersEnabled;

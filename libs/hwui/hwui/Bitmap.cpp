@@ -36,7 +36,10 @@
 #include <com_android_graphics_hwui_flags.h>
 
 #ifndef _WIN32
+#include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #include <cutils/ashmem.h>
@@ -127,8 +130,8 @@ bool Bitmap::computeAllocationSize(size_t rowBytes, int height, size_t* size) {
 
 void Bitmap::initOoprNode() {
 #ifdef __ANDROID__
-    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        oopr->createBitmap(getOoprBitmapHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->createBitmap(mId);
     }
 #endif
 }
@@ -331,6 +334,61 @@ sk_sp<Bitmap> Bitmap::createFrom(const SkImageInfo& info, size_t rowBytes, int f
 #endif
 }
 
+sk_sp<Bitmap> Bitmap::createFromAshmem(const SkImageInfo& info, int fd, bool readOnly) {
+#ifdef _WIN32
+    return nullptr;
+#else
+    if (fd < 0) {
+        ALOGE("%s: invalid ashmem FD %d", __func__, fd);
+        return nullptr;
+    }
+
+    size_t size = info.computeMinByteSize();
+    if (size == SIZE_MAX || size == 0) {
+        ALOGE("%s: invalid byte size %zu for %dx%d bitmap", __func__, size, info.width(),
+              info.height());
+        return nullptr;
+    }
+
+    int ashmemSize = ashmem_get_size_region(fd);
+    if (ashmemSize < 0 || static_cast<size_t>(ashmemSize) < size) {
+        ALOGE("%s: ashmem size %d is smaller than required size %zu for %dx%d bitmap",
+              __func__, ashmemSize, size, info.width(), info.height());
+        return nullptr;
+    }
+
+    int prot = PROT_READ;
+    if (!readOnly) {
+        prot |= PROT_WRITE;
+    }
+    void* addr = mmap(NULL, size, prot, MAP_SHARED, fd, 0);
+    if (addr == MAP_FAILED) {
+        ALOGE("%s: mmap failed for size %zu, fd %d: %s", __func__, size, fd, strerror(errno));
+        return nullptr;
+    }
+
+    // Bitmap::createFrom takes ownership of the FD and will close it.
+    int dupFd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (dupFd < 0) {
+        ALOGE("%s: fcntl dup failed for fd %d: %s", __func__, fd, strerror(errno));
+        munmap(addr, size);
+        return nullptr;
+    }
+
+    sk_sp<Bitmap> nativeBitmap =
+            Bitmap::createFrom(info, info.minRowBytes(), dupFd, addr, size, readOnly);
+    if (!nativeBitmap) {
+        ALOGE("%s: Bitmap::createFrom failed for %dx%d bitmap", __func__, info.width(),
+              info.height());
+        close(dupFd);
+        munmap(addr, size);
+        return nullptr;
+    }
+
+    return nativeBitmap;
+#endif
+}
+
 void Bitmap::setColorSpace(sk_sp<SkColorSpace> colorSpace) {
     mInfo = mInfo.makeColorSpace(std::move(colorSpace));
 }
@@ -418,18 +476,16 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     traceBitmapCreate();
     initOoprNode();
 
-    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        OoprBitmapHandle bmp = getOoprBitmapHandle();
-        oopr->setBitmapGraphicBuffer(bmp, GraphicBuffer::fromAHardwareBuffer(buffer));
-        oopr->bindSkImage(mImage, bmp);
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->registerHardwareBitmap(mId, mImage, GraphicBuffer::fromAHardwareBuffer(buffer));
     }
 }
 #endif
 
 Bitmap::~Bitmap() {
 #ifdef __ANDROID__
-    if (OoprClient::getInstance()->isEnabled()) {
-        OoprClient::getInstance()->destroyBitmap(getOoprBitmapHandle());
+    if (auto* oopr = OoprClient::getInstance()) {
+        oopr->destroyBitmap(mId);
     }
 #endif
 
@@ -543,11 +599,8 @@ sk_sp<SkImage> Bitmap::makeImage() {
         // TODO: refactor Bitmap to not derive from SkPixelRef, which would allow caching here.
 #ifdef __ANDROID__
 
-        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-            image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
-            OoprBitmapHandle bmp = getOoprBitmapHandle();
-            oopr->setBitmapHeapBitmap(bmp, skiaBitmap);
-            oopr->bindSkImage(image, bmp);
+        if (auto* oopr = OoprClient::getInstance()) {
+            image = oopr->registerHeapBitmap(mId, skiaBitmap);
         } else {
             // pinnable images are only supported with the Ganesh GPU backend compiled in.
             image = SkImages::PinnableRasterFromBitmap(skiaBitmap);

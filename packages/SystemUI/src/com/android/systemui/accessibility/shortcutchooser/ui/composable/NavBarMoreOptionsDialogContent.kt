@@ -39,6 +39,8 @@ import com.android.systemui.res.R
 fun NavBarMoreOptionsDialogContent(
     targets: List<AccessibilityTargetModel>,
     selectedTarget: String?,
+    showEditButton: Boolean,
+    onEditClick: () -> Unit,
     onDoneClick: () -> Unit,
     onTargetSelected: (AccessibilityTargetModel) -> Unit,
     modifier: Modifier = Modifier,
@@ -71,6 +73,19 @@ fun NavBarMoreOptionsDialogContent(
                     )
                 }
             },
+            negativeButton =
+                if (showEditButton) {
+                    {
+                        PlatformOutlinedButton(
+                            onClick = onEditClick,
+                            modifier = Modifier.testTag("edit_button"),
+                        ) {
+                            Text(stringResource(R.string.accessibility_shortcutchooser_edit_button))
+                        }
+                    }
+                } else {
+                    null
+                },
             positiveButton = {
                 PlatformOutlinedButton(
                     onClick = onDoneClick,

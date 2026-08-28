@@ -56,7 +56,7 @@ class ListOfStringProcessorTest {
                             resolutionMechanism = @ListResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY");
                 """
             )
 
@@ -114,7 +114,7 @@ class ListOfStringProcessorTest {
                         )
                 )
                 public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Only one resolution mechanism can be selected",
         )
@@ -134,7 +134,7 @@ class ListOfStringProcessorTest {
                         resolutionMechanism = @ListResolutionMechanism()
                 )
                 public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Resolution mechanism can not be empty",
         )
@@ -156,7 +156,7 @@ class ListOfStringProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(custom=true)
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListResolutionMechanism()
@@ -183,7 +183,7 @@ class ListOfStringProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(union=true)
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListResolutionMechanism()
@@ -211,7 +211,7 @@ class ListOfStringProcessorTest {
                                 maxListLength = 100
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getMaxListLength()
@@ -235,7 +235,7 @@ class ListOfStringProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(custom=true)
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getMaxListLength()
@@ -260,7 +260,7 @@ class ListOfStringProcessorTest {
                             resolutionMechanism = @ListResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<List<String>> SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED =
-                            new PolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
+                            new SimplePolicyIdentifier<>("SIMPLE_STRING_LIST_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
                 """
             )
 
@@ -315,7 +315,7 @@ class ListOfStringProcessorTest {
                             resolutionMechanism = @ListResolutionMechanism(union = true)
                     )
                     public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_MAX_LENGTH =
-                            new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_MAX_LENGTH");
+                            new SimplePolicyIdentifier<>("STRING_LIST_POLICY_WITH_MAX_LENGTH");
                 """
             )
 
@@ -370,7 +370,7 @@ class ListOfStringProcessorTest {
                             resolutionMechanism = @ListResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<List<String>> STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
-                            new PolicyIdentifier<>("STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
+                            new SimplePolicyIdentifier<>("STRING_LIST_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
                 """
             )
 
@@ -426,7 +426,7 @@ class ListOfStringProcessorTest {
                                 pureWhitespaceAllowed = true
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getStringMetadata()
@@ -451,7 +451,7 @@ class ListOfStringProcessorTest {
                                 pureWhitespaceAllowed = false
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getStringMetadata()
@@ -476,7 +476,7 @@ class ListOfStringProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(union=true)
                         )
                         public static final PolicyIdentifier<List<String>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getStringMetadata()

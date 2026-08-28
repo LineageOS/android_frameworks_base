@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
@@ -98,6 +99,8 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.DisplayMetrics;
 import android.util.Rational;
 import android.util.TypedValue;
@@ -113,6 +116,7 @@ import androidx.test.filters.MediumTest;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.window.flags.Flags;
 
 import org.junit.Assert;
@@ -130,6 +134,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.lang.reflect.Field;
 
 /**
  * Test class for {@link Task}.
@@ -975,60 +980,28 @@ public class TaskTests extends WindowTestsBase {
 
     /** Ensures that empty bounds cause appBounds to inherit from parent. */
     @Test
-    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_EmptyBounds_flagDisabled() {
+    public void testAppBounds_EmptyBounds() {
         final Rect emptyBounds = new Rect();
         testRootTaskBoundsConfiguration(WINDOWING_MODE_FULLSCREEN, mParentBounds, emptyBounds,
                 mParentBounds);
     }
 
-    /** Ensures that empty bounds cause appBounds to inherit from parent. */
-    @Test
-    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_EmptyBounds_flagEnabled() {
-        final Rect emptyBounds = new Rect();
-        testRootTaskBoundsConfiguration_flagEnabled(WINDOWING_MODE_FULLSCREEN, mParentBounds,
-                emptyBounds, mParentBounds, false /* allowOverrideBounds */);
-    }
-
     /** Ensures that bounds on freeform root tasks are not clipped. */
     @Test
-    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_FreeFormBounds_flagDisabled() {
+    public void testAppBounds_FreeFormBounds() {
         final Rect freeFormBounds = new Rect(mParentBounds);
         freeFormBounds.offset(10, 10);
         testRootTaskBoundsConfiguration(WINDOWING_MODE_FREEFORM, mParentBounds, freeFormBounds,
                 freeFormBounds);
     }
 
-    /** Ensures that override bounds on tasks are not clipped when allowed. */
-    @Test
-    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_FreeFormBounds_flagEnabled() {
-        final Rect overrideBounds = new Rect(mParentBounds);
-        overrideBounds.offset(10, 10);
-        testRootTaskBoundsConfiguration_flagEnabled(WINDOWING_MODE_MULTI_WINDOW, mParentBounds,
-                overrideBounds, overrideBounds, true /* allowOverrideBounds */);
-    }
-
     /** Ensures that fully contained bounds are not clipped. */
     @Test
-    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_ContainedBounds_flagDisabled() {
+    public void testAppBounds_ContainedBounds() {
         final Rect insetBounds = new Rect(mParentBounds);
         insetBounds.inset(5, 5, 5, 5);
         testRootTaskBoundsConfiguration(
                 WINDOWING_MODE_FREEFORM, mParentBounds, insetBounds, insetBounds);
-    }
-
-    /** Ensures that fully contained bounds are not clipped when override bounds allowed. */
-    @Test
-    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testAppBounds_ContainedBounds_flagEnabled() {
-        final Rect insetBounds = new Rect(mParentBounds);
-        insetBounds.inset(5, 5, 5, 5);
-        testRootTaskBoundsConfiguration_flagEnabled(WINDOWING_MODE_MULTI_WINDOW, mParentBounds,
-                insetBounds, insetBounds, true /* allowOverrideBounds */);
     }
 
     @Test
@@ -3281,40 +3254,6 @@ public class TaskTests extends WindowTestsBase {
                 task.getResolvedOverrideConfiguration().windowConfiguration.getAppBounds());
     }
 
-    private void testRootTaskBoundsConfiguration_flagEnabled(int windowingMode,
-            Rect parentBounds, Rect bounds, Rect expectedConfigBounds,
-            boolean allowOverrideBounds) {
-        testRootTaskBoundsConfiguration_flagEnabled(windowingMode, WINDOWING_MODE_UNDEFINED,
-                parentBounds, bounds, expectedConfigBounds, allowOverrideBounds);
-    }
-
-    private void testRootTaskBoundsConfiguration_flagEnabled(int rootWindowingMode,
-            int leafWindowingMode, Rect parentBounds, Rect bounds, Rect expectedConfigBounds,
-            boolean allowOverrideBounds) {
-        Task rootTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .setWindowingMode(rootWindowingMode)
-                .build();
-        rootTask.setIsTaskMoveAllowed(allowOverrideBounds);
-        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            rootTask.setAllowOverrideBoundsForOrganizedChildTasks(allowOverrideBounds);
-        } else {
-            rootTask.setDisallowOverrideBoundsForChildren(!allowOverrideBounds);
-        }
-        Task task = new TaskBuilder(mSupervisor)
-                .setParentTask(rootTask)
-                .setWindowingMode(leafWindowingMode)
-                .build();
-
-        final Configuration parentConfig = rootTask.getConfiguration();
-        parentConfig.windowConfiguration.setAppBounds(parentBounds);
-        task.setBounds(bounds);
-
-        task.resolveOverrideConfiguration(parentConfig);
-        assertEquals(expectedConfigBounds,
-                task.getResolvedOverrideConfiguration().windowConfiguration.getAppBounds());
-    }
-
     private byte[] serializeToBytes(Task r) throws Exception {
         try (ByteArrayOutputStream os = new ByteArrayOutputStream()) {
             final TypedXmlSerializer serializer = Xml.newFastSerializer();
@@ -3388,127 +3327,42 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testIsOverrideBoundsAllowed_flagDisabled() {
-        final Task parentTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .build();
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setParentTask(parentTask)
-                .build();
-
-        // Allowed by default
-        assertTrue(parentTask.isOverrideBoundsAllowed());
-        assertTrue(childTask.isOverrideBoundsAllowed());
-
-        // Disallowed when ancestor disallows
-        parentTask.setDisallowOverrideBoundsForChildren(true);
-        assertTrue(parentTask.isOverrideBoundsAllowed());
-        assertFalse(childTask.isOverrideBoundsAllowed());
+    @EnableFlags(FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testIsSecure_dlpScreenCaptureDisallowed() throws Exception {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isScreenCaptureDisallowed(eq(task.effectiveUid)))
+                .thenReturn(true);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        final Field field = WindowManagerService.class.getDeclaredField("mDlpManagerInternal");
+        field.setAccessible(true);
+        field.set(mWm, dlpManager);
+        try {
+            assertTrue(task.isSecure());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+            field.set(mWm, null);
+        }
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testIsOverrideBoundsAllowed_flagEnabled() {
-        final Task parentTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .build();
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setParentTask(parentTask)
-                .build();
-
-        // Root task allowed by default, organized child task disallowed by default
-        assertTrue(parentTask.isOverrideBoundsAllowed());
-        assertFalse(childTask.isOverrideBoundsAllowed());
-
-        // Allowed when organizer ancestor allows
-        parentTask.setAllowOverrideBoundsForOrganizedChildTasks(true);
-        assertTrue(parentTask.isOverrideBoundsAllowed());
-        assertTrue(childTask.isOverrideBoundsAllowed());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testIsOverrideBoundsAllowed_nonOrganizedParent_flagEnabled() {
-        final Task parentTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(false)
-                .build();
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setParentTask(parentTask)
-                .build();
-
-        // Non-organized parent tasks allow child tasks to override bounds
-        assertTrue(parentTask.isOverrideBoundsAllowed());
-        assertTrue(childTask.isOverrideBoundsAllowed());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testSetAllowOverrideBoundsForOrganizedChildTasks_flagDisabled_throwsException() {
-        final Task parentTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .build();
-        assertThrows(UnsupportedOperationException.class, () ->
-                parentTask.setAllowOverrideBoundsForOrganizedChildTasks(true));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void testSetDisallowOverrideBoundsForChildren_flagEnabled_throwsException() {
-        final Task parentTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .build();
-        assertThrows(UnsupportedOperationException.class, () ->
-                parentTask.setDisallowOverrideBoundsForChildren(true));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testCanOrganizedChildTaskOverrideBounds_flagDisabled() {
-        final Task rootTask = new TaskBuilder(mSupervisor)
-                .setWindowingMode(WINDOWING_MODE_FREEFORM)
-                .build();
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setParentTask(rootTask)
-                .setWindowingMode(WINDOWING_MODE_FREEFORM)
-                .build();
-
-        assertTrue(childTask.canOrganizedChildTaskOverrideBounds());
-        rootTask.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
-        childTask.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
-        assertFalse(childTask.canOrganizedChildTaskOverrideBounds());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
-    public void testCanOrganizedChildTaskOverrideBounds_flagEnabled() {
-        final Task organizerRootTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(true)
-                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
-                .build();
-        final Task childTask = new TaskBuilder(mSupervisor)
-                .setParentTask(organizerRootTask)
-                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
-                .build();
-        final Task nonOrganizedRootTask = new TaskBuilder(mSupervisor)
-                .setCreatedByOrganizer(false)
-                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
-                .build();
-        final Task nonOrganizedChildTask = new TaskBuilder(mSupervisor)
-                .setParentTask(nonOrganizedRootTask)
-                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
-                .build();
-
-        assertFalse(nonOrganizedChildTask.canOrganizedChildTaskOverrideBounds());
-
-        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            assertTrue(childTask.canOrganizedChildTaskOverrideBounds());
-            organizerRootTask.setDisallowOverrideBoundsForChildren(true);
-            assertFalse(childTask.canOrganizedChildTaskOverrideBounds());
-        } else {
-            assertFalse(childTask.canOrganizedChildTaskOverrideBounds());
-            organizerRootTask.setAllowOverrideBoundsForOrganizedChildTasks(true);
-            assertTrue(childTask.canOrganizedChildTaskOverrideBounds());
+    @EnableFlags(FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testIsSecure_dlpScreenCaptureAllowed() throws Exception {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isScreenCaptureDisallowed(eq(task.effectiveUid)))
+                .thenReturn(false);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        final Field field = WindowManagerService.class.getDeclaredField("mDlpManagerInternal");
+        field.setAccessible(true);
+        field.set(mWm, dlpManager);
+        try {
+            assertFalse(task.isSecure());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+            field.set(mWm, null);
         }
     }
 
@@ -3529,5 +3383,44 @@ public class TaskTests extends WindowTestsBase {
                 .updateTopResumedActivityIfNeeded("positionChildTaskAt");
         verify(task.mTaskSupervisor)
                 .updateTopResumedActivityIfNeeded("positionChildTaskDisplayAreaAt");
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagDisabled() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_PINNED);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks).add(task);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagEnabled_inPinnedWindowingMode() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_PINNED);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks, never()).add(task);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    public void testUpdateTaskMovement_flagEnabled_notPinnedWindowingMode() {
+        final Task task = createTask(mDisplayContent);
+        task.inRecents = true;
+        task.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        spyOn(mSupervisor.mRecentTasks);
+
+        task.updateTaskMovement(true /* toTop */, false /* toBottom */, 0 /* position */);
+
+        verify(mSupervisor.mRecentTasks).add(task);
     }
 }

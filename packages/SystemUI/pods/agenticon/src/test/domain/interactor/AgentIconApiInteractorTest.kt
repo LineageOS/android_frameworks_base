@@ -143,6 +143,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         val icon = createIcon(context)
         val pendingIntent = createPendingIntent(context)
+        val userId = 0
         val state =
             createAgentTaskState(
                 context,
@@ -163,10 +164,11 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             request = update,
             callback = callback,
             packageName = "pkg",
-            userId = 0,
+            userId = userId,
         )
 
-        assertThat(iconSceneRepository.icon).isEqualTo(UntrustedIconModel(icon, "desc", "pkg"))
+        assertThat(iconSceneRepository.icon)
+            .isEqualTo(UntrustedIconModel(icon, "desc", "pkg", userId))
         assertThat(shortWhisperSceneRepository.mainContent).isNull()
 
         assertThat(callback.outcome).isNotNull()

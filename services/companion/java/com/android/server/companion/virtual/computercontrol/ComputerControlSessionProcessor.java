@@ -19,11 +19,8 @@ package com.android.server.companion.virtual.computercontrol;
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 import static android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
-import static android.app.AppInteractionManagerInternal.ACCESS_DENIED;
-import static android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17;
-import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__CALLER_NOT_ALLOWED;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__INVALID_TARGET_APPLICATION;
@@ -39,7 +36,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
-import android.app.AppInteractionAccessServiceInterface;
 import android.app.IApplicationThread;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
@@ -62,7 +58,6 @@ import android.content.Context;
 import android.content.IntentSender;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -163,9 +158,6 @@ public final class ComputerControlSessionProcessor {
     private Handler mHandler;
 
     @Nullable
-    private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
-
-    @Nullable
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
 
     private final Object mCdmMonitorLock = new Object();
@@ -175,6 +167,8 @@ public final class ComputerControlSessionProcessor {
 
     @Nullable
     private ComputerControlPeripheralNotificationController mPeripheralNotificationController;
+    @Nullable
+    private ComputerControlCrossDeviceHostController mHostController;
 
     /** Listener for state updates across all running ComputerControlSessions. */
     public interface SessionLifecycleListener {
@@ -206,9 +200,18 @@ public final class ComputerControlSessionProcessor {
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
             VirtualDeviceFactory virtualDeviceFactory) {
         this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
+                new ComputerControlPackageManager(context));
+    }
+
+    private ComputerControlSessionProcessor(
+            Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
+            VirtualDeviceFactory virtualDeviceFactory,
+            ComputerControlPackageManager computerControlPackageManager) {
+        this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
                 ComputerControlPendingIntentFactory.DEFAULT,
-                new ComputerControlPackageManager(context),
-                new ComputerControlConsentController(context, BackgroundThread.getExecutor()),
+                computerControlPackageManager,
+                new ComputerControlConsentController(context, BackgroundThread.getExecutor(),
+                        computerControlPackageManager),
                 LocalServices.getService(PermissionManagerServiceInterface.class));
     }
 
@@ -233,24 +236,23 @@ public final class ComputerControlSessionProcessor {
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mCompanionDeviceManager = context.getSystemService(CompanionDeviceManager.class);
         mConsentController = consentController;
-        mConsentController.setConsentRevocationListener(this::onConsentRevoked);
+        mConsentController.setConsentChangeListener(this::onConsentChanged);
         mPermissionManager = permissionManager;
-        mAppInteractionAccessService = appInteractionAccessControlEnabled()
-                ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
-                : null;
         mComputerControlPackageManager = computerControlPackageManager;
         mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 
-    private void onConsentRevoked(int agentUid, @NonNull String agentPackageName) {
+    private void onConsentChanged(int agentUid) {
         synchronized (mSessions) {
             for (int i = mSessions.size() - 1; i >= 0; i--) {
                 ComputerControlSessionImpl session = mSessions.valueAt(i);
-                if (session.getOwnerPackageName().equals(agentPackageName)
-                        && session.getOwnerUserId() == UserHandle.getUserId(agentUid)) {
+                if (session.getOwnerUid() == agentUid) {
                     for (String targetPkg : session.getAllowlistedPackages()) {
-                        if (mConsentController.getUserConsent(agentUid, agentPackageName, targetPkg)
-                                == ComputerControlConsentManager.NOT_ALLOWED) {
+                        // Any change where the final state is "Ask every time" or "Don't allow"
+                        // leads to session close
+                        if (mConsentController.getUserConsent(agentUid,
+                                session.getOwnerPackageName(), targetPkg)
+                                != ComputerControlConsentManager.ALLOWED) {
                             session.close(CLOSE_REASON_USER_INITIATED);
                             break;
                         }
@@ -275,7 +277,7 @@ public final class ComputerControlSessionProcessor {
 
         initializeCdmMonitorForUser(mContext.getUserId());
 
-        final ComputerControlCrossDeviceHostController hostController =
+        mHostController =
                 new ComputerControlCrossDeviceHostController(
                         (deviceId, bytes) -> {
                             final ComputerControlCdmMonitor monitor;
@@ -288,7 +290,7 @@ public final class ComputerControlSessionProcessor {
                             }
                             Slog.e(TAG, "No CDM monitor found for sending payload");
                         }, this::getCrossDeviceAuthenticatedMessage);
-        addSessionStateListener(hostController);
+        addSessionStateListener(mHostController);
     }
 
     /** Perform tasks (if any) when a new user switch happens. */
@@ -492,42 +494,19 @@ public final class ComputerControlSessionProcessor {
     }
 
     private void processNewSessionRequestInternal(@NonNull ComputerControlSessionRequest request) {
-        final boolean useAppInteractionService = appInteractionAccessControlEnabled()
-                && Flags.computerControlConsentMigration();
-
         final List<String> targetPackagesForConsentRequest = new ArrayList<>();
-        final int userId = request.ownerUserId();
-        if (useAppInteractionService) {
-            final AppInteractionAccessServiceInterface service =
-                    Objects.requireNonNull(mAppInteractionAccessService);
-            for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
-                final String packageName = request.params().getTargetPackageNames().get(i);
-                int accessState = Binder.withCleanCallingIdentity(() ->
-                        service.checkAccess(
-                                request.ownerPackageName(), packageName, userId,
-                                /* allowCompatGranted= */ false));
-                if (accessState == ACCESS_DENIED) {
-                    dispatchSessionCreationFailed(request,
-                            ComputerControlSession.ERROR_PERMISSION_DENIED);
-                    return;
-                } else if (accessState == ACCESS_REQUESTABLE) {
-                    targetPackagesForConsentRequest.add(packageName);
-                }
-            }
-        } else {
-            for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
-                final String packageName = request.params().getTargetPackageNames().get(i);
-                int consentState = mConsentController.getUserConsent(
-                        request.ownerUid(), request.ownerPackageName(), packageName);
-                if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
-                    Slog.w(TAG, "Target app " + packageName + " is in NOT_ALLOWED state for "
-                            + request.ownerPackageName());
-                    dispatchSessionCreationFailed(request,
-                            ComputerControlSession.ERROR_PERMISSION_DENIED);
-                    return;
-                } else if (consentState == ComputerControlConsentManager.DEFAULT) {
-                    targetPackagesForConsentRequest.add(packageName);
-                }
+        for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
+            final String packageName = request.params().getTargetPackageNames().get(i);
+            int consentState = mConsentController.getUserConsent(
+                    request.ownerUid(), request.ownerPackageName(), packageName);
+            if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+                Slog.w(TAG, "Target app " + packageName + " is in NOT_ALLOWED state for "
+                        + request.ownerPackageName());
+                dispatchSessionCreationFailed(request,
+                        ComputerControlSession.ERROR_PERMISSION_DENIED);
+                return;
+            } else if (consentState == ComputerControlConsentManager.DEFAULT) {
+                targetPackagesForConsentRequest.add(packageName);
             }
         }
         if (targetPackagesForConsentRequest.isEmpty()) {
@@ -543,7 +522,7 @@ public final class ComputerControlSessionProcessor {
         }
 
         final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
-                mAppInteractionAccessService, request.ownerContext(), request.ownerUid(),
+                request.ownerContext(), request.ownerUid(),
                 request.ownerPackageName(), targetPackagesForConsentRequest, request.ownerUserId(),
                 request.crossDeviceAuthenticatedMessage() != null, mHandler::post,
                 granted -> {
@@ -907,7 +886,8 @@ public final class ComputerControlSessionProcessor {
         final long token = Binder.clearCallingIdentity();
         try {
             session = new ComputerControlSessionImpl(
-                    mContext, mComputerControlPackageManager, request, mVirtualDeviceFactory,
+                    mContext, mComputerControlPackageManager, mConsentController, request,
+                    mVirtualDeviceFactory,
                     (closedSession) -> {
                         synchronized (mSessions) {
                             mSessions.remove(closedSession);
@@ -1145,6 +1125,9 @@ public final class ComputerControlSessionProcessor {
         mComputerControlPackageManager.monitor();
         if (mPeripheralNotificationController != null) {
             mPeripheralNotificationController.monitor();
+        }
+        if (mHostController != null) {
+            mHostController.monitor();
         }
     }
 

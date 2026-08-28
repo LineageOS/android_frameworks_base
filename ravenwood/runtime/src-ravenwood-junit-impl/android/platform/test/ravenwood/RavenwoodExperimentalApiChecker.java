@@ -41,10 +41,11 @@ public class RavenwoodExperimentalApiChecker {
 
     private static final String TAG_EXP_CALL = "RavenwoodExpCall";
 
-    private static final String FILE_TEMPLATE = "/tmp/ravenwood-experimental-api-%s-stats.txt";
-
     @SuppressWarnings("UNUSED")
     private static final String HEADER = "Method CallCount ClassCount TestCount";
+
+    private static final String STATS_FILENAME_TEMPLATE =
+            "/ravenwood-experimental-api-%s-stats.txt";
 
     private static final Singleton<RavenwoodStatsFileOpener> sOpener = new Singleton() {
         @Override
@@ -52,7 +53,9 @@ public class RavenwoodExperimentalApiChecker {
             // For compatibility with existing scripts, etc, don't print the header line
             // for now.
             // TODO: Add header back
-            return new RavenwoodStatsFileOpener(FILE_TEMPLATE, null);
+            var fileTemplate = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath()
+                    + STATS_FILENAME_TEMPLATE;
+            return new RavenwoodStatsFileOpener(fileTemplate, null);
         }
     };
 
@@ -207,7 +210,11 @@ public class RavenwoodExperimentalApiChecker {
      */
     @SuppressWarnings("unused")
     public static boolean onExperimentalApiCalledFromHostStubGen(
-            Class<?> clazz, String method, String desc) {
+            Class<?> clazz, String method, String desc, String reason) {
+        // Special case: see the policy file -- if an exp-API has this as a reason, we
+        // actually want to handle it as "throw".
+        var expButThrow = reason.contains("exp-but-throw");
+
         // Even when experimental APIs are disabled, we don't want to throw from <clinit>.
         // because that'd make the class unloadable. Instead, we return false to skip the rest of
         // the code.
@@ -216,9 +223,13 @@ public class RavenwoodExperimentalApiChecker {
                 // If exp-APIs are disabled, we skip class initializers without logging.
                 return false;
             }
+            if (expButThrow) {
+                // "Throw" class'es <clinit> needs to be skipped.
+                return false;
+            }
         }
         var mi = new MethodInfo(clazz, method, desc);
-        onExperimentalApiCalledInner(mi);
+        onExperimentalApiCalledInner(mi, expButThrow);
         return true;
     }
 
@@ -290,7 +301,7 @@ public class RavenwoodExperimentalApiChecker {
     private static void onExperimentalApiCalled(StackWalker.StackFrame frame) {
         if (frame != null) {
             var mi = new MethodInfo(frame);
-            onExperimentalApiCalledInner(mi);
+            onExperimentalApiCalledInner(mi, false);
         }
     }
 
@@ -300,11 +311,11 @@ public class RavenwoodExperimentalApiChecker {
      */
     public static void onExperimentalApiCalledFromProxy(Method method) {
         var mi = new MethodInfo(method);
-        onExperimentalApiCalledInner(mi);
+        onExperimentalApiCalledInner(mi, false);
     }
 
-    private static void onExperimentalApiCalledInner(MethodInfo mi) {
-        if (!isExperimentalApiEnabled()) {
+    private static void onExperimentalApiCalledInner(MethodInfo mi, boolean expButThrow) {
+        if (expButThrow || !isExperimentalApiEnabled()) {
             throw new RavenwoodUnsupportedApiException().setReason(mi.toShortString());
         }
         maybeLogExperimentalApiCall(mi);

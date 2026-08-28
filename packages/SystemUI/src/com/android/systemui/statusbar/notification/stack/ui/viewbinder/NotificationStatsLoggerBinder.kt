@@ -44,7 +44,7 @@ object NotificationStatsLoggerBinder {
         logger: NotificationStatsLogger,
         viewModel: NotificationLoggerViewModel,
         systemClock: SystemClock,
-    ) = coroutineScope {
+    ): Unit = coroutineScope {
         // Updates the logger about whether the Notification panel, and the individual Notifications
         // are visible to the user.
         launch {

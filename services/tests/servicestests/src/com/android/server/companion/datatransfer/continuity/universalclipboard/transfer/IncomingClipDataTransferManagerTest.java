@@ -21,6 +21,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -172,7 +173,8 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
 
-        verify(mMockClipboardWrapper).setPrimaryClip(eq(mockClipData), eq(ASSOCIATION_ID));
+        verify(mMockClipboardWrapper)
+                .setPrimaryClip(eq(mockClipData), eq(ASSOCIATION_ID), anyLong());
     }
 
     @Test
@@ -192,7 +194,7 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID + 1, response);
 
-        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt(), anyLong());
     }
 
     @Test
@@ -212,7 +214,7 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
 
-        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt(), anyLong());
     }
 
     @Test
@@ -230,7 +232,7 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
 
-        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt(), anyLong());
 
         UniversalClipboardClipItemRequestResponseMessage subsequentResponse =
                 new UniversalClipboardClipItemRequestResponseMessage.Builder()
@@ -241,7 +243,7 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
         mIncomingClipDataTransferManager.processClipItemResponse(
                 ASSOCIATION_ID, subsequentResponse);
 
-        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt(), anyLong());
     }
 
     @Test
@@ -313,6 +315,6 @@ public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
                         .build();
         mIncomingClipDataTransferManager.processClipItemResponse(ASSOCIATION_ID, response);
 
-        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt(), anyLong());
     }
 }

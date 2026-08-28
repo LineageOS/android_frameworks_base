@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -27,38 +28,39 @@ import android.os.Parcelable;
  */
 @SystemApi
 public final class VirtualTouchscreenConfig extends VirtualTouchDeviceConfig implements Parcelable {
+    @Hide
+    public VirtualTouchscreenConfig(@NonNull BaseVirtualTouchDeviceConfig touchConfig) {
+        super(touchConfig);
+    }
 
     private VirtualTouchscreenConfig(@NonNull Builder builder) {
         super(builder);
     }
 
-    private VirtualTouchscreenConfig(@NonNull Parcel in) {
-        super(in);
-    }
-
     @Override
     public int describeContents() {
-        return 0;
+        return getAidlConfig().describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
+        getAidlConfig().writeToParcel(dest, flags);
     }
 
     @NonNull
-    public static final Creator<VirtualTouchscreenConfig> CREATOR =
-            new Creator<>() {
-                @Override
-                public VirtualTouchscreenConfig createFromParcel(Parcel in) {
-                    return new VirtualTouchscreenConfig(in);
-                }
+    public static final Creator<VirtualTouchscreenConfig> CREATOR = new Creator<>() {
+        @Override
+        public VirtualTouchscreenConfig createFromParcel(Parcel in) {
+            BaseVirtualTouchDeviceConfig touchConfig =
+                    BaseVirtualTouchDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualTouchscreenConfig(touchConfig);
+        }
 
-                @Override
-                public VirtualTouchscreenConfig[] newArray(int size) {
-                    return new VirtualTouchscreenConfig[size];
-                }
-            };
+        @Override
+        public VirtualTouchscreenConfig[] newArray(int size) {
+            return new VirtualTouchscreenConfig[size];
+        }
+    };
 
     /**
      * Builder for creating a {@link VirtualTouchscreenConfig}.

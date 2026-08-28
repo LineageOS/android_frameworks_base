@@ -24,11 +24,8 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
-import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
-import static android.companion.virtualdevice.flags.Flags.computerControlConsentMigration;
-import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -39,8 +36,6 @@ import android.annotation.UserIdInt;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
-import android.app.AppInteractionAccessServiceInterface;
-import android.app.AppInteractionManagerInternal;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -51,6 +46,7 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
@@ -166,7 +162,7 @@ import java.util.function.Supplier;
  * declared earlier in the file needs to be acquired first.
  */
 final class ComputerControlSessionImpl extends IComputerControlSession.Stub
-        implements IBinder.DeathRecipient, AppOpsManager.OnOpChangedListener {
+        implements IBinder.DeathRecipient {
 
     private static final String TAG = "ComputerControlSession";
     private static final int TRACE_COOKIE_SESSION = 0;
@@ -278,7 +274,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     /** Executor for the shared FgThread. */
     private final Executor mFgThreadExecutor;
-    private final AppOpsManager mOwnerAppOpsManager;
     private final AutofillManagerInternal mAutofillManagerInternal;
     private final WindowManagerInternal mWindowManagerInternal;
     private final InputMethodManagerInternal mInputMethodManagerInternal;
@@ -291,11 +286,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private final ComputerControlPackageManager mComputerControlPackageManager;
+    private final ComputerControlConsentController mConsentController;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
     private final ComputerControlStatsController mStatsController;
     private final ActivityTaskManager mActivityTaskManager;
     @Nullable private final AppInteractionService mAppInteractionService;
-    @Nullable private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
 
     @GuardedBy("mAllowlistedPackages")
     @VisibleForTesting
@@ -624,6 +619,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     ComputerControlSessionImpl(Context context,
             ComputerControlPackageManager computerControlPackageManager,
+            ComputerControlConsentController consentController,
             ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener,
@@ -632,7 +628,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     targetPackagesConsumer,
             @NonNull ComputerControlInteractionPolicy remotePolicy) {
         this(context, DisplayManagerGlobal.getInstance(), computerControlPackageManager,
-                ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
+                consentController, ViewConfiguration.get(context),
+                DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
                 SurfaceControl.Transaction::new, request,
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
                 onClosedListener, FgThread.getExecutor(),
@@ -644,6 +641,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @VisibleForTesting
     ComputerControlSessionImpl(Context context, DisplayManagerGlobal displayManagerGlobal,
             ComputerControlPackageManager computerControlPackageManager,
+            ComputerControlConsentController consentController,
             ViewConfiguration viewConfiguration, long globalSessionTimeoutDurationMs,
             Supplier<SurfaceControl.Transaction> transactionSupplier,
             ComputerControlSessionRequest request,
@@ -665,6 +663,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mViewConfiguration = viewConfiguration;
         mTransactionSupplier = transactionSupplier;
         mComputerControlPackageManager = computerControlPackageManager;
+        mConsentController = consentController;
         mRequest = request;
         mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
@@ -695,10 +694,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mAppInteractionService = android.app.appfunctions.flags.Flags.enableAppInteractionApi()
                 ? LocalServices.getService(AppInteractionService.class)
                 : null;
-        mAppInteractionAccessService =
-                appInteractionAccessControlEnabled()
-                        ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
-                        : null;
 
         // TODO(b/469400179): Consider using the display from the app's context instead.
         mMainDisplayId = mUserManagerInternal.getMainDisplayAssignedToUser(request.ownerUserId());
@@ -816,9 +811,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         postSessionNotification();
         mTargetPackagesConsumer.accept(new ArraySet<>(mAllowlistedPackages));
 
-        mOwnerAppOpsManager = request.ownerContext().getSystemService(AppOpsManager.class);
-        mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
-                request.ownerPackageName(), this);
         mActivityTaskManagerInternal.registerTaskStackListener(mTaskStackListener);
 
         mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
@@ -1176,32 +1168,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
         mStatsController.onMirrorViewCreated();
         return mirror;
-    }
-
-    @Override
-    public void onOpChanged(String op, String packageName) {}
-
-    @Override
-    public void onOpChanged(@NonNull String op, @NonNull String packageName, int userId) {
-        if (!AppOpsManager.OPSTR_COMPUTER_CONTROL.equals(op)
-                || !Objects.equals(packageName, mRequest.ownerPackageName())
-                || userId != mRequest.ownerUserId()) {
-            return;
-        }
-
-        try {
-            final int uid =
-                    mRequest.ownerPackageManager().getPackageUidAsUser(packageName, userId);
-            final int mode = mOwnerAppOpsManager.checkOpNoThrow(op, uid, packageName);
-            Slog.i(TAG, "onOpChanged: Found new mode " + mode + " for package " + packageName
-                    + " for user id " + userId);
-            if (mode == AppOpsManager.MODE_IGNORED) {
-                close(CLOSE_REASON_USER_INITIATED);
-            }
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "onOpChanged: Failed to get uid for package " + packageName
-                    + " for user id " + userId);
-        }
     }
 
     private boolean checkLaunchAllowed(@NonNull String packageName,
@@ -1816,37 +1782,23 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
         }
 
-        final boolean useAppInteractionService = appInteractionAccessControlEnabled()
-                && computerControlConsentMigration();
-        if (!useAppInteractionService
-                && mComputerControlPackageManager.isTestAgent(
-                        getOwnerPackageName(), getOwnerUserId())) {
-            addTargetPackages(packagesToRequest, callback);
-            return;
-        }
-
-        if (useAppInteractionService && mAppInteractionAccessService != null) {
-            final int userId = getOwnerUserId();
-            for (int i = 0; i < packagesToRequest.size(); i++) {
-                final String packageName = packagesToRequest.valueAt(i);
-                int accessState = Binder.withCleanCallingIdentity(() ->
-                        mAppInteractionAccessService.checkAccess(
-                                getOwnerPackageName(), packageName, userId,
-                                /* allowCompatGranted= */ false));
-                if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
-                    try {
-                        callback.onTargetPackagesAdditionFailure(
-                                ComputerControlSession.ERROR_PERMISSION_DENIED);
-                    } catch (RemoteException e) {
-                        Slog.e(TAG, "Failed to notify target packages change failure", e);
-                    }
-                    return;
+        for (int i = 0; i < packagesToRequest.size(); i++) {
+            final String packageName = packagesToRequest.valueAt(i);
+            int consentState = mConsentController.getUserConsent(
+                    getOwnerUid(), getOwnerPackageName(), packageName);
+            if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+                try {
+                    callback.onTargetPackagesAdditionFailure(
+                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages change failure", e);
                 }
+                return;
             }
         }
 
         final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
-                mAppInteractionAccessService, mRequest.ownerContext(), mRequest.ownerUid(),
+                mRequest.ownerContext(), mRequest.ownerUid(),
                 getOwnerPackageName(), new ArrayList<>(packagesToRequest), getOwnerUserId(),
                 mRequest.crossDeviceAuthenticatedMessage() != null, mFgThreadExecutor,
                 granted -> {
@@ -2048,7 +2000,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();
         removeAllInteractiveMirrorsOnSessionClose();
-        mOwnerAppOpsManager.stopWatchingMode(this);
         mActivityTaskManagerInternal.unregisterTaskStackListener(mTaskStackListener);
         mHolderSurface.release();
         mHolderSurfaceControl.release();

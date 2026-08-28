@@ -212,8 +212,8 @@ class HeaderThemeResolverTest : ShellTestCase() {
         val lightColors = mock(ColorScheme::class.java)
         val darkColors = mock(ColorScheme::class.java)
 
-        `when`(lightColors.secondaryContainer).thenReturn(ComposeColor(Color.LTGRAY))
-        `when`(lightColors.onSecondaryContainer).thenReturn(ComposeColor(Color.BLACK))
+        `when`(lightColors.secondary).thenReturn(ComposeColor(Color.LTGRAY))
+        `when`(lightColors.onSecondary).thenReturn(ComposeColor(Color.BLACK))
 
         val headerStateLight =
             HeaderState(
@@ -258,8 +258,8 @@ class HeaderThemeResolverTest : ShellTestCase() {
         val lightColors = mock(ColorScheme::class.java)
         val darkColors = mock(ColorScheme::class.java)
 
-        `when`(lightColors.surfaceContainerLow).thenReturn(ComposeColor(Color.LTGRAY))
-        `when`(lightColors.onSecondaryContainer).thenReturn(ComposeColor(Color.BLACK))
+        `when`(lightColors.surfaceDim).thenReturn(ComposeColor(Color.LTGRAY))
+        `when`(lightColors.onSurface).thenReturn(ComposeColor(Color.BLACK))
 
         val headerStateLight =
             HeaderState(

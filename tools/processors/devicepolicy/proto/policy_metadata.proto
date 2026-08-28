@@ -237,9 +237,31 @@ message TypeSpecificPolicyMetadata {
   reserved "list_of_string_metadata";
 }
 
+message StringValidationMetadata {
+  bool empty_string_allowed = 1;
+  bool unprintable_characters_allowed = 2;
+  bool pure_whitespace_allowed = 3;
+  bool unstripped_string_allowed = 4;
+  optional int32 max_length = 5;
+}
+
 message ComplexType {
   FullyQualifiedClassName name = 1;
-  // TODO(b/500963120): Add fields and documentation.
+  string documentation = 2;
+
+  message Field {
+    string field_name = 1;
+    string documentation = 2;
+    oneof field_type {
+      StringFieldMetadata string_field = 3;
+    }
+  }
+
+  message StringFieldMetadata {
+    StringValidationMetadata validation = 1;
+  }
+
+  repeated Field fields = 3;
 }
 
 message PolicyMetadataList {

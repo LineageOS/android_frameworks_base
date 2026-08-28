@@ -76,14 +76,14 @@ public class RunAppFunctionServiceCallback implements RunServiceCallCallback<IAp
                     new IExecuteAppFunctionCallback.Stub() {
                         @Override
                         public void onSuccess(ExecuteAppFunctionResponse response) {
-                            mSafeExecuteAppFunctionCallback.onResult(response);
                             serviceUsageCompleteListener.onCompleted();
+                            mSafeExecuteAppFunctionCallback.onResult(response);
                         }
 
                         @Override
                         public void onError(AppFunctionException error) {
-                            mSafeExecuteAppFunctionCallback.onError(error);
                             serviceUsageCompleteListener.onCompleted();
+                            mSafeExecuteAppFunctionCallback.onError(error);
                         }
                     });
         } catch (Exception e) {

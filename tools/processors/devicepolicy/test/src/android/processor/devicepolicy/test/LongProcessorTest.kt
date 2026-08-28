@@ -53,7 +53,7 @@ class LongProcessorTest {
                             resolutionMechanism = @LongResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_LONG_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_LONG_POLICY");
                 """
             )
 
@@ -110,7 +110,7 @@ class LongProcessorTest {
                         resolutionMechanism = @LongResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<Long> MIN_GREATER_MAX =
-                    new PolicyIdentifier<>("MIN_GREATER_MAX");
+                    new SimplePolicyIdentifier<>("MIN_GREATER_MAX");
             """,
             expectedError = "minValue cannot be larger than maxValue",
         )
@@ -132,7 +132,7 @@ class LongProcessorTest {
                         resolutionMechanism = @LongResolutionMechanism()
                 )
                 public static final PolicyIdentifier<Long> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Resolution mechanism can not be empty",
         )
@@ -157,7 +157,7 @@ class LongProcessorTest {
                         )
                 )
                 public static final PolicyIdentifier<Long> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Only one resolution mechanism can be selected",
         )
@@ -181,7 +181,7 @@ class LongProcessorTest {
                                 )
                         )
                         public static final PolicyIdentifier<Long> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()
@@ -210,7 +210,7 @@ class LongProcessorTest {
                                 )
                         )
                         public static final PolicyIdentifier<Long> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()
@@ -240,7 +240,7 @@ class LongProcessorTest {
                             resolutionMechanism = @LongResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY_WITH_RANGE =
-                            new PolicyIdentifier<>("SIMPLE_LONG_POLICY_WITH_RANGE");
+                            new SimplePolicyIdentifier<>("SIMPLE_LONG_POLICY_WITH_RANGE");
                 """
             )
 

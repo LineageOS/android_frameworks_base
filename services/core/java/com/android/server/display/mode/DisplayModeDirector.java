@@ -26,7 +26,7 @@ import static android.view.Display.Mode.FLAG_ARR_RENDER_RATE;
 import static android.view.Display.Mode.FLAG_SIZE_OVERRIDE;
 import static android.view.Display.Mode.INVALID_MODE_ID;
 
-import static com.android.server.display.DisplayDeviceConfig.DEFAULT_LOW_REFRESH_RATE;
+import static com.android.server.display.config.RefreshRateData.BlockingZoneData.DEFAULT_LOW_REFRESH_RATE;
 
 import android.annotation.IntegerRes;
 import android.annotation.NonNull;
@@ -117,7 +117,7 @@ import java.util.function.IntSupplier;
  */
 public class DisplayModeDirector {
 
-    public static final float SYNCHRONIZED_REFRESH_RATE_TARGET = DEFAULT_LOW_REFRESH_RATE;
+    public static final float SYNCHRONIZED_REFRESH_RATE_TARGET = (float) DEFAULT_LOW_REFRESH_RATE;
     public static final float SYNCHRONIZED_REFRESH_RATE_TOLERANCE = 1;
     private static final String TAG = "DisplayModeDirector";
     private boolean mLoggingEnabled;
@@ -413,7 +413,7 @@ public class DisplayModeDirector {
                     RefreshRateData refreshRateData = config.getRefreshRateData();
                     if (refreshRateData != null) {
                         primarySummary.workDurationsData =
-                                refreshRateData.defaults().workDurations();
+                                refreshRateData.defaultData().workDurations();
                     }
                 }
             }
@@ -1067,7 +1067,7 @@ public class DisplayModeDirector {
             mDefaultRefreshRate =
                     (refreshRateData == null) ? (float) mContext.getResources().getInteger(
                             R.integer.config_defaultRefreshRate)
-                            : (float) refreshRateData.defaults().refreshRate();
+                            : (float) refreshRateData.defaultData().refreshRate();
         }
 
         public void observe() {
@@ -1152,7 +1152,7 @@ public class DisplayModeDirector {
                         (displayDeviceConfig == null) ? (float) mContext.getResources().getInteger(
                                 R.integer.config_defaultPeakRefreshRate)
                                 : (float) displayDeviceConfig.getRefreshRateData()
-                                        .defaults().peakRefreshRate();
+                                        .defaultData().peakRefreshRate();
             }
             mDefaultPeakRefreshRate = defaultPeakRefreshRate;
         }
@@ -1181,12 +1181,12 @@ public class DisplayModeDirector {
                         continue;
                     }
                     List<SupportedModeData> supportedModes = config
-                            .getRefreshRateData().lowPower().supportedModes();
+                            .getRefreshRateData().lowPowerData().supportedModes();
                     Vote vote;
                     WorkDuration lowPowerWorkDurations = null;
                     if (config.getRefreshRateData() != null) {
                         lowPowerWorkDurations =
-                                config.getRefreshRateData().lowPower().workDurations();
+                                config.getRefreshRateData().lowPowerData().workDurations();
                     }
                     vote = Vote.forVotes(Arrays.asList(
                             Vote.forSupportedRefreshRates(supportedModes),
@@ -1955,7 +1955,7 @@ public class DisplayModeDirector {
         private void loadIdleScreenRefreshRateConfigs(DisplayDeviceConfig displayDeviceConfig) {
             synchronized (mLock) {
                 if (displayDeviceConfig == null || displayDeviceConfig
-                        .getIdleScreenRefreshRateTimeoutLuxThresholdPoint().isEmpty()) {
+                        .getRefreshRateData().idleScreenTimeoutData().thresholds().isEmpty()) {
                     // Setting this to null will let surface flinger know that the idle timer is not
                     // configured in the display configs
                     mIdleScreenRefreshRateConfig = null;
@@ -1964,7 +1964,7 @@ public class DisplayModeDirector {
                 }
                 mIdleScreenRefreshRateTimeoutLuxThresholdPoints =
                         displayDeviceConfig
-                                .getIdleScreenRefreshRateTimeoutLuxThresholdPoint();
+                                .getRefreshRateData().idleScreenTimeoutData().thresholds();
             }
         }
 
@@ -2033,13 +2033,15 @@ public class DisplayModeDirector {
             loadRefreshRateInLowZone(displayDeviceConfig, attemptReadFromFeatureParams);
             mLowDisplayBrightnessThresholds = loadBrightnessThresholds(
                     () -> mConfigParameterProvider.getLowDisplayBrightnessThresholds(),
-                    () -> displayDeviceConfig.getLowDisplayBrightnessThresholds(),
+                    () -> displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                            .displayBrightnessThresholds(),
                     R.array.config_brightnessThresholdsOfPeakRefreshRate,
                     displayDeviceConfig, attemptReadFromFeatureParams,
                     DeviceConfigParsingUtils::displayBrightnessThresholdsIntToFloat);
             mLowAmbientBrightnessThresholds = loadBrightnessThresholds(
                     () -> mConfigParameterProvider.getLowAmbientBrightnessThresholds(),
-                    () -> displayDeviceConfig.getLowAmbientBrightnessThresholds(),
+                    () -> displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                            .ambientBrightnessThresholds(),
                     R.array.config_ambientThresholdsOfPeakRefreshRate,
                     displayDeviceConfig, attemptReadFromFeatureParams,
                     DeviceConfigParsingUtils::ambientBrightnessThresholdsIntToFloat);
@@ -2067,10 +2069,13 @@ public class DisplayModeDirector {
                 refreshRateInLowZone = (displayDeviceConfig == null)
                         ? mContext.getResources().getInteger(
                                 R.integer.config_defaultRefreshRateInZone)
-                        : displayDeviceConfig.getDefaultLowBlockingZoneRefreshRate();
+                        : displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                                .defaultRefreshRate();
             }
             mLowZoneRefreshRateForThermals = displayDeviceConfig == null ? null
-                    : displayDeviceConfig.getLowBlockingZoneThermalMap();
+                    : displayDeviceConfig.getThermalRefreshRateThrottlingData(
+                            displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                                    .thermalMapId());
             mRefreshRateInLowZone = refreshRateInLowZone;
         }
 
@@ -2088,10 +2093,13 @@ public class DisplayModeDirector {
                 refreshRateInHighZone = (displayDeviceConfig == null)
                         ? mContext.getResources().getInteger(
                                 R.integer.config_fixedRefreshRateInHighZone)
-                        : displayDeviceConfig.getDefaultHighBlockingZoneRefreshRate();
+                        : displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                                .defaultRefreshRate();
             }
             mHighZoneRefreshRateForThermals = displayDeviceConfig == null ? null
-                    : displayDeviceConfig.getHighBlockingZoneThermalMap();
+                    : displayDeviceConfig.getThermalRefreshRateThrottlingData(
+                            displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                                    .thermalMapId());
             mRefreshRateInHighZone = refreshRateInHighZone;
         }
 
@@ -2099,13 +2107,15 @@ public class DisplayModeDirector {
                 boolean attemptReadFromFeatureParams) {
             mHighDisplayBrightnessThresholds = loadBrightnessThresholds(
                     () -> mConfigParameterProvider.getHighDisplayBrightnessThresholds(),
-                    () -> displayDeviceConfig.getHighDisplayBrightnessThresholds(),
+                    () -> displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                            .displayBrightnessThresholds(),
                     R.array.config_highDisplayBrightnessThresholdsOfFixedRefreshRate,
                     displayDeviceConfig, attemptReadFromFeatureParams,
                     DeviceConfigParsingUtils::displayBrightnessThresholdsIntToFloat);
             mHighAmbientBrightnessThresholds = loadBrightnessThresholds(
                     () -> mConfigParameterProvider.getHighAmbientBrightnessThresholds(),
-                    () -> displayDeviceConfig.getHighAmbientBrightnessThresholds(),
+                    () -> displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                            .ambientBrightnessThresholds(),
                     R.array.config_highAmbientBrightnessThresholdsOfFixedRefreshRate,
                     displayDeviceConfig, attemptReadFromFeatureParams,
                     DeviceConfigParsingUtils::ambientBrightnessThresholdsIntToFloat);
@@ -2239,13 +2249,15 @@ public class DisplayModeDirector {
                 }
                 mLowDisplayBrightnessThresholds = loadBrightnessThresholds(
                         () -> mConfigParameterProvider.getLowDisplayBrightnessThresholds(),
-                        () -> displayDeviceConfig.getLowDisplayBrightnessThresholds(),
+                        () -> displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                                .displayBrightnessThresholds(),
                         R.array.config_brightnessThresholdsOfPeakRefreshRate,
                         displayDeviceConfig, /* attemptReadFromFeatureParams= */ false,
                         DeviceConfigParsingUtils::displayBrightnessThresholdsIntToFloat);
                 mLowAmbientBrightnessThresholds = loadBrightnessThresholds(
                         () -> mConfigParameterProvider.getLowAmbientBrightnessThresholds(),
-                        () -> displayDeviceConfig.getLowAmbientBrightnessThresholds(),
+                        () -> displayDeviceConfig.getRefreshRateData().lowerBlockingZoneData()
+                                .ambientBrightnessThresholds(),
                         R.array.config_ambientThresholdsOfPeakRefreshRate,
                         displayDeviceConfig, /* attemptReadFromFeatureParams= */ false,
                         DeviceConfigParsingUtils::ambientBrightnessThresholdsIntToFloat);
@@ -2285,13 +2297,15 @@ public class DisplayModeDirector {
                 }
                 mHighDisplayBrightnessThresholds = loadBrightnessThresholds(
                         () -> mConfigParameterProvider.getLowDisplayBrightnessThresholds(),
-                        () -> displayDeviceConfig.getHighDisplayBrightnessThresholds(),
+                        () -> displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                                .displayBrightnessThresholds(),
                         R.array.config_highDisplayBrightnessThresholdsOfFixedRefreshRate,
                         displayDeviceConfig, /* attemptReadFromFeatureParams= */ false,
                         DeviceConfigParsingUtils::displayBrightnessThresholdsIntToFloat);
                 mHighAmbientBrightnessThresholds = loadBrightnessThresholds(
                         () -> mConfigParameterProvider.getHighAmbientBrightnessThresholds(),
-                        () -> displayDeviceConfig.getHighAmbientBrightnessThresholds(),
+                        () -> displayDeviceConfig.getRefreshRateData().higherBlockingZoneData()
+                                .ambientBrightnessThresholds(),
                         R.array.config_highAmbientBrightnessThresholdsOfFixedRefreshRate,
                         displayDeviceConfig, /* attemptReadFromFeatureParams= */ false,
                         DeviceConfigParsingUtils::ambientBrightnessThresholdsIntToFloat);
@@ -2391,8 +2405,8 @@ public class DisplayModeDirector {
                 config = mDefaultDisplayDeviceConfig;
             }
             return config != null
-                    && config.isArrSupportEnabled()
-                    && !config.getRefreshRateData().lowerBlockingZone()
+                    && config.getRefreshRateData().arrData().enabled()
+                    && !config.getRefreshRateData().lowerBlockingZoneData()
                     .supportedModes().isEmpty();
         }
 
@@ -2559,7 +2573,7 @@ public class DisplayModeDirector {
             if (insideLowZone) {
                 if (hasLowLightArrConfig()) {
                     refreshRateVote = Vote.forSupportedRefreshRates(mDefaultDisplayDeviceConfig
-                            .getRefreshRateData().lowerBlockingZone().supportedModes());
+                            .getRefreshRateData().lowerBlockingZoneData().supportedModes());
                 } else {
                     refreshRateVote = Vote.forPhysicalRefreshRates(
                             mRefreshRateInLowZone, mRefreshRateInLowZone);
@@ -3124,7 +3138,7 @@ public class DisplayModeDirector {
         private int getRefreshRateInHbmHdr(DisplayDeviceConfig displayDeviceConfig) {
             return getRefreshRate(
                     () -> mConfigParameterProvider.getRefreshRateInHbmHdr(),
-                    () -> displayDeviceConfig.getRefreshRateData().defaults()
+                    () -> displayDeviceConfig.getRefreshRateData().defaultData()
                             .refreshRateInHbmHdr(),
                     R.integer.config_defaultRefreshRateInHbmHdr,
                     displayDeviceConfig
@@ -3134,7 +3148,7 @@ public class DisplayModeDirector {
         private int getRefreshRateInHbmSunlight(DisplayDeviceConfig displayDeviceConfig) {
             return getRefreshRate(
                     () -> mConfigParameterProvider.getRefreshRateInHbmSunlight(),
-                    () -> displayDeviceConfig.getRefreshRateData().defaults()
+                    () -> displayDeviceConfig.getRefreshRateData().defaultData()
                             .refreshRateInHbmSunlight(),
                     R.integer.config_defaultRefreshRateInHbmSunlight,
                     displayDeviceConfig

@@ -54,7 +54,7 @@ class ListOfPackageProcessorTest {
                             resolutionMechanism = @ListResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<List<PackageIdentifier>> SIMPLE_PACKAGE_LIST_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_PACKAGE_LIST_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_PACKAGE_LIST_POLICY");
                 """
             )
 
@@ -113,7 +113,7 @@ class ListOfPackageProcessorTest {
                         )
                 )
                 public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Only one resolution mechanism can be selected",
         )
@@ -133,7 +133,7 @@ class ListOfPackageProcessorTest {
                         resolutionMechanism = @ListResolutionMechanism()
                 )
                 public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Resolution mechanism can not be empty",
         )
@@ -155,7 +155,7 @@ class ListOfPackageProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(custom=true)
                         )
                         public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListResolutionMechanism()
@@ -182,7 +182,7 @@ class ListOfPackageProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(union=true)
                         )
                         public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListResolutionMechanism()
@@ -210,7 +210,7 @@ class ListOfPackageProcessorTest {
                                 maxListLength = 10
                         )
                         public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListMetadata()
@@ -235,7 +235,7 @@ class ListOfPackageProcessorTest {
                                 resolutionMechanism = @ListResolutionMechanism(union=true)
                         )
                         public static final PolicyIdentifier<List<PackageIdentifier>> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getListMetadata()

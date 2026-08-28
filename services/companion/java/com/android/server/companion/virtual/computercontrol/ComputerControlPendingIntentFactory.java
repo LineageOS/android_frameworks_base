@@ -70,7 +70,6 @@ public interface ComputerControlPendingIntentFactory {
      */
     @Nullable
     default IntentSender createConsentIntentSender(
-            @Nullable AppInteractionAccessServiceInterface appInteractionAccessService,
             @NonNull Context context, int agentUid, @NonNull String agentPackageName,
             @NonNull List<String> targetPackages, int userId, boolean hasCrossDeviceAuthMessage,
             @NonNull Executor executor, @NonNull Consumer<Boolean> consentResultCallback) {
@@ -78,7 +77,8 @@ public interface ComputerControlPendingIntentFactory {
                 && computerControlConsentMigration();
         if (useAppInteractionService) {
             final AppInteractionAccessServiceInterface service =
-                    Objects.requireNonNull(appInteractionAccessService);
+                    Objects.requireNonNull(
+                            LocalServices.getService(AppInteractionAccessServiceInterface.class));
             int resolvedDisplayId = resolveDisplayId(context, agentUid);
             // App interaction service adds NEW_TASK flag if we pass "displayId". We need to pass
             // display ID for cases where agent is on virtual display or in background (i.e. cross
@@ -98,7 +98,8 @@ public interface ComputerControlPendingIntentFactory {
                             displayId,
                             executor,
                             accessResults -> handleAppInteractionAccessResults(
-                                    accessResults, consentResultCallback, targetPackages.size())));
+                                    accessResults, consentResultCallback,
+                                    targetPackages.size())));
         } else {
             ResultReceiver resultReceiver = new ResultReceiver(null) {
                 @Override

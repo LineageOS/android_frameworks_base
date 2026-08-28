@@ -3793,7 +3793,7 @@ public class NotificationStackScrollLayout
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
                 if (StatusBarHeadline.isEnabled() && !isHeadsUp) {
-                    mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
+                    mController.onOriginAnimationAborted(row, /* chip= */ null, /* cuj= */ null);
                     mController.removeActiveHun(row.getKey());
                 }
                 continue;
@@ -3854,7 +3854,7 @@ public class NotificationStackScrollLayout
                 }
             } else {
                 if (StatusBarHeadline.isEnabled() && !isHeadsUp) {
-                    mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
+                    mController.onOriginAnimationAborted(row, /* chip= */ null, /* cuj= */ null);
                 }
 
                 ExpandableViewState viewState = row.getViewState();

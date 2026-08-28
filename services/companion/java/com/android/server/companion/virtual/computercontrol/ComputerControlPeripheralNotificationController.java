@@ -38,6 +38,7 @@ import android.util.ArrayMap;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoParseException;
+import android.widget.Toast;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -46,6 +47,7 @@ import com.android.server.LocalServices;
 import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +68,7 @@ final class ComputerControlPeripheralNotificationController implements
     @VisibleForTesting
     static final int MAX_PENDING_NOTIFICATIONS = 20;
     @VisibleForTesting
-    static final long ENTRY_TTL_MS = 60000L;
+    static final long ENTRY_TTL_MS = 3600000L;
     private final CompanionDeviceManager mCompanionDeviceManager;
 
     private final BoundedShortLivedMap<NotificationKey, NotificationEntry>
@@ -107,7 +109,7 @@ final class ComputerControlPeripheralNotificationController implements
     public void onMessageReceived(int associationId, byte[] message) {
         Slog.v(TAG, "onMessageReceived called for associationId " + associationId);
         try {
-            final ProtoInputStream proto = new ProtoInputStream(message);
+            final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(message));
             String agentPackageName = null;
             int sessionState = ComputerControlCrossDevicePayloadProto.UNKNOWN;
             int userId = UserHandle.USER_SYSTEM;
@@ -169,6 +171,13 @@ final class ComputerControlPeripheralNotificationController implements
         for (int i = 0; i < activeKeys.size(); i++) {
             makeNotificationDismissible(activeKeys.get(i));
         }
+
+        if (activeKeys.isEmpty()) {
+            Slog.i(TAG, "onAgentConnectionStopped: No computercontrol session for associationId "
+                    + associationId);
+            return;
+        }
+        showToastForDisconnection(associationId);
     }
 
     void setComputerControlPeripheralNotification(@NonNull UUID token,
@@ -256,6 +265,31 @@ final class ComputerControlPeripheralNotificationController implements
         return false;
     }
 
+    private void showToastForDisconnection(int associationId) {
+        final AssociationInfo info = Binder.withCleanCallingIdentity(() -> {
+            final List<AssociationInfo> associations =
+                    mCompanionDeviceManager.getAllAssociations();
+            for (int j = 0; j < associations.size(); j++) {
+                if (associations.get(j).getId() == associationId) {
+                    return associations.get(j);
+                }
+            }
+            return null;
+        });
+        if (info == null || info.getDisplayName() == null) {
+            Slog.e(TAG,
+                    "showToastForDisconnection: No valid association found for "
+                            + "associationId " + associationId);
+            return;
+        }
+        final String deviceName = info.getDisplayName().toString();
+        final String text = mContext.getString(
+                com.android.internal.R.string.computer_control_text_disconnected,
+                deviceName);
+        mContext.getMainExecutor().execute(() ->
+                Toast.makeText(mContext, text, Toast.LENGTH_LONG).show());
+    }
+
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private int getAssociationIdFromToken(@NonNull UUID token) {
         final AssociationInfo info =
@@ -293,8 +327,11 @@ final class ComputerControlPeripheralNotificationController implements
                 if (oldActive != null) {
                     oldActive.unlinkToDeath();
                 }
-            } else {
-                notificationEntry = mActiveAgentNotificationMap.get(key);
+            } else if (mActiveAgentNotificationMap.containsKey(key)) {
+                Slog.v(TAG, "showNotification: Notification is already active for agent package "
+                        + key.packageName() + ", associationId " + key.associationId()
+                        + ", userId " + key.userId());
+                return;
             }
         }
         if (notificationEntry == null) {

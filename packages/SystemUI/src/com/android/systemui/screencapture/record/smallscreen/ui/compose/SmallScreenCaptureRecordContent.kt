@@ -20,7 +20,6 @@ package com.android.systemui.screencapture.record.smallscreen.ui.compose
 
 import android.annotation.StringRes
 import android.graphics.Region
-import android.view.ViewTreeObserver.InternalInsetsInfo
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.BackEventCompat
@@ -74,7 +73,6 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -120,10 +118,12 @@ import com.android.systemui.screencapture.record.smallscreen.shared.model.Palett
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.CameraBackgroundPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.MarkupColorPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.TouchableBounds
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.TouchableBoundsViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.isBackEnabled
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.setEmpty
 import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
-import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -150,6 +150,7 @@ constructor(
     private val cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
     private val cameraTransformationViewModelFactory:
         ScreenCaptureCameraTransformationViewModel.Factory,
+    private val touchableBoundsViewModelFactory: TouchableBoundsViewModel.Factory,
 ) : ScreenCaptureContent {
 
     companion object {
@@ -171,23 +172,15 @@ constructor(
             contentDescriptionRes = viewModel.state.details.contentDescriptionRes,
             isFocusable = windowState.isWindowFocusable,
         )
-
         val viewTreeObserver = window?.decorView?.viewTreeObserver
-        val toolbarBounds = remember { Region.obtain() }
-        val paletteBounds = remember { Region.obtain() }
-        val settingsBounds = remember { Region.obtain() }
-        val cameraBounds = remember { Region.obtain() }
-        val dimBounds = remember { Region.obtain() }
-        LaunchedEffect(viewTreeObserver) {
-            viewTreeObserver?.listenToComputeInternalInsets {
-                setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-                touchableRegion.op(toolbarBounds, Region.Op.UNION)
-                touchableRegion.op(paletteBounds, Region.Op.UNION)
-                touchableRegion.op(settingsBounds, Region.Op.UNION)
-                touchableRegion.op(cameraBounds, Region.Op.UNION)
-                touchableRegion.op(dimBounds, Region.Op.UNION)
+        val touchableBoundsViewModel: TouchableBoundsViewModel =
+            rememberViewModel(
+                traceName = "SmallScreenCaptureRecordContent#touchableBoundsViewModel",
+                key = viewTreeObserver ?: Unit,
+            ) {
+                touchableBoundsViewModelFactory.create(viewTreeObserver)
             }
-        }
+
         var predictiveBackProgress: Float by remember { mutableFloatStateOf(0f) }
         PredictiveBackHandler(enabled = windowState.isBackEnabled) { progress: Flow<BackEventCompat>
             ->
@@ -207,14 +200,14 @@ constructor(
                         isVisible =
                             with(visibilityTransition.currentState) {
                                 shouldShowToolbar && !shouldShowOverlay
-                            },
-                        region = dimBounds,
+                            } && !viewModel.isRecording,
+                        region = touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Dim),
                         onClick = { viewModel.dismiss() },
                     )
                     .fillMaxSize(),
         ) {
             if (!visibilityTransition.currentState.shouldShowOverlay) {
-                SideEffect { cameraBounds.setEmpty() }
+                SideEffect { touchableBoundsViewModel.setEmpty(TouchableBounds.Camera) }
             }
             val isTooltipVisible = viewModel.tooltip is CameraTooltip.Visible
             visibilityTransition.AnimatedVisibility(
@@ -227,7 +220,8 @@ constructor(
                 ScreenCaptureOverlayUi(
                     cameraViewModelFactory = cameraViewModelFactory,
                     cameraTransformationViewModelFactory = cameraTransformationViewModelFactory,
-                    cameraTouchableRegion = cameraBounds,
+                    cameraTouchableRegion =
+                        touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Camera),
                     tooltip = viewModel.tooltip,
                     onDismissTooltip = { viewModel.setTooltip(CameraTooltip.Invisible) },
                     modifier =
@@ -235,7 +229,8 @@ constructor(
                             .fillMaxSize()
                             .dim(
                                 isVisible = isTooltipVisible,
-                                region = dimBounds,
+                                region =
+                                    touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Dim),
                                 onClick = {
                                     /* do nothing. Only a corresponding action can dismiss a tooltip */
                                 },
@@ -283,9 +278,12 @@ constructor(
             ) {
                 Toolbar(
                     viewModel = viewModel,
-                    toolbarBounds = toolbarBounds,
-                    paletteBounds = paletteBounds,
-                    settingsBounds = settingsBounds,
+                    toolbarBounds =
+                        touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Toolbar),
+                    paletteBounds =
+                        touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Palette),
+                    settingsBounds =
+                        touchableBoundsViewModel.getBoundsRegion(TouchableBounds.Settings),
                     shouldFillBounds = viewTreeObserver != null,
                     modifier =
                         Modifier.testTag(TOOLBAR_TEST_TAG)
@@ -297,6 +295,15 @@ constructor(
                             )
                             .padding(horizontal = 16.dp),
                 )
+            }
+            with(visibilityTransition.currentState) {
+                SideEffect(shouldShowToolbar) {
+                    if (!shouldShowToolbar) {
+                        touchableBoundsViewModel.setEmpty(TouchableBounds.Toolbar)
+                        touchableBoundsViewModel.setEmpty(TouchableBounds.Settings)
+                        touchableBoundsViewModel.setEmpty(TouchableBounds.Palette)
+                    }
+                }
             }
         }
     }

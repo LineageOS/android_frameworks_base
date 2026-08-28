@@ -27,7 +27,7 @@ import static android.hardware.display.ColorDisplayManager.VENDOR_COLOR_MODE_RAN
 import static android.hardware.display.ColorDisplayManager.VENDOR_COLOR_MODE_RANGE_MIN;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserHandle.getCallingUserId;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 
 import static com.android.server.display.color.DisplayTransformManager.LEVEL_COLOR_MATRIX_NIGHT_DISPLAY;
 
@@ -207,7 +207,7 @@ public final class ColorDisplayService extends SystemService {
 
     private final Object mCctTintApplierLock = new Object();
 
-    private final boolean mVisibleBackgroundUsersEnabled;
+    private final boolean mVisibleBackgroundFullUsersEnabled;
     private final UserManagerService mUserManager;
 
     private Spline mEvenDimmerSpline;
@@ -222,7 +222,7 @@ public final class ColorDisplayService extends SystemService {
         super(context);
         mReduceBrightColorsTintController = rbcController;
         mHandler = new TintHandler(DisplayThread.get().getLooper());
-        mVisibleBackgroundUsersEnabled = isVisibleBackgroundUsersEnabled();
+        mVisibleBackgroundFullUsersEnabled = isVisibleBackgroundFullUsersEnabled();
         mUserManager = UserManagerService.getInstance();
     }
 
@@ -2448,7 +2448,7 @@ public final class ColorDisplayService extends SystemService {
      * user is permitted to set the color transform.
      */
     private void enforceValidCallingUser(String method) {
-        if (!mVisibleBackgroundUsersEnabled) {
+        if (!mVisibleBackgroundFullUsersEnabled) {
             return;
         }
 

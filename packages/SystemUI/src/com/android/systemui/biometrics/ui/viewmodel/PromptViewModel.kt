@@ -257,7 +257,8 @@ constructor(
     /** Event fired to the view indicating a [HapticsToPlay] */
     val hapticsToPlay = _hapticsToPlay.asStateFlow()
 
-    val isDesktop = context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+    val isDesktop: Boolean
+        get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
 
     /** The current position of the prompt */
     val position: Flow<PromptPosition> =
@@ -271,6 +272,12 @@ constructor(
             ) { promptKind, isLargeScreen, isExtraLargeScreen, rotation, fallbackShowing, modalities
                 ->
                 when {
+                    promptKind.isTwoPaneLandscapeBiometric() ->
+                        if (rotation == DisplayRotation.ROTATION_270) {
+                            PromptPosition.Left
+                        } else {
+                            PromptPosition.Right
+                        }
                     isDesktop -> PromptPosition.Center
                     isExtraLargeScreen && !modalities.hasUdfps -> PromptPosition.Center
                     isLargeScreen ||

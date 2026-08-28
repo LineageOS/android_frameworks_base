@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -41,15 +42,22 @@ public class ToastPresenter {
                 .post(() -> Toast.makeText(mContext, message, Toast.LENGTH_LONG).show());
     }
 
+    /** Shows a toast when a clip is transferred to nearby devices (phone/tablet only). */
+    public void showTransferredToast() {
+        PackageManager pm = mContext.getPackageManager();
+        if (pm != null && pm.hasSystemFeature(PackageManager.FEATURE_PC)) {
+            return;
+        }
+        showToast(mContext.getString(R.string.universal_clipboard_transferred_to_nearby_devices));
+    }
+
     /** Shows a toast when a clip is accessed. */
-    public void showClipAccessedToast(
-            @NonNull UniversalClipboardClipAccessedMessage message) {
+    public void showClipAccessedToast(@NonNull UniversalClipboardClipAccessedMessage message) {
         String deviceName = message.deviceName();
         String appName = message.appName();
 
         CharSequence toastMessage;
-        if (message.accessType()
-                == android.companion.UniversalClipboardClipAccessedMessage.USER) {
+        if (message.accessType() == android.companion.UniversalClipboardClipAccessedMessage.USER) {
             toastMessage =
                     mContext.getString(
                             R.string.universal_clipboard_clip_accessed_by_user_from_remote_devices,

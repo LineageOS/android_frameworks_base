@@ -58,7 +58,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
-import java.util.ArrayList;
 import java.util.concurrent.Executor;
 
 @SmallTest
@@ -106,7 +105,9 @@ public class LogicalDisplayTest {
 
         DisplayDeviceConfig mockDisplayDeviceConfig = mock(DisplayDeviceConfig.class);
         when(mDisplayDevice.getDisplayDeviceConfig()).thenReturn(mockDisplayDeviceConfig);
-        when(mockDisplayDeviceConfig.getFrameRateVelocityMapping()).thenReturn(new ArrayList<>());
+        when(mockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
+                com.android.server.display.config
+                        .DisplayDeviceConfigTestUtilsKt.createRefreshRateData());
 
         // Disable binder caches in this process.
         PropertyInvalidatedCache.disableForTestMode();

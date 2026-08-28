@@ -75,6 +75,16 @@ flag {
 }
 
 flag {
+    name: "animation_library_stable_spring_pivot"
+    namespace: "systemui"
+    description: "Stabilizing the animation pivot and avoiding its update during spring animations so that dynamic end state updates do not cause coordinate jumps."
+    bug: "541072835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "aod_notif_icon_outline"
     namespace: "systemui"
     description: "Adds a hairline circle around the app icon for promoted notifications on AOD."

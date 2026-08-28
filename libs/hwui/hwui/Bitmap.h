@@ -115,6 +115,7 @@ public:
                                     size_t size, bool readOnly,
                                     uint64_t id = UNDEFINED_BITMAP_ID,
                                     uint64_t sourceId = UNDEFINED_SOURCE_ID);
+    static sk_sp<Bitmap> createFromAshmem(const SkImageInfo& info, int fd, bool readOnly);
     static sk_sp<Bitmap> createFrom(const SkImageInfo&, SkPixelRef&);
 
     int rowBytesAsPixels() const { return rowBytes() >> mInfo.shiftPerPixel(); }
@@ -127,10 +128,6 @@ public:
     uint64_t getId() const {
         return mId;
     }
-
-#if HAS_OOPR_INCLUDE
-    OoprBitmapHandle getOoprBitmapHandle() const { return OoprBitmapHandle{.id = mId}; }
-#endif
 
     uint64_t getSourceId() const { return mSourceId; }
     void setSourceId(uint64_t sourceId) { mSourceId = sourceId; }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.logging.InstanceIdSequence
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
@@ -53,8 +54,14 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val userRepository: UserRepository,
 ) : CoreStartable {
+    var onTransitionEnd: (TransitionState.Transition) -> Unit = {}
+
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
-    val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
+    val stlState =
+        HoistedSceneTransitionLayoutState(
+            initialScene = AgentIconStl.Scenes.Gone,
+            onTransitionEnd = { transition -> onTransitionEnd(transition) },
+        )
 
     /**
      * Represents the default state that should be used if no on-demand agent tasks have been sent.

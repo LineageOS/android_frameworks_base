@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ടാബ്‌ലെറ്റ് സ്റ്റോറേജ്  കഴിഞ്ഞു. ഇടം ശൂന്യമാക്കാൻ ചില ഫയലുകൾ ഇല്ലാതാക്കുക."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"വാച്ചിലെ സ്റ്റോറേജ്  നിറഞ്ഞു. ഇടം ശൂന്യമാക്കാൻ കുറച്ച് ഫയലുകൾ ഇല്ലാതാക്കുക."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV ഉപകരണ സ്‌റ്റോറേജ് നിറഞ്ഞിരിക്കുന്നു. ഇടമുണ്ടാക്കാൻ കുറച്ച് ഫയലുകൾ ഇല്ലാതാക്കുക."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"ഉപകരണ സ്‌റ്റോറേജ് നിറഞ്ഞു. ഇടമുണ്ടാക്കാൻ കുറച്ച് ഫയലുകൾ ഇല്ലാതാക്കുക."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ഫോൺ സ്റ്റോറേജ്  കഴിഞ്ഞു. ഇടം ശൂന്യമാക്കാൻ ചില ഫയലുകൾ ഇല്ലാതാക്കുക."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{സർട്ടിഫിക്കറ്റ് അതോറിറ്റി ഇൻസ്റ്റാൾ ചെയ്തു}other{സർട്ടിഫിക്കറ്റ് അതോറിറ്റികൾ ഇൻസ്റ്റാൾ ചെയ്തു}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"അജ്ഞാത മൂന്നാം കക്ഷി നിരീക്ഷിക്കാം"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"നിങ്ങളുടെ ടാബ്‌ലെറ്റ് ഷട്ട്‌ഡൗൺ ചെയ്യും."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"നിങ്ങളുടെ Android TV ഓഫാകും."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"നിങ്ങളുടെ വാച്ച് ഷട്ട്ഡൗൺ ചെയ്യും."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"നിങ്ങളുടെ ഉപകരണം ഷട്ട് ഡൗൺ ചെയ്യും."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"നിങ്ങളുടെ ഫോൺ ഷട്ട്‌ഡൗൺ ചെയ്യും."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"നിങ്ങൾക്ക് ഷട്ട് ഡൗൺ ചെയ്യണോ?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"സുരക്ഷിത മോഡിലേക്ക് റീബൂട്ടുചെയ്യുക"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ഉപകരണത്തിലേക്ക് കണക്റ്റുചെയ്യുക"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"സ്‌ക്രീൻ ഉപകരണത്തിലേക്ക് കാസ്റ്റുചെയ്യുക"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"ഉപകരണങ്ങൾക്കായി തിരയുന്നു…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"കാസ്റ്റ് ചെയ്യുമ്പോൾ, സൂക്ഷ്‌മമായി കൈകാര്യം ചെയ്യേണ്ട അറിയിപ്പുകൾ ഒഴികെ, നിങ്ങളുടെ സ്ക്രീനും ഉപകരണ ഓഡിയോയും പങ്കിടും. വ്യക്തിപരമായ വിവരങ്ങൾ പ്രദർശിപ്പിക്കുമ്പോൾ ശ്രദ്ധിക്കുക."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ക്രമീകരണം"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"വിച്ഛേദിക്കുക"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"സ്‌കാൻ ചെയ്യുന്നു..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'ശല്യപ്പെടുത്തരുത്\' സമന്വയിപ്പിക്കൽ"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ശല്യപ്പെടുത്തരുത്"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"സമീപമുള്ള ഉപകരണത്തിൽ നിന്ന് സമന്വയിപ്പിച്ചത്"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിലെ ടാസ്‌ക് ഓട്ടോമേറ്റ് ചെയ്യുന്നു"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g> ഓട്ടോമേറ്റ് ചെയ്യുന്നു"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"ടാസ്‌ക് നിർത്തുക"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിൽ നിന്ന് ഡിസ്കണക്റ്റ് ചെയ്തു"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ക്രോസ്-ഡിവൈസ് സ്ക്രീൻ ഓട്ടോമേഷൻ"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"നിങ്ങളുടെ സമന്വയിപ്പിച്ച ഉപകരണങ്ങളിലേക്ക് പകർത്തി"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിലെ നിങ്ങളുടെ ക്ലിപ്പ്ബോർഡിൽ നിന്ന് ഒട്ടിച്ചു"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> എന്നതിലെ നിങ്ങളുടെ ക്ലിപ്പ്ബോർഡിൽ നിന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> ഒട്ടിച്ചു"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"സ്റ്റോർ നില മാറ്റി"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ഈ ആപ്പ് സ്റ്റോർ ഇപ്പോൾ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടില്ല. &lt;a href=%1$s&gt;കൂടുതലറിയുക&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ഈ ആപ്പ് സ്റ്റോർ ഇപ്പോൾ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടില്ല."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ഓർമ്മിക്കുക"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും മാനേജ് ചെയ്യാനും ഈ ആപ്പിന് അനുമതിയുണ്ട്. "<annotation id="settings_link">"ക്രമീകരണത്തിൽ"</annotation>" നിങ്ങളുടെ മുൻഗണന അപ്ഡേറ്റ് ചെയ്യാം"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"അടയ്ക്കുക"</string>
@@ -2829,8 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"മനസ്സിലായി"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"സുരക്ഷയും സ്വകാര്യതയും"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"സ്മാർട്ട് അസിസ്റ്റൻസ് ഓണാണ്"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"നിങ്ങളുടെ സ്ക്രീനിലുള്ള കാര്യങ്ങൾ, അറിയിപ്പുകൾ, ലൊക്കേഷൻ എന്നിവ അടിസ്ഥാനമാക്കി നിങ്ങൾക്ക് വ്യക്തിപരമാക്കിയ നിർദ്ദേശങ്ങൾ ലഭിക്കുന്നു"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"വീണ്ടും കാണിക്കരുത്"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ക്രോസ് ഡിവൈസ് വിശ്വസ്‌തത"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ക്രോസ് ഡിവൈസ് വിശ്വസ്‌ത ഏജന്റ്"</string>

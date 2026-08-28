@@ -19,8 +19,6 @@ package com.android.systemui.accessibility.shortcutchooser.ui.viewmodel
 import android.content.Context
 import android.util.Log
 import android.view.Display.INVALID_DISPLAY
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType
 import com.android.systemui.accessibility.shortcutchooser.domain.interactor.ShortcutChooserDialogInteractor
@@ -35,7 +33,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
 
 /** ViewModel for the set of Shortcut Chooser dialogs. */
@@ -61,8 +58,8 @@ constructor(
             launchTraced { interactor.dialogRequest.collect { onDialogRequest(it) } }
             launchTraced {
                 dialogType
-                    .filter { it == DialogType.TOGGLE_TARGETS }
-                    .collect { updateEditButtonVisibility() }
+                    .filter { it == DialogType.TOGGLE_TARGETS || it == DialogType.NAV_BAR_CHOOSER }
+                    .collect { updateEditButtonVisibility(it) }
             }
             awaitCancellation()
         }
@@ -98,11 +95,7 @@ constructor(
             applicationContext = applicationContext,
         )
 
-    val accessibilityButtonTargetComponent: String? by
-        interactor.accessibilityButtonTargetComponent.hydratedStateOf(null)
-
-    suspend fun setAccessibilityButtonTargetComponent(target: String) =
-        interactor.setAccessibilityButtonTargetComponent(target)
+    val accessibilityButtonTargetComponent = interactor.accessibilityButtonTargetComponent
 
     fun enableShortcutForTarget(
         enable: Boolean,
@@ -133,7 +126,11 @@ constructor(
         if (assignedTargetsCount < 2) {
             dismissDialog()
         } else {
-            _dialogType.value = DialogType.TOGGLE_TARGETS
+            if (android.view.accessibility.Flags.a11yButtonUsabilityImprovements()) {
+                setDialogFromShortcutType(shortcutType)
+            } else {
+                _dialogType.value = DialogType.TOGGLE_TARGETS
+            }
         }
     }
 
@@ -141,15 +138,33 @@ constructor(
     /** Whether the edit button should be shown on the Toggle Targets dialog. */
     val isEditButtonVisible = _isEditButtonVisible.asStateFlow()
 
-    private suspend fun updateEditButtonVisibility() {
+    private suspend fun updateEditButtonVisibility(dialogType: DialogType) {
+        val isValidDialogType =
+            when (dialogType) {
+                DialogType.TOGGLE_TARGETS -> true
+                else -> android.view.accessibility.Flags.a11yButtonUsabilityImprovements()
+            }
+
         _isEditButtonVisible.value =
-            interactor.isCompletedFullUser() && !keyguardInteractor.isKeyguardCurrentlyShowing()
+            interactor.isCompletedFullUser() &&
+                !keyguardInteractor.isKeyguardCurrentlyShowing() &&
+                isValidDialogType
     }
 
     private suspend fun onDialogRequest(requestModel: DialogRequestModel) {
         _dialogRequest.value = requestModel
 
-        val shortcutType = requestModel.shortcutType
+        setDialogFromShortcutType(requestModel.shortcutType)
+    }
+
+    private suspend fun setDialogFromShortcutType(shortcutType: Int) {
+        if (
+            android.view.accessibility.Flags.a11yButtonUsabilityImprovements() &&
+                shortcutType == UserShortcutType.GESTURE
+        ) {
+            _dialogType.value = DialogType.NAV_BAR_CHOOSER
+            return
+        }
 
         if (shortcutType == UserShortcutType.SOFTWARE) {
             _dialogType.value = DialogType.NAV_BAR_CHOOSER

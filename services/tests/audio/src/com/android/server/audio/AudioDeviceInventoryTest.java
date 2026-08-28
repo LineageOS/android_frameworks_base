@@ -16,6 +16,8 @@
 package com.android.server.audio;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -29,8 +31,8 @@ import android.content.Context;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
 import android.media.AudioSystem;
-import android.platform.test.annotations.Presubmit;
 import android.os.PowerManager;
+import android.platform.test.annotations.Presubmit;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -120,6 +122,123 @@ public class AudioDeviceInventoryTest {
                 () ->  mDevInventory.onSetBtActiveDevice(/*btInfo*/ btInfo,
                     /*codec*/ AudioSystem.AUDIO_FORMAT_DEFAULT, AudioManager.STREAM_MUSIC));
         assertEquals(1, mDevInventory.getConnectedDevices().size());
+    }
+
+    @Test
+    public void testAddAudioDeviceWithCategoryInInventory_addsAllProfiles() {
+        Log.i(TAG, "starting testAddAudioDeviceWithCategoryInInventory_addsAllProfiles");
+        String address = mFakeBtDevice.getAddress();
+
+        mDevInventory.addAudioDeviceWithCategoryInInventoryIfNeeded(
+                address, AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES, false /*isFixed*/);
+
+        AdiDeviceState a2dpState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
+        assertNotNull("A2DP state should exist", a2dpState);
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                a2dpState.getAudioDeviceCategory());
+
+        AdiDeviceState bleState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLE_HEADSET);
+        assertNotNull("BLE state should exist", bleState);
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                bleState.getAudioDeviceCategory());
+
+        AdiDeviceState scoState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_SCO);
+        assertNotNull("SCO state should exist", scoState);
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                scoState.getAudioDeviceCategory());
+    }
+
+    @Test
+    public void testSynchronizeDeviceProfilesInInventory_preservesKnownCategory() {
+        Log.i(TAG, "starting testSynchronizeDeviceProfilesInInventory_preservesKnownCategory");
+        String address = mFakeBtDevice.getAddress();
+
+        // 1. Existing A2DP profile with user-configured category
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                /*userDefined=*/true, /*isFixed=*/false);
+
+        // 2. SCO profile connects and creates state with UNKNOWN category
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN,
+                /*userDefined=*/false, /*isFixed=*/false);
+        AdiDeviceState scoState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_SCO);
+        assertNotNull("SCO state should exist", scoState);
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN,
+                scoState.getAudioDeviceCategory());
+
+        // 3. Synchronize device profiles triggered by SCO state update
+        mDevInventory.onSynchronizeAdiDevicesInInventory(scoState);
+
+        // 4. Verify A2DP category was not wiped to UNKNOWN
+        AdiDeviceState a2dpState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
+        assertNotNull("A2DP state should exist", a2dpState);
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                a2dpState.getAudioDeviceCategory());
+
+        // 5. Verify SCO state inherited the known category from A2DP
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                scoState.getAudioDeviceCategory());
+    }
+
+    @Test
+    public void testSynchronizeDeviceProfilesInInventory_syncsAllProfilesForAddress() {
+        Log.i(TAG, "starting testSynchronizeDeviceProfilesInInventory_syncsAllProfilesForAddress");
+        String address = mFakeBtDevice.getAddress();
+
+        // Add A2DP, BLE, and SCO profiles with UNKNOWN category
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN,
+                /*userDefined=*/false, /*isFixed=*/false);
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLE_HEADSET, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN,
+                /*userDefined=*/false, /*isFixed=*/false);
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_UNKNOWN,
+                /*userDefined=*/false, /*isFixed=*/false);
+
+        AdiDeviceState a2dpState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
+        AdiDeviceState bleState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLE_HEADSET);
+        AdiDeviceState scoState = mDevInventory.findBtDeviceStateForAddress(
+                address, AudioSystem.DEVICE_OUT_BLUETOOTH_SCO);
+
+        // User updates A2DP category to SPEAKER
+        a2dpState.setAudioDeviceCategory(AudioManager.AUDIO_DEVICE_CATEGORY_SPEAKER);
+        mDevInventory.onSynchronizeAdiDevicesInInventory(a2dpState);
+
+        // Verify both BLE and SCO profiles were synchronized in one pass
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_SPEAKER,
+                bleState.getAudioDeviceCategory());
+        assertEquals(AudioManager.AUDIO_DEVICE_CATEGORY_SPEAKER,
+                scoState.getAudioDeviceCategory());
+    }
+
+    @Test
+    public void testIsBluetoothAudioDeviceCategoryFixed_sco() {
+        Log.i(TAG, "starting testIsBluetoothAudioDeviceCategoryFixed_sco");
+        String address = mFakeBtDevice.getAddress();
+
+        assertFalse(mDevInventory.isBluetoothAudioDeviceCategoryFixed(address));
+
+        // Add SCO profile marked as fixed
+        mDevInventory.addAudioDeviceInInventoryIfNeeded(
+                AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, address, "",
+                AudioManager.AUDIO_DEVICE_CATEGORY_HEADPHONES,
+                /*userDefined=*/false, /*isFixed=*/true);
+
+        assertTrue(mDevInventory.isBluetoothAudioDeviceCategoryFixed(address));
     }
 
     // TODO add test for hearing aid

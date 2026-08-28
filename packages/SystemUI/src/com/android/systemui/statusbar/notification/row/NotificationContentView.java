@@ -421,9 +421,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         // TODO(b/182314698): Move the following logic (selectLayout and smart suggestion reporting)
         //  to onMeasure. This requires switching to getMeasuredHeight and revisiting the logic
         //  called earlier in this method.
-        if (android.app.Flags.accurateSmartSuggestionsLogging()) {
-            reportSmartSuggestionsVisible();
-        }
+        reportSmartSuggestionsVisible();
 
         updateExpandButtonsDuringLayout(mExpandable, /* duringLayout= */ true);
     }
@@ -1694,32 +1692,6 @@ public class NotificationContentView extends FrameLayout implements Notification
             applyExternalSmartReplyState(mExpandedChild, mCurrentSmartReplyState);
             mExpandedSmartReplyView = applySmartReplyView(mExpandedChild, mCurrentSmartReplyState,
                     mContainingNotification, mSbn, mExpandedInflatedSmartReplies);
-            if (!android.app.Flags.accurateSmartSuggestionsLogging()) {
-                if (mExpandedSmartReplyView != null) {
-                    SmartReplyView.SmartReplies smartReplies =
-                            mCurrentSmartReplyState.getSmartReplies();
-                    SmartReplyView.SmartActions smartActions =
-                            mCurrentSmartReplyState.getSmartActions();
-                    if (smartReplies != null || smartActions != null) {
-                        int numSmartReplies = smartReplies == null
-                                ? 0 : smartReplies.choices.size();
-                        int numSmartActions = smartActions == null
-                                ? 0 : smartActions.actions.size();
-                        boolean fromAssistant = smartReplies == null
-                                ? smartActions.fromAssistant
-                                : smartReplies.fromAssistant;
-                        boolean editBeforeSending = smartReplies != null
-                                && mSmartReplyConstants
-                                        .getEffectiveEditChoicesBeforeSending(
-                                                smartReplies.remoteInput
-                                                        .getEditChoicesBeforeSending());
-                        String key = mContainingNotification.getEntryAdapter().getKey();
-
-                        mSmartReplyController.smartSuggestionsAdded(key, numSmartReplies,
-                                numSmartActions, 0, 0, fromAssistant, editBeforeSending);
-                    }
-                }
-            }
         }
         if (mHeadsUpChild != null) {
             applyExternalSmartReplyState(mHeadsUpChild, mCurrentSmartReplyState);

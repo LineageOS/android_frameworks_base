@@ -366,7 +366,7 @@ public class PolicyState<V> {
         }
     }
 
-    PolicyDefinition<V> getPolicyDefinition() {
+    public PolicyDefinition<V> getPolicyDefinition() {
         return mPolicyDefinition;
     }
 }

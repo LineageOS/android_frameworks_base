@@ -281,7 +281,9 @@ public class PipTransition extends PipTransitionController implements
             // An enter PiP transition has already been scheduled and is waiting to be played.
             return null;
         }
-        if (isAutoEnterInButtonNavigation(request) || isEnterPictureInPictureModeRequest(request)) {
+        if (isAutoEnterInButtonNavigation(request)
+                || isAutoEnterFromAppSwitch(request)
+                || isEnterPictureInPictureModeRequest(request)) {
             mEnterTransition = transition;
             mPipTransitionState.setState(PipTransitionState.SCHEDULED_ENTER_PIP);
             final WindowContainerTransaction wct = getEnterPipTransaction(transition,
@@ -308,7 +310,9 @@ public class PipTransition extends PipTransitionController implements
     @Override
     public void augmentRequest(@NonNull IBinder transition, @NonNull TransitionRequestInfo request,
             @NonNull WindowContainerTransaction outWct) {
-        if (isAutoEnterInButtonNavigation(request) || isEnterPictureInPictureModeRequest(request)) {
+        if (isAutoEnterInButtonNavigation(request)
+                || isAutoEnterFromAppSwitch(request)
+                || isEnterPictureInPictureModeRequest(request)) {
             outWct.merge(getEnterPipTransaction(transition, request.getPipChange()),
                     true /* transfer */);
             mEnterTransition = transition;
@@ -992,10 +996,7 @@ public class PipTransition extends PipTransitionController implements
     private boolean isAutoEnterInButtonNavigation(@NonNull TransitionRequestInfo requestInfo) {
         final ActivityManager.RunningTaskInfo pipTask = requestInfo.getPipChange() != null
                 ? requestInfo.getPipChange().getTaskInfo() : null;
-        if (pipTask == null) {
-            return false;
-        }
-        if (pipTask.pictureInPictureParams == null) {
+        if (pipTask == null || pipTask.pictureInPictureParams == null) {
             return false;
         }
 
@@ -1003,6 +1004,22 @@ public class PipTransition extends PipTransitionController implements
         // implies that we are entering PiP in button navigation mode. This is guaranteed by
         // TaskFragment#startPausing()` in Core which wouldn't get called in gesture nav.
         return requestInfo.getType() == TRANSIT_OPEN
+                && pipTask.pictureInPictureParams.isAutoEnterEnabled();
+    }
+
+    private boolean isAutoEnterFromAppSwitch(@NonNull TransitionRequestInfo requestInfo) {
+        if (!Flags.enablePipOnAnyAppSwitch()) {
+            return false;
+        }
+        final ActivityManager.RunningTaskInfo pipTask = requestInfo.getPipChange() != null
+                ? requestInfo.getPipChange().getTaskInfo() : null;
+        if (pipTask == null || pipTask.pictureInPictureParams == null) {
+            return false;
+        }
+
+        // Assuming auto-enter is enabled and pipTask is non-null, the TRANSIT_TO_FRONT request type
+        // implies that we are entering PiP upon app switch.
+        return requestInfo.getType() == TRANSIT_TO_FRONT
                 && pipTask.pictureInPictureParams.isAutoEnterEnabled();
     }
 

@@ -234,7 +234,7 @@ public class TrustManagerServiceTest {
         when(mUserManager.getAliveUsers()).thenReturn(List.of(TEST_USER));
         when(mUserManager.getEnabledProfileIds(TEST_USER_ID)).thenReturn(new int[0]);
         when(mUserManager.getUserInfo(TEST_USER_ID)).thenReturn(TEST_USER);
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(false);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(false);
 
         when(mWindowManager.isKeyguardLocked()).thenReturn(true);
 
@@ -877,7 +877,7 @@ public class TrustManagerServiceTest {
                 new int[0]);
         when(mUserManager.getUserInfo(TEST_VISIBLE_BACKGROUND_USER_ID)).thenReturn(info);
         when(mUserManager.isUserUnlocked(TEST_VISIBLE_BACKGROUND_USER_ID)).thenReturn(unlocked);
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(true);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true);
 
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);

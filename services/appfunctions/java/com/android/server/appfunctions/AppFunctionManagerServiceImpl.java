@@ -105,6 +105,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.server.IoThread;
 import com.android.server.SystemService.TargetUser;
 import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
+import com.android.server.appfunctions.safety.AppFunctionSafetyEvaluationHelper;
 import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegistry;
 import com.android.server.appfunctions.dynamic.RegistrationScopeId;
 import com.android.server.appfunctions.observer.AppFunctionMetadataObserver;
@@ -432,9 +433,14 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         int callingUid = Binder.getCallingUid();
         int callingPid = Binder.getCallingPid();
 
+        ICancellationSignal localCancelTransport = CancellationSignal.createTransport();
+
         final SafeOneTimeExecuteAppFunctionCallback safeExecuteAppFunctionCallback =
                 initializeSafeExecuteAppFunctionCallback(
-                        requestInternal, executeAppFunctionCallback, callingUid);
+                        requestInternal,
+                        executeAppFunctionCallback,
+                        callingUid,
+                        localCancelTransport);
 
         String validatedCallingPackage;
         try {
@@ -448,8 +454,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                             AppFunctionException.ERROR_DENIED, exception.getMessage()));
             return null;
         }
-
-        ICancellationSignal localCancelTransport = CancellationSignal.createTransport();
 
         THREAD_POOL_EXECUTOR.execute(
                 () -> {
@@ -568,6 +572,17 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                                                     }
                                                     return canExecuteResult;
                                                 }))
+                .thenCompose(
+                        canExecuteResult -> {
+                            if (isSafetyEvaluatorEnabled()
+                                    && requestInternal.getSession() != null) {
+                                return AppFunctionSafetyEvaluationHelper
+                                        .evaluateExecuteAppFunctionRequest(
+                                                requestInternal, localCancelTransport)
+                                        .thenApply(v -> canExecuteResult);
+                            }
+                            return CompletableFuture.completedFuture(canExecuteResult);
+                        })
                 .thenAccept(
                         canExecuteResult -> {
                             if (mAppFunctionMetadataReader.isDynamicFunction(
@@ -1646,11 +1661,32 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull ExecuteAppFunctionAidlRequest requestInternal,
             @NonNull IExecuteAppFunctionCallback executeAppFunctionCallback,
             int callingUid) {
+        return initializeSafeExecuteAppFunctionCallback(
+                requestInternal,
+                executeAppFunctionCallback,
+                callingUid,
+                /* localCancelTransport= */ null);
+    }
+
+    @VisibleForTesting
+    SafeOneTimeExecuteAppFunctionCallback initializeSafeExecuteAppFunctionCallback(
+            @NonNull ExecuteAppFunctionAidlRequest requestInternal,
+            @NonNull IExecuteAppFunctionCallback executeAppFunctionCallback,
+            int callingUid,
+            @Nullable ICancellationSignal localCancelTransport) {
         final @AppFunctionMetadata.AppFunctionType int appFunctionType =
                 mAppFunctionMetadataReader.getAppFunctionType(
                         requestInternal.getClientRequest().getTargetPackageName(),
                         requestInternal.getClientRequest().getFunctionIdentifier(),
                         requestInternal.getUserHandle());
+
+        SafeOneTimeExecuteAppFunctionCallback.ResponseInterceptor responseInterceptor = null;
+        if (isSafetyEvaluatorEnabled() && requestInternal.getSession() != null) {
+            responseInterceptor =
+                    response ->
+                            AppFunctionSafetyEvaluationHelper.evaluateExecuteAppFunctionResponse(
+                                    requestInternal, localCancelTransport, response);
+        }
 
         return new SafeOneTimeExecuteAppFunctionCallback(
                 executeAppFunctionCallback,
@@ -1687,7 +1723,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                                 appFunctionType);
                         recordAppFunctionInteraction(requestInternal);
                     }
-                });
+                },
+                responseInterceptor);
     }
 
     /**
@@ -1783,5 +1820,11 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         private DisabledAppFunctionException(@NonNull String errorMessage) {
             super(errorMessage);
         }
+    }
+
+    private boolean isSafetyEvaluatorEnabled() {
+        return !TextUtils.isEmpty(
+                mContext.getString(
+                        com.android.internal.R.string.config_defaultSafetyEvaluatorService));
     }
 }

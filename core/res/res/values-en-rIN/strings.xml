@@ -831,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Move device to your right"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Look more directly at your camera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Can’t see your face. Hold your phone at eye level."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Face not detected. Check camera privacy switch."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Too much motion. Hold phone steady."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Too much motion. Hold device steady."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Please re-enroll your face."</string>
@@ -2751,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Switch user"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Mute"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Tap to mute sound"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sounds from other users"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Browser"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contacts"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Email"</string>
@@ -2802,11 +2800,8 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do Not Disturb sync"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do not disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synced from your nearby device"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Working on automating the task on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> is automating <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Stop task"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Disconnected from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cross-device screen automation"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Pasted from your clipboard on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

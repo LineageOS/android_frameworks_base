@@ -138,6 +138,17 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun dismiss_dismissesWhisper() = kosmos.runTest {
+        kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+
+        underTest.dismiss(reason = "test reason")
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
     fun loadBackground_nullBackground_returnsDefault() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.background = null
 
@@ -154,6 +165,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Test Background",
                 appPackageName = "",
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -169,6 +181,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = Icon.createWithResource(context, R.drawable.dessert_honeycomb),
                 contentDescription = "PNG Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -188,6 +201,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Test Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -207,6 +221,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Test Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -223,6 +238,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Light Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -242,6 +258,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Dark Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -262,6 +279,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Light Blue Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -282,6 +300,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Dark Blue Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -303,6 +322,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Light Pink Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -324,6 +344,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Dark Pink Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)
@@ -349,6 +370,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
                 icon = icon,
                 contentDescription = "Resource Background",
                 appPackageName = context.packageName,
+                userId = context.userId,
             )
 
         val result = underTest.loadBackground(context, DIMENSIONS)

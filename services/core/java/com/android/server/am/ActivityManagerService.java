@@ -6818,7 +6818,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             final UserManagerInternal umInternal =
                     LocalServices.getService(UserManagerInternal.class);
             final int callingUserId = UserHandle.getCallingUserId();
-            if (UserManager.isVisibleBackgroundUsersEnabled()
+            if (UserManager.isVisibleBackgroundFullUsersEnabled()
                     && originalKey.userId == UserHandle.USER_CURRENT
                     && callingUserId != UserHandle.USER_SYSTEM
                     && umInternal.isUserVisible(callingUserId)) {
@@ -16583,7 +16583,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         int userId = UserHandle.getCallingUserId();
 
-        if (UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()) {
             final long origId = Binder.clearCallingIdentity();
             try {
                 if (userId != getCurrentUserId()) {
@@ -20955,7 +20955,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         // final and static stuff)
         @Nullable
         public int[] getDisplayIdsForStartingVisibleBackgroundUsers() {
-            if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+            if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
                 Slogf.w(TAG, "getDisplayIdsForStartingVisibleBackgroundUsers(): not supported");
                 return null;
             }
@@ -20986,7 +20986,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
 
             boolean allowOnDefaultDisplay = UserManager
-                    .isVisibleBackgroundUsersOnDefaultDisplayEnabled();
+                    .isVisibleBackgroundFullUsersOnDefaultDisplayEnabled();
             int displaysSize = allDisplays.length;
             if (!allowOnDefaultDisplay) {
                 displaysSize--;

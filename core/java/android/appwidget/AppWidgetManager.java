@@ -742,11 +742,15 @@ public class AppWidgetManager {
      * This method will only work when called from the uid that owns the AppWidget provider.
      *
      * <p>
-     * The total Bitmap memory used by the RemoteViews object cannot exceed that required to
-     * fill the screen 1.5 times, ie. (screen width x screen height x 4 x 1.5) bytes.
+     * The combined memory used by the Bitmaps and Icons in the RemoteViews object must not
+     * exceed memory that is required to fill the screen 1.5 times,
+     * ie. (screen width x screen height x 4 x 1.5) bytes. Starting in Android 17 (SDK 37) an
+     * error will be thrown.
      *
      * @param appWidgetIds The AppWidget instances for which to set the RemoteViews.
      * @param views The RemoteViews object to show.
+     * @throws IllegalArgumentException If the combined memory used by Bitmaps and Icons in
+     *         {@code views} exceeds the maximum limit.
      */
     public void updateAppWidget(int[] appWidgetIds, RemoteViews views) {
         if (mService == null) {
@@ -818,11 +822,15 @@ public class AppWidgetManager {
      * This method will only work when called from the uid that owns the AppWidget provider.
      *
      * <p>
-     * The total Bitmap memory used by the RemoteViews object cannot exceed that required to
-     * fill the screen 1.5 times, ie. (screen width x screen height x 4 x 1.5) bytes.
+     * The combined memory used by the Bitmaps and Icons in the RemoteViews object must not
+     * exceed memory that is required to fill the screen 1.5 times,
+     * ie. (screen width x screen height x 4 x 1.5) bytes. Starting in Android 17 (SDK 37) an
+     * error will be thrown.
      *
-     * @param appWidgetId      The AppWidget instance for which to set the RemoteViews.
-     * @param views         The RemoteViews object to show.
+     * @param appWidgetId The AppWidget instance for which to set the RemoteViews.
+     * @param views The RemoteViews object to show.
+     * @throws IllegalArgumentException If the combined memory used by Bitmaps and Icons in
+     *         {@code views} exceeds the maximum limit.
      */
     public void updateAppWidget(int appWidgetId, RemoteViews views) {
         if (mService == null) {
@@ -1126,18 +1134,19 @@ public class AppWidgetManager {
     }
 
     /**
-     * Gets the AppWidget providers for the given user profile. User profile can only
-     * be the current user or a profile of the current user. For example, the current
-     * user may have a corporate profile. In this case the parent user profile has a
-     * child profile, the corporate one.
+     * Gets the AppWidget providers for the given user profile or user.
+     *
+     * <p>The target user can be the calling user, a profile belonging to the calling user's profile
+     * group (e.g. a work profile), or another user/profile if the caller has permission to interact
+     * across users.
      *
      * @param categoryFilter Will only return providers which register as any of the specified
-     *        specified categories. See {@link AppWidgetProviderInfo#widgetCategory}.
-     * @param profile A profile of the current user which to be queried. The user
-     *        is itself also a profile. If null, the providers only for the current user
-     *        are returned.
+     *        categories. See {@link AppWidgetProviderInfo#widgetCategory}.
+     * @param profile The user or profile to be queried. This can be the calling user,
+     *        a profile of the calling user, or another user if the caller has cross-user
+     *        permission. If null, the providers only for the current user are returned.
      * @param packageName If specified, will only return providers from the given package.
-     * @return The intalled providers.
+     * @return The installed providers.
      *
      * @see android.os.Process#myUserHandle()
      * @see android.os.UserManager#getUserProfiles()

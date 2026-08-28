@@ -18,6 +18,7 @@ package com.android.systemui.clock.data.repository
 
 import android.content.Intent
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -35,6 +36,7 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.runOnMainThreadAndWaitForIdleSync
+import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.settings.fakeGlobalSettings
@@ -260,6 +262,15 @@ class ClockRepositoryTest : SysuiTestCase() {
 
         assertThat(currentTime).isNotEqualTo(initialTime)
         assertThat(currentTime).isEqualTo(Date(fakeSystemClock.currentTimeMillis()))
+    }
+
+    fun onTimeFormatChange_time1224SettingChanged_emits() = kosmos.runTest {
+        val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
+        val initialCount = onTimeFormatChange.size
+
+        kosmos.fakeSystemSettingsRepository.setInt(Settings.System.TIME_12_24, 12)
+
+        assertThat(onTimeFormatChange.size).isEqualTo(initialCount + 1)
     }
 
     private fun Kosmos.sendDemoCommand(

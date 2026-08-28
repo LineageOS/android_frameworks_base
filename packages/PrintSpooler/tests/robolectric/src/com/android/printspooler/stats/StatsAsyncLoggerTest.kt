@@ -175,6 +175,64 @@ open class StatsAsyncLoggerTest {
     }
 
     @Test
+    fun printJobAbandonedSuccessfullyLoggedTest() {
+        val logWrapperInOrder = inOrder(mStatsLogWrapper)
+        val handlerInOrder = inOrder(mHandler)
+        val semaphoreInOrder = inOrder(mSemaphore)
+        val timeCaptor = argumentCaptor<Long>()
+        val runnableCaptor = argumentCaptor<Runnable>()
+
+        StatsAsyncLogger.startLogging()
+
+        StatsAsyncLogger.testSetSemaphore(mSemaphore)
+        StatsAsyncLogger.testSetHandler(mHandler)
+        StatsAsyncLogger.testSetStatsLogWrapper(mStatsLogWrapper)
+
+        val printServiceUid = 1234
+        assertThat(
+                StatsAsyncLogger.PrintJob(
+                    printServiceUid,
+                    PrintJobInfo.STATE_CANCELED,
+                    0,
+                    null,
+                    null,
+                    0,
+                    PrintDocumentInfo.CONTENT_TYPE_UNKNOWN,
+                    false,
+                    PrintDocumentInfo.PAGE_COUNT_UNKNOWN,
+                    isAbandoned = true,
+                )
+            )
+            .isTrue()
+
+        handlerInOrder
+            .verify(mHandler, times(1))
+            .postAtTime(runnableCaptor.capture(), timeCaptor.capture())
+        handlerInOrder.verifyNoMoreInteractions()
+
+        runnableCaptor.firstValue.run()
+        logWrapperInOrder
+            .verify(mStatsLogWrapper)
+            .internalPrintJob(
+                printServiceUid,
+                StatsAsyncLogger.InternalFinalStatePrintJobEvent.ABANDONED,
+                StatsAsyncLogger.InternalColorModePrintJobEvent.UNSPECIFIED,
+                StatsAsyncLogger.InternalDuplexModePrintJobEvent.UNSPECIFIED,
+                StatsAsyncLogger.InternalMediaSizePrintJobEvent.UNSPECIFIED,
+                StatsAsyncLogger.InternalDocumentTypePrintJobEvent.UNSPECIFIED,
+                StatsAsyncLogger.InternalOrientationPrintJobEvent.UNSPECIFIED,
+                0,
+                0,
+                false,
+                PrintDocumentInfo.PAGE_COUNT_UNKNOWN,
+            )
+        logWrapperInOrder.verifyNoMoreInteractions()
+
+        semaphoreInOrder.verify(mSemaphore, times(1)).tryAcquire()
+        semaphoreInOrder.verify(mSemaphore, times(1)).release()
+    }
+
+    @Test
     fun printerDiscoverySuccessfullyLoggedTest() {
         val logWrapperInOrder = inOrder(mStatsLogWrapper)
         val handlerInOrder = inOrder(mHandler)

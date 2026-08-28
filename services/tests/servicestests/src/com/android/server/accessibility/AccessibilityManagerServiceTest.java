@@ -5073,7 +5073,7 @@ public class AccessibilityManagerServiceTest {
     @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
     @SuppressWarnings("GuardedBy")
     public void onUserStateChangedLocked_concurrentUiAutomation_filtersDisplaysForBackgroundUser() {
-        assumeTrue(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeTrue(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         final int foregroundUserId = 100;
         final int backgroundUserId = 101;

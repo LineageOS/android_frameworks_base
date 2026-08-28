@@ -1142,7 +1142,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: cannot get KeyguardManager.");
                         return -1;
                     }
-                    if (keyguardManager.isKeyguardLocked()) {
+                    if (keyguardManager.isDeviceLocked(mInjector.getCurrentUser())) {
                         pw.println("Please unlock your device to read the audit log.");
                         return -1;
                     }
@@ -1868,13 +1868,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         Objects.requireNonNull(callback, "callback must not be null");
 
         final int callingUid = mInjector.getCallingUid();
+        final int userId = UserHandle.getUserId(callingUid);
         // Enforce Screen Lock keyguard security constraints
         KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
-        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+        if (keyguardManager == null || keyguardManager.isDeviceLocked(userId)) {
             throw new SecurityException("Please unlock your device to access settings audit data.");
         }
-
-        final int userId = UserHandle.getUserId(callingUid);
 
         // Offload the file I/O to the background executor
         mExecutorService.execute(
@@ -1906,14 +1905,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             throw new UnsupportedOperationException(
                     "Flag enable_pcc_auditability_updates is disabled");
         }
-        // Enforce Screen Lock keyguard security constraints
-        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
-        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
-            throw new SecurityException("Please unlock your device to clear settings audit data.");
-        }
-
         final int callingUid = mInjector.getCallingUid();
         final int userId = UserHandle.getUserId(callingUid);
+        // Enforce Screen Lock keyguard security constraints
+        KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
+        if (keyguardManager == null || keyguardManager.isDeviceLocked(userId)) {
+            throw new SecurityException("Please unlock your device to clear settings audit data.");
+        }
 
         mExecutorService.execute(
                 () -> {
@@ -1972,9 +1970,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             throw new UnsupportedOperationException(
                     "Flag enable_pcc_auditability_updates is disabled");
         }
+        final int callingUid = mInjector.getCallingUid();
+        final int userId = UserHandle.getUserId(callingUid);
         // Enforce Screen Lock keyguard security constraints
         KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
-        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+        if (keyguardManager == null || keyguardManager.isDeviceLocked(userId)) {
             throw new SecurityException(
                     "Please unlock your device to modify settings audit mode status.");
         }
@@ -2120,14 +2120,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             }
 
             final int callingUid = mInjector.getCallingUid();
+            final int userId = UserHandle.getUserId(callingUid);
             // Enforce Screen Lock keyguard security constraints
             KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
-            if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+            if (keyguardManager == null || keyguardManager.isDeviceLocked(userId)) {
                 throw new SecurityException(
                         "Please unlock your device to export settings audit data.");
             }
-
-            final int userId = UserHandle.getUserId(callingUid);
 
             mIoExecutorService.execute(
                     () -> {
@@ -2201,14 +2200,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         Objects.requireNonNull(callback, "callback must not be null");
 
         final int callingUid = mInjector.getCallingUid();
+        final int userId = UserHandle.getUserId(callingUid);
         // Enforce Screen Lock keyguard security constraints
         KeyguardManager keyguardManager = mContext.getSystemService(KeyguardManager.class);
-        if (keyguardManager == null || keyguardManager.isKeyguardLocked()) {
+        if (keyguardManager == null || keyguardManager.isDeviceLocked(userId)) {
             throw new SecurityException(
                     "Please unlock your device to access settings audit metadata.");
         }
-
-        final int userId = UserHandle.getUserId(callingUid);
 
         // Offload the file I/O to the background executor
         mExecutorService.execute(

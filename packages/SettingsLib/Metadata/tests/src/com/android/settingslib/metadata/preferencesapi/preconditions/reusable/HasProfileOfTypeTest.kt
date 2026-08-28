@@ -150,7 +150,12 @@ class HasProfileOfTypeTest {
             on { allProfiles } doReturn listOf(UserHandle.of(0))
         }
 
-        val precondition = TestHasProfileOfType(includeDisabled = false, isTypeMatch = true, reasonString = "No active profile")
+        val precondition =
+            TestHasProfileOfType(
+                includeDisabled = false,
+                isTypeMatch = true,
+                reasonString = "No active profile"
+            )
         val result = precondition.evaluate(createOpContext(mockContext))
 
         assertThat(result).isInstanceOf(Custom::class.java)

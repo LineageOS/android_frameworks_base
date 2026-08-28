@@ -59,7 +59,13 @@ flag {
   bug: "304478551"
 }
 
-
+flag {
+  name: "runtime_shader_copy_constructor"
+  is_exported: true
+  namespace: "core_graphics"
+  description: "API to copy a RuntimeShader sharing the SkRuntimeEffect"
+  bug: "526766198"
+}
 
 flag {
   name: "requested_formats_v"
@@ -323,5 +329,12 @@ flag {
   namespace: "core_graphics"
   description: "Enables ADPF Timeline API surface and timing telemetry in HWUI"
   bug: "360908317"
+}
+
+flag {
+  name: "progressive_blur_api"
+  namespace: "core_graphics"
+  description: "Enable progressive blur API"
+  bug: "460491323"
 }
 

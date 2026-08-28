@@ -88,7 +88,6 @@ public final class KeyChainManager {
      *
      * @param alias The alias of the key pair.
      * @return The grant string, or null if not granted or not a device key.
-     * @hide
      */
     @Hide
     @Nullable

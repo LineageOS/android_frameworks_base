@@ -2808,14 +2808,17 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     }
 
     /**
-     * Gets the AppWidget providers for the given user profile. User profile can only be the current
-     * user or a profile of the current user. For example, the current user may have a corporate
-     * profile. In this case the parent user profile has a child profile, the corporate one.
+     * Gets the AppWidget providers for the given user profile or user.
+     *
+     * <p>The target user can be the calling user, a profile belonging to the calling user's profile
+     * group (e.g. a work profile), or another user/profile if the caller has permission to interact
+     * across users.
      *
      * @param categoryFilter Will only return providers which register as any of the specified
-     *     specified categories. See {@link AppWidgetProviderInfo#widgetCategory}.
-     * @param profile A profile of the current user which to be queried. The user is itself also a
-     *     profile. If null, the providers only for the current user are returned.
+     *     categories. See {@link AppWidgetProviderInfo#widgetCategory}.
+     * @param profileId The ID of the user or profile to be queried. This can be the calling user,
+     *     a profile of the calling user, or another user's ID if the caller has cross-user
+     *     permission.
      * @param packageName If specified, will only return providers from the given package.
      * @return The installed providers.
      * @see android.os.Process#myUserHandle()
@@ -2832,8 +2835,13 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.i(TAG, "getInstalledProvidersForProfiles() " + userId);
         }
 
-        // Ensure the profile is in the group and enabled.
-        if (!mSecurityPolicy.isEnabledGroupProfile(profileId)) {
+        // Check if the profile is in the caller's group OR if the caller has cross-user permission
+        final boolean isGroupProfile = mSecurityPolicy.isEnabledGroupProfile(profileId);
+        final boolean canInteractAcrossUsers =
+                mSecurityPolicy.hasCallerInteractAcrossUsersPermission();
+
+        if (!isGroupProfile
+                && !(canInteractAcrossUsers && mSecurityPolicy.isProfileEnabled(profileId))) {
             return null;
         }
 
@@ -2843,7 +2851,7 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 return ParceledListSlice.emptyList();
             }
 
-            ensureGroupStateLoadedLocked(userId);
+            ensureGroupStateLoadedLocked(profileId);
 
             ArrayList<AppWidgetProviderInfo> result = new ArrayList<AppWidgetProviderInfo>();
 
@@ -2867,7 +2875,9 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 // Add providers only for the requested profile that are allowlisted.
                 final int providerProfileId = info.getProfile().getIdentifier();
                 if (providerProfileId == profileId
-                        && mSecurityPolicy.canAccessProvider(providerPackageName, providerProfileId)
+                        && (canInteractAcrossUsers
+                                || mSecurityPolicy.canAccessProvider(
+                                        providerPackageName, providerProfileId))
                         && !mPackageManagerInternal.filterAppAccess(
                                 providerPackageName, callingUid, profileId)) {
                     result.add(cloneIfLocalBinder(info));
@@ -5882,13 +5892,14 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
 
         /**
-         * The provider is accessible by the caller if any of the following is true: - The provider
-         * belongs to the caller - The provider belongs to a profile of the caller and is
-         * allowlisted
+         * The provider is accessible by the caller if any of the following is true:
+         * - The provider belongs to the caller
+         * - The caller has permission to interact across users
+         * - The provider belongs to a profile of the caller and is allowlisted
          */
         public boolean canAccessProvider(String packageName, int profileId) {
             final int callerId = UserHandle.getCallingUserId();
-            if (profileId == callerId) {
+            if (profileId == callerId || hasCallerInteractAcrossUsersPermission()) {
                 return true;
             }
             final int parentId = getProfileParent(profileId);
@@ -5983,7 +5994,8 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
 
         private boolean callerHasPermission(@NonNull @PermissionName String permission) {
-            return mContext.checkCallingPermission(permission) == PackageManager.PERMISSION_GRANTED;
+            return mContext.checkCallingOrSelfPermission(permission)
+                    == PackageManager.PERMISSION_GRANTED;
         }
     }
 

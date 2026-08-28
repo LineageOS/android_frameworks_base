@@ -777,7 +777,8 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         // secondaryUsers when visibleBackgroundUsers are supported.
         boolean isSystemUser = processWrapper.isSystemUser();
         boolean isVisibleBackgroundUser =
-                userManager.isVisibleBackgroundUsersSupported() && !userManager.isUserForeground();
+                userManager.isVisibleBackgroundFullUsersSupported()
+                        && !userManager.isUserForeground();
         if (!isSystemUser && isVisibleBackgroundUser) {
             Log.d(TAG_OPS, "Initialization for visibleBackgroundUser");
         }

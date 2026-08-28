@@ -26,6 +26,7 @@ import android.util.Log;
 
 import com.android.internal.protolog.common.IProtoLogGroup;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -114,6 +115,9 @@ public class ProtoLogConfigurationClient extends IProtoLogClient.Stub {
                     }
 
                     mConfigService.registerClient(this, args);
+                    Log.i(LOG_TAG, "Connected and registered client with " + args.groups.length
+                            + " groups to ProtoLogConfigurationService (viewerConfig="
+                            + mViewerConfigFile + ")");
                     mRegisteredLatch.countDown();
                 } catch (RemoteException e) {
                     Log.wtf(LOG_TAG, "Failed to register ProtoLog client", e);
@@ -136,6 +140,7 @@ public class ProtoLogConfigurationClient extends IProtoLogClient.Stub {
             mExecutor.execute(() -> {
                 try {
                     mConfigService.unregisterClient(this);
+                    Log.i(LOG_TAG, "Unregistered client from ProtoLogConfigurationService");
                 } catch (RemoteException e) {
                     Log.wtf(LOG_TAG, "Failed to unregister ProtoLog client", e);
                 }
@@ -174,6 +179,8 @@ public class ProtoLogConfigurationClient extends IProtoLogClient.Stub {
 
     @Override
     public void toggleLogcat(boolean enabled, @NonNull String[] groups) {
+        Log.i(LOG_TAG, "Received toggleLogcat: enabled=" + enabled + " for groups: "
+                + Arrays.toString(groups));
         mLogcatToggleListener.onLogcatToggle(enabled, groups);
     }
 

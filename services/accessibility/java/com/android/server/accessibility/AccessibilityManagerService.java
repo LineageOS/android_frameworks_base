@@ -697,12 +697,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         mFlashNotificationsController = new FlashNotificationsController(mContext);
         mInputManager = context.getSystemService(InputManager.class);
 
-        if (UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()) {
             mVisibleBgUserIds = new SparseBooleanArray();
         } else {
             mVisibleBgUserIds = null;
         }
-        if (UserManager.isVisibleBackgroundUsersEnabled()
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()
                 || enableConcurrentUiAutomation()) {
             mUmi.addUserVisibilityListener((u, v) -> onUserVisibilityChanged(u, v));
         }
@@ -4388,7 +4388,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         final int targetUserId = enableConcurrentUiAutomation()
                 ? userState.mUserId : mCurrentUserId;
         final boolean isVisibleBackgroundUsersEnabled =
-                UserManager.isVisibleBackgroundUsersEnabled();
+                UserManager.isVisibleBackgroundFullUsersEnabled();
         for (int i = 0; i < displays.size(); i++) {
             final Display display = displays.get(i);
             if (display != null) {
@@ -5780,16 +5780,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
-    public void sendAccessibilityEventForCurrentUserLocked(AccessibilityEvent event) {
+    public void sendAccessibilityEventLocked(AccessibilityEvent event, @UserIdInt int userId) {
         if (event.getWindowChanges() == AccessibilityEvent.WINDOWS_CHANGE_ADDED) {
             // We need to ensure the window is available before sending pending
             // window_state_changed events.
             sendPendingWindowStateChangedEventsForAvailableWindowLocked(event.getRealWindowId());
         }
-        sendAccessibilityEventLocked(event, mCurrentUserId);
-    }
-
-    private void sendAccessibilityEventLocked(AccessibilityEvent event, int userId) {
         // Resync to avoid calling out with the lock held
         event.setEventTime(SystemClock.uptimeMillis());
         mMainHandler.sendMessage(obtainMessage(

@@ -29,7 +29,7 @@ flag {
 flag {
     name: "enable_bubble_transition_planner"
     namespace: "multitasking"
-    description: "Enables BubbleTransitionsPlanner to handle bubble transitions"
+    description: "Enables bubble planners to handle bubble transitions"
     bug: "473881387"
 }
 
@@ -636,3 +636,9 @@ flag {
     }
 }
 
+flag {
+    name: "enable_fast_return_to_app_from_pip"
+    namespace: "multitasking"
+    description: "Enable Fast Return-to-App from PiP"
+    bug: "552103421"
+}

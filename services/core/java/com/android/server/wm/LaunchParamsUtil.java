@@ -36,7 +36,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.window.WindowContainerToken;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.window.flags.Flags;
 
 import java.util.function.Consumer;
@@ -420,7 +419,6 @@ class LaunchParamsUtil {
      * options.
      */
     @Nullable
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayAreaFeatureFromOption(@NonNull ActivityTaskManagerService atms,
             @Nullable ActivityOptions options) {
         if (options == null) {
@@ -478,7 +476,6 @@ class LaunchParamsUtil {
      * Resolves the {@link TaskDisplayArea} currently used by the activity's task.
      */
     @Nullable
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayFromTask(@Nullable Task task) {
         if (task == null) {
             return null;
@@ -507,7 +504,6 @@ class LaunchParamsUtil {
      * Resolves the handover {@link TaskDisplayArea} from a launching no-display source activity.
      */
     @Nullable
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayAreaFromNoDisplaySource(@Nullable ActivityRecord source) {
         if (source == null || !source.isNoDisplay()) {
             return null;
@@ -520,7 +516,6 @@ class LaunchParamsUtil {
      * no-display source activity.
      */
     @Nullable
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayFromNoDisplaySource(@NonNull ActivityTaskManagerService atms,
             @Nullable ActivityRecord source) {
         if (source == null || !source.isNoDisplay()) {

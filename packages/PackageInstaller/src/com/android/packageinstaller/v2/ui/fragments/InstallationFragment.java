@@ -112,6 +112,7 @@ public class InstallationFragment extends DialogFragment {
     private View mCustomViewPanel = null;
     private ProgressBar mProgressBar = null;
     private ProgressBar mIndeterminateProgressBar = null;
+    private View mProgressBarContainer = null;
     private View mTitleTemplate = null;
     private View mMoreDetailsClickableLayout = null;
     private View mMoreDetailsExpandedLayout = null;
@@ -133,6 +134,7 @@ public class InstallationFragment extends DialogFragment {
     private TextView mLearnMoreLink = null;
     private TextView mSeeStoreTermsLink = null;
     private View mStoreInformationLayout = null;
+    private View mAppInformationCard = null;
     private View mDivider1 = null;
     private View mDivider2 = null;
     private View mThreeButtonUnknownSourceButtonGroup = null;
@@ -199,6 +201,7 @@ public class InstallationFragment extends DialogFragment {
         mCustomViewPanel = dialogView.requireViewById(R.id.custom_view_panel);
         mIndeterminateProgressBar = dialogView.requireViewById(R.id.indeterminate_progress_bar);
         mProgressBar = dialogView.requireViewById(R.id.progress_bar);
+        mProgressBarContainer = dialogView.findViewById(R.id.progress_bar_container);
         mCustomMessageTextView = dialogView.requireViewById(R.id.custom_message);
         mCustomMessageTextView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         mMoreDetailsClickableLayout = dialogView.requireViewById(
@@ -224,6 +227,7 @@ public class InstallationFragment extends DialogFragment {
             mLearnMoreLink = dialogView.requireViewById(R.id.learn_more_link);
             mSeeStoreTermsLink = dialogView.findViewById(R.id.see_store_terms_link);
             mStoreInformationLayout = dialogView.requireViewById(R.id.store_information_layout);
+            mAppInformationCard = dialogView.findViewById(R.id.app_information_card);
             mDivider1 = dialogView.requireViewById(R.id.divider_1);
             mDivider2 = dialogView.requireViewById(R.id.divider_2);
         }
@@ -261,6 +265,12 @@ public class InstallationFragment extends DialogFragment {
         InstallViewModel viewModel =
                 new ViewModelProvider(requireActivity()).get(InstallViewModel.class);
         viewModel.logDialogAction(stageCode, action);
+    }
+
+    private void startRecordingLatencyNextStage(int stageCode) {
+        InstallViewModel viewModel =
+                new ViewModelProvider(requireActivity()).get(InstallViewModel.class);
+        viewModel.startRecordingNextStage(stageCode);
     }
 
 
@@ -343,8 +353,11 @@ public class InstallationFragment extends DialogFragment {
         // Reset the paddings of the custom view panel
         final int paddingHorizontal = mCustomViewPanel.getPaddingStart();
         final int paddingTop = mCustomViewPanel.getPaddingTop();
-        final int paddingBottom =
-                getResources().getDimensionPixelOffset(R.dimen.alert_dialog_inner_padding);
+        final int paddingBottom = mIsRegisteredAppStoreUI
+                ? getResources().getDimensionPixelOffset(
+                        R.dimen.bottom_sheet_custom_view_padding_bottom)
+                : getResources().getDimensionPixelOffset(
+                        R.dimen.alert_dialog_inner_padding);
         mCustomViewPanel.setPadding(paddingHorizontal, paddingTop,
                 paddingHorizontal, paddingBottom);
 
@@ -387,6 +400,7 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateInstallAbortedUI(Dialog dialog, InstallAborted installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_ABORTED_SCREEN);
         mAppSnippet.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -427,6 +441,7 @@ public class InstallationFragment extends DialogFragment {
             updateInstallRegisteredAppStoreFailedUI(installStage);
             return;
         }
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_FAILED);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
 
@@ -521,6 +536,9 @@ public class InstallationFragment extends DialogFragment {
 
         mAppSnippet.setVisibility(View.VISIBLE);
         mIndeterminateProgressBar.setVisibility(View.VISIBLE);
+        if (mProgressBarContainer != null) {
+            mProgressBarContainer.setVisibility(View.VISIBLE);
+        }
 
         // Update the padding of the custom view panel
         final int paddingHorizontal = mCustomViewPanel.getPaddingStart();
@@ -558,8 +576,14 @@ public class InstallationFragment extends DialogFragment {
             if (mDivider2 != null) {
                 mDivider2.setVisibility(View.GONE);
             }
+            if (mAppInformationCard != null) {
+                mAppInformationCard.setBackgroundResource(R.drawable.bottom_sheet_card_background);
+            }
 
             // Hide bottom sheet buttons
+            if (mButtonPanel != null) {
+                mButtonPanel.setVisibility(View.GONE);
+            }
             if (mPositiveButtonOnRegisteredAppStoreUI != null) {
                 mPositiveButtonOnRegisteredAppStoreUI.setVisibility(View.GONE);
             }
@@ -719,6 +743,7 @@ public class InstallationFragment extends DialogFragment {
             updateUnknownSourceThreeButton(dialog, installStage);
             return;
         }
+        startRecordingLatencyNextStage(PIA_INSTALL_UNKNOWN_SOURCE_SCREEN);
 
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -769,6 +794,8 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateUnknownSourceThreeButton(
             Dialog dialog, InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(
+                PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
         // Hide standard horizontal app snippet
@@ -872,6 +899,8 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateAnonymousSourceUI(Dialog dialog, InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_ANONYMOUS_APP_SCREEN);
+
         mAppSnippet.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -927,6 +956,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_INSTALL_CONFIRMATION);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -1009,6 +1039,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallRegisteredAppStoreConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_CONFIRMATION_SCREEN);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -1048,6 +1079,16 @@ public class InstallationFragment extends DialogFragment {
         }
         if (mDivider1 != null) {
             mDivider1.setVisibility(View.VISIBLE);
+        }
+        if (mAppInformationCard != null) {
+            mAppInformationCard.setBackgroundResource(
+                    R.drawable.bottom_sheet_card_top_section_background);
+        }
+        if (mProgressBarContainer != null) {
+            mProgressBarContainer.setVisibility(View.GONE);
+        }
+        if (mButtonPanel != null) {
+            mButtonPanel.setVisibility(View.VISIBLE);
         }
 
         // Set text for reviews managed item
@@ -1120,6 +1161,12 @@ public class InstallationFragment extends DialogFragment {
             mDivider2.setVisibility(
                     hasStoreInformation ? View.VISIBLE : View.GONE);
         }
+        if (mRegisteredAppStoreFeaturesList != null) {
+            mRegisteredAppStoreFeaturesList.setBackgroundResource(
+                    hasStoreInformation
+                            ? R.drawable.bottom_sheet_card_section_background
+                            : R.drawable.bottom_sheet_card_bottom_section_background);
+        }
 
         final int positiveBtnTextRes = installStage.isAppUpdating()
                 ? R.string.button_update : R.string.button_install;
@@ -1149,9 +1196,16 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallRegisteredAppStoreSuccessUI(Dialog dialog,
             InstallSuccess installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_SUCCESS_SCREEN);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
+        if (mProgressBarContainer != null) {
+            mProgressBarContainer.setVisibility(View.GONE);
+        }
+        if (mButtonPanel != null) {
+            mButtonPanel.setVisibility(View.VISIBLE);
+        }
 
         mAppSnippet.setVisibility(View.VISIBLE);
         if (mAppSnippetWithDevName != null) {
@@ -1171,6 +1225,9 @@ public class InstallationFragment extends DialogFragment {
         }
         if (mDivider2 != null) {
             mDivider2.setVisibility(View.GONE);
+        }
+        if (mAppInformationCard != null) {
+            mAppInformationCard.setBackgroundResource(R.drawable.bottom_sheet_card_background);
         }
 
         // Set the title
@@ -1221,8 +1278,15 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateInstallRegisteredAppStoreFailedUI(InstallFailed installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_FAILED_SCREEN);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
+        if (mProgressBarContainer != null) {
+            mProgressBarContainer.setVisibility(View.GONE);
+        }
+        if (mButtonPanel != null) {
+            mButtonPanel.setVisibility(View.VISIBLE);
+        }
 
         mAppSnippet.setVisibility(View.VISIBLE);
         if (mAppSnippetWithDevName != null) {
@@ -1243,12 +1307,17 @@ public class InstallationFragment extends DialogFragment {
         if (mDivider2 != null) {
             mDivider2.setVisibility(View.GONE);
         }
+        if (mAppInformationCard != null) {
+            mAppInformationCard.setBackgroundResource(R.drawable.bottom_sheet_card_background);
+        }
 
         mCustomMessageTextView.setVisibility(View.VISIBLE);
 
         Log.i(LOG_TAG, "Installation status code: " + installStage.getLegacyCode());
 
-        int titleResId = R.string.title_install_failed_not_installed;
+        int titleResId = installStage.isAppUpdating()
+                ? R.string.title_store_failed_not_updated
+                : R.string.title_store_failed_not_installed;
         String positiveButtonText = null;
         View.OnClickListener positiveButtonListener = null;
 
@@ -1330,6 +1399,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateVerificationFailureUI(Dialog dialog,
             InstallVerificationFailure installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_VERIFICATION_FAILURE);
         mAppSnippet.setVisibility(View.GONE);
         mCustomMessageTextView.setVisibility(View.VISIBLE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
@@ -1378,6 +1448,7 @@ public class InstallationFragment extends DialogFragment {
     @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     private void updateVerificationConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED);
         mAppSnippet.setVisibility(View.VISIBLE);
         mCustomMessageTextView.setVisibility(View.VISIBLE);
         mIndeterminateProgressBar.setVisibility(View.GONE);

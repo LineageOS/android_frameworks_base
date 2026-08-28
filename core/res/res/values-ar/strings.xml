@@ -236,8 +236,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"مساحة تخزين الجهاز اللوحي ممتلئة! احذف بعض الملفات لإخلاء مساحة."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"مساحة تخزين المشاهدة ممتلئة! احذف بعض الملفات لتحرير مساحة."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏مساحة تخزين جهاز Android TV ممتلئة. يُرجى حذف بعض الملفات لتوفير مساحة."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"مساحة التخزين على الجهاز ممتلئة. يُرجى حذف بعض الملفات لإخلاء مساحة."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"مساحة تخزين الهاتف ممتلئة. احذف بعض الملفات لإخلاء مساحة."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{تم تثبيت مرجع التصديق.}zero{تم تثبيت مراجع التصديق.}two{تم تثبيت مرجعَي التصديق.}few{تم تثبيت مراجع التصديق.}many{تم تثبيت مراجع التصديق.}other{تم تثبيت مراجع التصديق.}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"بواسطة جهة خارجية غير معلومة"</string>
@@ -297,8 +296,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"سيتم إيقاف الجهاز اللوحي."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏سيتم إيقاف جهاز Android TV."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"سيتم إيقاف المشاهدة."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"سيتم إطفاء الجهاز."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"سيتم إيقاف هاتفك."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"هل تريد إيقاف التشغيل؟"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"إعادة تشغيل في الوضع الآمن"</string>
@@ -837,8 +835,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"يجب تحريك الجهاز إلى اليمين"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"يُرجى النظر إلى الكاميرا مباشرةً"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ارفع هاتفك إلى مستوى العين لأنّ وجهك لا يظهر"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"لم يتم رصد الوجه. يُرجى التحقّق من مفتاح حجب الكاميرا."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"حركة أكثر من اللازم. يُرجى حمل الهاتف بثبات."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"الجهاز يتحرك كثيرًا. يُرجى حمله بثبات."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"يُرجى إعادة تسجيل وجهك."</string>
@@ -1244,7 +1241,7 @@
     <string name="permdesc_setAlarm" msgid="2185033720060109640">"للسماح للتطبيق بضبط المنبّه في تطبيق المنبّه المثبّت. ربما لا تنفذ بعض تطبيقات المنبّه هذه الميزة."</string>
     <string name="permlab_addVoicemail" msgid="4770245808840814471">"إضافة بريد صوتي"</string>
     <string name="permdesc_addVoicemail" msgid="5470312139820074324">"للسماح للتطبيق بإضافة رسائل إلى صندوق البريد الصوتي."</string>
-    <string name="pasted_from_clipboard" msgid="7355790625710831847">"لصَق تطبيق <xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> محتوىً من الحافظة."</string>
+    <string name="pasted_from_clipboard" msgid="7355790625710831847">"لصَق تطبيق <xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> محتوىً من الحافظة"</string>
     <string name="more_item_label" msgid="7419249600215749115">"المزيد"</string>
     <string name="prepend_shortcut_label" msgid="1743716737502867951">"القائمة+"</string>
     <string name="menu_meta_shortcut_label" msgid="1623390163674762478">"Meta+"</string>
@@ -1846,8 +1843,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"الاتصال بجهاز"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"بث الشاشة على الجهاز"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"جارٍ البحث عن أجهزة…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"أثناء البث، ستتم مشاركة شاشتك وصوت جهازك، باستثناء الإشعارات الحسّاسة. يُرجى عدم عرض معلومات شخصية."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"الإعدادات"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"قطع الاتصال"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"البحث عن الشبكات..."</string>
@@ -2758,8 +2754,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"تبديل المستخدم"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"كتم الصوت"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"انقر لكتم الصوت"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"الأصوات من المستخدمين الآخرين"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"المتصفّح"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"جهات الاتصال"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"البريد الإلكتروني"</string>
@@ -2809,20 +2804,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"مزامنة ميزة \"عدم الإزعاج\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"عدم الإزعاج"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"تمّت المزامنة من جهازك المجاور"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"جارٍ العمل على إنجاز المهمة آليًا على \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"يتم تشغيل <xliff:g id="APP_LIST">%2$s</xliff:g> آليًا من خلال <xliff:g id="OWNER_APP">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"إيقاف المهمة"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"تم قطع الاتصال بجهاز \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"\"التفاعل الآلي مع الشاشة\" من خلال جهاز آخر"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"تم نسخ المقطع إلى أجهزتك التي تمت مزامنتها"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"تم لصق المحتوى من الحافظة في \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"لصَق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" محتوًى من الحافظة في \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\"."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"تم تغيير حالة المتجر"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏لم يعُد متجر التطبيقات هذا مسجّلاً في Android. &lt;a href=%1$s&gt;مزيد من المعلومات&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"‏لم يعُد متجر التطبيقات هذا مسجَّلاً في Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"تنبيه"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"يملك هذا التطبيق إذنًا بتثبيت التطبيقات وإدارتها على جهازك. يمكنك تعديل خياراتك المفضَّلة في "<annotation id="settings_link">"الإعدادات"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"إغلاق"</string>

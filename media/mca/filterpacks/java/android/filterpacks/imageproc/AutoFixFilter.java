@@ -146,7 +146,6 @@ public class AutoFixFilter extends Filter {
             "}\n";
 
     private Program mShaderProgram;
-    private Program mNativeProgram;
 
     private int mWidth = 0;
     private int mHeight = 0;
@@ -275,7 +274,6 @@ public class AutoFixFilter extends Filter {
         int x_border_thickness = (int) (width * border_thickness_ratio);
         int pixels = (width - 2 * x_border_thickness) * (height - 2 * y_border_thickness);
 
-        float count = 0f;
         for (int y = y_border_thickness; y < height - y_border_thickness; ++y) {
             for (int x = x_border_thickness; x < width - x_border_thickness; ++x) {
                 int index = y * width + x;

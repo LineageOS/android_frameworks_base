@@ -7609,7 +7609,7 @@ public final class DisplayManagerService extends SystemService {
                 }
                 config = device.getDisplayDeviceConfig();
             }
-            return config.getRefreshRateLimitations();
+            return config.getRefreshRateData().limitationsData().list();
         }
 
         @Override

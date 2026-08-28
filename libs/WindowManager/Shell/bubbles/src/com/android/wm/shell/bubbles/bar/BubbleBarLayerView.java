@@ -25,14 +25,12 @@ import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXP
 import static com.android.wm.shell.shared.bubbles.ContextUtils.isRtl;
 
 import android.annotation.Nullable;
-import android.app.ActivityTaskManager;
 import android.content.Context;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
-import android.os.RemoteException;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.SurfaceControl;
@@ -40,6 +38,7 @@ import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
 import android.window.WindowAnimationState;
 
@@ -92,6 +91,8 @@ public class BubbleBarLayerView extends FrameLayout
 
     private static final String TAG = BubbleBarLayerView.class.getSimpleName();
 
+    private static final long REMOVE_FOCUSABLE_FLAGS_DELAY_MS = 250;
+
     private final BubbleController mBubbleController;
     private final BubbleData mBubbleData;
     private final BubblePositioner mPositioner;
@@ -136,6 +137,10 @@ public class BubbleBarLayerView extends FrameLayout
 
     private final BubbleBarGestureNavSwipeController mBubbleBarGestureNavSwipeController;
 
+    private final AccessibilityManager mAccessibilityManager;
+    private final ShellExecutor mMainExecutor;
+    private final Runnable mRemoveFocusableFlagsRunnable;
+
     public BubbleBarLayerView(Context context, BubbleController controller, BubbleData bubbleData,
             BubbleFeatureConfig featureConfig, BubbleLogger bubbleLogger,
             ShellExecutor mainExecutor) {
@@ -145,6 +150,20 @@ public class BubbleBarLayerView extends FrameLayout
         mPositioner = mBubbleController.getPositioner();
         mFeatureConfig = featureConfig;
         mBubbleLogger = bubbleLogger;
+        mMainExecutor = mainExecutor;
+
+        mAccessibilityManager = mContext.getSystemService(AccessibilityManager.class);
+        mRemoveFocusableFlagsRunnable = () -> {
+            mBubbleController.updateWindowFlagsForBackpress(false);
+            BubbleTaskView bubbleTaskView =
+                    mExpandedView != null ? mExpandedView.getBubbleTaskView() : null;
+            if (mIsExpanded && bubbleTaskView != null) {
+                // Move focus back to taskview so that after the handle announcement the
+                // user is directed to the app instead of the bubble window.
+                View taskView = bubbleTaskView.getTaskView();
+                taskView.requestAccessibilityFocus();
+            }
+        };
 
         mAnimationHelper = new BubbleBarAnimationHelper(context, mPositioner, mainExecutor);
         mEducationViewController = new BubbleEducationViewController(context, (boolean visible) -> {
@@ -298,6 +317,7 @@ public class BubbleBarLayerView extends FrameLayout
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         getViewTreeObserver().removeOnComputeInternalInsetsListener(this);
+        mMainExecutor.removeCallbacks(mRemoveFocusableFlagsRunnable);
 
         stopMonitoringSwipeUpGesture();
 
@@ -316,30 +336,27 @@ public class BubbleBarLayerView extends FrameLayout
         inoutInfo.touchableRegion.set(mTouchableRegion);
     }
 
+    private boolean isTalkBackEnabled() {
+        return mAccessibilityManager.isEnabled()
+                && mAccessibilityManager.isTouchExplorationEnabled();
+    }
+
     private void onAnimationFinished() {
         if (!Flags.enableBubbleToFullscreen()) {
             return;
         }
-        BubbleTaskView bubbleTaskView =
-                mExpandedView != null ? mExpandedView.getBubbleTaskView() : null;
-        if (bubbleTaskView != null) {
-            View taskView = bubbleTaskView.getTaskView();
-            // Configure focusability
-            taskView.setFocusable(true);
-            taskView.setFocusableInTouchMode(true);
-            // Force focus via ActivityTaskManager
-            int taskId = bubbleTaskView.getTaskId();
-            if (taskId != ActivityTaskManager.INVALID_TASK_ID) {
-                try {
-                    ActivityTaskManager.getService().setFocusedTask(taskId);
-                } catch (RemoteException e) {
-                    BubbleLog.w("BubbleBarLayerView.onAnimationFinished() Failed to set focused"
-                            + " task %s", e);
-                }
+        if (isTalkBackEnabled()) {
+            if (mExpandedView != null) {
+                // Focus the view to announce that we're in bubble mode
+                mExpandedView.requestAccessibilityFocus();
             }
+            // If the window is made not focusable before a11y has a chance to handle the
+            // content description, the announcement will also not fire, so post the focusable
+            // change on a delay when a11y is active.
+            mMainExecutor.removeCallbacks(mRemoveFocusableFlagsRunnable);
+            mMainExecutor.executeDelayed(mRemoveFocusableFlagsRunnable,
+                    REMOVE_FOCUSABLE_FLAGS_DELAY_MS);
         }
-        // Make the window non-focusable so it doesn't intercept Back presses intended for the app.
-        mBubbleController.updateWindowFlagsForBackpress(false);
     }
 
     /** Updates the sizes of any displaying expanded view. */
@@ -606,7 +623,9 @@ public class BubbleBarLayerView extends FrameLayout
      */
     @Override
     public BubbleViewProvider prepareConvertedView(BubbleViewProvider b) {
-        if (Flags.enableBubbleToFullscreen()) {
+        if (Flags.enableBubbleToFullscreen() && isTalkBackEnabled()) {
+            // This makes the window focusable, allowing a11y announcements to be made when the
+            // expanded view is shown; it is reset once announcements are done.
             mBubbleController.updateWindowFlagsForBackpress(true);
         }
         final BubbleViewProvider prior = prepareExpandedView(b);
@@ -685,6 +704,7 @@ public class BubbleBarLayerView extends FrameLayout
      */
     public void collapse(@Nullable Runnable endAction) {
         stopMonitoringSwipeUpGesture();
+        mMainExecutor.removeCallbacks(mRemoveFocusableFlagsRunnable);
         if (!mIsExpanded) {
             BubbleLog.d("BubbleBarLayerView.collapse already collapsed. running end action only");
             if (endAction != null) {

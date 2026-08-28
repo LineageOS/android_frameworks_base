@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"டேப்லெட் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை அழிக்கவும்."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"வாட்ச் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை நீக்கவும்."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TVயின் சேமிப்பிடம் நிரம்பிவிட்டது. இடத்தைக் காலியாக்க சில ஃபைல்களை நீக்கவும்."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"சாதனச் சேமிப்பகம் நிரம்பிவிட்டது. இடத்தைக் காலியாக்க சில ஃபைல்களை நீக்குங்கள்."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"மொபைல் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை அழிக்கவும்."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{சான்றிதழ் அங்கீகாரம் நிறுவப்பட்டது}other{சான்றிதழ் அங்கீகாரங்கள் நிறுவப்பட்டன}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"அறியப்படாத மூன்றாம் தரப்பினரின்படி"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"உங்கள் டேப்லெட் முடக்கப்படும்."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"உங்கள் Android TV ஆஃப் ஆகிவிடும்."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"வாட்ச் மூடப்படும்."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"உங்கள் சாதனம் ஷட் டவுன் செய்யப்படும்."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"உங்கள் தொலைபேசி முடக்கப்படும்."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"மூட விரும்புகிறீர்களா?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"பாதுகாப்பான பயன்முறைக்கு மீண்டும் தொடங்கவும்"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"சாதனத்துடன் இணைக்கவும்"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ஸ்கிரீனை சாதனத்தில் அலைபரப்பு"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"சாதனங்களைத் தேடுகிறது..."</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"அலைபரப்பும்போது, பாதுகாக்கவேண்டிய அறிவிப்புகள் தவிர உங்கள் திரையும் சாதன ஆடியோவும் பகிரப்படும். தனிப்பட்ட தகவலைக் காட்டும்போது கவனமாக இருங்கள்."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"அமைப்புகள்"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"துண்டி"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"ஸ்கேன் செய்கிறது..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"தொந்தரவு செய்ய வேண்டாம் அம்சத்தை ஒத்திசைத்தல்"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"தொந்தரவு செய்ய வேண்டாம்"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"அருகிலுள்ள சாதனத்தில் இருந்து ஒத்திசைக்கப்பட்டது"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> இல் பணியை ஆட்டோமேட் செய்கிறது"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="APP_LIST">%2$s</xliff:g> ஆப்ஸை <xliff:g id="OWNER_APP">%1$s</xliff:g> ஆட்டோமேட் செய்கிறது"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"பணியை நிறுத்து"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> இணைப்பு துண்டிக்கப்பட்டது"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"பன்முகச் சாதன ஸ்கிரீன் ஆட்டோமேஷன்"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ஒத்திசைக்கப்பட்ட சாதனங்களுக்கு நகலெடுக்கப்பட்டது"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> சாதனத்தில் உங்கள் கிளிப்போர்டில் இருந்து ஒட்டப்பட்டது"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> சாதனத்தில் உங்கள் கிளிப்போர்டில் இருந்து <xliff:g id="APP_NAME">%1$s</xliff:g> ஒட்டப்பட்டது"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ஸ்டோர் நிலை மாற்றப்பட்டது"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"இந்த ஆப்ஸ்டோர் இப்போது Android உடன் பதிவுசெய்யப்படவில்லை. &lt;a href=%1$s&gt;மேலும் தெரிந்துகொள்ளுங்கள்&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"இந்த ஆப்ஸ்டோர் இப்போது Android உடன் பதிவுசெய்யப்படவில்லை."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"நினைவில்கொள்ள வேண்டியவை"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"உங்கள் சாதனத்தில் ஆப்ஸை நிறுவவும் நிர்வகிக்கவும் இந்த ஆப்ஸுக்கு அனுமதி உள்ளது. "<annotation id="settings_link">"அமைப்புகளில்"</annotation>" உங்கள் விருப்பத்தேர்வை மாற்றலாம்."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"மூடு"</string>

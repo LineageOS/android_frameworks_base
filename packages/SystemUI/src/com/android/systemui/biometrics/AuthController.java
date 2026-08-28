@@ -1513,7 +1513,7 @@ public class AuthController
             return mWindowManagerProvider.getWindowManager(mContext.createDisplayContext(display));
         }
 
-        if (!mUserManager.isVisibleBackgroundUsersSupported()) {
+        if (!mUserManager.isVisibleBackgroundFullUsersSupported()) {
             return mWindowManager;
         }
         UserManager um = mContext.createContextAsUser(UserHandle.of(userId),

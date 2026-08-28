@@ -63,7 +63,7 @@ import javax.lang.model.type.TypeMirror
  *                  intDef = PolicyEnum.class
  *          )
  *          public static final PolicyIdentifier<Integer> EXAMPLE_POLICY) =
- *                  new PolicyIdentifier<>("EXAMPLE_POLICY");
+ *                  new SimplePolicyIdentifier<>("EXAMPLE_POLICY");
  *      }
  *
  * }

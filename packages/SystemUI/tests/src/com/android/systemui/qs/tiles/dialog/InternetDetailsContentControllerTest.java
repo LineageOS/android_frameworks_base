@@ -129,9 +129,15 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
 
     private static final UserInfo FIRST_USER = new UserInfo(10, "user 1", UserInfo.FLAG_FULL);
     private static final UserInfo SECOND_USER = new UserInfo(11, "user 2", UserInfo.FLAG_FULL);
+    private static final UserInfo PROFILE_USER = new UserInfo(12, "user 3", UserInfo.FLAG_PROFILE);
     private static final UserInfo GUEST_USER = new UserInfo(20, "guest user", UserInfo.FLAG_GUEST);
     private static final UserInfo HEADLESS_SYSTEM_USER =
-            new UserInfo(UserHandle.USER_SYSTEM, "headless system user", UserInfo.FLAG_FULL);
+            new UserInfo(
+                    UserHandle.USER_SYSTEM,
+                    "headless system user",
+                    "icon path",
+                    UserInfo.FLAG_SYSTEM,
+                    UserManager.USER_TYPE_SYSTEM_HEADLESS);
 
     private final KosmosJavaAdapter mKosmos = new KosmosJavaAdapter(this);
 
@@ -1461,8 +1467,8 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void getConfiguratorQrCodeGeneratorIntentOrNull_singleUser_wifiShareable() {
-        List<UserInfo> userInfos = List.of(FIRST_USER);
+    public void getConfiguratorQrCodeGeneratorIntentOrNull_singleNonProfileUser_wifiShareable() {
+        List<UserInfo> userInfos = List.of(FIRST_USER, PROFILE_USER);
         mUserRepository.setUserInfos(userInfos);
         mUserRepository.setSelectedUserInfoBlocking(FIRST_USER);
         mKosmos.getTestScope().getTestScheduler().runCurrent();
@@ -1477,7 +1483,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
 
     @Test
     public void getConfiguratorQrCodeGeneratorIntentOrNull_ownedNetwork_wifiShareable() {
-        List<UserInfo> userInfos = List.of(FIRST_USER, SECOND_USER);
+        List<UserInfo> userInfos = List.of(HEADLESS_SYSTEM_USER, FIRST_USER);
         mUserRepository.setUserInfos(userInfos);
         mUserRepository.setSelectedUserInfoBlocking(FIRST_USER);
         when(mWifiConfiguration.getCreatorUserId()).thenReturn(FIRST_USER.id);

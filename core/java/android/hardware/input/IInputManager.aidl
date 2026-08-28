@@ -22,6 +22,7 @@ import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
 import android.hardware.input.AidlVirtualKeyboardConfig;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.KeyboardLayout;
@@ -108,7 +109,7 @@ interface IInputManager {
     IVirtualGamepad createVirtualGamepad(in IBinder token, in VirtualGamepadConfig config);
 
     @EnforcePermission("INJECT_EVENTS")
-    IVirtualMouse createVirtualMouse(in IBinder token, in VirtualMouseConfig config);
+    IVirtualMouse createVirtualMouse(in IBinder token, in BaseVirtualInputDeviceConfig config);
 
     // Injects an input event into the system. The caller must have the INJECT_EVENTS permission.
     // The caller can target windows owned by a certain UID by providing a valid UID, or by

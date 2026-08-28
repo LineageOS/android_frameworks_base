@@ -28,6 +28,7 @@ import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.content.Context;
+import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -42,6 +43,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
 
+import com.android.internal.graphics.ColorUtils;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.ShellExecutor;
@@ -483,8 +485,21 @@ public class PipUmoMenuView extends PipMenuView {
             action.getIcon().loadDrawableAsync(mContextForUser, d -> {
                 if (d != null) {
                     if (actionView == mPrimaryActionView) {
-                        // Tint primary action icon with a black-ish color per UI mock.
-                        d.setTint(0xFF1C1C17);
+                        // Tint primary action icon based on dynamic contrast check.
+                        int accentColor = getThemeColor(android.R.attr.colorAccent);
+                        int defaultIconColor = 0xFF1C1C17;
+                        int opaqueIconColor = defaultIconColor | 0xFF000000;
+                        int opaqueBgColor = accentColor | 0xFF000000;
+                        double contrast = ColorUtils.calculateContrast(
+                                opaqueIconColor, opaqueBgColor);
+                        int finalIconColor;
+                        if (contrast < 3.0) {
+                            boolean isBgLight = ColorUtils.calculateLuminance(opaqueBgColor) > 0.5;
+                            finalIconColor = isBgLight ? defaultIconColor : Color.WHITE;
+                        } else {
+                            finalIconColor = defaultIconColor;
+                        }
+                        d.setTint(finalIconColor);
                     } else {
                         d.setTint(Color.WHITE);
                     }
@@ -504,6 +519,12 @@ public class PipUmoMenuView extends PipMenuView {
         actionView.setAlpha(action.isEnabled() ? 1f : 0.54f);
     }
 
+    private int getThemeColor(int attr) {
+        try (TypedArray ta = mContext.obtainStyledAttributes(new int[]{attr})) {
+            return ta.getColor(0, 0);
+        }
+    }
+
     private void onActionClicked(PendingIntent intent) {
         try {
             intent.send();
@@ -515,8 +536,28 @@ public class PipUmoMenuView extends PipMenuView {
 
     @Override
     public Size getEstimatedMinMenuSize() {
-        final int pipActionSize = getResources().getDimensionPixelSize(R.dimen.pip_action_size);
-        final int width = 2 * pipActionSize;
+        float density = mContext.getResources().getDisplayMetrics().density;
+        boolean isLandscape = mBounds != null && mBounds.width() > mBounds.height();
+
+        int extraActionsCount = 0;
+        if (mActions != null) {
+            extraActionsCount = (int) mActions.stream()
+                    .filter(a -> !Objects.equals(a, mPrimaryAction))
+                    .count();
+        }
+
+        int widthDp;
+        if (isLandscape) {
+            widthDp = PipUmoMenuSpec.BREAKPOINT_LANDSCAPE_MIN_WIDTH_DP;
+        } else {
+            if (extraActionsCount > 1) {
+                widthDp = PipUmoMenuSpec.BREAKPOINT_PORTRAIT_MID_WIDTH_DP;
+            } else {
+                widthDp = PipUmoMenuSpec.BREAKPOINT_PORTRAIT_MIN_WIDTH_DP;
+            }
+        }
+
+        int width = Math.round(widthDp * density);
         final int height = getResources().getDimensionPixelSize(R.dimen.pip_expand_action_size)
                 + getResources().getDimensionPixelSize(R.dimen.pip_action_padding)
                 + getResources().getDimensionPixelSize(R.dimen.pip_expand_container_edge_margin);

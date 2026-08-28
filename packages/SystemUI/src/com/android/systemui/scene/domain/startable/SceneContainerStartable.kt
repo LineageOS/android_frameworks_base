@@ -210,7 +210,6 @@ constructor(
             printSection("SceneContainerFlag") {
                 printSection("Framework availability") {
                     println("isEnabled", SceneContainerFlag.isEnabled)
-                    println("isEnabledOnVariant", SceneContainerFlag.isEnabledOnVariant)
                 }
 
                 if (!SceneContainerFlag.isEnabled) {
@@ -335,6 +334,7 @@ constructor(
         handleBouncerImeVisibility()
         sharedSceneContainerInteractor.handleBouncerHiding(applicationScope)
         sharedSceneContainerInteractor.handleRestrictedMode(applicationScope)
+        sharedSceneContainerInteractor.handlePlatformManagedSimPin(applicationScope)
         sharedSceneContainerInteractor.handleDeviceEntry()
         sharedSceneContainerInteractor.handlePowerState(applicationScope)
         handleDisableFlags()

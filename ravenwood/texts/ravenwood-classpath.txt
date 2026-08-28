@@ -21,6 +21,10 @@ okhttp.jar
 # See ravenwood-services.core-platform-compat-config.
 services.core.ravenwood-jarjar.jar
 
+# This is the non jarjar-ed version of *_ravenwood classes in services.core.
+# Only used when tests directly statically link services.core.
+services.core-ravenwood-extra.jar
+
 # Mainline modules
 framework-modules.ravenwood.jar
 

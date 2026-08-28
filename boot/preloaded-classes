@@ -11692,7 +11692,6 @@ com.android.internal.infra.AbstractRemoteService$PendingRequest
 com.android.internal.infra.AbstractRemoteService$RemoteServiceConnection
 com.android.internal.infra.AbstractRemoteService$VultureCallback
 com.android.internal.infra.AbstractRemoteService
-com.android.internal.infra.AbstractSinglePendingRequestRemoteService
 com.android.internal.infra.AndroidFuture$$ExternalSyntheticLambda1
 com.android.internal.infra.AndroidFuture$$ExternalSyntheticLambda3
 com.android.internal.infra.AndroidFuture$1

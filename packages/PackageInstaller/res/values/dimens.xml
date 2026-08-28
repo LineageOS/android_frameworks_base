@@ -54,7 +54,13 @@
     <dimen name="dialog_inter_element_vertical_margin">12dp</dimen>
     <dimen name="alert_dialog_radius">28dp</dimen>
     <dimen name="alert_dialog_dim_amount">0.6</dimen>
+    <dimen name="bottom_sheet_dim_amount">0.32</dimen>
     <dimen name="indeterminate_progress_bar_padding">26dp</dimen>
+    <dimen name="bottom_sheet_custom_view_padding_bottom">16dp</dimen>
+    <dimen name="bottom_sheet_progress_bar_container_height">64dp</dimen>
+    <dimen name="bottom_sheet_progress_bar_horizontal_padding">8dp</dimen>
+    <dimen name="bottom_sheet_store_icon_dimen">48dp</dimen>
+    <dimen name="bottom_sheet_store_icon_margin">16dp</dimen>
     <dimen name="progress_bar_margin_top">32dp</dimen>
     <!-- 364dp for the portrait mode -->
     <dimen name="alert_dialog_min_width_minor">96.5%</dimen>

@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Bộ nhớ máy tính bảng đã đầy. Hãy xóa một số tệp để tạo thêm dung lượng."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Bộ nhớ đồng hồ đã đầy. Hãy xóa một số tệp để giải phóng dung lượng."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Bộ nhớ thiết bị Android TV đã đầy. Hãy xóa một số tệp để giải phóng dung lượng."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Bộ nhớ trên thiết bị đã đầy. Hãy xoá một số tệp để giải phóng dung lượng."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Bộ nhớ điện thoại đã đầy. Hãy xóa một số tệp để tạo thêm dung lượng."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Đã cài đặt tổ chức phát hành chứng chỉ}other{Đã cài đặt các tổ chức phát hành chứng chỉ}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Bởi một bên thứ ba không xác định"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Máy tính bảng của bạn sẽ tắt."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Thiết bị Android TV sẽ tắt nguồn."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Đồng hồ của bạn sẽ tắt."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Thiết bị của bạn sẽ tắt nguồn."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Điện thoại của bạn sẽ tắt."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Bạn có muốn tắt không?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Khởi động lại ở chế độ an toàn"</string>
@@ -1841,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Kết nối với thiết bị"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Truyền màn hình tới thiết bị"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Đang tìm thiết bị…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Khi truyền, màn hình và âm thanh thiết bị sẽ được chia sẻ, ngoại trừ các thông báo nhạy cảm. Hãy cẩn trọng khi hiển thị thông tin cá nhân."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Cài đặt"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Ngắt kết nối"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Đang quét..."</string>
@@ -2803,20 +2800,14 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Đồng bộ hoá chế độ Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Đã đồng bộ hoá trên thiết bị ở gần"</string>
-    <string name="computer_control_notification_title" msgid="8992885174364290126">"Đang tự động hoá nhiệm vụ trên <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> đang tự động hoá <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
-    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Dừng nhiệm vụ"</string>
-    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Đã ngắt kết nối khỏi <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Tự động thao tác trên màn hình của nhiều thiết bị"</string>
+    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Đã sao chép vào các thiết bị được đồng bộ hoá của bạn"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Đã dán từ bảng nhớ tạm của bạn trên <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Đã dán <xliff:g id="APP_NAME">%1$s</xliff:g> từ bảng nhớ tạm của bạn trên <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Đã thay đổi trạng thái của cửa hàng"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Cửa hàng ứng dụng này không còn được đăng ký với Android nữa. &lt;a href=%1$s&gt;Tìm hiểu thêm&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Cửa hàng ứng dụng này không còn được đăng ký với Android nữa."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Lưu ý"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ứng dụng này có quyền cài đặt và quản lý ứng dụng trên thiết bị của bạn. Bạn có thể cập nhật lựa chọn ưu tiên của mình trong phần "<annotation id="settings_link">"cài đặt"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Đóng"</string>

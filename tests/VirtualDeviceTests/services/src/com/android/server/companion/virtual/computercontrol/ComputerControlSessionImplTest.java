@@ -30,7 +30,6 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.B
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
-import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.KEY_EVENT_DELAY_MS;
@@ -66,13 +65,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.AppInteractionAccessServiceInterface;
 import android.app.AppInteractionAttribution;
-import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -85,6 +82,7 @@ import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
@@ -127,7 +125,6 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.RemoteException;
-import android.os.ResultReceiver;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -387,8 +384,6 @@ public class ComputerControlSessionImplTest {
     @Mock
     private NotificationManagerInternal mNotificationManagerInternal;
     @Mock
-    private AppOpsManager mAppOpsManager;
-    @Mock
     private WindowManager mWindowManager;
     @Mock
     private WindowManagerInternal mWindowManagerInternal;
@@ -441,6 +436,8 @@ public class ComputerControlSessionImplTest {
     private IntentSender mIntentSender;
     @Mock
     private ComputerControlPackageManager mComputerControlPackageManager;
+    @Mock
+    private ComputerControlConsentController mConsentController;
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
@@ -521,7 +518,6 @@ public class ComputerControlSessionImplTest {
         when(mContext.createContextAsUser(UserHandle.of(USER_ID), /* flags = */ 0))
                 .thenReturn(ownerContext);
         when(ownerContext.getPackageManager()).thenReturn(mOwnerPackageManager);
-        when(ownerContext.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
         when(ownerContext.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
 
@@ -583,6 +579,8 @@ public class ComputerControlSessionImplTest {
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
         when(mComputerControlPackageManager.isPackageTargetableForInteractor(
                 anyString(), anyString(), anyInt())).thenReturn(true);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
         when(mOwnerPackageManager.getLaunchIntentForPackage(anyString()))
                 .thenAnswer(invocation -> {
                     String pkg = invocation.getArgument(0);
@@ -594,7 +592,9 @@ public class ComputerControlSessionImplTest {
                 any(PackageManager.ResolveInfoFlags.class)))
                 .thenReturn(new ResolveInfo());
 
-        mPendingIntentFactory = spy((context, uid, intent) -> mock(PendingIntent.class));
+        mPendingIntentFactory = mock(ComputerControlPendingIntentFactory.class);
+        when(mPendingIntentFactory.create(any(), anyInt(), any()))
+                .thenReturn(mock(PendingIntent.class));
 
         doAnswer(invocation -> {
             FunctionalUtils.ThrowingRunnable runnable = invocation.getArgument(0);
@@ -815,14 +815,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void createSession_startsWatchingAppOps() throws Exception {
-        createComputerControlSession(mDefaultParams);
-
-        verify(mAppOpsManager).startWatchingMode(
-                eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any());
-    }
-
-    @Test
     public void createSession_postsSessionNotification() throws Exception {
         createComputerControlSession(mDefaultParams);
 
@@ -854,93 +846,11 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void closeSession_stopsWatchingAppOps() throws Exception {
-        createComputerControlSession(mDefaultParams);
-
-        mSession.close();
-
-        waitForIdle();
-        verify(mAppOpsManager).stopWatchingMode(mSession);
-    }
-
-    @Test
     public void closeSessionInternal_closesWithProvidedReason() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.close(123);
         waitForIdle();
         verify(mLifecycleCallback).onClosed(eq(123));
-    }
-
-    @Test
-    public void onOpChanged_modeIgnored_closesSession() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is closed.
-        verify(mVirtualDevice).close();
-        verify(mOnClosedListener).accept(mSession);
-        verify(mLifecycleCallback).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_modeNotIgnored_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_ALLOWED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_differentPackage_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, UNDECLARED_TARGET_PACKAGE,
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_differentUser_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID + 1);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
     }
 
     @Test
@@ -1822,77 +1732,58 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void addPackagesForAutomation_success() throws Exception {
+    public void addPackagesForAutomation_consentAllowed_sendsPendingIntent() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
         when(mComputerControlPackageManager.isPackageTargetableForInteractor(
                 eq(newPackage), anyString(), anyInt()))
                 .thenReturn(true);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), eq(newPackage)))
+                .thenReturn(ComputerControlConsentManager.ALLOWED);
         IntentSender intentSender = Mockito.mock(IntentSender.class);
-        PendingIntent pendingIntent = Mockito.mock(PendingIntent.class);
-        when(pendingIntent.getIntentSender()).thenReturn(intentSender);
-        when(mPendingIntentFactory.create(any(), anyInt(), mIntentArgumentCaptor.capture()))
-                .thenReturn(pendingIntent);
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(), any()))
+                .thenReturn(intentSender);
 
         mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
 
         verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionPending(intentSender);
-
-        // Verify the intent has the explicit component set
-        assertThat(mIntentArgumentCaptor.getValue().getComponent()).isEqualTo(
-                ComponentName.createRelative("com.android.virtualdevicemanager",
-                        ".RequestComputerControlAccessActivity"));
-
-        // Capture the result receiver and trigger success.
-        ResultReceiver resultReceiver =
-                mIntentArgumentCaptor.getValue().getParcelableExtra(Intent.EXTRA_RESULT_RECEIVER);
-        assertThat(resultReceiver).isNotNull();
-        resultReceiver.send(Activity.RESULT_OK, null);
-
-        waitForIdle();
-        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionSuccess();
-        assertThat(mSession.isAutomatingPackage(newPackage)).isTrue();
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void addPackagesForAutomation_testAgent_consentMigrationDisabled_successDirectly()
-            throws Exception {
+    public void addPackagesForAutomation_consentDefault_sendsPendingIntent() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
         when(mComputerControlPackageManager.isPackageTargetableForInteractor(
                 eq(newPackage), anyString(), anyInt()))
                 .thenReturn(true);
-        when(mComputerControlPackageManager.isTestAgent(
-                eq(mSession.getOwnerPackageName()), anyInt()))
-                .thenReturn(true);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), eq(newPackage)))
+                .thenReturn(ComputerControlConsentManager.DEFAULT);
+        IntentSender intentSender = Mockito.mock(IntentSender.class);
+        when(mPendingIntentFactory.createConsentIntentSender(
+                any(), anyInt(), anyString(), any(), anyInt(), anyBoolean(), any(), any()))
+                .thenReturn(intentSender);
 
         mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
 
-        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionSuccess();
-        assertThat(mSession.isAutomatingPackage(newPackage)).isTrue();
+        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionPending(intentSender);
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
-            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
-    public void addPackagesForAutomation_appInteractionConsentEnabled_success() throws Exception {
+    public void addPackagesForAutomation_consentNotAllowed_fails() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
         when(mComputerControlPackageManager.isPackageTargetableForInteractor(
                 eq(newPackage), anyString(), anyInt()))
                 .thenReturn(true);
-        IntentSender mockIntentSender = Mockito.mock(IntentSender.class);
-        when(mAppInteractionAccessService.createRequestAccessIntentSender(
-                anyString(), any(), anyInt(), anyInt(), any(), any()))
-                .thenReturn(mockIntentSender);
+        when(mConsentController.getUserConsent(anyInt(), anyString(), eq(newPackage)))
+                .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
 
         mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
 
-        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionPending(mockIntentSender);
+        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionFailure(
+                ComputerControlSession.ERROR_PERMISSION_DENIED);
+        assertThat(mSession.isAutomatingPackage(newPackage)).isFalse();
     }
 
     @Test
@@ -3845,8 +3736,8 @@ public class ComputerControlSessionImplTest {
         var request = ComputerControlSessionRequest.create(
                 mContext, mAppThread, attributionSource, params, mCallback);
         mSession = new ComputerControlSessionImpl(
-                mContext, displayManagerGlobal, mComputerControlPackageManager, mViewConfiguration,
-                globalSessionTimeoutDurationMs, () -> mTransaction, request,
+                mContext, displayManagerGlobal, mComputerControlPackageManager, mConsentController,
+                mViewConfiguration, globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 displayConfig, mScheduler, mBinderDelegate,
                 Mockito.mock(BiConsumer.class), java.util.function.Function.identity(),

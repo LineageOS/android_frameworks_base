@@ -394,7 +394,7 @@ flag {
     name: "is_vbusers_system_api"
     is_exported: true
     namespace: "aaos_core_contrib"
-    description: "Promote isVisibleBackgroundUsersSupported method from Test API to System API"
+    description: "Promote isVisibleBackgroundFullUsersSupported method from Test API to System API"
     bug: "431194641"
 }
 

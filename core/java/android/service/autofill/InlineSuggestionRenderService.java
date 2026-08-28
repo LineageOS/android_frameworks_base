@@ -16,6 +16,7 @@
 package android.service.autofill;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
+import static android.service.autofill.Flags.addAccessibilityTitleForInlineSuggestion;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -41,6 +42,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.window.InputTransferToken;
+
+import com.android.internal.R;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -164,6 +167,12 @@ public abstract class InlineSuggestionRenderService extends Service {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(measuredSize.getWidth(),
                     measuredSize.getHeight(), WindowManager.LayoutParams.TYPE_APPLICATION, 0,
                     PixelFormat.TRANSPARENT);
+            if (addAccessibilityTitleForInlineSuggestion()) {
+                lp.accessibilityTitle =
+                    suggestionView
+                            .getContext()
+                            .getString(R.string.autofill_inline_suggestion_accessibility_title);
+            }
 
             final SurfaceControlViewHost host = new SurfaceControlViewHost(this, getDisplay(),
                     new InputTransferToken(hostInputToken), "InlineSuggestionRenderService");

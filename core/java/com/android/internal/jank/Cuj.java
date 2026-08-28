@@ -790,9 +790,36 @@ public class Cuj {
      */
     public static final int CUJ_LAUNCHER_ACTION_CHIP_GLOW = 199;
 
+    /**
+     * Tracks a heads up notification appear animation morphing from a Status Bar UI element.
+     *
+     * <p>Tracking starts at the first frame of the animation, and ends on the last frame.
+     *
+     * <p>To reproduce:
+     * <ol>
+     *     <li>Start an ongoing activity that generates a Headline chip (e.g. Maps directions).</li>
+     *     <li>Tap on the Headline chip.</li>
+     * </ol>
+     */
+    public static final int CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR = 200;
+    /**
+     * Tracks a heads up notification disappear animation morphing into a Status Bar UI element.
+     *
+     * <p>Tracking starts at the first frame of the animation, and ends on the last frame.
+     *
+     * <p>To reproduce:
+     * <ol>
+     *     <li>Start an ongoing activity that generates a Headline chip (e.g. Maps directions).</li>
+     *     <li>Tap on the Headline chip.</li>
+     *     <li>Wait for the heads up to timeout.</li>
+     * </ol>
+     */
+    public static final int CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR = 201;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
 
-    @VisibleForTesting static final int LAST_CUJ = CUJ_LAUNCHER_ACTION_CHIP_GLOW;
+    @VisibleForTesting static final int LAST_CUJ =
+            CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR;
 
     /** @hide */
     @IntDef({
@@ -983,6 +1010,8 @@ public class Cuj {
         CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE,
         CUJ_LAUNCHER_CONTENT_BLOCK_GLOW,
         CUJ_LAUNCHER_ACTION_CHIP_GLOW,
+        CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR,
+        CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1217,6 +1246,12 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ACTION_CHIP_GLOW] =
             FrameworkStatsLog
             .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ACTION_CHIP_GLOW;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR;
     }
 
     private Cuj() {
@@ -1609,6 +1644,10 @@ public class Cuj {
                 return "LAUNCHER_CONTENT_BLOCK_GLOW";
             case CUJ_LAUNCHER_ACTION_CHIP_GLOW:
                 return "LAUNCHER_ACTION_CHIP_GLOW";
+            case CUJ_NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR:
+                return "NOTIFICATION_HEADS_UP_EXPAND_FROM_STATUS_BAR";
+            case CUJ_NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR:
+                return "NOTIFICATION_HEADS_UP_COLLAPSE_INTO_STATUS_BAR";
         }
         return "UNKNOWN";
     }

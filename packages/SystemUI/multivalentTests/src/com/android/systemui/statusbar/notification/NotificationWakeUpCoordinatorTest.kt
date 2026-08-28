@@ -38,9 +38,9 @@ import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.StatusBarState
+import com.android.systemui.statusbar.notification.domain.interactor.notificationsKeyguardInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController
-import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationsKeyguardInteractor
 import com.android.systemui.statusbar.phone.DozeParameters
 import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.phone.ScreenOffAnimationController
@@ -194,7 +194,7 @@ class NotificationWakeUpCoordinatorTest(flags: FlagsParameterization) : SysuiTes
 
     @Test
     @DisableSceneContainer
-    fun setDozeToZeroWhenCommunalShowingWillFullyHideNotifications() =
+    fun setDozeToZeroWhenCommunalShowingWillFullyHideNotifications() {
         testScope.runTest {
             val transitionState =
                 MutableStateFlow<ObservableTransitionState>(
@@ -206,20 +206,22 @@ class NotificationWakeUpCoordinatorTest(flags: FlagsParameterization) : SysuiTes
             verifyStackScrollerDozeAndHideAmount(dozeAmount = 1f, hideAmount = 1f)
             assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isTrue()
         }
+    }
 
     @Test
     @EnableSceneContainer
-    fun setDozeToZeroWhenCommunalShowingWillFullyHideNotifications_withSceneContainer() =
+    fun setDozeToZeroWhenCommunalShowingWillFullyHideNotifications_withSceneContainer() {
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Communal))
             setDozeAmount(0f)
             verifyStackScrollerDozeAndHideAmount(dozeAmount = 1f, hideAmount = 1f)
             assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isTrue()
         }
+    }
 
     @Test
     @DisableSceneContainer
-    fun closingCommunalWillShowNotifications() =
+    fun closingCommunalWillShowNotifications() {
         testScope.runTest {
             val transitionState =
                 MutableStateFlow<ObservableTransitionState>(
@@ -236,10 +238,11 @@ class NotificationWakeUpCoordinatorTest(flags: FlagsParameterization) : SysuiTes
             verifyStackScrollerDozeAndHideAmount(dozeAmount = 0f, hideAmount = 0f)
             assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isFalse()
         }
+    }
 
     @Test
     @EnableSceneContainer
-    fun closingCommunalWillShowNotifications_withSceneContainer() =
+    fun closingCommunalWillShowNotifications_withSceneContainer() {
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Communal))
             setDozeAmount(0f)
@@ -250,6 +253,7 @@ class NotificationWakeUpCoordinatorTest(flags: FlagsParameterization) : SysuiTes
             verifyStackScrollerDozeAndHideAmount(dozeAmount = 0f, hideAmount = 0f)
             assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isFalse()
         }
+    }
 
     @Test
     fun switchingToShadeWithBypassEnabledWillShowNotifications() {

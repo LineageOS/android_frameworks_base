@@ -600,8 +600,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
      * Closes a task in split screen. This does not necessarily dismiss split if other tasks exist
      * in the same stage where the task is being closed.
      */
-    public void closeTask(int taskId) {
-        mStageCoordinator.closeTask(taskId);
+    public void closeTask(int taskId, boolean hideAndRemove) {
+        mStageCoordinator.closeTask(taskId, hideAndRemove);
     }
 
     @Override

@@ -1031,7 +1031,7 @@
     <!-- UI debug setting: enable verbose vendor logging [CHAR LIMIT=60] -->
     <string name="enable_verbose_vendor_logging">Enable verbose vendor logging</string>
     <!-- UI debug setting: enable verbose vendor logging summary [CHAR LIMIT=NONE] -->
-    <string name="enable_verbose_vendor_logging_summary">Include additional device-specific vendor logs in bug reports, which may contain private information, use more battery, and/or use more storage.</string>
+    <string name="enable_verbose_vendor_logging_summary">Include additional device-specific vendor logs in bug reports, which may contain private information, use more battery, and/or use more storage. Device-specific vendor logs will be automatically disabled within the default (3 days) amount of time after it\'s enabled.</string>
     <!-- UI debug setting: checkbox text to disable verbose vendor logging after one day [CHAR LIMIT=50] -->
     <string name="enable_verbose_vendor_logging_checkbox">Disable after one day</string>
     <!-- UI debug setting: verbose vendor logging notification title [CHAR LIMIT=60] -->

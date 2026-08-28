@@ -110,6 +110,7 @@ android_test {
         "services.signal-collectors",
         "services.signal-collector-manager-internal",
         "service-anomaly-detector.impl",
+        "android.hardware.motioncontext-V1-java",
     ],
 
     libs: [
@@ -261,6 +262,57 @@ android_ravenwood_test {
         "src/com/android/server/systemconfig/**/*.java",
         "src/com/android/server/systemconfig/**/*.kt",
     ],
+}
+
+package_parsing_test_apks = [
+    ":framework-res{.export-package.apk}",
+    ":BackupRestoreConfirmation",
+    ":CarrierDefaultApp",
+    ":CompanionDeviceManager",
+    ":CredentialManager",
+    ":CustomizationBackup",
+    ":DataLeakPreventionApp",
+    ":DynamicSystemInstallationService",
+    ":EasterEgg",
+    ":EncryptedLocalTransport",
+    ":ExtShared",
+    ":ExternalStorageProvider",
+    ":FakeOemFeatures",
+    ":FusedLocation",
+    ":InputDevices",
+    ":LocalTransport",
+    ":PackageInstaller",
+    ":PrintRecommendationService",
+    ":PrintSpooler",
+    ":SettingsProvider",
+    ":SharedStorageBackup",
+    ":Shell",
+    ":SimAppDialog",
+    ":SoundPicker",
+    ":StatementService",
+    ":SystemUI",
+    ":AccessibilityMenu",
+    ":VirtualDeviceManager",
+    ":VpnDialogs",
+    ":WAPPushManager",
+    ":WallpaperBackup",
+    ":WallpaperCropper",
+    ":CameraExtensionsProxy",
+    ":PacProcessor",
+    ":ProxyHandler",
+]
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_PackageParsing",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "platform-test-annotations",
+    ],
+    srcs: [
+        "src/com/android/server/pm/parsing/AndroidPackageParsingValidationTest.kt",
+        "src/com/android/server/pm/parsing/TestPackageParser2.kt",
+    ],
+    java_resources: package_parsing_test_apks,
 }
 
 java_library {
@@ -469,6 +521,18 @@ test_module_config {
     ],
 
     include_filters: ["com.android.server.contentcapture"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_crossdevicetrust",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_multi_device_identity",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.trust.crossdevice"],
 }
 
 test_module_config {
@@ -1229,6 +1293,17 @@ test_module_config {
         "device-tests",
     ],
     include_filters: ["com.android.server.companion.datatransfer.crossdevicesync"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_motion_context",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_context_hub",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.MotionContextManagerTest"],
 }
 
 android_ravenwood_test {

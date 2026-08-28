@@ -2313,6 +2313,11 @@ public class AppWidgetServiceImplTest {
         }
 
         @Override
+        public int checkCallingOrSelfPermission(String permission) {
+            return PackageManager.PERMISSION_GRANTED;
+        }
+
+        @Override
         public void sendBroadcastAsUser(Intent intent, UserHandle user) {
             mSentBroadcasts.add(intent);
         }

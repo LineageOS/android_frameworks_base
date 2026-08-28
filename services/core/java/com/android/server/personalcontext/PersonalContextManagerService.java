@@ -1412,10 +1412,8 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         userState.embeddedInsightRenderer().updateClientInfo(oldClientInfo, newClientInfo);
-        if (userState.surfaceEmbeddedInsightRenderer() != null) {
-            userState.surfaceEmbeddedInsightRenderer()
-                    .updateClientInfo(oldClientInfo, newClientInfo);
-        }
+        // Surface-based visualizer sessions receive update events directly from the client, none of
+        // the fields that can be updated make a difference to the surface-based renderer.
     }
 
     private boolean isPackageTestInstrumented(int userId, @Nullable String packageName) {
@@ -2922,8 +2920,9 @@ public class PersonalContextManagerService extends SystemService {
                         Process.myUid(),
                         SYSTEM_PACKAGE,
                         Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
-                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
                         Collections.emptySet(),
+                        Set.of(userState.textClassificationActionRenderer().mintSurface(
+                                sessionId, request)),
                         Collections.emptySet());
             } else {
                 startLegacyRefinerWorkflow(

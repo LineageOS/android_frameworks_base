@@ -354,6 +354,78 @@ class PreferenceScreenRegistryTest {
         assertThat(resolvedScreenKey).isEqualTo(targetScreenKey)
     }
 
+    @Test
+    fun create_preservesContext() {
+        setCatalystUseKeyParameters(false)
+        val args = Bundle.EMPTY
+        val contextWrapper = android.content.ContextWrapper(context)
+        var receivedContext: Context? = null
+        setMetadataFactory(screenKey, object : TestParameterizedFactory {
+            override fun create(context: Context, args: Bundle): PreferenceScreenMetadata {
+                receivedContext = context
+                return mockScreen
+            }
+        })
+
+        PreferenceScreenRegistry.create(contextWrapper, screenKey, args)
+        assertThat(receivedContext).isSameInstanceAs(contextWrapper)
+    }
+
+    @Test
+    fun createWithKeyParameters_preservesContext() {
+        setCatalystUseKeyParameters(true)
+        val schema = KeyParametersSchema {}
+        val keyParams = schema.prepareEmpty()
+        val contextWrapper = android.content.ContextWrapper(context)
+        var receivedContext: Context? = null
+        setMetadataFactory(screenKey, object : TestParameterizedFactory {
+            override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters): PreferenceScreenMetadata {
+                receivedContext = context
+                return mockScreen
+            }
+            override val parametersSchema = schema
+        })
+
+        PreferenceScreenRegistry.createWithKeyParameters(contextWrapper, screenKey, keyParams)
+        assertThat(receivedContext).isSameInstanceAs(contextWrapper)
+    }
+
+    @Test
+    fun createForUi_preservesContext() {
+        setCatalystUseKeyParameters(false)
+        val args = Bundle.EMPTY
+        val contextWrapper = android.content.ContextWrapper(context)
+        var receivedContext: Context? = null
+        setMetadataFactory(screenKey, object : TestParameterizedFactory {
+            override fun create(context: Context, args: Bundle): PreferenceScreenMetadata {
+                receivedContext = context
+                return mockScreen
+            }
+        })
+
+        PreferenceScreenRegistry.createForUi(contextWrapper, screenKey, args)
+        assertThat(receivedContext).isSameInstanceAs(contextWrapper)
+    }
+
+    @Test
+    fun createForUiWithKeyParameters_preservesContext() {
+        setCatalystUseKeyParameters(true)
+        val schema = KeyParametersSchema {}
+        val keyParams = schema.prepareEmpty()
+        val contextWrapper = android.content.ContextWrapper(context)
+        var receivedContext: Context? = null
+        setMetadataFactory(screenKey, object : TestParameterizedFactory {
+            override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters): PreferenceScreenMetadata {
+                receivedContext = context
+                return mockScreen
+            }
+            override val parametersSchema = schema
+        })
+
+        PreferenceScreenRegistry.createForUiWithKeyParameters(contextWrapper, screenKey, keyParams)
+        assertThat(receivedContext).isSameInstanceAs(contextWrapper)
+    }
+
     interface TestParameterizedFactory : PreferenceScreenMetadataParameterizedFactory {
         override fun create(context: Context, args: Bundle): PreferenceScreenMetadata = error("Should not be called")
         override fun parameters(context: Context): Flow<Bundle> = flowOf(Bundle.EMPTY)

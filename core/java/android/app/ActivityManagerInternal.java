@@ -197,8 +197,8 @@ public abstract class ActivityManagerInternal {
      * long enough that it is considered dispensable).
      *
      * Automatically stopping background users is not currently enabled for devices supporting
-     * {@link android.os.UserManager#isVisibleBackgroundUsersEnabled() visible background users};
-     * on such devices, the user will still be started but not stopped.
+     * {@link android.os.UserManager#isVisibleBackgroundFullUsersEnabled() visible background
+     * users}; on such devices, the user will still be started but not stopped.
      *
      * @param userId ID of the user to start
      * @param durSecs in how many seconds we should attempt to stop the user, typically something on

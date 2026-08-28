@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"É possível controlar alguns dispositivos sem desbloquear o aparelho. O app determina quais dispositivos podem ser controlados dessa maneira."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Toque no sensor de impressão digital. É o menor botão na lateral do celular."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Toque no sensor de impressão digital. É um botão na lateral do dispositivo."</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Aproxime os dispositivos para tocar a mídia em <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Aproxime os dispositivos para tocar a mídia em <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
 </resources>

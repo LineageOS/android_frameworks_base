@@ -49,7 +49,7 @@ class FakeAgentIconInteractor : AgentIconInteractor {
 
     override fun resetAndTransitionToDefaultState() {}
 
-    override fun dismissWhisper() {
+    override fun dismissWhisper(reason: String) {
         stlState.snapTo(AgentIconStl.Scenes.Icon)
     }
 

@@ -19,7 +19,6 @@ package android.app.admin.metadata;
 import static android.app.admin.PolicyIdentifier.FLAGGED_POLICY;
 import static android.app.admin.PolicyIdentifier.MOST_RESTRICTIVE_ENUM_POLICY;
 import static android.app.admin.PolicyIdentifier.NOT_COEXISTANT_ENUM_POLICY;
-import static android.app.admin.PolicyIdentifier.SIMPLE_BOOLEAN_POLICY;
 import static android.app.admin.PolicyIdentifier.SIMPLE_ENUM_POLICY;
 import static android.app.admin.PolicyIdentifier.SIMPLE_INTEGER_POLICY;
 import static android.app.admin.PolicyIdentifier.SIMPLE_INTEGER_POLICY_WITH_RANGE;
@@ -43,9 +42,8 @@ import static android.app.admin.PolicyIdentifier.TEST_PROFILE_OWNER_ON_USER_ALLO
 
 import android.annotation.Hide;
 import android.app.admin.PackageIdentifier;
-import android.app.admin.PolicyIdentifier;
-import java.lang.Integer;
-import java.lang.String;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -77,7 +75,7 @@ public class Policies {
                 1,
                 2
             ),
-            /* defaultValue= */ 0)
+            /* defaultValue= */ 0
         ));
         policies.add(new EnumPolicyMetadata(
             /* id= */ MOST_RESTRICTIVE_ENUM_POLICY,
@@ -357,7 +355,8 @@ public class Policies {
         policies.add(new ListPolicyMetadata<String>(
             /* id= */ SIMPLE_STRING_LIST_POLICY,
             /* elementMetadata= */ new StringPolicyMetadata(
-                /* id= */ new PolicyIdentifier<String>(SIMPLE_STRING_LIST_POLICY.getId() + "#elements"),
+                /* id= */ new SimplePolicyIdentifier<String>(
+                        SIMPLE_STRING_LIST_POLICY.getId() + "#elements"),
                 /* allowedScopes= */ Set.of(
                     1
                 ),
@@ -429,7 +428,8 @@ public class Policies {
         policies.add(new ListPolicyMetadata<PackageIdentifier>(
             /* id= */ SIMPLE_PACKAGE_LIST_POLICY,
             /* elementMetadata= */ new PackagePolicyMetadata(
-                /* id= */ new PolicyIdentifier<PackageIdentifier>(SIMPLE_PACKAGE_LIST_POLICY.getId() + "#elements"),
+                /* id= */ new SimplePolicyIdentifier<PackageIdentifier>(
+                        SIMPLE_PACKAGE_LIST_POLICY.getId() + "#elements"),
                 /* allowedScopes= */ Set.of(
                     1
                 ),

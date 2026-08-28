@@ -16,6 +16,7 @@
 #pragma once
 
 #include <SkAndroidCodec.h>
+#include <SkBitmap.h>
 #include <SkCodec.h>
 #include <SkColorSpace.h>
 #include <SkImageInfo.h>
@@ -23,9 +24,12 @@
 #include <SkRect.h>
 #include <SkRefCnt.h>
 #include <SkSize.h>
+#include <SkString.h>
 #include <cutils/compiler.h>
 
 #include <optional>
+
+#include "ImageDecoderCommon.h"
 
 namespace android {
 
@@ -54,6 +58,18 @@ public:
     // The size is the final size after scaling, adjusting for the origin, and
     // cropping.
     SkImageInfo getOutputInfo() const;
+    SkImageInfo getAdjustedOutputInfo(ftl::Flags<DecodeOptions> opts) const;
+
+    struct PreppedBitmap {
+        SkBitmap bitmap;
+        std::optional<SandboxError> error;
+        SkString errorMessage;
+    };
+
+    PreppedBitmap prepareForDecode(int32_t targetWidth, int32_t targetHeight,
+                                   ImageDecoderAllocator allocator, ftl::Flags<DecodeOptions> flags,
+                                   int64_t allocationLimit, sk_sp<SkColorSpace> desiredColorSpace,
+                                   const SkIRect* cropRect);
 
     int width() const;
     int height() const;

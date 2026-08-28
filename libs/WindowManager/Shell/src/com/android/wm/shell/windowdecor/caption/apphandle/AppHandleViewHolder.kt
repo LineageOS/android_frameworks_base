@@ -118,7 +118,8 @@ class AppHandleViewHolder(
     private var statusBarInputLayer: AdditionalSystemViewContainer? = null
     // TODO: b/444730302 - remove config once status bar input layer can be removed for all devices
     private val shouldAddStatusBarInputLayer =
-        !context.resources.getBoolean(R.bool.config_removeStatusBarInputLayer)
+        !context.resources.getBoolean(R.bool.config_removeStatusBarInputLayer) &&
+            !Flags.removeStatusBarInputLayerOnDesktop()
 
     init {
         captionView.setOnTouchListener(onCaptionTouchListener)
