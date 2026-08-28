@@ -121,6 +121,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             @NonNull String callingPackage,
             @NonNull PersistableBundle bundle,
             @Nullable String gatewayPackageName) {
+        String egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
+        int destinationUid = bundle.getInt(KEY_DESTINATION_UID, Process.INVALID_UID);
+        if (egressPackageName == null
+                && destinationUid != Process.INVALID_UID
+                && mContext != null) {
+            egressPackageName = mContext.getPackageManager().getNameForUid(destinationUid);
+        }
+
         synchronized (mLock) {
             try {
                 SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
@@ -136,7 +144,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                         callingUid,
                         callingPackage,
                         bundle,
-                        gatewayPackageName);
+                        gatewayPackageName,
+                        egressPackageName,
+                        destinationUid);
             } catch (SQLiteException e) {
                 Log.e(TAG, "SQLite error writing audit log to database", e);
             } catch (RuntimeException e) {
@@ -208,7 +218,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             int callingUid,
             @NonNull String callingPackage,
             @NonNull PersistableBundle bundle,
-            @Nullable String gatewayPackageName) {
+            @Nullable String gatewayPackageName,
+            @Nullable String egressPackageName,
+            int destinationUid) {
         ContentValues values = new ContentValues();
         values.put(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS, realTimeNanos);
         values.put(SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS, currentTimeMillis);
@@ -220,13 +232,6 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         @AuditLogDataEntry.AuditFeature int feature = bundle.getInt(KEY_FEATURE, 0);
         @AuditLogDataEntry.EntryType int entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
         String trigger = bundle.getString(KEY_TRIGGER);
-        String egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
-        int destinationUid = bundle.getInt(KEY_DESTINATION_UID, Process.INVALID_UID);
-        if (egressPackageName == null
-                && destinationUid != Process.INVALID_UID
-                && mContext != null) {
-            egressPackageName = mContext.getPackageManager().getNameForUid(destinationUid);
-        }
         String query = bundle.getString(KEY_QUERY);
         String response = bundle.getString(KEY_RESPONSE);
 
