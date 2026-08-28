@@ -263,6 +263,7 @@ enum {
     RES_TABLE_STAGED_ALIAS_TYPE       = 0x0206,
     RES_TABLE_FLAGGED                 = 0x0207,
     RES_TABLE_FLAG_LIST               = 0x0208,
+    RES_TABLE_BY_NAME_MAP_TYPE        = 0x0209,
 
 };
 
@@ -1977,6 +1978,29 @@ struct ResTable_staged_alias_entry
   // The compile-time finalized resource id to which the staged resource id should be rewritten.
   uint32_t finalizedResId;
 };
+
+/**
+ * Specifies external resources referenced in this package.
+ */
+struct ResTable_by_name_map_header
+{
+    ResChunk_header header;
+    // Reference to the target package name inside the package's Key String Pool.
+    ResStringPool_ref targetPackageKeyPoolRef;
+    // The number of ResTable_by_name_map_entry that follow this header.
+    uint32_t count;
+};
+
+struct ResTable_by_name_map_entry
+{
+    // The compile-time resource ID referenced in this package.
+    uint32_t compileTimeResId;
+    // Reference to the fully-qualified name of the resource in the package's Key String Pool.
+    ResStringPool_ref nameKeyPoolRef;
+};
+
+static_assert(sizeof(ResTable_by_name_map_header) == 16);
+static_assert(sizeof(ResTable_by_name_map_entry) == 8);
 
 /**
  * Specifies the set of resources that are explicitly allowed to be overlaid by RROs.
