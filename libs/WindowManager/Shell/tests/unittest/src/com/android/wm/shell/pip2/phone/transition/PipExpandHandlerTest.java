@@ -20,11 +20,13 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_OPEN;
+import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.wm.shell.transition.Transitions.TRANSIT_EXIT_PIP;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_EXIT_PIP_TO_SPLIT;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -214,6 +216,42 @@ public class PipExpandHandlerTest {
                 mMockTransitionToken, mMockRequestInfo);
 
         assertNotNull(wct);
+    }
+
+    @Test
+    public void handleRequest_exitPipFromRecents_returnsWct() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH);
+        final ActivityManager.RunningTaskInfo pipTaskInfo = createPipTaskInfo(
+                TASk_ID, WINDOWING_MODE_PINNED, new PictureInPictureParams.Builder().build());
+        when(mMockPipTransitionState.isInPip()).thenReturn(true);
+        when(mMockPipTransitionState.getPipTaskInfo()).thenReturn(pipTaskInfo);
+        when(mMockRequestInfo.getType()).thenReturn(TRANSIT_TO_FRONT);
+        when(mMockRequestInfo.getTriggerTask()).thenReturn(pipTaskInfo);
+        when(mMockSplitScreenController.isLaunchToSplit(pipTaskInfo)).thenReturn(false);
+        when(mMockPipScheduler.getExitPipViaExpandTransaction())
+                .thenReturn(new WindowContainerTransaction());
+
+        WindowContainerTransaction wct = mPipExpandHandler.handleRequest(
+                mMockTransitionToken, mMockRequestInfo);
+
+        assertNotNull(wct);
+    }
+
+    @Test
+    public void handleRequest_launchPipToSplit_returnsNull() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH);
+        final ActivityManager.RunningTaskInfo pipTaskInfo = createPipTaskInfo(
+                TASk_ID, WINDOWING_MODE_PINNED, new PictureInPictureParams.Builder().build());
+        when(mMockPipTransitionState.isInPip()).thenReturn(true);
+        when(mMockPipTransitionState.getPipTaskInfo()).thenReturn(pipTaskInfo);
+        when(mMockRequestInfo.getType()).thenReturn(TRANSIT_TO_FRONT);
+        when(mMockRequestInfo.getTriggerTask()).thenReturn(pipTaskInfo);
+        when(mMockSplitScreenController.isLaunchToSplit(pipTaskInfo)).thenReturn(true);
+
+        WindowContainerTransaction wct = mPipExpandHandler.handleRequest(
+                mMockTransitionToken, mMockRequestInfo);
+
+        assertNull(wct);
     }
 
     @Test
