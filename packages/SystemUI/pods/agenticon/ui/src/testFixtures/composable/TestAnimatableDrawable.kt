@@ -42,6 +42,10 @@ class TestAnimatableDrawable : Drawable(), Animatable {
 
     override fun isRunning(): Boolean = false
 
+    override fun getIntrinsicWidth(): Int = 24
+
+    override fun getIntrinsicHeight(): Int = 24
+
     override fun draw(canvas: Canvas) {}
 
     override fun setAlpha(alpha: Int) {}

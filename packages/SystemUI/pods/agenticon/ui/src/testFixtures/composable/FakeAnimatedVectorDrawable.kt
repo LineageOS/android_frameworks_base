@@ -28,6 +28,10 @@ class FakeAnimatedVectorDrawable(private val fakeTotalDuration: Long = 1200L) :
     var stopCount = 0
     val callbacks = mutableListOf<Animatable2.AnimationCallback>()
 
+    override fun getIntrinsicWidth(): Int = 24
+
+    override fun getIntrinsicHeight(): Int = 24
+
     override fun getTotalDuration(): Long = fakeTotalDuration
 
     override fun forceAnimationOnUI() {
