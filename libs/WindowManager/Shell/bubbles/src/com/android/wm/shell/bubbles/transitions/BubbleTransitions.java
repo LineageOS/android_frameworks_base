@@ -123,7 +123,6 @@ public class BubbleTransitions {
     @NonNull private final Context mContext;
     @NonNull private final BubbleViewInfoTask.Factory mBubbleViewInfoTaskFactory;
     @NonNull private final BubbleHelper mBubbleHelper;
-    @NonNull private final BubbleTransitionsPlanner mBubbleTransitionsPlanner;
 
     // Map of a launch cookie (used to start an activity) to the associated transition handler
     @VisibleForTesting
@@ -149,11 +148,6 @@ public class BubbleTransitions {
         mContext = context;
         mBubbleViewInfoTaskFactory = bubbleViewInfoTaskFactory;
         mBubbleHelper = bubbleHelper;
-        mBubbleTransitionsPlanner =
-                new BubbleTransitionsPlanner(transitions, this, bubbleData, bubbleHelper);
-        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
-            transitions.addPlanner(mBubbleTransitionsPlanner);
-        }
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
