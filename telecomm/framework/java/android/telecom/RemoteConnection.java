@@ -897,7 +897,18 @@ public final class RemoteConnection {
      * @return The extras for this connection.
      */
     public final Bundle getExtras() {
-        return mExtras;
+        Bundle extras = null;
+        if (mExtras != null) {
+            extras = new Bundle(mExtras);
+        }
+        int telemetryId = getTelemetryId();
+        if (telemetryId != -1) {
+            if (extras == null) {
+                extras = new Bundle();
+            }
+            extras.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
+        }
+        return extras;
     }
 
     /**

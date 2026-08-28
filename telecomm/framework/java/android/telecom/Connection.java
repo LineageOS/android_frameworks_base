@@ -2461,6 +2461,13 @@ public abstract class Connection extends Conferenceable {
             if (mExtras != null) {
                 extras = new Bundle(mExtras);
             }
+            int telemetryId = getTelemetryId();
+            if (telemetryId != -1) {
+                if (extras == null) {
+                    extras = new Bundle();
+                }
+                extras.putInt(EXTRA_TELEMETRY_ID, telemetryId);
+            }
         }
         return extras;
     }
