@@ -472,6 +472,18 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksServicesTests_crossdevicetrust",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_multi_device_identity",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.trust.crossdevice"],
+}
+
+test_module_config {
     name: "FrameworksServicesTests_recoverysystem",
     base: "FrameworksServicesTests",
     test_suites: [
