@@ -1262,3 +1262,14 @@ flag {
   description: "Add public API to toggle advanced security logging."
   bug: "517940640"
 }
+
+flag {
+  name: "fix_device_admin_enabled_race_condition"
+  namespace: "enterprise"
+  description: "Fixes a race condition where the DEVICE_ADMIN_ENABLED broadcast is dropped by ActivityManager by deferring it until the user is fully running."
+  bug: "349467703"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
