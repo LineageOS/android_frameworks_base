@@ -43,6 +43,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
@@ -61,6 +62,15 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     private val microphoneItem =
         PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("fakepackage", 0))
+
+    @Before
+    fun setUp() {
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenAnswer { invocation ->
+                val pkg = invocation.getArgument<String>(0)
+                ApplicationInfo().apply { nonLocalizedLabel = pkg }
+            }
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)

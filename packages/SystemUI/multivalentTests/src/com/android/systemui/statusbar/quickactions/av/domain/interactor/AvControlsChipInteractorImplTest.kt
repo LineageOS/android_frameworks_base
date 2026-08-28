@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -122,7 +123,13 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
             .thenReturn(PackageManager.PERMISSION_DENIED)
         val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
-        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+        whenever(
+                kosmos.packageManager.getApplicationInfoAsUser(
+                    eq("some.package"),
+                    anyInt(),
+                    anyInt(),
+                )
+            )
             .thenReturn(applicationInfo)
         fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
         fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
@@ -176,5 +183,16 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
         fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
         assertThat(lastModel()).isEqualTo(cameraModel())
+    }
+
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    fun cameraStopsWhileMicrophoneActive_updatesModelAndSensorList() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
+        assertThat(lastModel()).isEqualTo(cameraAndMicrophoneModel())
+
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+        assertThat(lastModel()).isEqualTo(microphoneModel())
     }
 }

@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import android.content.packageManager
+import android.content.pm.ApplicationInfo
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -34,6 +36,9 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import org.junit.Before
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -55,6 +60,11 @@ class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
         mContext
             .getOrCreateTestableResources()
             .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, true)
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenAnswer { invocation ->
+                val pkg = invocation.getArgument<String>(0)
+                ApplicationInfo().apply { nonLocalizedLabel = pkg }
+            }
     }
 
     @Test
