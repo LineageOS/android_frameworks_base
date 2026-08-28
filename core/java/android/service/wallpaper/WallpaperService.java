@@ -1085,9 +1085,6 @@ public abstract class WallpaperService extends Service {
                     throw new RuntimeException(e);
                 }
             }
-            WallpaperColors primaryColors = mIWallpaperEngine.mWallpaperManager
-                    .getWallpaperColors(WallpaperManager.FLAG_SYSTEM);
-            setPrimaryWallpaperColors(primaryColors);
         }
 
         private void setPrimaryWallpaperColors(WallpaperColors colors) {
