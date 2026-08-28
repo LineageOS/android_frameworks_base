@@ -468,7 +468,7 @@ constructor(
                                 if (remoteViews != null) {
                                     Log.d(
                                         TAG,
-                                        "sendHints onReceiveRemoteViews: updating SCVH rootFrame for clientId=$clientId",
+                                        "onReceiveRemoteViews: updating SCVH rootFrame for clientId=$clientId",
                                     )
                                     applyRemoteViewsToSession(
                                         clientId,
@@ -479,7 +479,12 @@ constructor(
                                 } else {
                                     Log.w(
                                         TAG,
-                                        "sendHints onReceiveRemoteViews: remoteViews is null for clientId=$clientId",
+                                        "onReceiveRemoteViews: remoteViews is null, closing session for clientId=$clientId",
+                                    )
+                                    removeAndCleanUpSession(
+                                        clientId,
+                                        reason = "Visualizer returned null RemoteViews",
+                                        hostInitiated = true,
                                     )
                                 }
                             } catch (e: Exception) {

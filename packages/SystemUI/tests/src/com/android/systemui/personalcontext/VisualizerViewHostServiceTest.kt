@@ -474,7 +474,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun sendHints_withNullRemoteViews_doesNotCrash() {
+    fun sendHints_withNullRemoteViews_removesSessionAndNotifiesServer() {
         val binder = createSession()
 
         binder.sendHints(clientId, emptyList())
@@ -486,7 +486,9 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         captor.value.onReceiveRemoteViews(null)
         executor.runAllReady()
 
-        assertThat(service.activeSessions.size).isEqualTo(1)
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test
