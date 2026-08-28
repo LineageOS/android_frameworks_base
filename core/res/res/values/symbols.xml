@@ -4232,6 +4232,7 @@
   <java-symbol type="string" name="autofill_picker_some_suggestions" />
   <java-symbol type="string" name="autofill" />
   <java-symbol type="string" name="autofill_picker_accessibility_title " />
+  <java-symbol type="string" name="autofill_inline_suggestion_accessibility_title" />
   <java-symbol type="string" name="autofill_update_title" />
   <java-symbol type="string" name="autofill_update_title_expressive" />
   <java-symbol type="string" name="autofill_update_title_with_type" />
