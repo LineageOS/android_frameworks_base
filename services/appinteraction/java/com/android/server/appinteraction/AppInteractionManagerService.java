@@ -119,7 +119,6 @@ public class AppInteractionManagerService extends SystemService {
         public boolean isAppInteractionUserControlSupported() {
             PackageManager packageManager = getContext().getPackageManager();
             if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                    || packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
                     || packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
                 return false;
             }
