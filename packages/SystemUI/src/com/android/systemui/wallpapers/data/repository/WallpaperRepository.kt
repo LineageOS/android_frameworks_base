@@ -189,8 +189,9 @@ constructor(
     override val shouldSendFocalArea =
         lockscreenWallpaperInfo
             .map {
-                val focalAreaTarget = context.resources.getString(SysUIR.string.focal_area_target)
-                val shouldSendNotificationLayout = it?.component?.className == focalAreaTarget
+                val focalAreaTargets =
+                    context.resources.getStringArray(SysUIR.array.focal_area_targets)
+                val shouldSendNotificationLayout = it?.component?.className in focalAreaTargets
                 if (DEBUG) {
                     Log.d(
                         TAG,
