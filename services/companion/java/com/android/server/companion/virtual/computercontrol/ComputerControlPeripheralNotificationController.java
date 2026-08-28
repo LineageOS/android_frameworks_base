@@ -392,8 +392,8 @@ final class ComputerControlPeripheralNotificationController implements
         if (mNotificationManagerInternal != null) {
             Binder.withCleanCallingIdentity(
                     () -> mNotificationManagerInternal.removeComputerControlFlagFromNotification(
-                            key.packageName(), notificationParams.getNotificationId(),
-                            key.userId()));
+                            key.packageName(), notificationParams.getNotificationTag(),
+                            notificationParams.getNotificationId(), key.userId()));
         }
     }
 

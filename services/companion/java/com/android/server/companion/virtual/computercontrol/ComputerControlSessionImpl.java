@@ -2027,7 +2027,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 mRequest.params().getNotificationParams();
         if (notificationParams != null) {
             LocalServices.getService(NotificationManagerInternal.class)
-                    .removeComputerControlFlagFromNotification(mRequest.ownerPackageName(),
+                    .removeComputerControlFlagFromNotification(
+                            mRequest.ownerPackageName(), notificationParams.getNotificationTag(),
                             notificationParams.getNotificationId(), mRequest.ownerUserId());
         }
     }
