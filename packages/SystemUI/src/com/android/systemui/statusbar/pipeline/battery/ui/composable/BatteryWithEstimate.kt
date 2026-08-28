@@ -56,6 +56,7 @@ fun BatteryWithEstimate(
                 viewModel = viewModel,
                 isDarkProvider = isDarkProvider,
                 modifier = Modifier.height(batteryHeight).align(Alignment.CenterVertically),
+                showProtection = true,
             )
         }
         if (showEstimate) {
