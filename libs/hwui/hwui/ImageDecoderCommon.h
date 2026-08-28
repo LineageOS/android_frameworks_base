@@ -18,8 +18,11 @@
 
 #include <SkColorType.h>
 #include <SkEncodedImageFormat.h>
-
 #include <ftl/flags.h>
+
+#include <optional>
+
+class SkAndroidCodec;
 
 namespace android {
 
@@ -37,6 +40,20 @@ enum class DecodeException {
     kSourceIncomplete = 2,
     kSourceMalformedData = 3,
     kGainmapExtractionFailed = 4,
+    kSandboxUnreachable = 5,
+};
+
+// These need to stay in sync with ImageDecoder.java's SandboxError
+enum class SandboxError {
+    kInputOutput = 1,
+    kOutOfMemory = 2,
+    kIllegalState = 3,
+    kSourceException = 4,
+    kSourceIncomplete = 5,
+    kSourceMalformedData = 6,
+    kGainmapExtractionFailed = 7,
+    kSandboxUnreachable = 8,
+    kHeifAvifImageFormat = 9,
 };
 
 // These need to stay in sync with PixelFormat.java's Format constants.
@@ -54,8 +71,9 @@ enum class DecodeOptions : uint32_t {
     HasPostProcess = 1 << 3,
     MutableRequired = 1 << 4,
     UnpremultipliedRequired = 1 << 5,
+    NoFp16Hardware = 1 << 6,
 
-    ftl_last = UnpremultipliedRequired
+    ftl_last = NoFp16Hardware
 };
 
 SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
@@ -68,5 +86,11 @@ bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator alloca
 
 bool isP010SupportedForAV1();
 bool isP010SupportedForHEVC();
+
+// returns true or false based on whether or not a restore frame was found,
+// returns nullopt if an issue was encountered while retrieving frame info
+std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec);
+
+int adjustFrameDuration(int durationMs, SkEncodedImageFormat format);
 
 }  // namespace android

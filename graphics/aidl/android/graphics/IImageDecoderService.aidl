@@ -16,8 +16,12 @@
 
 package android.graphics;
 
+import android.graphics.ImageDecoderInfo;
+import android.os.ParcelFileDescriptor;
+
 /**
- * Interface for the ImageDecoder sandbox binder service.
+ * Interface for the ImageDecoder sandbox binder service. This interface acts as
+ * a factory for creating handles to individual sandboxed ImageDecoder instances.
  *
  * @hide
  */
@@ -31,4 +35,17 @@ interface IImageDecoderService {
      * Crash the service for testing recovery.
      */
     void crash();
+
+    /**
+     * Create a new decoder instance.
+     *
+     * @param pfd ParcelFileDescriptor containing the input image data.
+     * @param offset Offset within the ParcelFileDescriptor to start reading image data.
+     * @param length Length of the image data in bytes.
+     * @param preferAnimation Whether to prefer creating an animated decoder.
+     *
+     * @return Information about the created decoder.
+     */
+    ImageDecoderInfo createDecoder(in ParcelFileDescriptor pfd, long offset, long length,
+                                   boolean preferAnimation);
 }

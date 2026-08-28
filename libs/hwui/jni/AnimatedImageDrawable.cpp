@@ -43,6 +43,27 @@ static jclass gAnimatedImageDrawableClass;
 static jmethodID gAnimatedImageDrawable_callOnAnimationEndMethodID;
 static jmethodID gAnimatedImageDrawable_callOnFrameRateHintMethodID;
 
+static sk_sp<SkPicture> createPostProcessPicture(JNIEnv* env, jobject jpostProcess,
+                                                 const SkIRect& subset, size_t* bytesUsed) {
+    if (!jpostProcess) {
+        return nullptr;
+    }
+
+    SkRect bounds = SkRect::MakeWH(subset.width(), subset.height());
+    SkPictureRecorder recorder;
+    SkCanvas* skcanvas = recorder.beginRecording(bounds);
+    std::unique_ptr<Canvas> canvas(Canvas::create_canvas(skcanvas));
+    postProcessAndRelease(env, jpostProcess, std::move(canvas));
+    if (env->ExceptionCheck()) {
+        return nullptr;
+    }
+    sk_sp<SkPicture> picture = recorder.finishRecordingAsPicture();
+    if (picture && bytesUsed) {
+        *bytesUsed += picture->approximateBytesUsed();
+    }
+    return picture;
+}
+
 // Note: jpostProcess holds a handle to the ImageDecoder.
 static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
                                            jlong nativeImageDecoder, jobject jpostProcess,
@@ -61,20 +82,10 @@ static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
         subset = SkIRect::MakeWH(width, height);
     }
 
-    bool hasRestoreFrame = false;
-    if (imageDecoder->mCodec->getEncodedFormat() != SkEncodedImageFormat::kWEBP) {
-        const int frameCount = imageDecoder->mCodec->codec()->getFrameCount();
-        for (int i = 0; i < frameCount; ++i) {
-            SkCodec::FrameInfo frameInfo;
-            if (!imageDecoder->mCodec->codec()->getFrameInfo(i, &frameInfo)) {
-                doThrowIOE(env, "Failed to read frame info!");
-                return 0;
-            }
-            if (frameInfo.fDisposalMethod == SkCodecAnimation::DisposalMethod::kRestorePrevious) {
-                hasRestoreFrame = true;
-                break;
-            }
-        }
+    auto hasRestore = hasRestoreFrame(*imageDecoder->mCodec);
+    if (!hasRestore.has_value()) {
+        doThrowIOE(env, "Failed to read frame info!");
+        return 0;
     }
 
     auto info = imageDecoder->mCodec->getInfo().makeWH(width, height)
@@ -88,20 +99,13 @@ static jlong AnimatedImageDrawable_nCreate(JNIEnv* env, jobject /*clazz*/,
     // kRestorePrevious frame. AnimatedImageDrawable has two SkPictures storing the current
     // frame and the next frame. (The former assumes that the image is animated, and the
     // latter assumes that it is drawn to a hardware canvas.)
-    bytesUsed *= hasRestoreFrame ? 4 : 3;
+    bytesUsed *= *hasRestore ? 4 : 3;
     sk_sp<SkPicture> picture;
     if (jpostProcess) {
-        SkRect bounds = SkRect::MakeWH(subset.width(), subset.height());
-
-        SkPictureRecorder recorder;
-        SkCanvas* skcanvas = recorder.beginRecording(bounds);
-        std::unique_ptr<Canvas> canvas(Canvas::create_canvas(skcanvas));
-        postProcessAndRelease(env, jpostProcess, std::move(canvas));
-        if (env->ExceptionCheck()) {
+        picture = createPostProcessPicture(env, jpostProcess, subset, &bytesUsed);
+        if (picture == nullptr) {
             return 0;
         }
-        picture = recorder.finishRecordingAsPicture();
-        bytesUsed += picture->approximateBytesUsed();
     }
 
     SkEncodedImageFormat format = imageDecoder->mCodec->getEncodedFormat();

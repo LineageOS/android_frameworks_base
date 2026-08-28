@@ -49,6 +49,12 @@ cc_aconfig_library {
     },
 }
 
+filegroup {
+    name: "NinePatchPeeker_srcs",
+    srcs: ["hwui/NinePatchPeeker.cpp"],
+    visibility: ["//frameworks/base/services/imagedecoder"],
+}
+
 cc_defaults {
     name: "hwui_defaults",
     defaults: [
@@ -138,6 +144,8 @@ cc_defaults {
     target: {
         android: {
             shared_libs: [
+                "android.gui.arect-ndk",
+                "android.gui.size-ndk",
                 "android.hardware.graphics.common@1.2",
                 "liblog",
                 "libcutils",
@@ -173,9 +181,12 @@ cc_defaults {
         },
         host: {
             static_libs: [
+                "android.gui.arect-ndk",
+                "android.gui.size-ndk",
                 "libandroidfw",
                 "libhostgraphics",
                 "libutils",
+                "imagedecoder_aidl_interface-ndk",
             ],
         },
     },

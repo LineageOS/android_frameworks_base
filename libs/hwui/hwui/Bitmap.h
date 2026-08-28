@@ -115,6 +115,7 @@ public:
                                     size_t size, bool readOnly,
                                     uint64_t id = UNDEFINED_BITMAP_ID,
                                     uint64_t sourceId = UNDEFINED_SOURCE_ID);
+    static sk_sp<Bitmap> createFromAshmem(const SkImageInfo& info, int fd, bool readOnly);
     static sk_sp<Bitmap> createFrom(const SkImageInfo&, SkPixelRef&);
 
     int rowBytesAsPixels() const { return rowBytes() >> mInfo.shiftPerPixel(); }

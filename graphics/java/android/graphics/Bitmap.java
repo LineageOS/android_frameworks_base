@@ -2041,7 +2041,7 @@ public final class Bitmap implements Parcelable {
      * {@link #setPixels(int[], int, int, int, int, int, int)} and {@link #eraseColor(int)} will
      * fail and throw an IllegalStateException.
      */
-    private void setImmutable() {
+    void setImmutable() {
         if (isMutable()) {
             nativeSetImmutable(mNativePtr);
         }
