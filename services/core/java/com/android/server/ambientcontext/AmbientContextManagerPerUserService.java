@@ -17,6 +17,7 @@
 package com.android.server.ambientcontext;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -82,6 +83,14 @@ abstract class AmbientContextManagerPerUserService extends
      * Returns the current bound AmbientContextManagerPerUserService component for this user.
      */
     abstract ComponentName getComponentName();
+
+    @Nullable
+    @Override
+    public ComponentName getServiceComponentName() {
+        synchronized (mLock) {
+            return getComponentName();
+        }
+    }
 
     /**
      * Sets the component name for the per user service.

@@ -111,6 +111,9 @@ public class DefaultAmbientContextManagerPerUserService extends
     protected void clearRemoteService() {
         if (mRemoteService != null) {
             mRemoteService.setConnectionListener(null);
+            if (Flags.ambientContextFixSetupChecking()) {
+                mRemoteService.unbind();
+            }
             mRemoteService = null;
         }
     }

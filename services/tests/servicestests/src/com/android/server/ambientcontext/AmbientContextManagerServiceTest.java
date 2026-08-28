@@ -21,8 +21,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
 import android.app.ambientcontext.AmbientContextEvent;
@@ -201,8 +201,9 @@ public class AmbientContextManagerServiceTest {
     @SmallTest
     @Test
     public void testDefaultPerUserService_ensureRemoteServiceInitiated_and_clearRemoteService() {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                spy(new TestAmbientContextManagerService(context, null));
         Object lock = new Object();
         DefaultAmbientContextManagerPerUserService perUserService =
                 new DefaultAmbientContextManagerPerUserService(
@@ -248,9 +249,214 @@ public class AmbientContextManagerServiceTest {
 
     @SmallTest
     @Test
+    public void testPerUserService_getServiceComponentName() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        TestPerUserService perUserService = new TestPerUserService(master, new Object(), USER_ID);
+        assertThat(perUserService.getServiceComponentName())
+                .isEqualTo(perUserService.getComponentName());
+
+        TestPerUserService perUserServiceWithNullComponent =
+                new TestPerUserService(master, new Object(), USER_ID) {
+                    @Override
+                    ComponentName getComponentName() {
+                        return null;
+                    }
+                };
+        assertThat(perUserServiceWithNullComponent.getServiceComponentName()).isNull();
+
+        DefaultAmbientContextManagerPerUserService defaultPerUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID, ServiceType.DEFAULT,
+                        "com.example/.TestService");
+        assertThat(defaultPerUserService.getServiceComponentName())
+                .isEqualTo(defaultPerUserService.getComponentName());
+        assertThat(defaultPerUserService.getServiceComponentName())
+                .isEqualTo(new ComponentName("com.example", "com.example.TestService"));
+
+        WearableAmbientContextManagerPerUserService wearablePerUserService =
+                new WearableAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID, ServiceType.WEARABLE,
+                        "com.wearable/.WearableService");
+        assertThat(wearablePerUserService.getServiceComponentName())
+                .isEqualTo(wearablePerUserService.getComponentName());
+        assertThat(wearablePerUserService.getServiceComponentName())
+                .isEqualTo(new ComponentName("com.wearable", "com.wearable.WearableService"));
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testDefaultPerUserService_clearRemoteService_flagEnabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.default/.DefaultService");
+        DefaultRemoteAmbientContextDetectionService mockRemoteService =
+                mock(DefaultRemoteAmbientContextDetectionService.class);
+        perUserService.mRemoteService = mockRemoteService;
+
+        perUserService.clearRemoteService();
+
+        verify(mockRemoteService).setConnectionListener(null);
+        verify(mockRemoteService).unbind();
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @DisableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testDefaultPerUserService_clearRemoteService_flagDisabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.default/.DefaultService");
+        DefaultRemoteAmbientContextDetectionService mockRemoteService =
+                mock(DefaultRemoteAmbientContextDetectionService.class);
+        perUserService.mRemoteService = mockRemoteService;
+
+        perUserService.clearRemoteService();
+
+        verify(mockRemoteService).setConnectionListener(null);
+        verify(mockRemoteService, never()).unbind();
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testDefaultPerUserService_clearRemoteService_nullRemoteService_flagEnabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.default/.DefaultService");
+        perUserService.mRemoteService = null;
+
+        perUserService.clearRemoteService();
+
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @DisableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testDefaultPerUserService_clearRemoteService_nullRemoteService_flagDisabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.default/.DefaultService");
+        perUserService.mRemoteService = null;
+
+        perUserService.clearRemoteService();
+
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testWearablePerUserService_clearRemoteService_flagEnabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        WearableAmbientContextManagerPerUserService perUserService =
+                new WearableAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.WEARABLE,
+                        "com.wearable/.WearableService");
+        RemoteWearableSensingService mockRemoteService =
+                mock(RemoteWearableSensingService.class);
+        perUserService.mRemoteService = mockRemoteService;
+
+        perUserService.clearRemoteService();
+
+        verify(mockRemoteService).unbind();
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @DisableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testWearablePerUserService_clearRemoteService_flagDisabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        WearableAmbientContextManagerPerUserService perUserService =
+                new WearableAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.WEARABLE,
+                        "com.wearable/.WearableService");
+        RemoteWearableSensingService mockRemoteService =
+                mock(RemoteWearableSensingService.class);
+        perUserService.mRemoteService = mockRemoteService;
+
+        perUserService.clearRemoteService();
+
+        verify(mockRemoteService, never()).unbind();
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testWearablePerUserService_clearRemoteService_nullRemoteService_flagEnabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        WearableAmbientContextManagerPerUserService perUserService =
+                new WearableAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.WEARABLE,
+                        "com.wearable/.WearableService");
+        perUserService.mRemoteService = null;
+
+        perUserService.clearRemoteService();
+
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
+    @DisableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testWearablePerUserService_clearRemoteService_nullRemoteService_flagDisabled() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
+        WearableAmbientContextManagerPerUserService perUserService =
+                new WearableAmbientContextManagerPerUserService(
+                        master, new Object(), USER_ID,
+                        ServiceType.WEARABLE,
+                        "com.wearable/.WearableService");
+        perUserService.mRemoteService = null;
+
+        perUserService.clearRemoteService();
+
+        assertThat(perUserService.getRemoteService()).isNull();
+    }
+
+    @SmallTest
+    @Test
     public void testPerUserService_restoreDetection_withRemoteService() throws Exception {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
         Object lock = new Object();
         TestPerUserService perUserService = new TestPerUserService(master, lock, USER_ID);
         RemoteAmbientDetectionService mockRemoteService =
@@ -288,8 +494,7 @@ public class AmbientContextManagerServiceTest {
 
         // Test detection result callback execution
         IAmbientContextObserver observer = mock(IAmbientContextObserver.class);
-        when(master.getClientRequestObserver(USER_ID, SYSTEM_PACKAGE_NAME))
-                .thenReturn(observer);
+        master.newClientAdded(USER_ID, request, SYSTEM_PACKAGE_NAME, observer);
 
         Bundle resultBundle = new Bundle();
         AmbientContextDetectionResult detectionResult =
@@ -309,8 +514,9 @@ public class AmbientContextManagerServiceTest {
     @SmallTest
     @Test
     public void testPerUserService_restoreDetection_withoutRemoteService() {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
         Object lock = new Object();
         TestPerUserService perUserService = new TestPerUserService(master, lock, USER_ID);
         perUserService.mRemoteService = null;
@@ -328,8 +534,9 @@ public class AmbientContextManagerServiceTest {
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
     public void testPerUserService_setUpServiceIfNeeded_flagEnabled() {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
         Object lock = new Object();
         TestPerUserService perUserService = new TestPerUserService(master, lock, USER_ID);
 
@@ -342,8 +549,9 @@ public class AmbientContextManagerServiceTest {
     @Test
     @DisableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
     public void testPerUserService_setUpServiceIfNeeded_flagDisabled() {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
         Object lock = new Object();
         TestPerUserService perUserService = new TestPerUserService(master, lock, USER_ID);
 
@@ -356,8 +564,9 @@ public class AmbientContextManagerServiceTest {
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
     public void testPerUserService_setUpServiceIfNeeded_nullComponentName() {
-        AmbientContextManagerService master = mock(AmbientContextManagerService.class);
-        when(master.getContext()).thenReturn(InstrumentationRegistry.getTargetContext());
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                new TestAmbientContextManagerService(context, null);
         Object lock = new Object();
         TestPerUserService perUserService = new TestPerUserService(master, lock, USER_ID) {
             @Override
@@ -388,39 +597,60 @@ public class AmbientContextManagerServiceTest {
         service.newClientAdded(
                 USER_ID, request, SYSTEM_PACKAGE_NAME, mock(IAmbientContextObserver.class));
 
+        // Simulate stale remote service before package restart
+        RemoteAmbientDetectionService staleRemoteService =
+                mock(RemoteAmbientDetectionService.class);
+        perUserService.mRemoteService = staleRemoteService;
+
         synchronized (service.getLock()) {
             service.onServicePackageRestartedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
+        assertThat(perUserService.mRemoteService).isNull();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
 
+        // Reset and simulate stale remote service before package update
+        perUserService.mClearRemoteServiceCalled = false;
         perUserService.mEnsureInitiatedCalled = false;
+        perUserService.mRemoteService = staleRemoteService;
+
         synchronized (service.getLock()) {
             service.onServicePackageUpdatedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
+        assertThat(perUserService.mRemoteService).isNull();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
     }
 
     @SmallTest
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
-    public void testManagerService_packageRestarted_flagEnabled_withoutClientRequest() {
+    public void testManagerService_packageRestartedAndUpdated_flagEnabled_withoutClientRequest() {
         Context context = InstrumentationRegistry.getTargetContext();
         TestAmbientContextManagerService service =
                 new TestAmbientContextManagerService(context, null);
         TestPerUserService perUserService =
                 new TestPerUserService(service, new Object(), USER_ID);
         service.setTestPerUserService(perUserService);
+        perUserService.mRemoteService = mock(RemoteAmbientDetectionService.class);
 
         synchronized (service.getLock()) {
             service.onServicePackageRestartedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
+        assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+
+        synchronized (service.getLock()) {
+            service.onServicePackageUpdatedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
     }
 
     @SmallTest
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
-    public void testManagerService_packageRestarted_flagEnabled_wearableClientRequestOnly() {
+    public void testManagerService_packageRestartedAndUpdated_flagEnabled_wearableOnly() {
         Context context = InstrumentationRegistry.getTargetContext();
         TestAmbientContextManagerService service =
                 new TestAmbientContextManagerService(context, null);
@@ -438,13 +668,20 @@ public class AmbientContextManagerServiceTest {
         synchronized (service.getLock()) {
             service.onServicePackageRestartedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
+        assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+
+        synchronized (service.getLock()) {
+            service.onServicePackageUpdatedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
     }
 
     @SmallTest
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
-    public void testManagerService_packageRestarted_flagEnabled_differentUserClientRequest() {
+    public void testManagerService_packageRestartedAndUpdated_flagEnabled_diffUserRequest() {
         Context context = InstrumentationRegistry.getTargetContext();
         TestAmbientContextManagerService service =
                 new TestAmbientContextManagerService(context, null);
@@ -462,13 +699,20 @@ public class AmbientContextManagerServiceTest {
         synchronized (service.getLock()) {
             service.onServicePackageRestartedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
+        assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+
+        synchronized (service.getLock()) {
+            service.onServicePackageUpdatedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
     }
 
     @SmallTest
     @Test
     @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
-    public void testManagerService_packageRestarted_flagEnabled_serviceSetupFails() {
+    public void testManagerService_packageRestartedAndUpdated_flagEnabled_serviceSetupFails() {
         Context context = InstrumentationRegistry.getTargetContext();
         TestAmbientContextManagerService service =
                 new TestAmbientContextManagerService(context, null);
@@ -486,7 +730,123 @@ public class AmbientContextManagerServiceTest {
         synchronized (service.getLock()) {
             service.onServicePackageRestartedLocked(USER_ID);
         }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+
+        synchronized (service.getLock()) {
+            service.onServicePackageUpdatedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
+        assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testManagerService_packageRestarted_flagEnabled_mixedClientRequest() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        TestAmbientContextManagerService service =
+                new TestAmbientContextManagerService(context, null);
+        TestPerUserService perUserService =
+                new TestPerUserService(service, new Object(), USER_ID);
+        service.setTestPerUserService(perUserService);
+
+        AmbientContextEventRequest mixedRequest = new AmbientContextEventRequest.Builder()
+                .addEventType(AmbientContextEvent.EVENT_COUGH)
+                .addEventType(AmbientContextEvent.EVENT_VENDOR_WEARABLE_START)
+                .build();
+        service.newClientAdded(
+                USER_ID, mixedRequest, SYSTEM_PACKAGE_NAME,
+                mock(IAmbientContextObserver.class));
+
+        synchronized (service.getLock()) {
+            service.onServicePackageRestartedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
+        assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+
+        perUserService.mClearRemoteServiceCalled = false;
+        perUserService.mEnsureInitiatedCalled = false;
+
+        synchronized (service.getLock()) {
+            service.onServicePackageUpdatedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
+        assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testManagerService_packageRestarted_flagEnabled_multipleRequestsMatchSecond() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        TestAmbientContextManagerService service =
+                new TestAmbientContextManagerService(context, null);
+        TestPerUserService perUserService =
+                new TestPerUserService(service, new Object(), USER_ID);
+        service.setTestPerUserService(perUserService);
+
+        AmbientContextEventRequest wearableRequest = new AmbientContextEventRequest.Builder()
+                .addEventType(AmbientContextEvent.EVENT_VENDOR_WEARABLE_START)
+                .build();
+        service.newClientAdded(
+                USER_ID, wearableRequest, "wearable.package",
+                mock(IAmbientContextObserver.class));
+
+        AmbientContextEventRequest otherUserRequest = new AmbientContextEventRequest.Builder()
+                .addEventType(AmbientContextEvent.EVENT_COUGH)
+                .build();
+        service.newClientAdded(
+                USER_ID + 10, otherUserRequest, "other.package",
+                mock(IAmbientContextObserver.class));
+
+        AmbientContextEventRequest matchingRequest = new AmbientContextEventRequest.Builder()
+                .addEventType(AmbientContextEvent.EVENT_COUGH)
+                .build();
+        service.newClientAdded(
+                USER_ID, matchingRequest, SYSTEM_PACKAGE_NAME,
+                mock(IAmbientContextObserver.class));
+
+        synchronized (service.getLock()) {
+            service.onServicePackageRestartedLocked(USER_ID);
+        }
+        assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
+        assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+    }
+
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testManagerService_packageRestarted_flagEnabled_defaultPerUserService() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        TestAmbientContextManagerService service =
+                new TestAmbientContextManagerService(context, null);
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        service, service.getLock(), USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.default/.DefaultService");
+        service.setTestPerUserService(perUserService);
+
+        DefaultRemoteAmbientContextDetectionService mockRemoteService =
+                mock(DefaultRemoteAmbientContextDetectionService.class);
+        perUserService.mRemoteService = mockRemoteService;
+
+        AmbientContextEventRequest request = new AmbientContextEventRequest.Builder()
+                .addEventType(AmbientContextEvent.EVENT_COUGH)
+                .build();
+        service.newClientAdded(
+                USER_ID, request, SYSTEM_PACKAGE_NAME, mock(IAmbientContextObserver.class));
+
+        synchronized (service.getLock()) {
+            service.onServicePackageRestartedLocked(USER_ID);
+        }
+
+        verify(mockRemoteService).setConnectionListener(null);
+        verify(mockRemoteService).unbind();
+        assertThat(perUserService.getRemoteService()).isNotNull();
+        assertThat(perUserService.getRemoteService()).isNotSameInstanceAs(mockRemoteService);
+        perUserService.getRemoteService().unbind();
     }
 
     @SmallTest
@@ -642,12 +1002,33 @@ public class AmbientContextManagerServiceTest {
         service.onRemoteServiceConnected(USER_ID);
     }
 
+    @SmallTest
+    @Test
+    @EnableFlags(Flags.FLAG_AMBIENT_CONTEXT_FIX_SETUP_CHECKING)
+    public void testManagerService_onRemoteServiceConnected_flagEnabled_withoutClientRequest() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        TestAmbientContextManagerService service =
+                new TestAmbientContextManagerService(context, null);
+        TestPerUserService perUserService =
+                new TestPerUserService(service, new Object(), USER_ID);
+        RemoteAmbientDetectionService mockRemoteService =
+                mock(RemoteAmbientDetectionService.class);
+        perUserService.mRemoteService = mockRemoteService;
+        service.setTestPerUserService(perUserService);
+
+        service.onRemoteServiceConnected(USER_ID);
+
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
+        verify(mockRemoteService, never()).startDetection(any(), any(), any(), any());
+    }
+
     private static class TestPerUserService extends AmbientContextManagerPerUserService {
         RemoteAmbientDetectionService mRemoteService;
         boolean mEnsureInitiatedCalled = false;
         boolean mStartDetectionCalled = false;
         boolean mRestoreDetectionCalled = false;
         boolean mSetUpServiceResult = true;
+        boolean mClearRemoteServiceCalled = false;
 
         TestPerUserService(AmbientContextManagerService master, Object lock, int userId) {
             super(master, lock, userId);
@@ -665,6 +1046,7 @@ public class AmbientContextManagerServiceTest {
 
         @Override
         void clearRemoteService() {
+            mClearRemoteServiceCalled = true;
             mRemoteService = null;
         }
 
