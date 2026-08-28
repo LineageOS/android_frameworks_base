@@ -27,8 +27,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.TouchableBounds
+import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.touchableBoundsViewModel
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.testKosmosNew
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +41,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SmallScreenCaptureRecordContentTest : SysuiTestCase() {
 
-    @get:Rule val composeTestRule = createComposeRule()
+    @get:Rule val composeTestRule: ComposeContentTestRule = createComposeRule()
     private val kosmos = testKosmosNew()
 
     @Test
@@ -187,6 +191,102 @@ class SmallScreenCaptureRecordContentTest : SysuiTestCase() {
             )
             .assertDoesNotExist()
     }
+
+    @Test
+    fun visibilityTransition_toolbarDismissed_touchableBoundsSetToEmpty() = kosmos.runTest {
+        val state =
+            MutableTransitionState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = true,
+                )
+            )
+        with(touchableBoundsViewModel) {
+            getBoundsRegion(TouchableBounds.Toolbar).set(0, 0, 100, 100)
+            getBoundsRegion(TouchableBounds.Settings).set(0, 0, 100, 100)
+            getBoundsRegion(TouchableBounds.Palette).set(0, 0, 100, 100)
+        }
+        composeTestRule.setSmallScreenCaptureRecordContent(state)
+
+        state.targetState =
+            ScreenCaptureUiDialogVisibilityState(
+                shouldShowToolbar = false,
+                shouldShowOverlay = true,
+            )
+
+        composeTestRule.waitForIdle()
+
+        with(touchableBoundsViewModel) {
+            assertThat(getBoundsRegion(TouchableBounds.Toolbar).isEmpty).isTrue()
+            assertThat(getBoundsRegion(TouchableBounds.Settings).isEmpty).isTrue()
+            assertThat(getBoundsRegion(TouchableBounds.Palette).isEmpty).isTrue()
+        }
+    }
+
+    @Test
+    fun visibilityTransition_overlayDismissed_touchableBoundsSetToEmpty() = kosmos.runTest {
+        val state =
+            MutableTransitionState(
+                ScreenCaptureUiDialogVisibilityState(
+                    shouldShowToolbar = true,
+                    shouldShowOverlay = true,
+                )
+            )
+        with(touchableBoundsViewModel) {
+            getBoundsRegion(TouchableBounds.Toolbar).set(0, 0, 100, 100)
+            getBoundsRegion(TouchableBounds.Settings).set(0, 0, 100, 100)
+            getBoundsRegion(TouchableBounds.Palette).set(0, 0, 100, 100)
+            getBoundsRegion(TouchableBounds.Camera).set(0, 0, 100, 100)
+        }
+
+        composeTestRule.setSmallScreenCaptureRecordContent(state)
+
+        state.targetState =
+            ScreenCaptureUiDialogVisibilityState(
+                shouldShowToolbar = true,
+                shouldShowOverlay = false,
+            )
+
+        composeTestRule.waitForIdle()
+
+        with(touchableBoundsViewModel) {
+            assertThat(getBoundsRegion(TouchableBounds.Camera).isEmpty).isTrue()
+            assertThat(getBoundsRegion(TouchableBounds.Toolbar).isEmpty).isFalse()
+            assertThat(getBoundsRegion(TouchableBounds.Settings).isEmpty).isFalse()
+            assertThat(getBoundsRegion(TouchableBounds.Palette).isEmpty).isFalse()
+        }
+    }
+
+    @Test
+    fun visibilityTransition_transitionFromVisibleToInvisible_touchableBoundsSetToEmpty() =
+        kosmos.runTest {
+            val state =
+                MutableTransitionState(
+                    ScreenCaptureUiDialogVisibilityState(
+                        shouldShowToolbar = true,
+                        shouldShowOverlay = true,
+                    )
+                )
+            with(touchableBoundsViewModel) {
+                getBoundsRegion(TouchableBounds.Toolbar).set(0, 0, 100, 100)
+                getBoundsRegion(TouchableBounds.Settings).set(0, 0, 100, 100)
+                getBoundsRegion(TouchableBounds.Palette).set(0, 0, 100, 100)
+                getBoundsRegion(TouchableBounds.Camera).set(0, 0, 100, 100)
+            }
+
+            composeTestRule.setSmallScreenCaptureRecordContent(state)
+
+            state.targetState = ScreenCaptureUiDialogVisibilityState.invisible
+
+            composeTestRule.waitForIdle()
+
+            with(touchableBoundsViewModel) {
+                assertThat(getBoundsRegion(TouchableBounds.Toolbar).isEmpty).isTrue()
+                assertThat(getBoundsRegion(TouchableBounds.Settings).isEmpty).isTrue()
+                assertThat(getBoundsRegion(TouchableBounds.Palette).isEmpty).isTrue()
+                assertThat(getBoundsRegion(TouchableBounds.Camera).isEmpty).isTrue()
+            }
+        }
 
     private fun ComposeContentTestRule.setSmallScreenCaptureRecordContent(
         state: MutableTransitionState<ScreenCaptureUiDialogVisibilityState>
