@@ -5867,6 +5867,21 @@
          This allows OEMs to enable the feature without relying on server-side phenotype flags. -->
     <bool name="config_zramWritebackPerProcessForceEnabled">false</bool>
 
+    <!-- Wait duration in seconds before writing back zram for a cached process. -->
+    <integer name="config_zramWritebackWaitSeconds">600</integer>
+
+    <!-- OOM adjustment threshold for per-process zram writeback. -->
+    <integer name="config_zramWritebackOomAdj">249</integer>
+
+    <!-- Threshold in KB for per-process zram writeback. -->
+    <integer name="config_zramWritebackThresholdKb">153600</integer>
+
+    <!-- Max GPU memory in KB for a process to be eligible for zram writeback. -->
+    <integer name="config_zramWritebackGpuMemThresholdKb">60</integer>
+
+    <!-- Max DMABUF memory in KB for a process to be eligible for zram writeback. -->
+    <integer name="config_zramWritebackDmabufMemThresholdKb">0</integer>
+
     <!-- Whether cbrs is supported on the device or not -->
     <bool translatable="false" name="config_cbrs_supported">false</bool>
 

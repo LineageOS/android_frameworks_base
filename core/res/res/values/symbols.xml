@@ -4792,6 +4792,11 @@
 
   <java-symbol type="bool" name="config_zramWriteback" />
   <java-symbol type="bool" name="config_zramWritebackPerProcessForceEnabled" />
+  <java-symbol type="integer" name="config_zramWritebackWaitSeconds" />
+  <java-symbol type="integer" name="config_zramWritebackOomAdj" />
+  <java-symbol type="integer" name="config_zramWritebackThresholdKb" />
+  <java-symbol type="integer" name="config_zramWritebackGpuMemThresholdKb" />
+  <java-symbol type="integer" name="config_zramWritebackDmabufMemThresholdKb" />
 
   <!-- For CBRS -->
   <java-symbol type="bool" name="config_cbrs_supported" />
