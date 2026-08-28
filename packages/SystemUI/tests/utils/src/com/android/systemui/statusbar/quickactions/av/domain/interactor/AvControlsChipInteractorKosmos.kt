@@ -39,23 +39,24 @@ import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.mockito.Mockito.mock
 
-var Kosmos.avControlsChipInteractor: AvControlsChipInteractor by
-    Kosmos.Fixture {
-        PerDisplayStatusBarModule.avControlsChipInteractor(
-            scope = backgroundScope,
-            factory = AvControlsChipInteractorImpl.Factory { _, _ -> avControlsChipInteractorImpl },
-            avControlsChipNotSupported = { noOpAvControlsChipInteractor },
-            statusBarModeRepo = fakeStatusBarModePerDisplayRepository,
-        )
-    }
+var Kosmos.avControlsChipInteractor: AvControlsChipInteractor by Kosmos.Fixture {
+    PerDisplayStatusBarModule.avControlsChipInteractor(
+        scope = backgroundScope,
+        factory = AvControlsChipInteractorImpl.Factory { _, _ -> avControlsChipInteractorImpl },
+        avControlsChipNotSupported = { noOpAvControlsChipInteractor },
+        statusBarModeRepo = fakeStatusBarModePerDisplayRepository,
+    )
+}
 
-val Kosmos.sensorPrivacyController: FakeIndividualSensorPrivacyController by
-    Kosmos.Fixture { FakeIndividualSensorPrivacyController() }
+val Kosmos.sensorPrivacyController: FakeIndividualSensorPrivacyController by Kosmos.Fixture {
+    FakeIndividualSensorPrivacyController()
+}
 
 val Kosmos.appOpsManagerMock: AppOpsManager by Kosmos.Fixture { mock(AppOpsManager::class.java) }
 
-val Kosmos.avControlsChipInteractorImpl: AvControlsChipInteractorImpl by
-    Kosmos.Fixture { createAvControlsChipInteractorImpl() }
+val Kosmos.avControlsChipInteractorImpl: AvControlsChipInteractorImpl by Kosmos.Fixture {
+    createAvControlsChipInteractorImpl()
+}
 
 fun Kosmos.createAvControlsChipInteractorImpl(): AvControlsChipInteractorImpl =
     AvControlsChipInteractorImpl(
@@ -77,11 +78,13 @@ fun Kosmos.createAvControlsChipInteractorImpl(): AvControlsChipInteractorImpl =
         context = testableContext,
     )
 
-val Kosmos.noOpAvControlsChipInteractor: NoOpAvControlsChipInteractor by
-    Kosmos.Fixture { NoOpAvControlsChipInteractor() }
+val Kosmos.noOpAvControlsChipInteractor: NoOpAvControlsChipInteractor by Kosmos.Fixture {
+    NoOpAvControlsChipInteractor()
+}
 
-val Kosmos.fakeAvControlsChipInteractor: FakeAvControlsChipInteractor by
-    Kosmos.Fixture { FakeAvControlsChipInteractor() }
+val Kosmos.fakeAvControlsChipInteractor: FakeAvControlsChipInteractor by Kosmos.Fixture {
+    FakeAvControlsChipInteractor()
+}
 
 class FakeAvControlsChipInteractor : AvControlsChipInteractor {
     override val model: MutableStateFlow<AvControlsChipModel> =

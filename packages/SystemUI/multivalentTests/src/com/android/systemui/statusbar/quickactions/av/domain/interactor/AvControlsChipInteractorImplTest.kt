@@ -48,42 +48,39 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun isCorrectSubclass() =
-        kosmos.runTest {
-            assertThat(underTest::class.java).isEqualTo(AvControlsChipInteractorImpl::class.java)
-        }
+    fun isCorrectSubclass() = kosmos.runTest {
+        assertThat(underTest::class.java).isEqualTo(AvControlsChipInteractorImpl::class.java)
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun defaultModelIsInactive() =
-        kosmos.runTest { assertThat(lastModel()).isEqualTo(inactiveModel()) }
+    fun defaultModelIsInactive() = kosmos.runTest {
+        assertThat(lastModel()).isEqualTo(inactiveModel())
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraActiveModel() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            assertThat(lastModel()).isEqualTo(cameraModel())
-        }
+    fun cameraActiveModel() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        assertThat(lastModel()).isEqualTo(cameraModel())
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun microphoneActiveModel() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
-            assertThat(lastModel()).isEqualTo(microphoneModel())
-        }
+    fun microphoneActiveModel() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+        assertThat(lastModel()).isEqualTo(microphoneModel())
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraAndMicrophoneActiveModel() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
-            assertThat(lastModel()).isEqualTo(cameraAndMicrophoneModel())
-        }
+    fun cameraAndMicrophoneActiveModel() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
+        assertThat(lastModel()).isEqualTo(cameraAndMicrophoneModel())
+    }
 
     @Test
     @EnableFlags(
@@ -91,32 +88,29 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         FLAG_PRIVACY_INDICATOR_OOBE_HIDE,
         FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
     )
-    fun screenSharingActiveModel() =
-        kosmos.runTest {
-            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
-                .thenReturn(PackageManager.PERMISSION_DENIED)
-            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
-            whenever(
-                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+    fun screenSharingActiveModel() = kosmos.runTest {
+        whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+        val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenReturn(applicationInfo)
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
+            MediaProjectionState.Projecting.EntireScreen("some.package")
+        val expectedIcon =
+            kosmos.appIconProvider.getOrFetchAppIcon(
+                "some.package",
+                UserHandle.of(0),
+                "AvControlsChipInteractor_ScreenShare",
+            )
+        val expectedModel = screenSharingModel()
+        assertThat(lastModel())
+            .isEqualTo(
+                expectedModel.copy(
+                    screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
                 )
-                .thenReturn(applicationInfo)
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("some.package")
-            val expectedIcon =
-                kosmos.appIconProvider.getOrFetchAppIcon(
-                    "some.package",
-                    UserHandle.of(0),
-                    "AvControlsChipInteractor_ScreenShare",
-                )
-            val expectedModel = screenSharingModel()
-            assertThat(lastModel())
-                .isEqualTo(
-                    expectedModel.copy(
-                        screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
-                    )
-                )
-        }
+            )
+    }
 
     @Test
     @EnableFlags(
@@ -124,70 +118,63 @@ class AvControlsChipInteractorImplTest() : AvControlsChipInteractorTestBase() {
         FLAG_PRIVACY_INDICATOR_OOBE_HIDE,
         FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
     )
-    fun cameraAndScreenSharingActiveModel() =
-        kosmos.runTest {
-            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
-                .thenReturn(PackageManager.PERMISSION_DENIED)
-            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
-            whenever(
-                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
+    fun cameraAndScreenSharingActiveModel() = kosmos.runTest {
+        whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+        val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenReturn(applicationInfo)
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
+            MediaProjectionState.Projecting.EntireScreen("some.package")
+        val expectedIcon =
+            kosmos.appIconProvider.getOrFetchAppIcon(
+                "some.package",
+                UserHandle.of(0),
+                "AvControlsChipInteractor_ScreenShare",
+            )
+        val expectedModel = cameraAndScreenSharingModel()
+        assertThat(lastModel())
+            .isEqualTo(
+                expectedModel.copy(
+                    screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
                 )
-                .thenReturn(applicationInfo)
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("some.package")
-            val expectedIcon =
-                kosmos.appIconProvider.getOrFetchAppIcon(
-                    "some.package",
-                    UserHandle.of(0),
-                    "AvControlsChipInteractor_ScreenShare",
-                )
-            val expectedModel = cameraAndScreenSharingModel()
-            assertThat(lastModel())
-                .isEqualTo(
-                    expectedModel.copy(
-                        screenShareInfo = expectedModel.screenShareInfo?.copy(icon = expectedIcon)
-                    )
-                )
-        }
+            )
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraActive_noFullscreen_shouldSuppressDot() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = false
-            assertThat(underTest.isShowingAvChip.first()).isEqualTo(true)
-        }
+    fun cameraActive_noFullscreen_shouldSuppressDot() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = false
+        assertThat(underTest.isShowingAvChip.first()).isEqualTo(true)
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraActive_fullscreen_shouldNotSuppressDot() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
-            assertThat(underTest.isShowingAvChip.first()).isEqualTo(false)
-        }
+    fun cameraActive_fullscreen_shouldNotSuppressDot() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        fakeStatusBarModePerDisplayRepository.isInFullscreenMode.value = true
+        assertThat(underTest.isShowingAvChip.first()).isEqualTo(false)
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN, FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraActive_deviceNotProvisioned_modelIsInactive() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            assertThat(lastModel()).isEqualTo(inactiveModel())
-        }
+    fun cameraActive_deviceNotProvisioned_modelIsInactive() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        assertThat(lastModel()).isEqualTo(inactiveModel())
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
     @DisableFlags(FLAG_PRIVACY_INDICATOR_OOBE_HIDE)
-    fun cameraActive_deviceNotProvisioned_flagDisabled_modelIsActive() =
-        kosmos.runTest {
-            fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            assertThat(lastModel()).isEqualTo(cameraModel())
-        }
+    fun cameraActive_deviceNotProvisioned_flagDisabled_modelIsActive() = kosmos.runTest {
+        fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        assertThat(lastModel()).isEqualTo(cameraModel())
+    }
 }

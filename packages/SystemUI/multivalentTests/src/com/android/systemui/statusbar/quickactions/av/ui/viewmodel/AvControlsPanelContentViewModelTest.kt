@@ -40,12 +40,11 @@ import org.junit.runner.RunWith
 class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            val res = avControlsPanelContentViewModelFactory.create {}
-            res.activateIn(testScope)
-            res
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        val res = avControlsPanelContentViewModelFactory.create {}
+        res.activateIn(testScope)
+        res
+    }
     private val cameraItem =
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     private val microphoneItem =
@@ -60,56 +59,52 @@ class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun contentComposition_allSensors() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
+    fun contentComposition_allSensors() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
 
-            assertThat(underTest.showStudioLookControls).isTrue()
-            assertThat(underTest.showBlurControls).isTrue()
-            assertThat(underTest.showCameraFramingButton).isTrue()
-            assertThat(underTest.showStudioMicButton).isTrue()
-            assertThat(underTest.showLiveCaptionsButton).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun contentComposition_cameraOnly() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-
-            assertThat(underTest.showStudioLookControls).isTrue()
-            assertThat(underTest.showBlurControls).isTrue()
-            assertThat(underTest.showCameraFramingButton).isTrue()
-            assertThat(underTest.showStudioMicButton).isFalse()
-            assertThat(underTest.showLiveCaptionsButton).isTrue()
-        }
+        assertThat(underTest.showStudioLookControls).isTrue()
+        assertThat(underTest.showBlurControls).isTrue()
+        assertThat(underTest.showCameraFramingButton).isTrue()
+        assertThat(underTest.showStudioMicButton).isTrue()
+        assertThat(underTest.showLiveCaptionsButton).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun contentComposition_microphoneOnly() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+    fun contentComposition_cameraOnly() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
 
-            assertThat(underTest.showStudioLookControls).isFalse()
-            assertThat(underTest.showBlurControls).isFalse()
-            assertThat(underTest.showCameraFramingButton).isFalse()
-            assertThat(underTest.showStudioMicButton).isTrue()
-            assertThat(underTest.showLiveCaptionsButton).isTrue()
-        }
+        assertThat(underTest.showStudioLookControls).isTrue()
+        assertThat(underTest.showBlurControls).isTrue()
+        assertThat(underTest.showCameraFramingButton).isTrue()
+        assertThat(underTest.showStudioMicButton).isFalse()
+        assertThat(underTest.showLiveCaptionsButton).isTrue()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun contentComposition_noSensors() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf())
+    fun contentComposition_microphoneOnly() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
 
-            assertThat(underTest.showStudioLookControls).isFalse()
-            assertThat(underTest.showBlurControls).isFalse()
-            assertThat(underTest.showCameraFramingButton).isFalse()
-            assertThat(underTest.showStudioMicButton).isFalse()
-            // Live captions is only shown when there's an active sensor
-            assertThat(underTest.showLiveCaptionsButton).isFalse()
-        }
+        assertThat(underTest.showStudioLookControls).isFalse()
+        assertThat(underTest.showBlurControls).isFalse()
+        assertThat(underTest.showCameraFramingButton).isFalse()
+        assertThat(underTest.showStudioMicButton).isTrue()
+        assertThat(underTest.showLiveCaptionsButton).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    fun contentComposition_noSensors() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf())
+
+        assertThat(underTest.showStudioLookControls).isFalse()
+        assertThat(underTest.showBlurControls).isFalse()
+        assertThat(underTest.showCameraFramingButton).isFalse()
+        assertThat(underTest.showStudioMicButton).isFalse()
+        // Live captions is only shown when there's an active sensor
+        assertThat(underTest.showLiveCaptionsButton).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
