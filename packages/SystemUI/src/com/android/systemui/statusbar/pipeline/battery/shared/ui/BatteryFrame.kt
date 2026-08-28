@@ -28,34 +28,28 @@ import kotlin.math.min
 
 /** Instead of reading from xml, we can define the battery here with a single Path */
 object BatteryFrame {
-    val pathSpec =
-        PathSpec(
-            path =
-                Path().apply {
-                    addSvg(
-                        "M17.5 0H2C0.895431 0 0 0.895431 0 2V10C0 11.1046 0.89543 12 2 12H17.5C18.6046 12 19.5 11.1046 19.5 10V8H19.9231C20.5178 8 21 7.51785 21 6.92308V5.07692C21 4.48215 20.5178 4 19.9231 4H19.5V2C19.5 0.895431 18.6046 0 17.5 0Z"
-                    )
-                },
-            viewportHeight = 12.dp,
-            viewportWidth = 21.dp,
-        )
-
     val bodyPathSpec: PathSpec =
         PathSpec(
             path =
                 Path().apply {
                     addRoundRect(
                         RoundRect(
-                            rect = Rect(0f, 0f, 24f, 13f),
-                            topLeft = CornerRadius(4f),
-                            topRight = CornerRadius(4f),
-                            bottomRight = CornerRadius(4f),
-                            bottomLeft = CornerRadius(4f),
+                            rect =
+                                Rect(
+                                    left = protectionPathWidth,
+                                    top = protectionPathWidth,
+                                    right = (innerWidth + protectionPathWidth),
+                                    bottom = (innerHeight + protectionPathWidth),
+                                ),
+                            topLeft = CornerRadius(cornerRadius),
+                            topRight = CornerRadius(cornerRadius),
+                            bottomRight = CornerRadius(cornerRadius),
+                            bottomLeft = CornerRadius(cornerRadius),
                         )
                     )
                 },
-            viewportWidth = 24.dp,
-            viewportHeight = 13.dp,
+            viewportWidth = (innerWidth + 2 * protectionPathWidth).dp,
+            viewportHeight = (innerHeight + 2 * protectionPathWidth).dp,
         )
 
     val capPathSpec: PathSpec =
@@ -75,6 +69,13 @@ object BatteryFrame {
 
     /** The height of the drawable that is usable for inside elements */
     const val innerHeight = 13f
+
+    /**
+     * How much space is reserved on the top and bottom of the drawable for the protection path. If
+     * the path is enabled, it will draw at 2x this width, since the line will be centered on the
+     * body path
+     */
+    const val protectionPathWidth = 1f
 
     /** Corner radius for the battery body */
     const val cornerRadius = 4f
