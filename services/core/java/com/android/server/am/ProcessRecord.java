@@ -103,6 +103,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     final String sdkSandboxClientAppPackage; // if this is an sdk sandbox process, name of the
                                              // app package for which it is running
     final String sdkSandboxClientAppVolumeUuid; // uuid of the app for which the sandbox is running
+    // Volatile to allow lock-free, safe reads by background crash-tracking threads
+    // (e.g. AppExitInfoTracker) that do not hold the master lock during process teardown.
+    private volatile int mHostingDefiningUid; // the defining UID from the HostingRecord
+    // whether the hosting record says it is a native service
+    private volatile boolean mHostingIsNativeService;
+
+    int getHostingDefiningUid() {
+        return mHostingDefiningUid;
+    }
+
+    boolean isHostingNativeService() {
+        return mHostingIsNativeService;
+    }
 
     /**
      * Overall state of process's uid.
@@ -472,7 +485,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     void setStartParams(int startUid, HostingRecord hostingRecord, String seInfo,
             long startUptime, long startElapsedTime) {
         this.mStartUid = startUid;
-        this.mHostingRecord = hostingRecord;
+        setHostingRecord(hostingRecord);
         this.mSeInfo = seInfo;
         this.mStartUptime = startUptime;
         this.mStartElapsedTime = startElapsedTime;
@@ -607,29 +620,35 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mWindowProcessController.dump(pw);
     }
 
-    ProcessRecord(ActivityManagerService _service, ApplicationInfo _info, String _processName,
-            int _uid) {
-        this(_service, _info, _processName, _uid, null, -1, null);
+    ProcessRecord(ActivityManagerService service, ApplicationInfo info, String processName,
+            int uid) {
+        this(service, info, processName, uid, null, Process.INVALID_UID, null, false);
     }
 
-    ProcessRecord(ActivityManagerService _service, ApplicationInfo _info, String _processName,
-            int _uid, String _sdkSandboxClientAppPackage, int _definingUid,
-            String _definingProcessName) {
-        super(_processName, _uid, _service, _service.mProcLock);
+    ProcessRecord(ActivityManagerService service, ApplicationInfo info, String processName,
+            int uid, String sdkSandboxClientAppPackage, int definingUid,
+            String definingProcessName) {
+        this(service, info, processName, uid, sdkSandboxClientAppPackage, definingUid,
+                definingProcessName, false);
+    }
 
-        mService = _service;
-        mProcLock = _service.mProcLock;
-        info = _info;
+    ProcessRecord(ActivityManagerService service, ApplicationInfo info, String processName,
+            int uid, String sdkSandboxClientAppPackage, int definingUid,
+            String definingProcessName, boolean isNativeService) {
+        super(processName, uid, service, service.mProcLock);
+        mService = service;
+        mProcLock = service.mProcLock;
+        this.info = info;
         ProcessInfo procInfo = null;
-        if (_service.mPackageManagerInt != null) {
-            if (_definingUid > 0) {
+        if (service.getPackageManagerInternal() != null) {
+            if (definingUid > 0) {
                 ArrayMap<String, ProcessInfo> processes =
-                        _service.mPackageManagerInt.getProcessesForUid(_definingUid);
-                if (processes != null) procInfo = processes.get(_definingProcessName);
+                        service.getPackageManagerInternal().getProcessesForUid(definingUid);
+                if (processes != null) procInfo = processes.get(definingProcessName);
             } else {
                 ArrayMap<String, ProcessInfo> processes =
-                        _service.mPackageManagerInt.getProcessesForUid(_uid);
-                if (processes != null) procInfo = processes.get(_processName);
+                        service.getPackageManagerInternal().getProcessesForUid(uid);
+                if (processes != null) procInfo = processes.get(processName);
             }
             if (procInfo != null && procInfo.deniedPermissions == null
                     && procInfo.gwpAsanMode == ApplicationInfo.GWP_ASAN_DEFAULT
@@ -642,9 +661,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             }
         }
         processInfo = procInfo;
-        appZygote = (UserHandle.getAppId(_uid) >= Process.FIRST_APP_ZYGOTE_ISOLATED_UID
-                && UserHandle.getAppId(_uid) <= Process.LAST_APP_ZYGOTE_ISOLATED_UID);
-        sdkSandboxClientAppPackage = _sdkSandboxClientAppPackage;
+        appZygote = (UserHandle.getAppId(uid) >= Process.FIRST_APP_ZYGOTE_ISOLATED_UID
+                && UserHandle.getAppId(uid) <= Process.LAST_APP_ZYGOTE_ISOLATED_UID);
+        mHostingDefiningUid = definingUid;
+        mHostingIsNativeService = isNativeService;
+        this.sdkSandboxClientAppPackage = sdkSandboxClientAppPackage;
         if (isSdkSandbox) {
             final ApplicationInfo clientInfo = getClientInfoForSdkSandbox();
             sdkSandboxClientAppVolumeUuid = clientInfo != null
@@ -676,7 +697,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mLastStateTime = now;
         mLastProcStateChangeTime = now;
         super.init(mWindowProcessController, mProfile);
-        mPkgList.put(_info.packageName, new ProcessStats.ProcessStateHolder(_info.longVersionCode));
+        mPkgList.put(info.packageName, new ProcessStats.ProcessStateHolder(info.longVersionCode));
         updateProcessRecordNodes(this);
     }
 
@@ -928,8 +949,17 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     HostingRecord getHostingRecord() {
         return mHostingRecord;
     }
-
+    /**
+     * Updates the hosting record of this process.
+     * Note: Calling this method with a {@code null} hosting record is intentionally used during
+     * architectural teardown processes to explicitly strip and reset cached construction-time
+     * metadata (such as defining UID).
+     */
     void setHostingRecord(HostingRecord hostingRecord) {
+        if (hostingRecord != null) {
+            mHostingDefiningUid = hostingRecord.getDefiningUid();
+            mHostingIsNativeService = hostingRecord.isNativeService();
+        }
         mHostingRecord = hostingRecord;
     }
 

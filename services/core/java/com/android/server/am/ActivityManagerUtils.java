@@ -129,15 +129,19 @@ public class ActivityManagerUtils {
     }
 
     /**
-     * Returns the defining UID of the hosting record. If the defining UID is invalid
-     * (i.e. <= 0) or the hosting record is null, falls back to the host package uid
-     * (i.e. app.info.uid). If app is null, returns {@link android.os.Process#INVALID_UID}.
+     * Returns the defining UID of the hosting record. If the defining UID is absent
+     * (i.e. {@link android.os.Process#INVALID_UID}) or the hosting record is null,
+     * falls back to the host package uid (i.e. app.info.uid). If app is null,
+     * returns {@link android.os.Process#INVALID_UID}.
      */
     public static int getDefiningUidOrFallback(ProcessRecord app) {
-        final HostingRecord hr = app != null ? app.getHostingRecord() : null;
-        final int definingUid = hr != null ? hr.getDefiningUid() : INVALID_UID;
-        return definingUid != INVALID_UID
-                ? definingUid
-                : (app != null ? app.info.uid : INVALID_UID);
+        if (app == null) {
+            return INVALID_UID;
+        }
+        final int definingUid = app.getHostingDefiningUid();
+        if (definingUid != INVALID_UID) {
+            return definingUid;
+        }
+        return app.info != null ? app.info.uid : INVALID_UID;
     }
 }

@@ -550,10 +550,10 @@ import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
@@ -8183,7 +8183,10 @@ public class ActivityManagerService extends IActivityManager.Stub
         return AppGlobals.getPackageManager();
     }
 
-    @VisibleForTesting
+    /**
+     * Returns the PackageManagerInternal. Used by classes hosted by {@link ActivityManagerService}.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public PackageManagerInternal getPackageManagerInternal() {
         // Intentionally hold no locks: in case of race conditions, the mPackageManagerInt will
         // be set to the same value anyway.

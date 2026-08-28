@@ -176,6 +176,15 @@ public final class AppExitInfoTracker {
      */
     private int mAppExitInfoHistoryListSize;
 
+    void addIsolatedUid(int isolatedUid, int appUid) {
+        mIsolatedUidRecords.addIsolatedUid(isolatedUid, appUid);
+    }
+
+    @VisibleForTesting
+    Integer getUidByIsolatedUid(int isolatedUid) {
+        return mIsolatedUidRecords.getUidByIsolatedUid(isolatedUid);
+    }
+
     /*
      * PackageName/uid -> [pid/info, ...] holder, the uid here is the package uid.
      */
@@ -1790,7 +1799,6 @@ public final class AppExitInfoTracker {
             }
         }
 
-        @GuardedBy("mLock")
         Integer getUidByIsolatedUid(int isolatedUid) {
             if (UserHandle.isIsolated(isolatedUid)) {
                 synchronized (mLock) {

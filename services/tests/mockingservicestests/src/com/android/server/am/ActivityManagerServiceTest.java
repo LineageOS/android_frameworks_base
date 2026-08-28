@@ -191,7 +191,6 @@ import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
-import com.android.server.am.psc.OomAdjuster;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
@@ -199,9 +198,9 @@ import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
@@ -3020,10 +3019,12 @@ public class ActivityManagerServiceTest {
         doReturn(nativeZygoteMock).when(mAms.mProcessList).newAppZygote(
                 any(), any(), anyInt(), anyInt(), anyInt(), eq(true), anyString());
 
-        AppZygote managedZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(managedApp);
+        AppZygote managedZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(
+                managedApp, managedHostingRecord);
         assertEquals(managedZygoteMock, managedZygote);
 
-        AppZygote nativeZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(nativeApp);
+        AppZygote nativeZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(
+                nativeApp, nativeHostingRecord);
         assertEquals(nativeZygoteMock, nativeZygote);
 
         assertEquals(managedZygote,
@@ -5202,5 +5203,32 @@ public class ActivityManagerServiceTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .dropShellPermissionIdentity();
         }
+    }
+
+    @Test
+    public void testProcessRecord_setHostingRecord() {
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "com.android.test";
+        info.uid = 12345;
+        ProcessRecord app = new ProcessRecord(mAms, info, info.packageName, info.uid);
+
+        HostingRecord hr = HostingRecord.byAppZygote(
+                "test", new ComponentName("com.android.test", "TestClass"),
+                "com.android.test", 12345, info.packageName, /* isNativeService= */ true,
+                Process.INVALID_UID, /* callerProcessName= */ null);
+        app.setHostingRecord(hr);
+        assertTrue(app.isHostingNativeService());
+
+        app.setHostingRecord(/* hostingRecord= */ null);
+        assertTrue(app.isHostingNativeService());
+
+        AppExitInfoTracker tracker = new AppExitInfoTracker();
+        tracker.addIsolatedUid(99999, 12345);
+        assertEquals(Integer.valueOf(12345),
+                tracker.getUidByIsolatedUid(99999));
+
+        assertEquals(Process.INVALID_UID,
+                ActivityManagerUtils.getDefiningUidOrFallback(/* app= */ null));
+        assertEquals(info.uid, ActivityManagerUtils.getDefiningUidOrFallback(app));
     }
 }

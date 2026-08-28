@@ -475,7 +475,6 @@ public final class ProcessList extends ProcessListInternal
     /**
      * Managees the {@link android.app.ApplicationExitInfo} records.
      */
-    @GuardedBy("mAppExitInfoTracker")
     final AppExitInfoTracker mAppExitInfoTracker = new AppExitInfoTracker();
 
     /**
@@ -617,10 +616,8 @@ public final class ProcessList extends ProcessListInternal
         public final int mFirstUid;
         @VisibleForTesting
         public final int mLastUid;
-
         @GuardedBy("ProcessList.this.mService")
         private final SparseBooleanArray mUidUsed = new SparseBooleanArray();
-
         @GuardedBy("ProcessList.this.mService")
         private int mNextUid;
 
@@ -1635,10 +1632,9 @@ public final class ProcessList extends ProcessListInternal
      * both variants, so construct different strings for each of them, which will be used as the key
      * of mAppZygotes in ProcessList.
      */
-    private static String makeAppZygoteName(ProcessRecord app) {
-        final boolean isNativeService = app.getHostingRecord().isNativeService();
+    private static String makeAppZygoteName(String processName, boolean isNativeService) {
         final String suffix = isNativeService ? NATIVE_ZYGOTE_SUFFIX : MANAGED_ZYGOTE_SUFFIX;
-        return (app.info.processName + suffix).intern();
+        return (processName + suffix).intern();
     }
 
     static void killProcessGroup(int uid, int pid, String reason) {
@@ -1863,7 +1859,7 @@ public final class ProcessList extends ProcessListInternal
                 // this for us?
                 if (app.processInfo != null && app.processInfo.deniedPermissions != null) {
                     for (int i = app.processInfo.deniedPermissions.size() - 1; i >= 0; i--) {
-                        int[] denyGids = mService.mPackageManagerInt.getPermissionGids(
+                        int[] denyGids = mService.getPackageManagerInternal().getPermissionGids(
                                 app.processInfo.deniedPermissions.valueAt(i), app.userId);
                         if (denyGids != null) {
                             for (int gid : denyGids) {
@@ -2308,6 +2304,10 @@ public final class ProcessList extends ProcessListInternal
 
     @GuardedBy("mService")
     private void removeProcessFromAppZygoteLocked(final ProcessRecord app) {
+        // Cache volatile fields locally to prevent TOCTOU regressions during teardown
+        final int definingUid = app.getHostingDefiningUid();
+        final boolean isNativeService = app.isHostingNativeService();
+
         // Free the isolated uid for this process
         if (Flags.useSafesetidUidPolicy2()
                 && UidTransitionPolicy.isEnabled()
@@ -2332,14 +2332,15 @@ public final class ProcessList extends ProcessListInternal
 
         final IsolatedUidRange appUidRange =
                 mAppIsolatedUidRangeAllocator.getIsolatedUidRangeLocked(app.info.processName,
-                        app.getHostingRecord().getDefiningUid());
+                        definingUid);
         if (appUidRange != null) {
             appUidRange.freeIsolatedUidLocked(app.uid);
         }
 
-        final String appZygoteName = makeAppZygoteName(app);
+        final String appZygoteName = makeAppZygoteName(
+                app.info.processName, isNativeService);
         final AppZygote appZygote = mAppZygotes.get(appZygoteName,
-                app.getHostingRecord().getDefiningUid());
+                definingUid);
         if (appZygote != null) {
             ArrayList<ProcessRecord> zygoteProcesses = mAppZygoteProcesses.get(appZygote);
             zygoteProcesses.remove(app);
@@ -2359,12 +2360,14 @@ public final class ProcessList extends ProcessListInternal
     }
 
     @VisibleForTesting
-    AppZygote createAppZygoteForProcessIfNeeded(final ProcessRecord app) {
+    AppZygote createAppZygoteForProcessIfNeeded(final ProcessRecord app,
+            @NonNull HostingRecord hr) {
         synchronized (mService) {
             // The UID for the app zygote should be the UID of the application hosting
             // the service.
-            final int uid = app.getHostingRecord().getDefiningUid();
-            final String appZygoteName = makeAppZygoteName(app);
+            final int uid = hr.getDefiningUid();
+            final String appZygoteName = makeAppZygoteName(app.info.processName,
+                    hr.isNativeService());
             AppZygote appZygote = mAppZygotes.get(appZygoteName, uid);
             final ArrayList<ProcessRecord> zygoteProcessList;
             if (appZygote == null) {
@@ -2400,7 +2403,7 @@ public final class ProcessList extends ProcessListInternal
                 } else {
                     final IsolatedUidRange uidRange =
                         mAppIsolatedUidRangeAllocator.getIsolatedUidRangeLocked(
-                                app.info.processName, app.getHostingRecord().getDefiningUid());
+                                app.info.processName, uid);
                     // Create the app-zygote and provide it with the UID-range it's allowed
                     // to setresuid/setresgid to.
                     firstUid = UserHandle.getUid(userId, uidRange.mFirstUid);
@@ -2414,10 +2417,10 @@ public final class ProcessList extends ProcessListInternal
                 // packageName and uid of the defining application. This is because the
                 // preloading only makes sense in the context of the defining application,
                 // not the calling one.
-                appInfo.packageName = app.getHostingRecord().getDefiningPackageName();
+                appInfo.packageName = hr.getDefiningPackageName();
                 appInfo.uid = uid;
                 appZygote = newAppZygote(appInfo, app.processInfo, uid, firstUid, lastUid,
-                                          app.getHostingRecord().isNativeService(),
+                                          hr.isNativeService(),
                                           appZygoteName);
                 mAppZygotes.put(appZygoteName, uid, appZygote);
                 zygoteProcessList = new ArrayList<ProcessRecord>();
@@ -2630,7 +2633,7 @@ public final class ProcessList extends ProcessListInternal
                         useDeliQueue, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
             } else if (hostingRecord.usesAppZygote()) {
-                final AppZygote appZygote = createAppZygoteForProcessIfNeeded(app);
+                final AppZygote appZygote = createAppZygoteForProcessIfNeeded(app, hostingRecord);
 
                 if (Flags.useSafesetidUidPolicy2()
                         && UidTransitionPolicy.isEnabled()
@@ -3558,8 +3561,8 @@ public final class ProcessList extends ProcessListInternal
 
     @GuardedBy("mService")
     private IsolatedUidRange getOrCreateIsolatedUidRangeLocked(ApplicationInfo info,
-            HostingRecord hostingRecord) {
-        if (hostingRecord == null || !hostingRecord.usesAppZygote()) {
+            @NonNull HostingRecord hostingRecord) {
+        if (!hostingRecord.usesAppZygote()) {
             // Allocate an isolated UID from the global range
             return mGlobalIsolatedUids;
         } else if (Flags.useSafesetidUidPolicy2() && UidTransitionPolicy.isEnabled()) {
@@ -3622,7 +3625,7 @@ public final class ProcessList extends ProcessListInternal
     @GuardedBy("mService")
     ProcessRecord newProcessRecordLocked(ApplicationInfo info, String customProcess,
             boolean isolated, int isolatedUid, boolean isSdkSandbox, int sdkSandboxUid,
-            String sdkSandboxClientAppPackage, HostingRecord hostingRecord) {
+            String sdkSandboxClientAppPackage, @NonNull HostingRecord hostingRecord) {
         String proc = customProcess != null ? customProcess : info.processName;
         final int userId = UserHandle.getUserId(info.uid);
         int uid = hostingRecord.isPcc() ? info.pccUid : info.uid;
@@ -3648,7 +3651,7 @@ public final class ProcessList extends ProcessListInternal
                 // the uid of the isolated process is specified by the caller.
                 uid = isolatedUid;
             }
-            mAppExitInfoTracker.mIsolatedUidRecords.addIsolatedUid(uid, info.uid);
+            mAppExitInfoTracker.addIsolatedUid(uid, info.uid);
             mService.getPackageManagerInternal().addIsolatedUid(uid, info.uid);
 
             // Register the isolated UID with this application so BatteryStats knows to
@@ -3661,7 +3664,8 @@ public final class ProcessList extends ProcessListInternal
         }
         final ProcessRecord r = new ProcessRecord(mService, info, proc, uid,
                 sdkSandboxClientAppPackage,
-                hostingRecord.getDefiningUid(), hostingRecord.getDefiningProcessName());
+                hostingRecord.getDefiningUid(), hostingRecord.getDefiningProcessName(),
+                hostingRecord.isNativeService());
         final ProcessRecordInternal state = r;
 
         // Let WM know about the last exit info for the app process.
