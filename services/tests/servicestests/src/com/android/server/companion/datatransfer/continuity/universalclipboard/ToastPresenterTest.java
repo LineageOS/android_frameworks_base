@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.platform.test.annotations.Presubmit;
 
@@ -42,6 +43,7 @@ public class ToastPresenterTest extends TaskContinuityTest {
 
     private static final String MOCK_APP_ACCESS_MESSAGE = "Mock App Toast Message";
     private static final String MOCK_USER_ACCESS_MESSAGE = "Mock User Toast Message";
+    private static final String MOCK_TRANSFERRED_MESSAGE = "Clip synced to nearby devices";
 
     @Mock private Resources mMockResources;
 
@@ -63,6 +65,7 @@ public class ToastPresenterTest extends TaskContinuityTest {
     @Before
     public void setUp() throws Exception {
         when(mMockContext.getResources()).thenReturn(mMockResources);
+        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         mToastPresenter = new TestToastPresenter(mMockContext);
 
         when(mMockResources.getString(
@@ -74,6 +77,27 @@ public class ToastPresenterTest extends TaskContinuityTest {
                         eq(R.string.universal_clipboard_clip_accessed_by_user_from_remote_devices),
                         any()))
                 .thenReturn(MOCK_USER_ACCESS_MESSAGE);
+        when(mMockResources.getString(
+                        eq(R.string.universal_clipboard_transferred_to_nearby_devices)))
+                .thenReturn(MOCK_TRANSFERRED_MESSAGE);
+    }
+
+    @Test
+    public void testShowTransferredToast_onPhoneOrTablet_showsToast() {
+        when(mMockPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
+
+        mToastPresenter.showTransferredToast();
+
+        assertThat(mToastPresenter.mShownToasts).containsExactly(MOCK_TRANSFERRED_MESSAGE);
+    }
+
+    @Test
+    public void testShowTransferredToast_onLaptop_doesNotShowToast() {
+        when(mMockPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true);
+
+        mToastPresenter.showTransferredToast();
+
+        assertThat(mToastPresenter.mShownToasts).isEmpty();
     }
 
     @Test

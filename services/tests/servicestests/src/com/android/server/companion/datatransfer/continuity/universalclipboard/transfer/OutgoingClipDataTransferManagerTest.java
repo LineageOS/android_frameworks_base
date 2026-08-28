@@ -62,8 +62,6 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
     @Before
     public void setUp() throws Exception {
         when(mMockContext.getResources()).thenReturn(mResources);
-        when(mResources.getText(R.string.universal_clipboard_transferred_to_nearby_devices))
-                .thenReturn("Clip synced to nearby devices");
         mOutgoingClipDataTransferManager =
                 new OutgoingClipDataTransferManager(
                         mMockContext,
@@ -223,14 +221,14 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                 ASSOCIATION_ID, description1, itemId);
 
         // Verify toast shown
-        verify(mMockToastPresenter).showToast(eq("Clip synced to nearby devices"));
+        verify(mMockToastPresenter).showTransferredToast();
 
         // Second transfer of Clip 1 completes (simulating another device)
         mOutgoingClipDataTransferManager.sendClipItemToAssociation(
                 ASSOCIATION_ID + 1, description1, itemId);
 
-        // Verify toast NOT shown again (still only 1 call to showToast)
-        verify(mMockToastPresenter, times(1)).showToast(any());
+        // Verify toast NOT shown again (still only 1 call to showTransferredToast)
+        verify(mMockToastPresenter, times(1)).showTransferredToast();
 
         // Now change to Clip 2
         EncodedClipDescription description2 =
@@ -249,7 +247,7 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                 ASSOCIATION_ID, description2, itemId);
 
         // Verify toast shown again (total 2 calls now)
-        verify(mMockToastPresenter, times(2)).showToast(any());
+        verify(mMockToastPresenter, times(2)).showTransferredToast();
     }
 
     @Test
@@ -273,7 +271,7 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
                 ASSOCIATION_ID, description, itemId);
 
         // Verify NO toast shown
-        verify(mMockToastPresenter, never()).showToast(any());
+        verify(mMockToastPresenter, never()).showTransferredToast();
     }
 
     private void sendClipItemAndAssertResponse(
