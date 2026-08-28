@@ -20,9 +20,9 @@ import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATI
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
 import static android.appwidget.flags.Flags.deleteWidgetSkipNullUpdate;
 import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
-import static android.appwidget.flags.Flags.skipDeserializationOfPreviews;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.serializeAllWidgetOptions;
+import static android.appwidget.flags.Flags.skipDeserializationOfPreviews;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
 import static android.appwidget.flags.Flags.widgetDisplayChanges;
 import static android.content.Context.KEYGUARD_SERVICE;
@@ -54,6 +54,7 @@ import android.app.PendingIntent;
 import android.app.StatsManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.DevicePolicyManagerInternal.OnCrossProfileWidgetProvidersChangeListener;
+import android.app.compat.CompatChanges;
 import android.app.job.JobScheduler;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
@@ -64,6 +65,8 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetManagerInternal;
 import android.appwidget.AppWidgetProviderInfo;
 import android.appwidget.PendingHostUpdate;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -184,10 +187,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
-import android.os.Build;
-import android.compat.annotation.ChangeId;
-import android.compat.annotation.EnabledSince;
-import android.app.compat.CompatChanges;
 
 public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         implements WidgetBackupProvider, OnCrossProfileWidgetProvidersChangeListener {
@@ -2851,7 +2850,11 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 return ParceledListSlice.emptyList();
             }
 
-            ensureGroupStateLoadedLocked(profileId);
+            if (isGroupProfile) {
+                ensureGroupStateLoadedLocked(userId);
+            } else {
+                ensureGroupStateLoadedLocked(mSecurityPolicy.getGroupParent(profileId), false);
+            }
 
             ArrayList<AppWidgetProviderInfo> result = new ArrayList<AppWidgetProviderInfo>();
 
