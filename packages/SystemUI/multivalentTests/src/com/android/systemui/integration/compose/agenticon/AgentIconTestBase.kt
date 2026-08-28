@@ -17,8 +17,11 @@
 package com.android.systemui.integration.compose.agenticon
 
 import android.graphics.drawable.Icon
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.setAgentIconClickable
 import com.android.systemui.agenticon.data.repository.setAgentIconSupported
@@ -30,6 +33,8 @@ import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.composable.agentIconComposer
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.integration.compose.IntegrationTestBase
@@ -40,6 +45,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.initialSceneKey
 import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarRoot
 import com.android.systemui.statusbar.policy.fakeSecurityController
 import com.android.systemui.statusbar.policy.securityController
 import kotlinx.coroutines.Dispatchers
@@ -73,10 +79,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
         cleanupComposeContent()
     }
 
-    protected fun Kosmos.setupAgentIconContent(
-        initialScene: SceneKey,
-        content: (@Composable () -> Unit)? = null,
-    ) {
+    private fun Kosmos.initAgentIconTest(initialScene: SceneKey) {
         agentIconUiDispatcher = Dispatchers.Main
         initialSceneKey = initialScene
 
@@ -86,7 +89,35 @@ open class AgentIconTestBase : IntegrationTestBase() {
             enableAgentIconSetting()
             agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
         }
-        setContentWithDisplay { content?.invoke() ?: sceneContainerSetup.Content(Modifier) }
+    }
+
+    /** Sets up the standalone AgentIcon composable on screen for journey and lifecycle testing. */
+    protected fun Kosmos.setupAgentIconComposer(initialScene: SceneKey) {
+        initAgentIconTest(initialScene)
+        setContentWithDisplay {
+            agentIconComposer.Content(
+                viewModel = agentIconViewModel,
+                iconColor = Color.Black,
+                insetStart = 0.dp,
+                onAgentIconWidthChangedForStatusBar = {},
+                onAgentIconBoundsChangedForExternalApp = {},
+                modifier = Modifier.padding(start = 36.dp, top = 16.dp),
+            )
+        }
+        runCurrentAndIdle()
+    }
+
+    /**
+     * Sets up the full SystemUI Scene Container and Home status bar for scene integration testing.
+     */
+    protected fun Kosmos.setupAgentIconOnScenes(initialScene: SceneKey) {
+        initAgentIconTest(initialScene)
+        setContentWithDisplay {
+            Box {
+                StatusBarRoot(agentIconComposer = agentIconComposer)
+                sceneContainerSetup.Content(Modifier)
+            }
+        }
         runCurrentAndIdle()
     }
 

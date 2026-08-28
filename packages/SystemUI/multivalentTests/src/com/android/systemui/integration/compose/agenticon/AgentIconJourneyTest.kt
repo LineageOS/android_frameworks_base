@@ -19,16 +19,12 @@ package com.android.systemui.integration.compose.agenticon
 import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
@@ -41,10 +37,7 @@ import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.ui.composable.agentIconComposer
-import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.integration.SystemUiIntegrationTest
-import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
@@ -70,7 +63,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun stateTransition_idleToWorking() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         // Verify default idle icon is shown.
@@ -81,12 +74,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
             .assertIsDisplayed()
 
         // Inject active/working state update (state only, without whisper).
-        val customTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = null,
-                shouldLoopAnimation = false,
-            )
+        val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
         setAgentTask(state = customTaskState, async = true)
 
         // Verify the working state icon is displayed and default icon is gone.
@@ -102,7 +90,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun updateAgentIcon() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         // Verify default icon is shown.
@@ -113,12 +101,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
             .assertIsDisplayed()
 
         // Prepare task update with event (whisper) and new state icon.
-        val customTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = null,
-                shouldLoopAnimation = false,
-            )
+        val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
         val customTaskEvent =
             AgentTaskEventModel(
                 mainContent = EventMainContentModel(text = WHISPER_TEXT),
@@ -144,16 +127,11 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun clearAgentTask_revertsToDefaultIcon() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         // Set active task with custom icon.
-        val customTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = null,
-                shouldLoopAnimation = false,
-            )
+        val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
         setAgentTask(state = customTaskState, async = true)
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
@@ -175,7 +153,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun clearAgentTask_whileWhisperActive_clearsWhisperAndIcon() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         val customTaskEvent =
@@ -209,7 +187,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun taskWhisper_tapTriggersIntent() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         val pendingIntent = createPendingIntent(context)
 
         // Send task whisper with click action PendingIntent.
@@ -236,16 +214,12 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun agentIcon_tapTriggersIntent() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         val pendingIntent = createPendingIntent(context)
 
         // Send task state with icon and click action PendingIntent.
         val customTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = pendingIntent,
-                shouldLoopAnimation = false,
-            )
+            AgentTaskStateModel(icon = customStateIcon, clickAction = pendingIntent)
         setAgentTask(state = customTaskState, async = true)
 
         // Verify the icon is displayed.
@@ -266,7 +240,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun screenWhisper_30sPersistence() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         val screenWhisperDefaultDuration = AgentIconConfig.Whisper.Contextual.defaultDuration
@@ -316,7 +290,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun screenWhisper_horizontalSwipeDismiss() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         // Publish internal Contextual / Screen whisper.
@@ -348,7 +322,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
     @Test
     fun concurrentUpdate_stateUpdateDuringActiveWhisper() = kosmos.runTest {
-        setupAgentIconComposer()
+        setupAgentIconComposer(initialScene = Scenes.Gone)
         composeTestRule.waitForIdle()
 
         // 1. Inject an initial task whisper.
@@ -367,12 +341,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         advanceTestTime(checkpoint1)
 
         // 3. Inject a second update containing a new state icon while whisper is active.
-        val customTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = null,
-                shouldLoopAnimation = false,
-            )
+        val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
         setAgentTask(state = customTaskState, async = true)
 
         // 4. Assert that the initial whisper is still visible and uninterrupted.
@@ -387,18 +356,5 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
-    }
-
-    private fun Kosmos.setupAgentIconComposer() {
-        setupAgentIconContent(initialScene = Scenes.Gone) {
-            agentIconComposer.Content(
-                viewModel = agentIconViewModel,
-                iconColor = Color.Black,
-                insetStart = 0.dp,
-                onAgentIconWidthChangedForStatusBar = {},
-                onAgentIconBoundsChangedForExternalApp = {},
-                modifier = Modifier.padding(start = 36.dp, top = 16.dp),
-            )
-        }
     }
 }
