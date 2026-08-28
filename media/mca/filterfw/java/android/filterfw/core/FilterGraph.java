@@ -326,7 +326,7 @@ public class FilterGraph {
                 } else {
                     throw new RuntimeException("TODO: Unsynced branches not implemented yet!");
                 }
-                KeyValueMap branchParams = new KeyValueMap();
+
                 branch.initWithAssignmentList("outputs", inputPorts.size());
                 addFilter(branch);
                 outputPort.connectTo(branch.getInputPort("in"));

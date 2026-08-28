@@ -31,7 +31,7 @@ public class RetargetFilter extends Filter {
     @GenerateFinalPort(name = "target", hasDefault = false)
     private String mTargetString;
 
-    private MutableFrameFormat mOutputFormat;
+
     private int mTarget = -1;
 
     public RetargetFilter(String name) {

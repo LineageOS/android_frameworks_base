@@ -187,7 +187,7 @@ public class SyncRunner extends GraphRunner {
     }
 
     protected int determinePostRunState() {
-        boolean isBlocked = false;
+
         for (Filter filter : mScheduler.getGraph().getFilters()) {
             if (filter.isOpen()) {
                 if (filter.getStatus() == Filter.STATUS_SLEEPING) {
