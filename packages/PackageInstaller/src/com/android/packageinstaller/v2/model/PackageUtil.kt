@@ -158,7 +158,9 @@ object PackageUtil {
      * @param callingUid the UID of the caller of Pia
      * @param isTrustedSource indicates whether install request is coming from a privileged app
      * that has passed EXTRA_NOT_UNKNOWN_SOURCE as `true` in the installation intent, or an app that
-     * has the [INSTALL_PACKAGES][Manifest.permission.INSTALL_PACKAGES] permission granted.
+     * has the [INSTALL_PACKAGES][Manifest.permission.INSTALL_PACKAGES] or
+     * [INSTALL_PACKAGES_AS_REGISTERED_APP_STORE][Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE]
+     * permission granted.
      *
      * @return `true` if the package is a trusted source, or has declared the
      * [REQUEST_INSTALL_PACKAGES][Manifest.permission.REQUEST_INSTALL_PACKAGES] in its manifest.
