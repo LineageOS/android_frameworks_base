@@ -1211,3 +1211,19 @@ aidl_interface {
         },
     },
 }
+
+aidl_interface {
+    name: "system_font_config_aidl",
+    unstable: true,
+    srcs: [
+        "android/text/internal/*.aidl",
+    ],
+    backend: {
+        java: {
+            enabled: true,
+        },
+        cpp: {
+            enabled: true,
+        },
+    },
+}
