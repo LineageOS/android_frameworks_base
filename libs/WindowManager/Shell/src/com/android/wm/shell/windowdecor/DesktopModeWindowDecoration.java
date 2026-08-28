@@ -607,11 +607,21 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             return;
         }
 
-        if (oldRootView != mResult.mRootView && taskInfo.isVisibleRequested) {
+        final boolean isNewView = oldRootView != mResult.mRootView && taskInfo.isVisibleRequested;
+        if (isNewView) {
             disposeStatusBarInputLayer();
             mWindowDecorViewHolder = createViewHolder();
-            // Load these only when first creating the view.
             loadTaskNameAndIconInBackground((name, icon) -> {
+                final AppHeaderViewHolder appHeader = asAppHeader(mWindowDecorViewHolder);
+                if (appHeader != null) {
+                    appHeader.setAppName(name);
+                    appHeader.setAppIcon(icon);
+                    notifyCaptionStateChanged();
+                }
+                return Unit.INSTANCE;
+            });
+        } else if (taskInfo.isVisibleRequested && asAppHeader(mWindowDecorViewHolder) != null) {
+            mTaskResourceLoader.loadIfInvalid(mTaskInfo, (name, icon) -> {
                 final AppHeaderViewHolder appHeader = asAppHeader(mWindowDecorViewHolder);
                 if (appHeader != null) {
                     appHeader.setAppName(name);

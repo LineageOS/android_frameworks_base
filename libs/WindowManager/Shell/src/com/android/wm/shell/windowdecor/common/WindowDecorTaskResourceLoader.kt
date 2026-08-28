@@ -45,6 +45,13 @@ interface WindowDecorTaskResourceLoader {
      */
     fun getNameAndHeaderIcon(taskInfo: RunningTaskInfo, callback: (CharSequence, Bitmap) -> Unit)
 
+    /**
+     * Loads app name and header icon only if the cached resources are missing or invalid (e.g. if
+     * TaskDescription, locales, or density changed). Invokes [callback] when loaded. If the cache
+     * is already valid for [taskInfo], this is a no-op.
+     */
+    fun loadIfInvalid(taskInfo: RunningTaskInfo, callback: (CharSequence, Bitmap) -> Unit)
+
     /** Returns the icon for use by the resize veil for this task. */
     suspend fun getVeilIcon(taskInfo: RunningTaskInfo): Bitmap
 
@@ -53,4 +60,7 @@ interface WindowDecorTaskResourceLoader {
 
     /** Called when a window decoration for this task is closed. */
     fun onWindowDecorClosed(taskInfo: RunningTaskInfo)
+
+    /** Returns whether the task is eligible to use TaskDescription resources. */
+    fun shouldUseTaskDescription(taskInfo: RunningTaskInfo): Boolean = false
 }

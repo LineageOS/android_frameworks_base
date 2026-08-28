@@ -663,6 +663,12 @@ class AppHeaderController(
                     isVisibleInRecentLayout(),
                 )
             )
+            taskResourceLoader.loadIfInvalid(taskInfo) { name, icon ->
+                viewHolder.setAppName(name)
+                viewHolder.setAppIcon(icon)
+                setCaptionAppName(name)
+                notifyCaptionStateChanged()
+            }
         }
 
     override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {
