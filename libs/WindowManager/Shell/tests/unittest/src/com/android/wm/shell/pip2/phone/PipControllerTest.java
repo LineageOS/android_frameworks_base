@@ -35,6 +35,7 @@ import android.graphics.Rect;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.util.Size;
 import android.view.Display;
 
 import androidx.test.filters.SmallTest;
@@ -111,7 +112,12 @@ public class PipControllerTest extends ShellTestCase {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         when(mMockPipDisplayLayoutState.getDisplayId()).thenReturn(DISPLAY_ID_MAIN);
+        when(mMockPipDisplayLayoutState.getDisplayLayout()).thenReturn(new DisplayLayout());
+        when(mMockPipDisplayLayoutState.getDisplayBounds()).thenReturn(new Rect(0, 0, 1920, 1080));
         when(mMockPipBoundsAlgorithm.getSnapAlgorithm()).thenReturn(mMockPipSnapAlgorithm);
+        when(mMockSizeSpecSource.getMinSize(anyFloat())).thenReturn(new Size(100, 80));
+        when(mMockSizeSpecSource.getMaxSize(anyFloat())).thenReturn(new Size(1000, 800));
+        when(mMockSizeSpecSource.getDefaultSize(anyFloat())).thenReturn(new Size(500, 400));
         mSpyPipBoundsState = spy(
                 new PipBoundsState(mContext, mMockSizeSpecSource, mMockPipDisplayLayoutState));
 
@@ -239,5 +245,28 @@ public class PipControllerTest extends ShellTestCase {
 
         // Verify that setDisplayLayout was called with the mock layout
         verify(mMockPipDisplayLayoutState).setDisplayLayout(mockLayout);
+    }
+
+    @Test
+    public void updateBoundsOnDisplayChange_freeFloatingPip_doesntApplySnapFraction() {
+        when(mMockPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(true);
+
+        mPipController.updateBoundsOnDisplayChange(0.5f);
+
+        verify(mMockPipSnapAlgorithm, never()).applySnapFraction(any(), any(), anyFloat(),
+                anyInt(), anyInt(), any(), any());
+        verify(mMockPipBoundsAlgorithm).snapToMovementBoundsEdge(any(Rect.class));
+    }
+
+    @Test
+    public void updateBoundsOnDisplayChange_notFreeFloating_appliesSnapFraction() {
+        when(mMockPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(false);
+
+        final float snapFraction = 0.75f;
+        mPipController.updateBoundsOnDisplayChange(snapFraction);
+
+        verify(mMockPipSnapAlgorithm).applySnapFraction(any(Rect.class), any(), eq(snapFraction),
+                anyInt(), anyInt(), any(), any());
+        verify(mMockPipBoundsAlgorithm, never()).snapToMovementBoundsEdge(any());
     }
 }
