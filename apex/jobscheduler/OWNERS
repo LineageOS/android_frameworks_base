@@ -29,8 +29,12 @@ per-file DESKTOP_IDLE_OWNERS = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
 per-file service/java/com/android/server/job/controllers/idle/*CarIdlenessTracker* = file:/apex/jobscheduler/CAR_IDLE_OWNERS
 per-file CAR_IDLE_OWNERS = file:/apex/jobscheduler/CAR_IDLE_OWNERS
 
-suprabh@google.com #{LAST_RESORT_SUGGESTION}
-rajekumar@google.com #{LAST_RESORT_SUGGESTION}
-
 # Desktop Idleness Tracker
 per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
+
+# For Motion Context changes
+per-file MOTION_CONTEXT_OWNERS = file:/apex/jobscheduler/MOTION_CONTEXT_OWNERS
+per-file *MotionContext* = file:/apex/jobscheduler/MOTION_CONTEXT_OWNERS
+
+suprabh@google.com #{LAST_RESORT_SUGGESTION}
+rajekumar@google.com #{LAST_RESORT_SUGGESTION}
