@@ -57,6 +57,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 import android.util.SparseArray;
 import android.view.Display;
+import android.view.Surface;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
 
@@ -119,10 +120,12 @@ public class BiometricPromptTest {
         when(mContext.getApplicationInfo()).thenReturn(appInfo);
 
         when(mContext.getMainExecutor()).thenReturn(mExecutor);
+        when(mContext.getMainLooper()).thenReturn(mLooper.getLooper());
         DisplayManager dm = new DisplayManager(mContext);
         when(mContext.getSystemServiceName(DisplayManager.class)).thenReturn(
                 Context.DISPLAY_SERVICE);
         when(mContext.getSystemService(Context.DISPLAY_SERVICE)).thenReturn(dm);
+        when(mContext.getSystemService(DisplayManager.class)).thenReturn(dm);
         when(mContext.createDisplayContext(any())).thenReturn(mContext);
         when(mContext.createWindowContext(anyInt(), any())).thenReturn(mContext);
 
@@ -550,6 +553,114 @@ public class BiometricPromptTest {
         mLooper.dispatchAll();
 
         verify(mService).onSurfacePackageAvailable(any(), eq(42L), any(), anyInt(), anyInt());
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_Landscape_measuresMaxHeightAndClampsWidth()
+            throws RemoteException {
+        mContext.getResources().getConfiguration().windowConfiguration
+                .setDisplayRotation(Surface.ROTATION_90);
+
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        View view = new View(mContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                setMeasuredDimension(300, 400);
+            }
+        };
+        when(factory.createView(any())).thenReturn(view);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor,
+                        mock(EmbeddedBiometricPrompt.AuthenticationCallback.class))
+                .setService(mService)
+                .build();
+
+        IBinder hostToken = mock(IBinder.class);
+        SurfaceControlViewHost mockHost = mock(SurfaceControlViewHost.class);
+        prompt.setSurfaceControlViewHost(mockHost, hostToken);
+
+        prompt.onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 800, 600);
+        mLooper.dispatchAll();
+
+        verify(mService).onSurfacePackageAvailable(any(), eq(42L), any(), eq(300), eq(600));
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_Landscape_clampsWidthToMaxWidth()
+            throws RemoteException {
+        mContext.getResources().getConfiguration().windowConfiguration
+                .setDisplayRotation(Surface.ROTATION_90);
+
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        View view = new View(mContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                setMeasuredDimension(1000, 400);
+            }
+        };
+        when(factory.createView(any())).thenReturn(view);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor,
+                        mock(EmbeddedBiometricPrompt.AuthenticationCallback.class))
+                .setService(mService)
+                .build();
+
+        IBinder hostToken = mock(IBinder.class);
+        SurfaceControlViewHost mockHost = mock(SurfaceControlViewHost.class);
+        prompt.setSurfaceControlViewHost(mockHost, hostToken);
+
+        prompt.onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 800, 600);
+        mLooper.dispatchAll();
+
+        verify(mService).onSurfacePackageAvailable(any(), eq(42L), any(), eq(800), eq(600));
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_Portrait_clampsHeightToMaxHeight()
+            throws RemoteException {
+        mContext.getResources().getConfiguration().windowConfiguration
+                .setDisplayRotation(Surface.ROTATION_0);
+
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        View view = new View(mContext) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                setMeasuredDimension(400, 1200);
+            }
+        };
+        when(factory.createView(any())).thenReturn(view);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor,
+                        mock(EmbeddedBiometricPrompt.AuthenticationCallback.class))
+                .setService(mService)
+                .build();
+
+        IBinder hostToken = mock(IBinder.class);
+        SurfaceControlViewHost mockHost = mock(SurfaceControlViewHost.class);
+        prompt.setSurfaceControlViewHost(mockHost, hostToken);
+
+        prompt.onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 500, 1000);
+        mLooper.dispatchAll();
+
+        verify(mService).onSurfacePackageAvailable(any(), eq(42L), any(), eq(500), eq(1000));
     }
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)

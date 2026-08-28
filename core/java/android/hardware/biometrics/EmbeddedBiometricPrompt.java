@@ -49,6 +49,7 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
 import android.util.SparseArray;
+import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.Surface;
@@ -75,6 +76,7 @@ import java.util.concurrent.Executor;
 public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPromptDelegate {
     private static final String TAG = "EmbeddedBiometricPrompt";
     private static final String KEY_EMBEDDED_CONTENT_VIEW_STATE = "embedded_content_view_state";
+    private static final float DEFAULT_CORNER_RADIUS_DP = 28f;
 
     /** Start authentication immediately with the full prompt displayed. */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
@@ -134,6 +136,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     private int mEmbeddedContentWidth;
     private int mEmbeddedContentHeight;
     private int mCornerRadius = -1;
+    private int mStartMode = START_MODE_IMMEDIATE;
+    private boolean mHasEvaluatedOcclusion = false;
 
     private EmbeddedBiometricPrompt(BiometricPrompt biometricPrompt, Context context,
             IAuthService service, AuthenticationCallback callback) {
@@ -698,6 +702,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             @NonNull AuthenticationCallback callback) {
         mAuthenticated = false;
         mAuthenticationCallback = callback;
+        mStartMode = startMode;
+        mHasEvaluatedOcclusion = false;
         mBiometricPrompt.startAuthenticationSessionInternal(
                 cancel, executor, callback, startMode);
     }
@@ -1189,10 +1195,13 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                     (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
                         boolean isPortrait = (rotation == Surface.ROTATION_0
                                 || rotation == Surface.ROTATION_180);
+                        boolean isOccluded = checkContentOccluded(mEmbeddedContent, maxWidth, maxHeight, rotation);
+                        checkOcclusionAndPauseIfNeeded(isOccluded);
+
                         int widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
                                 isPortrait ? View.MeasureSpec.EXACTLY : View.MeasureSpec.AT_MOST);
                         int heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
-                                View.MeasureSpec.AT_MOST);
+                                isPortrait ? View.MeasureSpec.AT_MOST : View.MeasureSpec.EXACTLY);
                         mEmbeddedContent.measure(widthMeasureSpec, heightMeasureSpec);
                         int measuredWidth = mEmbeddedContent.getMeasuredWidth();
                         int measuredHeight = mEmbeddedContent.getMeasuredHeight();
@@ -1211,8 +1220,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                             }
                         }
 
-                        int targetWidth = isPortrait ? maxWidth : (measuredWidth > 0 ? measuredWidth : (right - left));
-                        int targetHeight = measuredHeight > 0 ? measuredHeight : (bottom - top);
+                        int targetWidth = isPortrait ? maxWidth : (measuredWidth > 0 ? Math.min(measuredWidth, maxWidth) : (right - left));
+                        int targetHeight = isPortrait ? (measuredHeight > 0 ? Math.min(measuredHeight, maxHeight) : (bottom - top)) : maxHeight;
 
                         boolean isMeasured = targetWidth > 0 && targetHeight > 0;
                         boolean widthChanged = mEmbeddedContentWidth != targetWidth;
@@ -1224,25 +1233,24 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                             if (mSurfaceControlViewHost != null) {
                                 mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
                                         mEmbeddedContentHeight);
+                                mEmbeddedContent.invalidateOutline();
                                 mEmbeddedContent.sendAccessibilityEvent(
                                         AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
-                                if (!mHasReportedSurfacePackage) {
-                                    try {
-                                        long activeSessionId =
-                                                mBiometricPrompt.getExistingAuthSessionIdInternal();
-                                        if (activeSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
-                                            mService.onSurfacePackageAvailable(
-                                                    mBiometricPrompt.getTokenInternal(),
-                                                    activeSessionId,
-                                                    mSurfaceControlViewHost.getSurfacePackage(),
-                                                    mEmbeddedContentWidth,
-                                                    mEmbeddedContentHeight
-                                            );
-                                            mHasReportedSurfacePackage = true;
-                                        }
-                                    } catch (RemoteException e) {
-                                        Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
+                                try {
+                                    long activeSessionId =
+                                            mBiometricPrompt.getExistingAuthSessionIdInternal();
+                                    if (activeSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+                                        mService.onSurfacePackageAvailable(
+                                                mBiometricPrompt.getTokenInternal(),
+                                                activeSessionId,
+                                                mSurfaceControlViewHost.getSurfacePackage(),
+                                                mEmbeddedContentWidth,
+                                                mEmbeddedContentHeight
+                                        );
+                                        mHasReportedSurfacePackage = true;
                                     }
+                                } catch (RemoteException e) {
+                                    Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
                                 }
                             } else {
                                 Log.w(TAG, "SurfaceControlViewHost is null, cannot "
@@ -1269,7 +1277,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
                 int initialWidth = (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180)
                         ? maxWidth : WindowManager.LayoutParams.WRAP_CONTENT;
-                int initialHeight = WindowManager.LayoutParams.WRAP_CONTENT;
+                int initialHeight = (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180)
+                        ? WindowManager.LayoutParams.WRAP_CONTENT : maxHeight;
 
                 WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                         initialWidth, initialHeight,
@@ -1289,13 +1298,22 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 BiometricPromptStyleSpec spec = mBiometricPrompt.getStyleSpecInternal();
                 if (spec != null && spec.getCornerRadius() > 0) {
                     mCornerRadius = spec.getCornerRadius();
+                } else if (mCornerRadius <= 0) {
+                    mCornerRadius = (int) TypedValue.applyDimension(
+                            TypedValue.COMPLEX_UNIT_DIP, DEFAULT_CORNER_RADIUS_DP,
+                                    mContext.getResources().getDisplayMetrics());
                 }
 
                 mEmbeddedContent.setOutlineProvider(new ViewOutlineProvider() {
                     @Override
                     public void getOutline(View view, Outline outline) {
-                        int rotation = mCurrentRotation != -1 ? mCurrentRotation
-                                : Surface.ROTATION_0;
+                        int rotation = mCurrentRotation;
+                        if (rotation == -1 && view.getContext().getDisplay() != null) {
+                            rotation = view.getContext().getDisplay().getRotation();
+                        }
+                        if (rotation == -1) {
+                            rotation = Surface.ROTATION_0;
+                        }
 
                         if (rotation == Surface.ROTATION_90) {
                             outline.setRoundRect(0, 0, view.getWidth() + mCornerRadius,
@@ -1313,20 +1331,15 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 mSurfaceControlViewHost.setView(mEmbeddedContent, lp);
             }
 
-            int widthMeasureSpec;
-            int heightMeasureSpec;
+            boolean isPortrait = (rotation == Surface.ROTATION_0
+                    || rotation == Surface.ROTATION_180);
+            boolean isOccluded = checkContentOccluded(mEmbeddedContent, maxWidth, maxHeight, rotation);
+            checkOcclusionAndPauseIfNeeded(isOccluded);
 
-            if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
-                widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
-                        View.MeasureSpec.EXACTLY);
-                heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
-                        View.MeasureSpec.AT_MOST);
-            } else {
-                widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
-                        View.MeasureSpec.AT_MOST);
-                heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
-                        View.MeasureSpec.AT_MOST);
-            }
+            int widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
+                    isPortrait ? View.MeasureSpec.EXACTLY : View.MeasureSpec.AT_MOST);
+            int heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                    isPortrait ? View.MeasureSpec.AT_MOST : View.MeasureSpec.EXACTLY);
 
             mEmbeddedContent.measure(widthMeasureSpec, heightMeasureSpec);
             int measuredWidth = mEmbeddedContent.getMeasuredWidth();
@@ -1352,10 +1365,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
             if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
                 layoutWidth = maxWidth;
-                layoutHeight = measuredHeight > 0 ? measuredHeight : maxHeight;
+                layoutHeight = measuredHeight > 0 ? Math.min(measuredHeight, maxHeight) : maxHeight;
             } else {
-                layoutWidth = measuredWidth > 0 ? measuredWidth : maxWidth;
-                layoutHeight = measuredHeight > 0 ? measuredHeight : maxHeight;
+                layoutWidth = measuredWidth > 0 ? Math.min(measuredWidth, maxWidth) : maxWidth;
+                layoutHeight = maxHeight;
             }
 
             boolean dimensionsChanged =
@@ -1379,7 +1392,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
             long sessionId = mBiometricPrompt.getExistingAuthSessionIdInternal();
             if (isContentMeasured && layoutWidth > 0 && layoutHeight > 0
-                    && sessionId != BIOMETRIC_REQUEST_ID_UNSET && !mHasReportedSurfacePackage) {
+                    && sessionId != BIOMETRIC_REQUEST_ID_UNSET
+                    && (dimensionsChanged || hostChanged || !mHasReportedSurfacePackage)) {
                 try {
                     Log.d(TAG, "Calling onSurfacePackageAvailable with sessionId=" + sessionId
                             + ", width=" + layoutWidth + ", height=" + layoutHeight);
@@ -1396,9 +1410,103 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         });
     }
 
+    private static boolean canScroll(View view, int direction, boolean isVertical) {
+        if (isVertical) {
+            if (view.canScrollVertically(direction)) {
+                return true;
+            }
+        } else {
+            if (view.canScrollHorizontally(direction)) {
+                return true;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (canScroll(group.getChildAt(i), direction, isVertical)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean checkContentOccluded(View content, int maxWidth, int maxHeight, int rotation) {
+        if (maxWidth <= 0 || maxHeight <= 0) {
+            return false;
+        }
+        boolean isPortrait = (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180);
+        boolean isOccluded = false;
+
+        if (isPortrait) {
+            // Finite probe height: maxHeight + 1 avoids infinite constraints in Compose
+            int testHeightSpec = View.MeasureSpec.makeMeasureSpec(maxHeight + 1,
+                    View.MeasureSpec.AT_MOST);
+            int exactWidthSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
+                    View.MeasureSpec.EXACTLY);
+            content.measure(exactWidthSpec, testHeightSpec);
+            int testHeight = content.getMeasuredHeight();
+            if (content instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) content;
+                if (group.getChildCount() > 0) {
+                    View child = group.getChildAt(0);
+                    child.measure(exactWidthSpec, testHeightSpec);
+                    if (child.getMeasuredHeight() > 0) {
+                        testHeight = Math.max(testHeight, child.getMeasuredHeight());
+                    }
+                }
+            }
+            isOccluded = testHeight > maxHeight || canScroll(content, 1, true /* isVertical */);
+        } else {
+            // Finite probe width: maxWidth + 1 avoids infinite constraints in Compose
+            int testWidthSpec = View.MeasureSpec.makeMeasureSpec(maxWidth + 1,
+                    View.MeasureSpec.AT_MOST);
+            int exactHeightSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                    View.MeasureSpec.EXACTLY);
+            content.measure(testWidthSpec, exactHeightSpec);
+            int testWidth = content.getMeasuredWidth();
+            if (content instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) content;
+                if (group.getChildCount() > 0) {
+                    View child = group.getChildAt(0);
+                    child.measure(testWidthSpec, exactHeightSpec);
+                    if (child.getMeasuredWidth() > 0) {
+                        testWidth = Math.max(testWidth, child.getMeasuredWidth());
+                    }
+                }
+            }
+            isOccluded = testWidth > maxWidth || canScroll(content, 1, false /* isVertical */);
+        }
+        return isOccluded;
+    }
+
+    private void checkOcclusionAndPauseIfNeeded(boolean isOccluded) {
+        if (mHasEvaluatedOcclusion || mStartMode != START_MODE_IMMEDIATE_UNLESS_OCCLUDED) {
+            return;
+        }
+
+        Log.d(TAG, "checkOcclusion: isOccluded=" + isOccluded);
+
+        if (isOccluded) {
+            mHasEvaluatedOcclusion = true;
+            Log.d(TAG, "Content is occluded for START_MODE_IMMEDIATE_UNLESS_OCCLUDED, pausing auth");
+            try {
+                if (mBiometricPrompt.getExistingAuthSessionIdInternal()
+                        != BIOMETRIC_REQUEST_ID_UNSET) {
+                    pauseAuthentication();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to pause authentication upon occlusion detection", e);
+            }
+        } else if (mEmbeddedContentWidth > 0 && mEmbeddedContentHeight > 0) {
+            mHasEvaluatedOcclusion = true;
+        }
+    }
+
     private void removeEmbeddedContentIfNeeded() {
         mContext.getMainExecutor().execute(() -> {
             unregisterActivityLifecycleCallbacks();
+            mHasEvaluatedOcclusion = false;
             if (mEmbeddedContent != null && mEmbeddedContentLayoutChangeListener != null) {
                 mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
                 mEmbeddedContentLayoutChangeListener = null;

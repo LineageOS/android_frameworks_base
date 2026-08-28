@@ -834,6 +834,24 @@ open class AuthContainerViewTest : SysuiTestCase() {
 
         assertThat(dimAmount).isEqualTo(0.0f)
     }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    fun testLayoutParams_includesDimBehind_forEmbeddedPromptOnDesktop() {
+        val layoutParams =
+            AuthContainerView.getLayoutParams(
+                windowToken,
+                "",
+                false /* isCredentialView */,
+                true /* isEmbeddedPrompt */,
+                true, /* isDesktop */
+            )
+        val lpFlags = layoutParams.flags
+        val lpDimAmount = layoutParams.dimAmount
+
+        assertThat((lpFlags and WindowManager.LayoutParams.FLAG_DIM_BEHIND) != 0).isTrue()
+        assertThat(lpDimAmount).isEqualTo(0.5f)
+    }
 }
 
 private fun AuthContainerView.hasConstraintBiometricPrompt() =
