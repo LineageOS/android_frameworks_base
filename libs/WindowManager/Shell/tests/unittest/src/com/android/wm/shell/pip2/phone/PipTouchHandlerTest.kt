@@ -495,6 +495,72 @@ class PipTouchHandlerTest : ShellTestCase() {
         realEvent.recycle()
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun updateMovementBounds_withOverlayActions_doesNotFitMenu() {
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+        whenever(mockMenuPhoneController.getEstimatedMinMenuSize())
+            .thenReturn(android.util.Size(100, 100))
+        whenever(mockPipResizeGestureHandler.userResizeBounds).thenReturn(Rect())
+        whenever(mockSizeSpecSource.getDefaultSize(any())).thenReturn(android.util.Size(200, 200))
+
+        pipTouchHandler.updateMovementBounds()
+
+        verify(mockPipBoundsAlgorithm).adjustNormalBoundsToFitMenu(any(), eq(null))
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun updateMovementBounds_withoutOverlayActions_fitsMenu() {
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(false)
+        val estimatedSize = android.util.Size(100, 100)
+        whenever(mockMenuPhoneController.getEstimatedMinMenuSize()).thenReturn(estimatedSize)
+        whenever(mockPipResizeGestureHandler.userResizeBounds).thenReturn(Rect())
+        whenever(mockSizeSpecSource.getDefaultSize(any())).thenReturn(android.util.Size(200, 200))
+
+        pipTouchHandler.updateMovementBounds()
+
+        verify(mockPipBoundsAlgorithm).adjustNormalBoundsToFitMenu(any(), eq(estimatedSize))
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipShowMenu_withOverlayActions_doesNotResizeMenu() {
+        val listenerCaptor =
+            org.mockito.ArgumentCaptor.forClass(PhonePipMenuController.Listener::class.java)
+        verify(mockMenuPhoneController).addListener(listenerCaptor.capture())
+        val listener = listenerCaptor.value
+
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+        whenever(mockMenuPhoneController.getEstimatedMinMenuSize())
+            .thenReturn(android.util.Size(100, 100))
+        whenever(mockPipBoundsState.bounds).thenReturn(Rect(0, 0, 50, 50))
+        pipTouchHandler.mEnableResize = true
+
+        listener.onPipShowMenu()
+
+        verify(mockMenuPhoneController).showMenu(any(), any(), any(), eq(false))
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipShowMenu_withoutOverlayActions_resizesMenuIfSmaller() {
+        val listenerCaptor =
+            org.mockito.ArgumentCaptor.forClass(PhonePipMenuController.Listener::class.java)
+        verify(mockMenuPhoneController).addListener(listenerCaptor.capture())
+        val listener = listenerCaptor.value
+
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(false)
+        whenever(mockMenuPhoneController.getEstimatedMinMenuSize())
+            .thenReturn(android.util.Size(100, 100))
+        whenever(mockPipBoundsState.bounds).thenReturn(Rect(0, 0, 50, 50))
+        pipTouchHandler.mEnableResize = true
+
+        listener.onPipShowMenu()
+
+        verify(mockMenuPhoneController).showMenu(any(), any(), any(), eq(true))
+    }
+
     private companion object {
         const val ORIGIN_DISPLAY_ID = 0
         const val TARGET_DISPLAY_ID = 1

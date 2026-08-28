@@ -83,8 +83,8 @@
             <com.android.wm.shell.pip2.phone.PipMenuActionView
                 android:id="@+id/primary_action"
                 android:layout_width="wrap_content"
-                android:layout_height="56dp"
-                android:minWidth="56dp"
+                android:layout_height="@dimen/pip_umo_primary_action_height"
+                android:minWidth="@dimen/pip_umo_primary_action_height"
                 android:paddingHorizontal="16dp"
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="4dp"

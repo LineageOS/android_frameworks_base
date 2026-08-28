@@ -128,10 +128,10 @@ class SquigglyProgress : Drawable() {
         canvas.drawPath(path, wavePaint)
         canvas.restore()
 
-        // Draw the rest of the wavy path (inactive part)
+        // Draw the rest of the line (inactive part)
         canvas.save()
         canvas.clipRect(totalProgressPx, -1f * clipTop, totalWidth, clipTop)
-        canvas.drawPath(path, linePaint)
+        canvas.drawLine(0f, 0f, totalWidth, 0f, linePaint)
         canvas.restore()
 
         canvas.restore()

@@ -22,10 +22,10 @@ package com.android.wm.shell.pip2.phone;
  */
 class PipUmoMenuSpec {
 
-    private static final int BREAKPOINT_LANDSCAPE_SCRUBBER_WIDTH_DP = 320;
-    private static final int BREAKPOINT_LANDSCAPE_MIN_WIDTH_DP = 284;
-    private static final int BREAKPOINT_PORTRAIT_MIN_WIDTH_DP = 144;
-    private static final int BREAKPOINT_PORTRAIT_MID_WIDTH_DP = 212;
+    static final int BREAKPOINT_LANDSCAPE_SCRUBBER_WIDTH_DP = 320;
+    static final int BREAKPOINT_LANDSCAPE_MIN_WIDTH_DP = 192;
+    static final int BREAKPOINT_PORTRAIT_MIN_WIDTH_DP = 144;
+    static final int BREAKPOINT_PORTRAIT_MID_WIDTH_DP = 192;
 
     private boolean mIsScrubberVisible;
     private boolean mIsStartAligned;
