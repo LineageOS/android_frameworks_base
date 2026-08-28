@@ -140,6 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Možete upravljati određenim uređajima bez otključavanja svog uređaja. Aplikacija uređaja određuje koji se uređaji mogu kontrolirati na ovaj način."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Dodirnite senzor za otisak prsta. To je kraće dugme na bočnoj strani telefona"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Dodirnite senzor za otisak prsta. To je dugme na bočnoj strani uređaja"</string>
-    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Približite se radi reprodukcije na uređaju <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
-    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Približite se radi reprodukcije na uređaju <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Približite se da reproducirate na uređaju <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Približite se da reproducirate na uređaju <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
 </resources>
