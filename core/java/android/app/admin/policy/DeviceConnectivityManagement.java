@@ -46,6 +46,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -127,7 +128,7 @@ public class DeviceConnectivityManagement {
                                     USB_FILE_TRANSFER_ALLOWED
                                 }))
         public static final PolicyIdentifier<Integer> USB_FILE_TRANSFER =
-                new PolicyIdentifier<>("USB_FILE_TRANSFER");
+                new SimplePolicyIdentifier<>("USB_FILE_TRANSFER");
 
         /** USB data signaling is allowed. */
         @FlaggedApi(FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING)
@@ -185,7 +186,7 @@ public class DeviceConnectivityManagement {
                                     USB_DATA_SIGNALING_ALLOWED
                                 }))
         public static final PolicyIdentifier<Integer> USB_DATA_SIGNALING =
-                new PolicyIdentifier<>("USB_DATA_SIGNALING");
+                new SimplePolicyIdentifier<>("USB_DATA_SIGNALING");
     }
 
     /** Covers mobile networks controls. */
@@ -243,7 +244,7 @@ public class DeviceConnectivityManagement {
                         @EnumResolutionMechanism(
                                 mostRestrictive = {PHYSICAL_SIM_DISALLOWED, PHYSICAL_SIM_ALLOWED}))
         public static final PolicyIdentifier<Integer> PHYSICAL_SIM =
-                new PolicyIdentifier<>("PHYSICAL_SIM");
+                new SimplePolicyIdentifier<>("PHYSICAL_SIM");
 
         /**
          * Cellular data usage is allowed on the device and the user can choose to turn it on / off.
@@ -301,7 +302,7 @@ public class DeviceConnectivityManagement {
                                     CELLULAR_DATA_USAGE_USER_CHOICE
                                 }))
         public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
-                new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
+                new SimplePolicyIdentifier<>("CELLULAR_DATA_USAGE");
     }
 
     /** Covers VPN controls. */
@@ -364,7 +365,7 @@ public class DeviceConnectivityManagement {
                                     USER_CONFIGURED_VPN_ALLOWED
                                 }))
         public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
-                new PolicyIdentifier<>("USER_CONFIGURED_VPN");
+                new SimplePolicyIdentifier<>("USER_CONFIGURED_VPN");
     }
 
     /** Covers Wi-Fi controls. */
@@ -432,7 +433,7 @@ public class DeviceConnectivityManagement {
                                     WIFI_NETWORK_SELECTION_NO_RESTRICTION
                                 }))
         public static final PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION =
-                new PolicyIdentifier<>("WIFI_NETWORK_SELECTION");
+                new SimplePolicyIdentifier<>("WIFI_NETWORK_SELECTION");
 
         /** Wi-Fi Direct is allowed. */
         @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_DIRECT)
@@ -484,7 +485,7 @@ public class DeviceConnectivityManagement {
                         @EnumResolutionMechanism(
                                 mostRestrictive = {WIFI_DIRECT_DISALLOWED, WIFI_DIRECT_ALLOWED}))
         public static final PolicyIdentifier<Integer> WIFI_DIRECT =
-                new PolicyIdentifier<>("WIFI_DIRECT");
+                new SimplePolicyIdentifier<>("WIFI_DIRECT");
 
         /** Wi-Fi tethering can use any security level. */
         @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
@@ -569,7 +570,7 @@ public class DeviceConnectivityManagement {
                                     WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY
                                 }))
         public static final PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL =
-                new PolicyIdentifier<>("WIFI_TETHERING_MINIMUM_SECURITY_LEVEL");
+                new SimplePolicyIdentifier<>("WIFI_TETHERING_MINIMUM_SECURITY_LEVEL");
 
         /** Wi-Fi local-only hotspot is enabled. */
         @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT)
@@ -627,7 +628,7 @@ public class DeviceConnectivityManagement {
                                     WIFI_LOCAL_ONLY_HOTSPOT_ENABLED
                                 }))
         public static final PolicyIdentifier<Integer> WIFI_LOCAL_ONLY_HOTSPOT =
-                new PolicyIdentifier<>("WIFI_LOCAL_ONLY_HOTSPOT");
+                new SimplePolicyIdentifier<>("WIFI_LOCAL_ONLY_HOTSPOT");
     }
 
     /** Network reset is allowed. */
@@ -682,7 +683,7 @@ public class DeviceConnectivityManagement {
                                 NETWORK_RESET_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> NETWORK_RESET =
-            new PolicyIdentifier<>("NETWORK_RESET");
+            new SimplePolicyIdentifier<>("NETWORK_RESET");
 
     /** Bluetooth sharing is disallowed. */
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
@@ -736,5 +737,5 @@ public class DeviceConnectivityManagement {
                                 BLUETOOTH_SHARING_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
-            new PolicyIdentifier<>("BLUETOOTH_SHARING");
+            new SimplePolicyIdentifier<>("BLUETOOTH_SHARING");
 }

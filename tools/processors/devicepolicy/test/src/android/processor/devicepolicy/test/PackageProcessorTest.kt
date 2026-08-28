@@ -53,7 +53,7 @@ class PackageProcessorTest {
                             resolutionMechanism = @PackageResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<PackageIdentifier> SIMPLE_PACKAGE_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_PACKAGE_POLICY");
                 """
             )
 
@@ -106,7 +106,7 @@ class PackageProcessorTest {
                         resolutionMechanism = @PackageResolutionMechanism(custom = true)
                 )
                 public static final PolicyIdentifier<String> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError =
                 "@PackagePolicyDefinition can only be applied to policies of type " +
@@ -130,7 +130,7 @@ class PackageProcessorTest {
                       resolutionMechanism = @PackageResolutionMechanism()
               )
               public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
-                  new PolicyIdentifier<>("POLICY_KEY");
+                  new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Resolution mechanism can not be empty",
         )
@@ -155,7 +155,7 @@ class PackageProcessorTest {
                       )
               )
               public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
-                  new PolicyIdentifier<>("POLICY_KEY");
+                  new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Only one resolution mechanism can be selected",
         )
@@ -179,7 +179,7 @@ class PackageProcessorTest {
                               )
                       )
                       public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
-                          new PolicyIdentifier<>("POLICY_KEY");
+                          new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()
@@ -208,7 +208,7 @@ class PackageProcessorTest {
                               )
                       )
                       public static final PolicyIdentifier<PackageIdentifier> POLICY_KEY =
-                          new PolicyIdentifier<>("POLICY_KEY");
+                          new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()

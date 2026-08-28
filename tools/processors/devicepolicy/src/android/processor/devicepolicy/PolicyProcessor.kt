@@ -165,14 +165,18 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
     }
 
     /**
-     * Make sure that policy fields look like: {@code private static final POLICY_NAME = new
-     * PolicyIdentifier<>("POLICY_NAME"); }
+     * Make sure that policy fields look like: {@code public static final PolicyIdentifier<Type>
+     * POLICY_NAME = new SimplePolicyIdentifier<>("POLICY_NAME"); }
+     *
+     * <p>Note: {@code SimplePolicyIdentifier} must be imported directly, not referenced as {@code
+     * PolicyIdentifier.SimplePolicyIdentifier}. Legacy usage of {@code new PolicyIdentifier<>} is
+     * temporarily supported during migration (see TODO: b/493550644).
      */
     private fun checkPolicyFieldStructure(element: Element) {
         checkPolicyFieldModifiers(element)
 
         val expectedName = element.simpleName
-        val expectedInitializer = "'new PolicyIdentifier<>($expectedName)'"
+        val expectedInitializer = "'new SimplePolicyIdentifier<>($expectedName)'"
 
         fun error(cause: String) {
             printError(element, "Policy must be initialized to $expectedInitializer: $cause.")
@@ -191,7 +195,10 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             return
         }
 
-        if (initializer.identifier.toString() != "PolicyIdentifier<>") {
+        // TODO: b/493550644 - Remove support for legacy PolicyIdentifier<> once migration is
+        // complete.
+        val typeName = initializer.identifier.toString()
+        if (typeName != "SimplePolicyIdentifier<>" && typeName != "PolicyIdentifier<>") {
             error("found type ${initializer.identifier} instead")
             return
         }

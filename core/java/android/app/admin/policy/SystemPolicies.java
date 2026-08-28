@@ -32,6 +32,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -98,7 +99,7 @@ public final class SystemPolicies {
                                 EASTER_EGGS_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> EASTER_EGGS =
-            new PolicyIdentifier<>("EASTER_EGGS");
+            new SimplePolicyIdentifier<>("EASTER_EGGS");
 
     /** First-use hints are enabled (not skipped). */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_FIRST_USE_HINTS)
@@ -155,5 +156,5 @@ public final class SystemPolicies {
                     @EnumResolutionMechanism(
                             mostRestrictive = {FIRST_USE_HINTS_ENABLED, FIRST_USE_HINTS_DISABLED}))
     public static final PolicyIdentifier<Integer> FIRST_USE_HINTS =
-            new PolicyIdentifier<>("FIRST_USE_HINTS");
+            new SimplePolicyIdentifier<>("FIRST_USE_HINTS");
 }

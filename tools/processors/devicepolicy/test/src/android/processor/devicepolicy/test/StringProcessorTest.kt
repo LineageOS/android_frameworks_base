@@ -54,7 +54,7 @@ class StringProcessorTest {
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY =
-                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY");
+                            new SimplePolicyIdentifier<>("SIMPLE_STRING_POLICY");
                 """
             )
 
@@ -107,7 +107,7 @@ class StringProcessorTest {
                         resolutionMechanism = @StringResolutionMechanism()
                 )
                 public static final PolicyIdentifier<String> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Resolution mechanism can not be empty",
         )
@@ -132,7 +132,7 @@ class StringProcessorTest {
                         )
                 )
                 public static final PolicyIdentifier<String> POLICY_KEY =
-                    new PolicyIdentifier<>("POLICY_KEY");
+                    new SimplePolicyIdentifier<>("POLICY_KEY");
             """,
             expectedError = "Only one resolution mechanism can be selected",
         )
@@ -156,7 +156,7 @@ class StringProcessorTest {
                                 )
                         )
                         public static final PolicyIdentifier<String> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()
@@ -185,7 +185,7 @@ class StringProcessorTest {
                                 )
                         )
                         public static final PolicyIdentifier<String> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getResolutionMechanism()
@@ -217,7 +217,7 @@ class StringProcessorTest {
                                 validation = @StringValidation(pureWhitespaceAllowed = true)
                         )
                         public static final PolicyIdentifier<String> POLICY_KEY =
-                            new PolicyIdentifier<>("POLICY_KEY");
+                            new SimplePolicyIdentifier<>("POLICY_KEY");
                     """
                 )
                 .getStringMetadata()
@@ -241,7 +241,7 @@ class StringProcessorTest {
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED =
-                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
+                            new SimplePolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED");
                 """
             )
 
@@ -292,7 +292,7 @@ class StringProcessorTest {
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> STRING_POLICY_WITH_MAX_LENGTH =
-                            new PolicyIdentifier<>("STRING_POLICY_WITH_MAX_LENGTH");
+                            new SimplePolicyIdentifier<>("STRING_POLICY_WITH_MAX_LENGTH");
                 """
             )
 
@@ -343,7 +343,7 @@ class StringProcessorTest {
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
-                            new PolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
+                            new SimplePolicyIdentifier<>("SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED");
                 """
             )
 

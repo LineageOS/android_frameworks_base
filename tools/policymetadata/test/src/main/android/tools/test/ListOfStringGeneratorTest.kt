@@ -42,14 +42,18 @@ class ListOfStringGeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.String",
+                ),
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_LIST_POLICY"),
             code =
                 """
                   new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_STRING_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(
                               2
                           ),
@@ -87,14 +91,18 @@ class ListOfStringGeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.String",
+                ),
             staticImports = listOf("test.package.MY_TEST_STRING_LIST_POLICY"),
             code =
                 """
                   new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_STRING_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(),
                           /* affectedResource= */ 0,
                           /* requiredPermission= */ null,
@@ -137,7 +145,11 @@ class ListOfStringGeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.String",
+                ),
             staticImports =
                 listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LENGTH"),
             code =
@@ -145,7 +157,7 @@ class ListOfStringGeneratorTest {
                   new ListPolicyMetadata<String>(
                       /* id= */ STRING_LIST_POLICY_WITH_MAX_LENGTH,
                       /* elementMetadata= */ new StringPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LENGTH.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LENGTH.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(
                               1
                           ),
@@ -190,7 +202,11 @@ class ListOfStringGeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.String",
+                ),
             staticImports =
                 listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH"),
             code =
@@ -198,7 +214,7 @@ class ListOfStringGeneratorTest {
                   new ListPolicyMetadata<String>(
                       /* id= */ STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH,
                       /* elementMetadata= */ new StringPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(
                               1
                           ),
@@ -236,14 +252,18 @@ class ListOfStringGeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.String"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.String",
+                ),
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_LIST_POLICY"),
             code =
                 """
                   new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<String>(MY_TEST_LIST_POLICY.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<String>(MY_TEST_LIST_POLICY.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(),
                           /* affectedResource= */ 0,
                           /* requiredPermission= */ null,

@@ -30,6 +30,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -95,5 +96,5 @@ public final class Security {
                                 FACTORY_RESET_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> FACTORY_RESET =
-            new PolicyIdentifier<>("FACTORY_RESET");
+            new SimplePolicyIdentifier<>("FACTORY_RESET");
 }

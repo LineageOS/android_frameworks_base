@@ -23,6 +23,7 @@ import android.app.admin.DevicePolicyManager.RESOURCE_PER_USER
 import android.app.admin.NoArgsPolicyKey
 import android.app.admin.PackageIdentifier
 import android.app.admin.PolicyIdentifier
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier
 import android.app.admin.PolicyValueTransport
 import android.app.admin.metadata.EnumPolicyMetadata
 import android.app.admin.metadata.IntegerPolicyMetadata
@@ -58,7 +59,7 @@ object EnumPolicy {
     val name = "theEnumPolicy"
     const val VALUE_1 = 1
     const val VALUE_2 = 2
-    val key = PolicyIdentifier<Int>(name)
+    val key = SimplePolicyIdentifier.createForTesting<Int>(name)
     val metadata =
         EnumPolicyMetadata(
             key,
@@ -113,7 +114,7 @@ fun EnumPolicyMetadata.copy(
 
 object StringPolicy {
     val name = "theStringPolicy"
-    val key = PolicyIdentifier<String>(name)
+    val key = SimplePolicyIdentifier.createForTesting<String>(name)
     val metadata =
         StringPolicyMetadata(
             key,
@@ -175,12 +176,12 @@ fun StringPolicyMetadata.copy(
 
 object ListOfStringPolicy {
     val name = "theStringListPolicy"
-    val id = PolicyIdentifier<List<String>>(name)
+    val id = SimplePolicyIdentifier.createForTesting<List<String>>(name)
     val metadata =
         ListPolicyMetadata(
             /* id= */ id,
             /* elementMetadata= */ StringPolicyMetadata(
-                /* id= */ PolicyIdentifier<String>(name + "#elements"),
+                /* id= */ SimplePolicyIdentifier.createForTesting<String>(name + "#elements"),
                 /* allowedScopes= */ setOf(POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE),
                 /* affectedResource= */ RESOURCE_PER_USER,
                 /*requiredPermission=*/ "testPermission",
@@ -233,8 +234,8 @@ fun ListPolicyMetadata<String>.copy(
     ListPolicyMetadata(
         /* id= */ id ?: this.id,
         /* elementMetadata= */ StringPolicyMetadata(
-            /* id= */ id?.run { PolicyIdentifier<String>("$id#elements") }
-                ?: PolicyIdentifier<String>("${this.id.id}#elements"),
+            /* id= */ id?.run { SimplePolicyIdentifier.createForTesting<String>("$id#elements") }
+                ?: SimplePolicyIdentifier.createForTesting<String>("${this.id.id}#elements"),
             /* allowedScopes= */ allowedScopes ?: this.elementMetadata.allowedScopes,
             /* affectedResource= */ affectedResource ?: this.elementMetadata.affectedResource,
             /* requiredPermission= */ requiredPermission ?: this.elementMetadata.requiredPermission,
@@ -265,7 +266,7 @@ fun ListPolicyMetadata<String>.copy(
 // A sample int policy that can be used in the tests.
 object IntegerPolicy {
     val name = "integerPolicy"
-    val key = PolicyIdentifier<Int>(name)
+    val key = SimplePolicyIdentifier.createForTesting<Int>(name)
     const val MIN = -100
     const val MAX = 100
 
@@ -315,7 +316,7 @@ fun IntegerPolicyMetadata.copy(
 // A sample long policy that can be used in the tests.
 object LongPolicy {
     val name = "theLongPolicy"
-    val key = PolicyIdentifier<Long>(name)
+    val key = SimplePolicyIdentifier.createForTesting<Long>(name)
     val metadata =
         LongPolicyMetadata(
             key,
@@ -362,7 +363,7 @@ fun LongPolicyMetadata.copy(
 
 object PackagePolicy {
     val name = "thePackagePolicy"
-    val key = PolicyIdentifier<PackageIdentifier>(name)
+    val key = SimplePolicyIdentifier.createForTesting<PackageIdentifier>(name)
     val metadata =
         PackagePolicyMetadata(
             key,
@@ -389,12 +390,14 @@ object PackagePolicy {
 
 object ListOfPackagePolicy {
     val name = "thePackageListPolicy"
-    val key = PolicyIdentifier<List<PackageIdentifier>>(name)
+    val key = SimplePolicyIdentifier.createForTesting<List<PackageIdentifier>>(name)
     val metadata =
         ListPolicyMetadata(
             /* id= */ key,
             /* elementMetadata= */ PackagePolicyMetadata(
-                /* id= */ PolicyIdentifier<PackageIdentifier>(name + "#elements"),
+                /* id= */ SimplePolicyIdentifier.createForTesting<PackageIdentifier>(
+                    name + "#elements"
+                ),
                 /* allowedScopes= */ setOf(POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE),
                 /* affectedResource= */ RESOURCE_PER_USER,
                 /*requiredPermission=*/ "testPermission",
@@ -437,8 +440,12 @@ fun ListPolicyMetadata<PackageIdentifier>.copy(
     ListPolicyMetadata(
         /* id= */ id ?: this.id,
         /* elementMetadata= */ PackagePolicyMetadata(
-            /* id= */ id?.run { PolicyIdentifier<PackageIdentifier>("$id#elements") }
-                ?: PolicyIdentifier<PackageIdentifier>("${this.id.id}#elements"),
+            /* id= */ id?.run {
+                SimplePolicyIdentifier.createForTesting<PackageIdentifier>("$id#elements")
+            }
+                ?: SimplePolicyIdentifier.createForTesting<PackageIdentifier>(
+                    "${this.id.id}#elements"
+                ),
             /* allowedScopes= */ allowedScopes ?: this.elementMetadata.allowedScopes,
             /* affectedResource= */ affectedResource ?: this.elementMetadata.affectedResource,
             /* requiredPermission= */ requiredPermission ?: this.elementMetadata.requiredPermission,

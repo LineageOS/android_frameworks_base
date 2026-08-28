@@ -33,6 +33,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.content.Intent;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -83,7 +84,7 @@ public class Branding {
             resolutionMechanism = @StringResolutionMechanism(custom = true),
             validation = @StringValidation(emptyStringAllowed = false))
     public static final PolicyIdentifier<String> LOCK_SCREEN_MESSAGE =
-            new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
+            new SimplePolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
 
     /**
      * Policy that sets a custom message to be shown to the user in a dialog box when they try to
@@ -110,5 +111,5 @@ public class Branding {
             validation = @StringValidation(maxLength = MAX_SHORT_SUPPORT_MESSAGE_LENGTH),
             resolutionMechanism = @StringResolutionMechanism(notCoexistable = true))
     public static final PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE =
-            new PolicyIdentifier<>("SHORT_SUPPORT_MESSAGE");
+            new SimplePolicyIdentifier<>("SHORT_SUPPORT_MESSAGE");
 }

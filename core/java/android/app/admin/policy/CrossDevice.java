@@ -30,6 +30,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -108,5 +109,5 @@ public final class CrossDevice {
                                 TASK_CONTINUITY_HANDOFF_ALLOWED
                             }))
     public static final PolicyIdentifier<Integer> TASK_CONTINUITY_HANDOFF =
-            new PolicyIdentifier<>("TASK_CONTINUITY_HANDOFF");
+            new SimplePolicyIdentifier<>("TASK_CONTINUITY_HANDOFF");
 }

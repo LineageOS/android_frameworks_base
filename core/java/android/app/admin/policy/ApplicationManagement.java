@@ -35,6 +35,7 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -100,7 +101,7 @@ public class ApplicationManagement {
                                 APP_INSTALL_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> APP_INSTALL =
-            new PolicyIdentifier<>("APP_INSTALL");
+            new SimplePolicyIdentifier<>("APP_INSTALL");
 
     /** Uninstalling Apps is allowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
@@ -149,7 +150,7 @@ public class ApplicationManagement {
                                 APP_UNINSTALL_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> APP_UNINSTALL =
-            new PolicyIdentifier<>("APP_UNINSTALL");
+            new SimplePolicyIdentifier<>("APP_UNINSTALL");
 
     /**
      * Policy that sets the list of packages as the holders of the {@link
@@ -178,5 +179,5 @@ public class ApplicationManagement {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             resolutionMechanism = @ListResolutionMechanism(union = true))
     public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
-            new PolicyIdentifier<>("CONTENT_SAFETY_APPS");
+            new SimplePolicyIdentifier<>("CONTENT_SAFETY_APPS");
 }
