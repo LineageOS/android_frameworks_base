@@ -26,6 +26,7 @@ import android.os.ResultReceiver
 import android.service.personalcontext.Flags
 import android.text.Html
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -99,13 +100,14 @@ constructor(
             )
 
         val alertDialog =
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(this, R.style.Theme_SystemUI_Dialog_Alert_PersonalContextConsent)
                 .setView(dialogView)
                 .setOnCancelListener {
                     resultReceiver.send(RESULT_CANCELED, null)
                     finish()
                 }
                 .create()
+        alertDialog.window?.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
         dialog = alertDialog
 
         dialogView.findViewById<Button>(R.id.button_send_feedback).setOnClickListener {

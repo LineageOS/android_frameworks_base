@@ -27,6 +27,7 @@ import android.os.UserHandle
 import android.service.personalcontext.PersonalContextManager
 import android.text.Html
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -123,8 +124,13 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
         val messageView = dialogView.findViewById<TextView>(R.id.consent_dialog_message)
         messageView.text = messageText
 
-        val dialog =
-            AlertDialog.Builder(this).setView(dialogView).setOnCancelListener { finish() }.create()
+        val alertDialog =
+            AlertDialog.Builder(this, R.style.Theme_SystemUI_Dialog_Alert_PersonalContextConsent)
+                .setView(dialogView)
+                .setOnCancelListener { finish() }
+                .create()
+        alertDialog.window?.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
+        dialog = alertDialog
 
         dialogView.findViewById<Button>(R.id.button_allow_all).setOnClickListener {
             try {
@@ -133,17 +139,19 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to set understander enabled", e)
             }
-            dialog.dismiss()
+            alertDialog.dismiss()
             finish()
         }
 
         dialogView.findViewById<Button>(R.id.button_dont_allow).setOnClickListener {
-            dialog.dismiss()
+            alertDialog.dismiss()
             finish()
         }
 
-        dialog.show()
+        alertDialog.show()
     }
+
+    internal var dialog: AlertDialog? = null
 
     companion object {
         private const val TAG = "RequestPcuActivity"
