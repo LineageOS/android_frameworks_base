@@ -230,6 +230,18 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     }
 
     @Test
+    fun getAppLockEnabledPackages_appLockNotSupportedForUser_returnsEmptyList() {
+        whenever(appLockInternal.isAppLockSupportedForUser(TEST_USER_ID_1)).thenReturn(false)
+
+        assertThat(
+            appLockPackageHelper.getAppLockEnabledPackages(
+                mockSnapshot,
+                TEST_USER_ID_1
+            )
+        ).isEmpty()
+    }
+
+    @Test
     @Throws(Exception::class)
     fun setPackageAppLockEnabled_systemConfigExemptApp(
         @TestParameter currentEnabledState: Boolean,
@@ -586,6 +598,21 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     @Throws(Exception::class)
+    fun isPackageAppLockEnabled_appLockNotSupportedForUser_false(
+        @TestParameter(valuesProvider = AuthorizedUidProvider::class) callingUid: Int,
+    ) {
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
+        whenever(appLockInternal.isAppLockSupportedForUser(TEST_USER_ID_1)).thenReturn(false)
+
+        assertThat(
+            appLockPackageHelper.isPackageAppLockEnabled(
+                mockSnapshot, TEST_PACKAGE_NAME, TEST_USER_ID_1, callingUid
+            )
+        ).isFalse()
+    }
+
+    @Test
+    @Throws(Exception::class)
     fun getEnableAppLockIntentForPackage_appLockIsNotSupported_nullIntent() {
         whenever(mockAndroidPackage.activities).thenReturn(
             listOf<ParsedActivity?>()
@@ -931,6 +958,24 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     @Test
     fun onPackageAdded_notPreviouslyLocked_doesNothing() {
         appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(TEST_USER_ID_1, ArrayMap())
+
+        appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
+
+        verifyNoWriteOrPackageUpdate()
+    }
+
+    @Test
+    fun onPackageAdded_appLockNotSupportedForUser_doesNothing() {
+        whenever(appLockInternal.isAppLockSupportedForUser(TEST_USER_ID_1)).thenReturn(false)
+        val certDigest = "test_digest".toByteArray()
+        val enabledPackages = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, certDigest)
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackages
+        )
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
 
         appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
 
