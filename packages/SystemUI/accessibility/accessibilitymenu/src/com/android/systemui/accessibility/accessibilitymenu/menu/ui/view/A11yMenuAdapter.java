@@ -16,12 +16,8 @@
 
 package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
-import android.content.res.Resources;
 import android.graphics.Rect;
-import android.graphics.drawable.AdaptiveIconDrawable;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.InsetDrawable;
 import android.view.LayoutInflater;
 import android.view.TouchDelegate;
 import android.view.View;
@@ -30,8 +26,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.BaseAdapter;
 import android.widget.ImageButton;
 import android.widget.TextView;
-
-import androidx.annotation.NonNull;
 
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
@@ -156,8 +150,8 @@ public class A11yMenuAdapter extends BaseAdapter {
                     mService.getString(shortcutItem.getImgContentDescription()));
             shortcutLabel.setText(shortcutItem.getLabelText());
 
-            AdaptiveIconDrawable iconDrawable = getAdaptiveIconDrawable(convertView,
-                    shortcutItem);
+            Drawable iconDrawable = convertView.getResources().getDrawable(
+                    shortcutItem.getImageSrc());
             shortcutIconButton.setImageDrawable(iconDrawable);
 
             shortcutIconButton.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -171,17 +165,4 @@ public class A11yMenuAdapter extends BaseAdapter {
         }
     }
 
-    @NonNull
-    private static AdaptiveIconDrawable getAdaptiveIconDrawable(@NonNull View convertView,
-            @NonNull A11yMenuShortcut shortcutItem) {
-        Resources resources = convertView.getResources();
-        // Note: from the official guide, the foreground image of the adaptive icon should be
-        // sized at 108 x 108 dp
-        Drawable icon = resources.getDrawable(shortcutItem.getImageSrc());
-        float inset = AdaptiveIconDrawable.getExtraInsetFraction();
-        AdaptiveIconDrawable iconDrawable = new AdaptiveIconDrawable(
-                new ColorDrawable(resources.getColor(shortcutItem.getImageColor())),
-                new InsetDrawable(icon, inset));
-        return iconDrawable;
-    }
 }

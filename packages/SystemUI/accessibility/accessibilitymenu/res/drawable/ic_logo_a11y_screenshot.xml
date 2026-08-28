@@ -1,26 +1,10 @@
-<!--
-  ~ Copyright (C) 2023 The Android Open Source Project
-  ~
-  ~ Licensed under the Apache License, Version 2.0 (the "License");
-  ~ you may not use this file except in compliance with the License.
-  ~ You may obtain a copy of the License at
-  ~
-  ~      http://www.apache.org/licenses/LICENSE-2.0
-  ~
-  ~ Unless required by applicable law or agreed to in writing, software
-  ~ distributed under the License is distributed on an "AS IS" BASIS,
-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  ~ See the License for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
-
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0"
-    android:tint="@color/colorControlNormal">
-    <path
-        android:fillColor="@android:color/white"
-        android:pathData="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2L19,3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,21L7,21v-1h10v1zM17,18L7,18L7,6h10v12zM17,4L7,4L7,3h10v1zM9.5,8.5L12,8.5L12,7L8,7v4h1.5zM12,17h4v-4h-1.5v2.5L12,15.5z"/>
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="60dp"
+    android:height="60dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <path android:pathData="M 30,0 C 46.5685,0 60,13.4315 60,30 C 60,46.5685 46.5685,60 30,60 C 13.4315,60 0,46.5685 0,30 C 0,13.4315 13.4315,0 30,0 Z" android:fillColor="#A1C9FF" />
+    <path android:pathData="M42 43.875C42 44.6 41.75 45.225 41.25 45.75C40.725 46.25 40.1 46.5 39.375 46.5L20.625 46.5C19.9 46.5 19.2875 46.25 18.7875 45.75C18.2625 45.225 18 44.6 18 43.875L18 16.125C18 15.4 18.2625 14.7875 18.7875 14.2875C19.2875 13.7625 19.9 13.5 20.625 13.5L39.375 13.5C40.1 13.5 40.725 13.7625 41.25 14.2875C41.75 14.7875 42 15.4 42 16.125L42 43.875ZM20.625 42.5625L20.625 43.875L39.375 43.875L39.375 42.5625L20.625 42.5625ZM39.375 39.9375L39.375 20.0625L20.625 20.0625L20.625 39.9375L39.375 39.9375ZM20.625 17.4375L39.375 17.4375L39.375 16.125L20.625 16.125L20.625 17.4375ZM20.625 17.4375L20.625 16.125L20.625 17.4375ZM20.625 42.5625L20.625 43.875L20.625 42.5625ZM37.5 27.9375L37.5 21.9375L31.5 21.9375L31.5 23.8125L35.625 23.8125L35.625 27.9375L37.5 27.9375ZM28.5 38.0625L28.5 36.1875L24.375 36.1875L24.375 32.0625L22.5 32.0625L22.5 38.0625L28.5 38.0625Z" android:fillColor="#04409F" />
 </vector>
