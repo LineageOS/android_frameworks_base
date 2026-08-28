@@ -19,19 +19,19 @@
 // ravenwood defaults
 ///////////////////////
 
-ravenwood_common_options = "@$(location :ravenwood-standard-options) " +
+ravenwood_common_options = "@$(location texts/ravenwood-runtime-options.txt) " +
     "@$(location :ravenwood-common-options) " +
     "--policy-override-file $(location :ravenwood-common-policies) " +
-    "--policy-override-file $(location :ravenwood-aidl-policies) "
+    "--policy-override-file $(location texts/ravenwood-aidl-policies.txt) "
 
 genrule_defaults {
     name: "ravenwood_hsg_defaults",
     srcs: [
         ":ravenwood-common-policies",
-        ":ravenwood-aidl-policies",
-        ":ravenwood-standard-options",
+        "texts/ravenwood-aidl-policies.txt",
+        "texts/ravenwood-runtime-options.txt",
         ":ravenwood-common-options",
-        ":ravenwood-annotation-allowed-classes",
+        "texts/ravenwood-annotation-allowed-classes.txt",
     ],
     visibility: ["//visibility:private"],
 }
@@ -45,7 +45,7 @@ genrule_defaults {
     defaults: ["ravenwood_hsg_defaults"],
     srcs: [
         ":framework-minus-apex-for-host",
-        ":ravenwood-framework-policies",
+        "texts/ravenwood-framework-policies.txt",
     ],
     out: ["hoststubgen_framework-minus-apex.log"],
 }
@@ -53,8 +53,8 @@ genrule_defaults {
 framework_minus_apex_options = ravenwood_common_options +
     "--debug-log $(location hoststubgen_framework-minus-apex.log) " +
     "--in-jar $(location :framework-minus-apex-for-host) " +
-    "--policy-override-file $(location :ravenwood-framework-policies) " +
-    "--annotation-allowed-classes-file $(location :ravenwood-annotation-allowed-classes) "
+    "--policy-override-file $(location texts/ravenwood-framework-policies.txt) " +
+    "--annotation-allowed-classes-file $(location texts/ravenwood-annotation-allowed-classes.txt) "
 
 java_genrule {
     name: "framework-minus-apex.ravenwood-base",
@@ -95,8 +95,8 @@ java_import {
 services_core_options = ravenwood_common_options +
     "--debug-log $(location hoststubgen_services.core.log) " +
     "--in-jar $(location :services.core-for-host) " +
-    "--policy-override-file $(location :ravenwood-services-policies) " +
-    "--annotation-allowed-classes-file $(location :ravenwood-annotation-allowed-classes) "
+    "--policy-override-file $(location texts/ravenwood-services-policies.txt) " +
+    "--annotation-allowed-classes-file $(location texts/ravenwood-annotation-allowed-classes.txt) "
 
 java_library {
     name: "services.core-for-host",
@@ -113,20 +113,10 @@ genrule_defaults {
     defaults: ["ravenwood_hsg_defaults"],
     srcs: [
         ":services.core-for-host",
-        ":ravenwood-services-policies",
-        ":ravenwood-services-rename-policies",
+        "texts/ravenwood-services-policies.txt",
+        "texts/ravenwood-services-rename-policies.txt",
     ],
     out: ["hoststubgen_services.core.log"],
-}
-
-java_genrule {
-    name: "services.core.ravenwood-base",
-    defaults: ["services.core.ravenwood-base_defaults"],
-    tools: ["hoststubgen"],
-    cmd: "$(location hoststubgen) " +
-        services_core_options +
-        "--out-jar $(location ravenwood.jar) ",
-    out: ["ravenwood.jar"],
 }
 
 java_genrule {
@@ -135,7 +125,7 @@ java_genrule {
     tools: ["hoststubgen"],
     cmd: "$(location hoststubgen) " +
         services_core_options +
-        "--policy-override-file $(location :ravenwood-services-rename-policies) " +
+        "--policy-override-file $(location texts/ravenwood-services-rename-policies.txt) " +
         "--out-jar $(location ravenwood.jar) ",
     out: ["ravenwood.jar"],
 }
@@ -154,12 +144,6 @@ java_genrule {
         "hoststubgen_services.core_dump.txt",
         "hoststubgen_services.core_apis.csv",
     ],
-}
-
-java_import {
-    name: "services.core.ravenwood",
-    defaults: ["ravenwood-internal-only-visibility-java"],
-    jars: [":services.core.ravenwood-base{ravenwood.jar}"],
 }
 
 java_import {

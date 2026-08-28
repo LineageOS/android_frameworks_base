@@ -19,8 +19,8 @@ java_library {
     visibility: ["//frameworks/base/ravenwood/tools/hoststubgen:__subpackages__"],
 }
 
-// File that contains the standard command line argumetns to hoststubgen.
-// This is only for the prototype. The productionized version is "ravenwood-standard-options".
+// File that contains the standard command line arguments to hoststubgen.
+// This is only for the prototype. The productionized version is "texts/ravenwood-runtime-options.txt".
 filegroup {
     name: "hoststubgen-standard-options",
     srcs: [
