@@ -19,6 +19,7 @@ package com.android.systemui.screencapture.record.camera.ui.viewmodel
 import android.graphics.Region
 import android.media.projection.StopReason
 import android.os.Build
+import android.view.Surface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toAndroidRectF
@@ -51,8 +52,8 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
     private val uiBounds = Rect(0f, 0f, 1080f, 1920f)
-    private val safeGestureBounds = uiBounds.deflate(10f)
-    private val surfaceScreenBounds = safeGestureBounds.deflate(10f)
+    private val safeGestureBounds = Rect(left = 10f, top = 20f, right = 1070f, bottom = 1875f)
+    private val surfaceScreenBounds = Rect(left = 10f, top = 500f, right = 500f, bottom = 1875f)
 
     private val underTest by lazy {
         kosmos.screenCaptureCameraTransformationViewModel.apply { activateIn(kosmos.testScope) }
@@ -93,7 +94,11 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
     @Test
     fun recordingInProgress_useCameraBounds() = kosmos.runTest {
-        underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
         screenRecordingServiceInteractor.startRecording(screenRecordingParameters())
         fakeScreenRecordCameraRepository.setCameraSubjectBounds(
@@ -103,12 +108,16 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
         underTest.transform()
 
         assertThat(underTest.transformableByTouchAnywhere).isFalse()
-        assertThat(underTest.touchableRegion.bounds).isEqualTo(Region(434, 659, 461, 686).bounds)
+        assertThat(underTest.touchableRegion.bounds).isEqualTo(Region(245, 834, 272, 861).bounds)
     }
 
     @Test
     fun noRecordingInProgress_useGlobalBounds() = kosmos.runTest {
-        underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
 
         screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
@@ -120,14 +129,18 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
     @Test
     fun transformation_isCoercedInSafeGestureBounds() = kosmos.runTest {
-        underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
 
         // Pan by a large amount to move it outside safeGestureBounds
         underTest.transformableState.transform { transformBy(panChange = Offset(1000f, 1000f)) }
 
-        assertThat(underTest.offsetX).isEqualTo(530f)
-        assertThat(underTest.offsetY).isEqualTo(950f)
+        assertThat(underTest.offsetX).isEqualTo(815f)
+        assertThat(underTest.offsetY).isEqualTo(687.5f)
     }
 
     @Test
@@ -145,7 +158,11 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
     @Test
     fun boundsUpdated_isCoercedInSafeGestureBounds() = kosmos.runTest {
-        underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
 
         // Pan by a large amount to move it outside safeGestureBounds
@@ -155,9 +172,9 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
         val initialOffsetY = underTest.offsetY
 
         // Shrink safeGestureBounds to be smaller
-        underTest.onUiBoundsChanged(
-            uiBounds = uiBounds,
+        underTest.onSafeGestureBoundsChanged(
             safeGestureBounds = safeGestureBounds.deflate(100f),
+            safeGestureBoundsRotation = Surface.ROTATION_0,
         )
 
         // Verify offsets changed
@@ -178,7 +195,62 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun onUiBoundsChanged_deviceRotates_preservesPhysicalPosition() = kosmos.runTest {
+        // Set initial bounds in ROTATION_0 (Portrait)
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
+        underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
+
+        // Rotate device 90 degrees to ROTATION_90 (Landscape)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds.rotate(),
+            safeGestureBoundsRotation = Surface.ROTATION_90,
+        )
+        underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds.rotate())
+
+        assertThat(underTest.offsetX).isEqualTo(480f)
+        assertThat(underTest.offsetY).isEqualTo(90f)
+
+        // Rotate device back to ROTATION_0 (Portrait)
+        underTest.onSafeGestureBoundsChanged(
+            safeGestureBounds = safeGestureBounds,
+            safeGestureBoundsRotation = Surface.ROTATION_0,
+        )
+        underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
+
+        // Overlay returns to physical bottom (offsetX = 0, offsetY = 0)
+        assertThat(underTest.offsetX).isEqualTo(0f)
+        assertThat(underTest.offsetY).isEqualTo(0f)
+    }
+
+    @Test
+    fun onUiBoundsChanged_mismatchedSurfaceBoundsOrientation_doesNotCorruptOffsets() =
+        kosmos.runTest {
+            underTest.onUiBoundsChanged(uiBounds = uiBounds)
+            underTest.onSafeGestureBoundsChanged(
+                safeGestureBounds = safeGestureBounds,
+                safeGestureBoundsRotation = Surface.ROTATION_0,
+            )
+            underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
+
+            // Rotate UI bounds to Landscape, while surface bounds remain in Portrait temporarily
+            underTest.onSafeGestureBoundsChanged(
+                safeGestureBounds = safeGestureBounds.rotate(),
+                safeGestureBoundsRotation = Surface.ROTATION_90,
+            )
+            // Now update surface bounds to Landscape
+            underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds.rotate())
+
+            assertThat(underTest.offsetX).isEqualTo(480f)
+            assertThat(underTest.offsetY).isEqualTo(90f)
+        }
+
+    @Test
     fun calculateTooltipPosition_returnsCorrectOffset() = kosmos.runTest {
+        underTest.onUiBoundsChanged(uiBounds = uiBounds)
         underTest.onSurfaceScreenBoundsUpdated(Rect(100f, 100f, 300f, 300f))
         val padding = 16
         val position =
@@ -188,8 +260,8 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
                 padding = padding,
             )
 
-        val expectedY = 200 - 100 - 50 - padding
-        assertThat(position).isEqualTo(Offset(150f, expectedY.toFloat()))
+        val expectedY = 200 - (100 * underTest.scale) - 50 - padding
+        assertThat(position).isEqualTo(Offset(150f, expectedY))
     }
 
     @Test
@@ -215,4 +287,6 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
             )
         }
     }
+
+    private fun Rect.rotate(): Rect = Rect(left, top, left + height, top + width)
 }

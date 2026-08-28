@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -264,11 +265,12 @@ private fun ScreenCaptureCameraTransformationViewModel.OnUiBoundsChangedWithInse
     windowBounds: Rect
 ) {
     val insets: WindowInsets = WindowInsets.safeGestures
+    val rotation: Int = LocalContext.current.display.rotation
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    LaunchedEffect(this, density, layoutDirection, windowBounds, insets) {
-        onUiBoundsChanged(
-            uiBounds = windowBounds,
+    SideEffect(this, windowBounds) { onUiBoundsChanged(uiBounds = windowBounds) }
+    SideEffect(this, density, layoutDirection, windowBounds, insets, rotation) {
+        onSafeGestureBoundsChanged(
             safeGestureBounds =
                 Rect(
                     left = windowBounds.left + insets.getLeft(density, layoutDirection),
@@ -276,6 +278,7 @@ private fun ScreenCaptureCameraTransformationViewModel.OnUiBoundsChangedWithInse
                     right = windowBounds.right - insets.getRight(density, layoutDirection),
                     bottom = windowBounds.bottom - insets.getBottom(density),
                 ),
+            safeGestureBoundsRotation = rotation,
         )
     }
 }
