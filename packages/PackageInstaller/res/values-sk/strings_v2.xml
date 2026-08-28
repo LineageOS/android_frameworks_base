@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Ďalšie informácie"</annotation>" o registrovaných obchodoch s aplikáciami"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Obchod bol nainštalovaný"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Obchod bol aktualizovaný"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v tablete. Funkcie aplikácie sa môžu zmeniť."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v televízore. Funkcie aplikácie sa môžu zmeniť."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v telefóne. Funkcie aplikácie sa môžu zmeniť."</string>

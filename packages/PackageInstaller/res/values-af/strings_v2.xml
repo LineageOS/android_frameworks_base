@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Kry meer inligting"</annotation>" oor geregistreerde appwinkels"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Winkel is geïnstalleer"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Winkel is opgedateer"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Hierdie app ontvang gewoonlik opdaterings vanaf &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. As jy vanaf ’n ander bron opdateer, kan jy in die toekoms dalk opdaterings vanaf enige bron op jou tablet kry. Appfunksies kan verander."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Hierdie app ontvang gewoonlik opdaterings vanaf &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. As jy ’n ander bron vir opdatering gebruik, kan jy in die toekoms opdaterings vanaf enige bron op jou TV ontvang. Appfunksies kan verander."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Hierdie app ontvang gewoonlik opdaterings vanaf &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. As jy vanaf ’n ander bron opdateer, kan jy in die toekoms dalk opdaterings vanaf enige bron op jou foon kry. Appfunksies kan verander."</string>

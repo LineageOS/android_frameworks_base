@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Tìm hiểu thêm"</annotation>" về các cửa hàng ứng dụng đã đăng ký"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Đã cài đặt cửa hàng"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Đã cập nhật cửa hàng"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Ứng dụng này thường nhận các bản cập nhật qua &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Khi cập nhật qua một nguồn khác, bạn có thể nhận các bản cập nhật trong tương lai từ nguồn bất kỳ trên máy tính bảng của mình. Chức năng của ứng dụng có thể thay đổi."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Ứng dụng này thường nhận các bản cập nhật qua &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Khi cập nhật qua một nguồn khác, bạn có thể nhận các bản cập nhật trong tương lai từ nguồn bất kỳ trên TV của mình. Chức năng của ứng dụng có thể thay đổi."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Ứng dụng này thường nhận các bản cập nhật qua &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Khi cập nhật qua một nguồn khác, bạn có thể nhận các bản cập nhật trong tương lai từ nguồn bất kỳ trên điện thoại của mình. Chức năng của ứng dụng có thể thay đổi."</string>

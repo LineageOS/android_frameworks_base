@@ -67,6 +67,10 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"További információ"</annotation>" a regisztrált alkalmazásboltokról"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Bolt telepítve"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Bolt frissítve"</string>
+    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
+    <skip />
+    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
+    <skip />
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Ez az alkalmazás általában a következő forrásból kap frissítést: &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ha másik forrás használatával frissíti, a későbbiekben bármelyik forrásból kaphat frissítést a táblagépén. Emiatt megváltozhat az alkalmazás működése."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Ez az alkalmazás általában a következő forrásból kap frissítést: &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ha másik forrás használatával frissíti, a későbbiekben bármelyik forrásból kaphat frissítést a tévéjén. Emiatt megváltozhat az alkalmazás működése."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Ez az alkalmazás általában a következő forrásból kap frissítést: &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ha másik forrás használatával frissíti, a későbbiekben bármelyik forrásból kaphat frissítést a telefonján. Emiatt megváltozhat az alkalmazás működése."</string>

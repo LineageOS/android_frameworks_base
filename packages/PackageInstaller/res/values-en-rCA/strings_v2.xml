@@ -67,6 +67,8 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Learn more"</annotation>" about registered app stores"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Store installed"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Store updated"</string>
+    <string name="title_store_failed_not_installed" msgid="7138285309393543632">"Store not installed"</string>
+    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"Store not updated"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"This app normally receives updates from &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. By updating using a different source, you may receive future updates from any source on your tablet. App functionality may change."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"This app normally receives updates from &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. By updating using a different source, you may receive future updates from any source on your TV. App functionality may change."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"This app normally receives updates from &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. By updating using a different source, you may receive future updates from any source on your phone. App functionality may change."</string>
