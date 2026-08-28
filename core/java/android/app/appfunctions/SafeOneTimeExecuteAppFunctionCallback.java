@@ -25,9 +25,11 @@ import android.os.RemoteException;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.infra.AndroidFuture;
 
 import java.util.ArrayList;
 import java.util.Objects;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -49,26 +51,76 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             new ArrayList<>();
 
     @Nullable private final BeforeCompletionCallback mBeforeCompletionCallback;
+    @Nullable private final ResponseInterceptor mResponseInterceptor;
+    private final AtomicBoolean mIsDisabled = new AtomicBoolean(false);
     private final AtomicLong mExecutionStartTimeAfterBindMillis = new AtomicLong();
+
     public SafeOneTimeExecuteAppFunctionCallback(@NonNull IExecuteAppFunctionCallback callback) {
-        this(callback, /* beforeCompletionCallback= */ null, /* completionCallback= */ null);
+        this(callback, /* beforeCompletionCallback= */ null, /* completionCallback= */ null,
+                /* responseInterceptor= */ null);
     }
+
     public SafeOneTimeExecuteAppFunctionCallback(
             @NonNull IExecuteAppFunctionCallback callback,
             @Nullable BeforeCompletionCallback beforeCompletionCallback,
             @Nullable CompletionCallback completionCallback) {
+        this(callback, beforeCompletionCallback, completionCallback,
+                /* responseInterceptor= */ null);
+    }
+
+    public SafeOneTimeExecuteAppFunctionCallback(
+            @NonNull IExecuteAppFunctionCallback callback,
+            @Nullable BeforeCompletionCallback beforeCompletionCallback,
+            @Nullable CompletionCallback completionCallback,
+            @Nullable ResponseInterceptor responseInterceptor) {
         mCallback = Objects.requireNonNull(callback);
         mBeforeCompletionCallback = beforeCompletionCallback;
+        mResponseInterceptor = responseInterceptor;
         if (completionCallback != null) {
             synchronized (mLock) {
                 mCompletionCallbacks.add(completionCallback);
             }
         }
     }
+
     /** Invoke wrapped callback with the result. */
     public void onResult(@NonNull ExecuteAppFunctionResponse result) {
         if (!mOnResultCalled.compareAndSet(false, true)) {
             Log.w(TAG, "Ignore subsequent calls to onResult/onError()");
+            return;
+        }
+
+        if (mResponseInterceptor == null) {
+            dispatchSuccess(result);
+            return;
+        }
+
+        AndroidFuture<ExecuteAppFunctionResponse> future;
+        try {
+            future = mResponseInterceptor.intercept(result);
+        } catch (Throwable t) {
+            Log.e(TAG, "ResponseInterceptor threw synchronously", t);
+            dispatchError(toAppFunctionException(t));
+            return;
+        }
+
+        future.whenComplete((transformedResponse, throwable) -> {
+            if (mIsDisabled.get()) {
+                return;
+            }
+            if (throwable != null) {
+                Throwable cause = (throwable instanceof CompletionException
+                        && throwable.getCause() != null)
+                        ? throwable.getCause() : throwable;
+                dispatchError(toAppFunctionException(cause));
+            } else {
+                dispatchSuccess(transformedResponse != null ? transformedResponse : result);
+            }
+        });
+    }
+
+    private void dispatchSuccess(@NonNull ExecuteAppFunctionResponse result) {
+        if (mIsDisabled.get()) {
             return;
         }
         try {
@@ -85,10 +137,18 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             }
         }
     }
+
     /** Invoke wrapped callback with the error. */
     public void onError(@NonNull AppFunctionException error) {
         if (!mOnResultCalled.compareAndSet(false, true)) {
             Log.w(TAG, "Ignore subsequent calls to onResult/onError()");
+            return;
+        }
+        dispatchError(error);
+    }
+
+    private void dispatchError(@NonNull AppFunctionException error) {
+        if (mIsDisabled.get()) {
             return;
         }
         try {
@@ -102,6 +162,7 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             }
         }
     }
+
     private void runCompletionCallbacksForSuccess(@NonNull ExecuteAppFunctionResponse result) {
         synchronized (mLock) {
             for (CompletionCallback completionCallback : mCompletionCallbacks) {
@@ -114,6 +175,7 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             }
         }
     }
+
     private void runCompletionCallbacksForError(@NonNull AppFunctionException error) {
         synchronized (mLock) {
             for (CompletionCallback completionCallback : mCompletionCallbacks) {
@@ -126,6 +188,7 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             }
         }
     }
+
     private void runCleanUpCallbacks() {
         synchronized (mLock) {
             for (CompletionCallback completionCallback : mCompletionCallbacks) {
@@ -137,11 +200,13 @@ public class SafeOneTimeExecuteAppFunctionCallback {
             }
         }
     }
+
     /**
      * Disables this callback. Subsequent calls to {@link #onResult(ExecuteAppFunctionResponse)} or
      * {@link #onError(AppFunctionException)} will be ignored.
      */
     public void disable() {
+        mIsDisabled.set(true);
         mOnResultCalled.set(true);
     }
     /**
@@ -318,5 +383,37 @@ public class SafeOneTimeExecuteAppFunctionCallback {
          * @param result The result that will be passed to the main callback.
          */
         void beforeOnSuccess(@NonNull ExecuteAppFunctionResponse result);
+    }
+
+    /**
+     * An asynchronous interceptor that inspects, transforms, or validates the response before
+     * the result is delivered to the client.
+     */
+    @FunctionalInterface
+    public interface ResponseInterceptor {
+        /**
+         * Intercepts the response asynchronously.
+         *
+         * <p>The implementation could either transform the {@code response} by returning a
+         * different {@link ExecuteAppFunctionResponse} or complete exceptionally with an
+         * {@link AppFunctionException}. Any non-{@link AppFunctionException} will be mapped to a
+         * system error.
+         *
+         * @param response The response from the target AppFunction execution.
+         * @return An {@link AndroidFuture} that completes with the approved response, or
+         *         completes exceptionally if denied.
+         */
+        @NonNull
+        AndroidFuture<ExecuteAppFunctionResponse> intercept(
+                @NonNull ExecuteAppFunctionResponse response);
+    }
+
+    private static AppFunctionException toAppFunctionException(@Nullable Throwable throwable) {
+        if (throwable instanceof AppFunctionException afe) {
+            return afe;
+        }
+        return new AppFunctionException(
+                AppFunctionException.ERROR_SYSTEM_ERROR,
+                throwable != null ? throwable.getMessage() : null);
     }
 }

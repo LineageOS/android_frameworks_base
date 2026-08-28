@@ -27,6 +27,7 @@ java_library_static {
     libs: [
         "services.core",
         "services.appinteraction",
+        "safetyevaluator.extension",
     ],
     lint: {
         baseline_filename: "lint-baseline.xml",
