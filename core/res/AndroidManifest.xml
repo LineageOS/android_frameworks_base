@@ -10969,6 +10969,15 @@
     <attribution android:tag="DevicePolicyManagerService"
         android:label="@string/device_policy_manager_service"/>
 
+    <!-- Permission needed to bind to storage policy filter service in MediaProvider.
+         <p>Protection level: internal
+         @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+         @hide This is not ready to be a third-party API (intended for OEMs and system apps).
+    -->
+    <permission android:name="android.permission.BIND_STORAGE_POLICY_FILTER_SERVICE"
+        android:protectionLevel="internal"
+        android:featureFlag="android.app.dataleakprevention.flags.enable_data_leak_prevention" />
+
     <application android:process="system"
                  android:persistent="true"
                  android:hasCode="false"
