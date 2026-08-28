@@ -577,7 +577,6 @@ public final class CompanionDeviceManager {
      *
      * @param messageType the message type
      * @return the minimum {@link AttestationLevel} required
-     * @hide
      */
     @Hide
     @AttestationLevel

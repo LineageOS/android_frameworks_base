@@ -565,7 +565,6 @@ public final class AudioModeSession implements AutoCloseable {
         Reference.reachabilityFence(this);
     }
 
-    /** @hide */
     @Hide
     @Override
     protected void finalize() throws Throwable {

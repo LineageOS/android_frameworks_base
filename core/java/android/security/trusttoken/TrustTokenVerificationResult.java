@@ -70,7 +70,6 @@ public final class TrustTokenVerificationResult implements Parcelable {
      */
     public static final int ATTESTATION_LEVEL_STRONG = 30;
 
-    /** @hide */
     @IntDef(
             prefix = {"ATTESTATION_LEVEL_"},
             value = {ATTESTATION_LEVEL_NOT_SET, ATTESTATION_LEVEL_WEAK, ATTESTATION_LEVEL_STRONG})
