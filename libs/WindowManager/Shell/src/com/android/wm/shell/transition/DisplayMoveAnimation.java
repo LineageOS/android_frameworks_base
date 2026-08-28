@@ -131,6 +131,7 @@ class DisplayMoveAnimation {
         }
 
         final ValueAnimator moveAnimation = ValueAnimator.ofFloat(0f, 1f);
+        moveAnimation.setTraceName("DisplayMoveAnimation#moveAnimation");
         moveAnimation.setDuration(dstAnimationDelay + TRANSLATION_DURATION);
         moveAnimation.addUpdateListener(animation -> {
             final long playTime = animation.getCurrentPlayTime();

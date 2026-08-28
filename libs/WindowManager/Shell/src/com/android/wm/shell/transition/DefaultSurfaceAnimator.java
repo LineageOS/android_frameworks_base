@@ -121,6 +121,7 @@ public class DefaultSurfaceAnimator implements Runnable {
             @NonNull AnimationAdapter updateListener) {
         updateListener.mTransactionPool = pool;
         final ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+        va.setTraceName("DefaultSurfaceAnimator#buildSurfaceAnimation");
         // Animation length is already expected to be scaled.
         va.overrideDurationScale(1.0f);
         va.setDuration(anim.computeDurationHint());

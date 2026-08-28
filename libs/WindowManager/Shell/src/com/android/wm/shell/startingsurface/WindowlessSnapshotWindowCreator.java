@@ -119,6 +119,7 @@ class WindowlessSnapshotWindowCreator {
 
         void fadeoutThenRelease() {
             final ValueAnimator fadeOutAnimator = ValueAnimator.ofFloat(1f, 0f);
+            fadeOutAnimator.setTraceName("WindowlessSnapshotWindowCreator#fadeOut");
             fadeOutAnimator.setDuration(DEFAULT_FADEOUT_DURATION);
             final SurfaceControl.Transaction t = mTransactionPool.acquire();
             fadeOutAnimator.addUpdateListener(animation -> {
