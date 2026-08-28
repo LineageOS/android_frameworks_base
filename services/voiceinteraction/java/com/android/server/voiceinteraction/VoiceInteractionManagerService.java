@@ -101,6 +101,7 @@ import android.util.Slog;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IHotwordRecognitionStatusCallback;
 import com.android.internal.app.IVisualQueryDetectionAttentionListener;
 import com.android.internal.app.IVisualQueryRecognitionStatusListener;
@@ -530,7 +531,8 @@ public class VoiceInteractionManagerService extends SystemService {
     }
 
     // implementation entry point and binder service
-    private final VoiceInteractionManagerServiceStub mServiceStub;
+    @VisibleForTesting
+    final VoiceInteractionManagerServiceStub mServiceStub;
 
     class VoiceInteractionManagerServiceStub extends IVoiceInteractionManagerService.Stub {
 
@@ -572,12 +574,98 @@ public class VoiceInteractionManagerService extends SystemService {
             }, "RoleObserver");
         }
 
-        void handleUserStop(String packageName, int userHandle) {
+        @VisibleForTesting
+        static final long BASE_REBIND_BACKOFF_MS = 1_000L;
+        @VisibleForTesting
+        static final long MAX_REBIND_BACKOFF_MS = 10 * 60 * 1000L;
+
+        @GuardedBy("this")
+        private long mLastRebindTime = 0L;
+        @GuardedBy("this")
+        private long mRebindDelayMs = 0L;
+
+        @VisibleForTesting
+        long getRebindDelayMs() {
+            synchronized (this) {
+                return mRebindDelayMs;
+            }
+        }
+
+        @VisibleForTesting
+        void setRebindDelayMs(long delay) {
+            synchronized (this) {
+                mRebindDelayMs = delay;
+            }
+        }
+
+        @VisibleForTesting
+        void setLastRebindTime(long time) {
+            synchronized (this) {
+                mLastRebindTime = time;
+            }
+        }
+
+        @VisibleForTesting
+        void setImpl(VoiceInteractionManagerServiceImpl impl) {
+            synchronized (this) {
+                setImplLocked(impl);
+            }
+        }
+
+        @VisibleForTesting
+        VoiceInteractionManagerServiceImpl getImpl() {
+            synchronized (this) {
+                return mImpl;
+            }
+        }
+
+        void handleBindingDied(VoiceInteractionManagerServiceImpl impl) {
             synchronized (VoiceInteractionManagerServiceStub.this) {
-                ComponentName curInteractor = getCurInteractor(userHandle);
-                if (curInteractor != null && packageName.equals(curInteractor.getPackageName())) {
-                    Slog.d(TAG, "switchImplementation for user stop.");
+                if (mImpl != impl) {
+                    Slog.d(TAG, "handleBindingDied: ignored because mImpl has already changed");
+                    return;
+                }
+                ComponentName curInteractor = getCurInteractor(mCurUser);
+                if (curInteractor == null || !curInteractor.equals(impl.mComponent)) {
+                    return;
+                }
+
+                final long now = SystemClock.uptimeMillis();
+                // Reset backoff if the service remained stable for at least MAX_REBIND_BACKOFF_MS.
+                if (now - mLastRebindTime >= MAX_REBIND_BACKOFF_MS) {
+                    mRebindDelayMs = 0L;
+                }
+
+                final long delay = mRebindDelayMs;
+                if (delay > MAX_REBIND_BACKOFF_MS) {
+                    Slog.e(TAG, "Voice interaction service " + curInteractor + " for user "
+                            + mCurUser + " has exceeded max backoff (" + delay + "ms > "
+                            + MAX_REBIND_BACKOFF_MS + "ms); giving up rebind.");
+                    impl.shutdownLocked();
+                    setImplLocked(null);
+                    return;
+                }
+
+                mRebindDelayMs = (delay == 0) ? BASE_REBIND_BACKOFF_MS : delay * 2;
+
+                if (delay == 0) {
+                    Slog.i(TAG, "Rebinding voice interaction service for user " + mCurUser
+                            + " after binding died for " + curInteractor);
                     switchImplementationIfNeededLocked(true);
+                } else {
+                    Slog.w(TAG, "Binding died repeatedly for " + curInteractor
+                            + ", scheduling rebind in " + delay + "ms");
+                    FgThread.getHandler().postDelayed(() -> {
+                        synchronized (VoiceInteractionManagerServiceStub.this) {
+                            if (mImpl == impl) {
+                                ComponentName current = getCurInteractor(mCurUser);
+                                if (current != null && current.equals(impl.mComponent)) {
+                                    Slog.i(TAG, "Executing scheduled rebind for user " + mCurUser);
+                                    switchImplementationIfNeededLocked(true);
+                                }
+                            }
+                        }
+                    }, delay);
                 }
             }
         }
@@ -2973,7 +3061,17 @@ public class VoiceInteractionManagerService extends SystemService {
                     || mImpl.getApplicationInfo().isUpdatedSystemApp());
         }
 
+        @GuardedBy("this")
         private void setImplLocked(VoiceInteractionManagerServiceImpl impl) {
+            final boolean isDifferentService = mImpl == null || impl == null
+                    || !mImpl.mComponent.equals(impl.mComponent)
+                    || mImpl.mUser != impl.mUser;
+            if (isDifferentService) {
+                mRebindDelayMs = 0L;
+            }
+            if (impl != null) {
+                mLastRebindTime = SystemClock.uptimeMillis();
+            }
             mImpl = impl;
             mAtmInternal.notifyActiveVoiceInteractionServiceChanged(
                     getActiveServiceComponentName());
