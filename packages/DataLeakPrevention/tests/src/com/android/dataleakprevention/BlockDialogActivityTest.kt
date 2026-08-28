@@ -30,22 +30,31 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Tests for [BlockDialogActivity]. */
 @RunWith(AndroidJUnit4::class)
+@HiltAndroidTest
 class BlockDialogActivityTest {
 
-    @get:Rule(order = 0)
-    val setFlagsRule = SetFlagsRule()
+    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
 
-    @get:Rule(order = 1)
-    val composeTestRule = createEmptyComposeRule()
+    @get:Rule(order = 1) val setFlagsRule = SetFlagsRule()
+
+    @get:Rule(order = 2) val composeTestRule = createEmptyComposeRule()
+
+    @Before
+    fun setUp() {
+        hiltRule.inject()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
@@ -61,15 +70,15 @@ class BlockDialogActivityTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     fun onCreate_withExtras_populatesViewsAndHandlesVisibility() {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java).apply {
-            putExtra(EXTRA_TITLE, "Test Blocked Title")
-            putExtra(EXTRA_MAIN_CONTENT, "Test Explanation of the block")
-            putExtra(EXTRA_ADMIN_MESSAGE, "Test Admin custom message")
-        }
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
+                .apply {
+                    putExtra(EXTRA_TITLE, "Test Blocked Title")
+                    putExtra(EXTRA_MAIN_CONTENT, "Test Explanation of the block")
+                    putExtra(EXTRA_ADMIN_MESSAGE, "Test Admin custom message")
+                }
         ActivityScenario.launch<BlockDialogActivity>(intent).use { scenario ->
-            scenario.onActivity { activity ->
-                assertNotNull(activity)
-            }
+            scenario.onActivity { activity -> assertNotNull(activity) }
             composeTestRule.onNodeWithText("Test Blocked Title").assertIsDisplayed()
             composeTestRule.onNodeWithText("Test Explanation of the block").assertIsDisplayed()
             composeTestRule.onNodeWithText("Message from your admin").assertIsDisplayed()
@@ -80,15 +89,15 @@ class BlockDialogActivityTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     fun onCreate_noAdminMessage_hidesAdminSection() {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java).apply {
-            putExtra(EXTRA_TITLE, "Test Blocked Title")
-            putExtra(EXTRA_MAIN_CONTENT, "Test Explanation of the block")
-            // No EXTRA_ADMIN_MESSAGE
-        }
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
+                .apply {
+                    putExtra(EXTRA_TITLE, "Test Blocked Title")
+                    putExtra(EXTRA_MAIN_CONTENT, "Test Explanation of the block")
+                    // No EXTRA_ADMIN_MESSAGE
+                }
         ActivityScenario.launch<BlockDialogActivity>(intent).use { scenario ->
-            scenario.onActivity { activity ->
-                assertNotNull(activity)
-            }
+            scenario.onActivity { activity -> assertNotNull(activity) }
             composeTestRule.onNodeWithText("Message from your admin").assertDoesNotExist()
         }
     }
@@ -96,7 +105,8 @@ class BlockDialogActivityTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     fun onClick_gotItButton_finishesActivity() {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
         ActivityScenario.launch<BlockDialogActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
                 assertNotNull(activity)
@@ -104,35 +114,35 @@ class BlockDialogActivityTest {
             }
             composeTestRule.onNodeWithText("Got it").performClick()
             composeTestRule.waitForIdle()
-            scenario.onActivity { activity ->
-                assertTrue(activity.isFinishing)
-            }
+            scenario.onActivity { activity -> assertTrue(activity.isFinishing) }
         }
     }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     fun onNewIntent_updatesUIWithNewExtras() {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java).apply {
-            putExtra(EXTRA_TITLE, "First Blocked Title")
-            putExtra(EXTRA_MAIN_CONTENT, "First Explanation of the block")
-        }
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
+                .apply {
+                    putExtra(EXTRA_TITLE, "First Blocked Title")
+                    putExtra(EXTRA_MAIN_CONTENT, "First Explanation of the block")
+                }
         ActivityScenario.launch<BlockDialogActivity>(intent).use { scenario ->
             // Check first state is displayed properly
             composeTestRule.onNodeWithText("First Blocked Title").assertIsDisplayed()
             composeTestRule.onNodeWithText("First Explanation of the block").assertIsDisplayed()
 
             // Construct new intent to simulate onNewIntent invocation
-            val newIntent = Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java).apply {
-                putExtra(EXTRA_TITLE, "Second Blocked Title")
-                putExtra(EXTRA_MAIN_CONTENT, "Second Explanation of the block")
-                putExtra(EXTRA_ADMIN_MESSAGE, "Second Admin custom message")
-            }
+            val newIntent =
+                Intent(ApplicationProvider.getApplicationContext(), BlockDialogActivity::class.java)
+                    .apply {
+                        putExtra(EXTRA_TITLE, "Second Blocked Title")
+                        putExtra(EXTRA_MAIN_CONTENT, "Second Explanation of the block")
+                        putExtra(EXTRA_ADMIN_MESSAGE, "Second Admin custom message")
+                    }
 
             // Deliver the new intent to the active scenario's activity instance
-            scenario.onActivity { activity ->
-                activity.onNewIntent(newIntent)
-            }
+            scenario.onActivity { activity -> activity.onNewIntent(newIntent) }
             composeTestRule.waitForIdle()
 
             // Verify that the UI recomposed with the new extras!
