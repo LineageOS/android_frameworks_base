@@ -121,7 +121,8 @@ class RemoteSelectionToolbar(
     // input to miss this embedded window. Then on the client popup window we need the same
     // touchable region again to avoid the input hitting the popup window after it misses
     // the embedded window.
-    private val insetsComputer = ViewTreeObserver.OnComputeInternalInsetsListener { info ->
+    @VisibleForTesting
+    internal val insetsComputer = ViewTreeObserver.OnComputeInternalInsetsListener { info ->
         info.contentInsets.setEmpty()
         info.visibleInsets.setEmpty()
         val mainPanelSize = mainPanelSize ?: return@OnComputeInternalInsetsListener
@@ -135,18 +136,28 @@ class RemoteSelectionToolbar(
                 y + overflowPanelSize!!.height,
             )
         } else {
-            val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
-            val bottomPanelY = y + topPanelSize.height + gapHeight
+            val topPanelHeight =
+                if (topPanel === stackedPanel && stackedPanelSize.height == 0) lineHeight
+                else topPanelSize.height
+            val gapHeight = marginVertical
+            val bottomPanelY = y + topPanelHeight + gapHeight
 
-            info.touchableRegion.set(x, y, x + topPanelSize.width, y + topPanelSize.height)
-            info.touchableRegion.union(
-                Rect(
-                    x,
-                    bottomPanelY,
-                    x + bottomPanelSize.width,
-                    bottomPanelY + bottomPanelSize.height,
+            info.touchableRegion.setEmpty()
+            if (topPanelSize.height > 0) {
+                info.touchableRegion.union(
+                    Rect(x, y, x + topPanelSize.width, y + topPanelSize.height)
                 )
-            )
+            }
+            if (bottomPanelSize.height > 0) {
+                info.touchableRegion.union(
+                    Rect(
+                        x,
+                        bottomPanelY,
+                        x + bottomPanelSize.width,
+                        bottomPanelY + bottomPanelSize.height,
+                    )
+                )
+            }
         }
         info.setTouchableInsets(ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
     }
@@ -539,8 +550,7 @@ class RemoteSelectionToolbar(
         val availableHeightBelowContent = viewPortOnScreen.bottom - contentRectOnScreen.bottom
 
         val margin = 2 * marginVertical
-        val stackedHeight = if (stackedPanelSize.height > 0) lineHeight + marginVertical else 0
-        val toolbarHeightWithVerticalMargin = lineHeight + stackedHeight + margin
+        val toolbarHeightWithVerticalMargin = getContainerSize().height + margin
 
         val y =
             if (hasOverflow()) {
@@ -576,17 +586,6 @@ class RemoteSelectionToolbar(
         val availableHeightThroughContentUp =
             (contentRectOnScreen.bottom - viewPortOnScreen.top + toolbarHeightWithVerticalMargin)
 
-        // When there's a stacked panel already, then the maximum potential height of is just the
-        // current height of the toolbar. When there's no stacked panel yet, then the maximum
-        // potential height is the current height with an extra stacked panel.
-        val potentialHeight =
-            if (stackedPanelSize.height > 0) {
-                toolbarHeightWithVerticalMargin
-            } else {
-                val potentialStackedHeight = lineHeight + marginVertical
-                lineHeight + potentialStackedHeight + margin
-            }
-
         return when {
             availableHeightAboveContent >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the top of the content rect for the overflow.
@@ -597,7 +596,7 @@ class RemoteSelectionToolbar(
                 contentRectOnScreen.top - popupHeight
             }
 
-            availableHeightAboveContent >= potentialHeight &&
+            availableHeightAboveContent >= toolbarHeightWithVerticalMargin &&
                 availableHeightThroughContentDown >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the top of the content rect for the main panel
                 // but not the overflow.
@@ -617,7 +616,7 @@ class RemoteSelectionToolbar(
                 contentRectOnScreen.bottom
             }
 
-            availableHeightBelowContent >= potentialHeight &&
+            availableHeightBelowContent >= toolbarHeightWithVerticalMargin &&
                 viewPortOnScreen.height() >= minimumOverflowHeightWithMargin -> {
                 // There is enough space at the bottom of the content rect for the main
                 // panel
@@ -646,22 +645,14 @@ class RemoteSelectionToolbar(
         availableHeightAboveContent: Int,
         availableHeightBelowContent: Int,
     ): Int {
-        val potentialHeight =
-            if (stackedPanelSize.height > 0) {
-                toolbarHeightWithVerticalMargin
-            } else {
-                val potentialStackedHeight = lineHeight + marginVertical
-                lineHeight + potentialStackedHeight + (2 * marginVertical)
-            }
-
         return when {
-            availableHeightAboveContent >= potentialHeight -> {
+            availableHeightAboveContent >= toolbarHeightWithVerticalMargin -> {
                 // There is enough space at the top of the content.
                 isPositionedBelowSelection = false
                 contentRectOnScreen.top - toolbarHeightWithVerticalMargin
             }
 
-            availableHeightBelowContent >= potentialHeight -> {
+            availableHeightBelowContent >= toolbarHeightWithVerticalMargin -> {
                 // There is enough space at the bottom of the content.
                 isPositionedBelowSelection = true
                 contentRectOnScreen.bottom
@@ -786,7 +777,8 @@ class RemoteSelectionToolbar(
     }
 
     private fun closeOverflow() {
-        val targetWidth = mainPanelSize!!.width
+        val containerSize = getContainerSize()
+        val targetWidth = containerSize.width
         val startWidth = contentContainer.width
         val left = contentContainer.x
         val right = left + contentContainer.width
@@ -813,7 +805,7 @@ class RemoteSelectionToolbar(
                     }
                 }
             }
-        val targetHeight = mainPanelSize!!.height
+        val targetHeight = containerSize.height
         val startHeight = contentContainer.height
         val bottom = contentContainer.y + contentContainer.height
         val heightAnimation: Animation =
@@ -976,21 +968,24 @@ class RemoteSelectionToolbar(
                 }
 
                 // Update y-coordinates depending on overflow's open direction.
-                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+                val topPanelHeight =
+                    if (topPanel === stackedPanel && stackedPanelSize.height == 0) lineHeight
+                    else topPanelSize.height
+                val gapHeight = marginVertical
 
                 if (openOverflowUpwards) {
                     contentContainer.y =
                         (marginVertical + overflowPanelSize!!.height - containerSize.height)
                             .toFloat()
                     topPanel.y = 0f // align top
-                    bottomPanel.y = (topPanelSize.height + gapHeight).toFloat()
+                    bottomPanel.y = (topPanelHeight + gapHeight).toFloat()
                     overflowButton.y = mainPanel.y
                     overflowPanel.y = (containerSize.height - overflowPanelSize!!.height).toFloat()
                 } else {
                     // opens downwards.
                     contentContainer.y = marginVertical.toFloat() // align top
                     topPanel.y = 0f // align top
-                    bottomPanel.y = (topPanelSize.height + gapHeight).toFloat()
+                    bottomPanel.y = (topPanelHeight + gapHeight).toFloat()
                     overflowButton.y = mainPanel.y
                     overflowPanel.y = (mainPanelSize!!.height + overflowButtonSize.height).toFloat()
                 }
@@ -1001,10 +996,13 @@ class RemoteSelectionToolbar(
                 contentContainer.x = marginHorizontal.toFloat() // align left
                 contentContainer.y = marginVertical.toFloat() // align top
                 stackedPanel.x = 0f
-                val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
+                val topPanelHeight =
+                    if (topPanel === stackedPanel && stackedPanelSize.height == 0) lineHeight
+                    else topPanelSize.height
+                val gapHeight = marginVertical
                 mainPanel.x = 0f // align left
                 topPanel.y = 0f
-                bottomPanel.y = (topPanelSize.height + gapHeight).toFloat()
+                bottomPanel.y = (topPanelHeight + gapHeight).toFloat()
             }
         }
     }
@@ -1034,24 +1032,20 @@ class RemoteSelectionToolbar(
     }
 
     private fun getContainerSize(): Size {
-        val width = max(mainPanelSize!!.width, stackedPanelSize.width)
-        val gapHeight = if (stackedPanelSize.height > 0) marginVertical else 0
-        val height = mainPanelSize!!.height + stackedPanelSize.height + gapHeight
+        val mainWidth = mainPanelSize?.width ?: 0
+        val mainHeight = mainPanelSize?.height ?: 0
+        val width = max(mainWidth, stackedPanelSize.width)
+        val stackedHeight = if (stackedPanelSize.height > 0) stackedPanelSize.height else lineHeight
+        val gapHeight = marginVertical
+        val height = mainHeight + stackedHeight + gapHeight
         return Size(width, height)
     }
 
     private fun updatePopupSize() {
-        var width = 0
-        var height = 0
-        if (mainPanelSize != null) {
-            width = max(width, mainPanelSize!!.width)
-            height = max(height, mainPanelSize!!.height)
-        }
-        if (stackedPanelSize.height > 0) {
-            width = max(width, stackedPanelSize.width)
-            val gapHeight = if (mainPanelSize != null) marginVertical else 0
-            height += stackedPanelSize.height + gapHeight
-        }
+        val containerSize = if (mainPanelSize != null) getContainerSize() else Size(0, 0)
+        var width = containerSize.width
+        var height = containerSize.height
+
         if (overflowPanelSize != null) {
             width = max(width, overflowPanelSize!!.width)
             height = max(height, overflowPanelSize!!.height)
