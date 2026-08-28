@@ -365,6 +365,16 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     public static final int ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM = 1 << 24;
     public static final int ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE = 1 << 25;
     public static final int ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM = 1 << 26;
+    /**
+     * Activity state flag indicating that the process contains a visible (or visibility
+     * requested) activity that is not in pinned (PiP) windowing mode.
+     */
+    public static final int ACTIVITY_STATE_FLAG_HAS_VISIBLE_NOT_PINNED = 1 << 27;
+    /**
+     * Activity state flag indicating that the process contains an activity in a visible task
+     * that is not in pinned (PiP) windowing mode.
+     */
+    public static final int ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_NOT_PINNED_TASK = 1 << 28;
     public static final int ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER = 0x0000ffff;
 
     /**
@@ -743,7 +753,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             int appSwitchState, BalCheckConfiguration checkConfiguration) {
         return mBgLaunchController.areBackgroundActivityStartsAllowed(mPid, mUid,
                 mInfo.packageName, appSwitchState, checkConfiguration,
-                hasActivityInVisibleTask(), inPinnedWindowingMode(),
+                hasActivityInVisibleTask(),
+                isExclusivelyInPinnedVisibleTask(),
                 mInstrumentingWithBackgroundActivityStartPrivileges,
                 mAtm.getLastStopAppSwitchesTime(),
                 mLastActivityLaunchTime, mLastActivityFinishTime);
@@ -911,6 +922,18 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         return (mActivityStateFlags & ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK) != 0;
     }
 
+    boolean hasActivityInVisibleNotPinnedTask() {
+        return (mActivityStateFlags
+                & ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_NOT_PINNED_TASK) != 0;
+    }
+
+    /**
+     * Returns whether all visible tasks associated with this process are in PiP mode.
+     */
+    boolean isExclusivelyInPinnedVisibleTask() {
+        return hasActivityInVisibleTask() && !hasActivityInVisibleNotPinnedTask();
+    }
+
     @HotPath(caller = HotPath.LRU_UPDATE)
     public boolean hasActivitiesOrRecentTasks() {
         return mHasActivities || mHasRecentTasks;
@@ -920,15 +943,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
      * Check if any Activity is visible (or visibility requested) and not pinned.
      */
     boolean hasVisibleNotPinnedActivity() {
-        if (!hasVisibleActivities()) return false;
-        for (int i = mActivities.size() - 1; i >= 0; --i) {
-            final ActivityRecord activityRecord = mActivities.get(i);
-            if ((activityRecord.isVisible() || activityRecord.isVisibleRequested())
-                    && !activityRecord.inPinnedWindowingMode()) {
-                return true;
-            }
-        }
-        return false;
+        return (mActivityStateFlags & ACTIVITY_STATE_FLAG_HAS_VISIBLE_NOT_PINNED) != 0;
     }
 
     @Nullable
@@ -1306,6 +1321,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             if (r.isVisible()) {
                 stateFlags |= ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE;
             }
+            if ((r.isVisible() || r.isVisibleRequested()) && !r.inPinnedWindowingMode()) {
+                stateFlags |= ACTIVITY_STATE_FLAG_HAS_VISIBLE_NOT_PINNED;
+            }
             final Task task = r.getTask();
             if (task == null) {
                 Slog.e(TAG, "Unexpected detached " + r + " in " + this);
@@ -1313,6 +1331,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             }
             if (task.mLayerRank != Task.LAYER_RANK_INVISIBLE) {
                 stateFlags |= ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK;
+                if (!r.inPinnedWindowingMode()) {
+                    stateFlags |= ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_NOT_PINNED_TASK;
+                }
             }
             final ActivityRecord.State state = r.getState();
             if (r.isVisibleRequested()) {
@@ -1366,9 +1387,13 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             // Make this process have visible state if its organizer embeds visible activities of
             // other process, so this process can be responsive for the organizer events.
             for (int i = mRemoteActivities.size() - 1; i >= 0; i--) {
+                final ActivityRecord remoteActivity = mRemoteActivities.keyAt(i);
                 if ((mRemoteActivities.valueAt(i)[0] & REMOTE_ACTIVITY_FLAG_EMBEDDED_ACTIVITY) != 0
-                        && mRemoteActivities.keyAt(i).isVisibleRequested()) {
+                        && remoteActivity.isVisibleRequested()) {
                     stateFlags |= ACTIVITY_STATE_FLAG_IS_VISIBLE;
+                    if (!remoteActivity.inPinnedWindowingMode()) {
+                        stateFlags |= ACTIVITY_STATE_FLAG_HAS_VISIBLE_NOT_PINNED;
+                    }
                 }
             }
         }
@@ -2472,6 +2497,12 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             }
             if ((stateFlags & ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK) != 0) {
                 pw.print("VT|");
+            }
+            if ((stateFlags & ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_NOT_PINNED_TASK) != 0) {
+                pw.print("VTNP|");
+            }
+            if ((stateFlags & ACTIVITY_STATE_FLAG_HAS_VISIBLE_NOT_PINNED) != 0) {
+                pw.print("VNP|");
             }
             final int taskLayer = stateFlags & ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
             if (taskLayer != ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER) {
