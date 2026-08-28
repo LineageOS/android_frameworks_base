@@ -24,6 +24,7 @@ import kotlin.coroutines.CoroutineContext
 /** Caller source for Settings API operations. */
 @Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
 @IntDef(
+    SettingsApiCallerSource.UNKNOWN,
     SettingsApiCallerSource.INTERNAL,
     SettingsApiCallerSource.API,
     SettingsApiCallerSource.APP_FUNCTION,
@@ -31,6 +32,7 @@ import kotlin.coroutines.CoroutineContext
 @Retention(AnnotationRetention.SOURCE)
 annotation class SettingsApiCallerSource {
     companion object {
+        const val UNKNOWN = 0
         const val INTERNAL = 1
         const val API = 2
         const val APP_FUNCTION = 3
@@ -40,6 +42,7 @@ annotation class SettingsApiCallerSource {
 /** Operation types for Settings API provider. */
 @Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
 @IntDef(
+    SettingsApiOperationType.UNKNOWN,
     SettingsApiOperationType.GET_PREFERENCES,
     SettingsApiOperationType.GET_TYPE_SPECS,
     SettingsApiOperationType.GET_SCREENS,
@@ -48,6 +51,7 @@ annotation class SettingsApiCallerSource {
 @Retention(AnnotationRetention.SOURCE)
 annotation class SettingsApiOperationType {
     companion object {
+        const val UNKNOWN = 0
         const val GET_PREFERENCES = 1
         const val GET_TYPE_SPECS = 2
         const val GET_SCREENS = 3
