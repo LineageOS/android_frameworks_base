@@ -24,7 +24,6 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
-import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 
@@ -163,7 +162,7 @@ import java.util.function.Supplier;
  * declared earlier in the file needs to be acquired first.
  */
 final class ComputerControlSessionImpl extends IComputerControlSession.Stub
-        implements IBinder.DeathRecipient, AppOpsManager.OnOpChangedListener {
+        implements IBinder.DeathRecipient {
 
     private static final String TAG = "ComputerControlSession";
     private static final int TRACE_COOKIE_SESSION = 0;
@@ -275,7 +274,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     /** Executor for the shared FgThread. */
     private final Executor mFgThreadExecutor;
-    private final AppOpsManager mOwnerAppOpsManager;
     private final AutofillManagerInternal mAutofillManagerInternal;
     private final WindowManagerInternal mWindowManagerInternal;
     private final InputMethodManagerInternal mInputMethodManagerInternal;
@@ -813,9 +811,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         postSessionNotification();
         mTargetPackagesConsumer.accept(new ArraySet<>(mAllowlistedPackages));
 
-        mOwnerAppOpsManager = request.ownerContext().getSystemService(AppOpsManager.class);
-        mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
-                request.ownerPackageName(), this);
         mActivityTaskManagerInternal.registerTaskStackListener(mTaskStackListener);
 
         mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
@@ -1173,32 +1168,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
         mStatsController.onMirrorViewCreated();
         return mirror;
-    }
-
-    @Override
-    public void onOpChanged(String op, String packageName) {}
-
-    @Override
-    public void onOpChanged(@NonNull String op, @NonNull String packageName, int userId) {
-        if (!AppOpsManager.OPSTR_COMPUTER_CONTROL.equals(op)
-                || !Objects.equals(packageName, mRequest.ownerPackageName())
-                || userId != mRequest.ownerUserId()) {
-            return;
-        }
-
-        try {
-            final int uid =
-                    mRequest.ownerPackageManager().getPackageUidAsUser(packageName, userId);
-            final int mode = mOwnerAppOpsManager.checkOpNoThrow(op, uid, packageName);
-            Slog.i(TAG, "onOpChanged: Found new mode " + mode + " for package " + packageName
-                    + " for user id " + userId);
-            if (mode == AppOpsManager.MODE_IGNORED) {
-                close(CLOSE_REASON_USER_INITIATED);
-            }
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "onOpChanged: Failed to get uid for package " + packageName
-                    + " for user id " + userId);
-        }
     }
 
     private boolean checkLaunchAllowed(@NonNull String packageName,
@@ -2031,7 +2000,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();
         removeAllInteractiveMirrorsOnSessionClose();
-        mOwnerAppOpsManager.stopWatchingMode(this);
         mActivityTaskManagerInternal.unregisterTaskStackListener(mTaskStackListener);
         mHolderSurface.release();
         mHolderSurfaceControl.release();

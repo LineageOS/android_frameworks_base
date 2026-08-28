@@ -1935,7 +1935,10 @@ public class AppOpsManager {
 
     /**
      * Allow the app to create sessions for automated control of other applications.
+     *
+     * @deprecated No longer used. Replaced by AppInteractionAccessService for consent management.
      */
+    @Deprecated
     @Hide
     public static final int OP_COMPUTER_CONTROL = AppOpEnums.APP_OP_COMPUTER_CONTROL;
 
@@ -3107,7 +3110,10 @@ public class AppOpsManager {
 
     /**
      * Control other applications.
+     *
+     * @deprecated No longer used. Replaced by AppInteractionAccessService for consent management.
      */
+    @Deprecated
     @Hide
     public static final String OPSTR_COMPUTER_CONTROL = "android:computer_control";
 
@@ -3917,10 +3923,8 @@ public class AppOpsManager {
                 "READ_CELL_INFO")
                 .setDefaultMode(AppOpsManager.MODE_ALLOWED)
                 .build(),
-        // OP_COMPUTER_CONTROL is related to the ACCESS_COMPUTER_CONTROL permission but with
-        // slightly different semantics - the permission must be held in order to request a
-        // computer control session at all, while the op mode determines whether explicit user
-        // consent is required when requesting a computer control session.
+        // OP_COMPUTER_CONTROL is deprecated and no longer used. Replaced by
+        // AppInteractionAccessService.
         new AppOpInfo.Builder(OP_COMPUTER_CONTROL, OPSTR_COMPUTER_CONTROL, "COMPUTER_CONTROL",
                 AppOpsManager.MODE_ERRORED)
                 .setDefaultMode(AppOpsManager.MODE_DEFAULT)

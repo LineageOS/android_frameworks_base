@@ -30,7 +30,6 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.B
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
-import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.KEY_EVENT_DELAY_MS;
@@ -71,7 +70,6 @@ import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.AppInteractionAccessServiceInterface;
 import android.app.AppInteractionAttribution;
-import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.Notification;
 import android.app.NotificationManager;
@@ -386,8 +384,6 @@ public class ComputerControlSessionImplTest {
     @Mock
     private NotificationManagerInternal mNotificationManagerInternal;
     @Mock
-    private AppOpsManager mAppOpsManager;
-    @Mock
     private WindowManager mWindowManager;
     @Mock
     private WindowManagerInternal mWindowManagerInternal;
@@ -522,7 +518,6 @@ public class ComputerControlSessionImplTest {
         when(mContext.createContextAsUser(UserHandle.of(USER_ID), /* flags = */ 0))
                 .thenReturn(ownerContext);
         when(ownerContext.getPackageManager()).thenReturn(mOwnerPackageManager);
-        when(ownerContext.getSystemService(Context.APP_OPS_SERVICE)).thenReturn(mAppOpsManager);
         when(ownerContext.getSystemService(Context.NOTIFICATION_SERVICE))
                 .thenReturn(mNotificationManager);
 
@@ -820,14 +815,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void createSession_startsWatchingAppOps() throws Exception {
-        createComputerControlSession(mDefaultParams);
-
-        verify(mAppOpsManager).startWatchingMode(
-                eq(AppOpsManager.OP_COMPUTER_CONTROL), any(), any());
-    }
-
-    @Test
     public void createSession_postsSessionNotification() throws Exception {
         createComputerControlSession(mDefaultParams);
 
@@ -859,93 +846,11 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    public void closeSession_stopsWatchingAppOps() throws Exception {
-        createComputerControlSession(mDefaultParams);
-
-        mSession.close();
-
-        waitForIdle();
-        verify(mAppOpsManager).stopWatchingMode(mSession);
-    }
-
-    @Test
     public void closeSessionInternal_closesWithProvidedReason() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.close(123);
         waitForIdle();
         verify(mLifecycleCallback).onClosed(eq(123));
-    }
-
-    @Test
-    public void onOpChanged_modeIgnored_closesSession() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is closed.
-        verify(mVirtualDevice).close();
-        verify(mOnClosedListener).accept(mSession);
-        verify(mLifecycleCallback).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_modeNotIgnored_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_ALLOWED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_differentPackage_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, UNDECLARED_TARGET_PACKAGE,
-                USER_ID);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
-    }
-
-    @Test
-    public void onOpChanged_differentUser_doesNothing() throws Exception {
-        // Create a session.
-        createComputerControlSession(mDefaultParams);
-        when(mAppOpsManager.checkOpNoThrow(eq(AppOpsManager.OPSTR_COMPUTER_CONTROL), anyInt(),
-                any())).thenReturn(AppOpsManager.MODE_IGNORED);
-
-        // onOpChanged callback triggered.
-        mSession.onOpChanged(AppOpsManager.OPSTR_COMPUTER_CONTROL, mSession.getOwnerPackageName(),
-                USER_ID + 1);
-        waitForIdle();
-
-        // Verify the session is not closed.
-        verify(mVirtualDevice, never()).close();
-        verify(mOnClosedListener, never()).accept(mSession);
-        verify(mLifecycleCallback, never()).onClosed(eq(CLOSE_REASON_USER_INITIATED));
     }
 
     @Test
