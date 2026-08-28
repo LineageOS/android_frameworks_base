@@ -205,6 +205,7 @@
                 android:layout_height="@dimen/bottom_sheet_progress_bar_container_height"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="16dp"
+                android:paddingHorizontal="@dimen/bottom_sheet_progress_bar_horizontal_padding"
                 android:visibility="gone">
 
                 <com.google.android.material.progressindicator.LinearProgressIndicator

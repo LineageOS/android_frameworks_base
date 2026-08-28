@@ -1315,7 +1315,9 @@ public class InstallationFragment extends DialogFragment {
 
         Log.i(LOG_TAG, "Installation status code: " + installStage.getLegacyCode());
 
-        int titleResId = R.string.title_install_failed_not_installed;
+        int titleResId = installStage.isAppUpdating()
+                ? R.string.title_store_failed_not_updated
+                : R.string.title_store_failed_not_installed;
         String positiveButtonText = null;
         View.OnClickListener positiveButtonListener = null;
 

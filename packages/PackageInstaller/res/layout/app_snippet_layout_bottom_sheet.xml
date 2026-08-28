@@ -28,9 +28,9 @@
 
     <ImageView
         android:id="@+id/app_icon"
-        android:layout_width="@dimen/app_snippet_icon_dimen"
-        android:layout_height="@dimen/app_snippet_icon_dimen"
-        android:layout_marginEnd="@dimen/app_icon_margin"
+        android:layout_width="@dimen/bottom_sheet_store_icon_dimen"
+        android:layout_height="@dimen/bottom_sheet_store_icon_dimen"
+        android:layout_marginEnd="@dimen/bottom_sheet_store_icon_margin"
         android:contentDescription="@null" />
 
     <TextView
