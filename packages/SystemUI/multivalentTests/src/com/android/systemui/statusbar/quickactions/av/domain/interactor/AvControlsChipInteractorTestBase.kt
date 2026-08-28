@@ -16,20 +16,30 @@
 
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
+import android.content.packageManager
+import android.content.pm.ApplicationInfo
+import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.notifications.content.icon.appIconProvider
 import com.android.systemui.privacy.PrivacyApplication
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
 import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareInfo
+import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
+import com.android.systemui.statusbar.quickactions.av.shared.model.SensorAccess
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.testKosmos
+import org.junit.Before
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -37,27 +47,54 @@ abstract class AvControlsChipInteractorTestBase() : SysuiTestCase() {
     protected val kosmos = testKosmos().useUnconfinedTestDispatcher()
     protected val Kosmos.underTest by Kosmos.Fixture { avControlsChipInteractor }
 
+    @Before
+    fun setUp() {
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenAnswer { invocation ->
+                val pkg = invocation.getArgument<String>(0)
+                ApplicationInfo().apply { nonLocalizedLabel = pkg }
+            }
+    }
+
     protected val cameraItem =
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     protected val microphoneItem =
         PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("fakepackage", 0))
 
+    protected fun sensorAccess(sensor: Sensor) =
+        SensorAccess(
+            packageName = "fakepackage",
+            appName = "fakepackage",
+            sensor = sensor,
+            icon =
+                kosmos.appIconProvider.getOrFetchAppIcon(
+                    packageName = "fakepackage",
+                    userHandle = UserHandle.of(0),
+                    instanceKey = "AvControlsChipInteractor",
+                ),
+        )
+
     protected fun cameraModel() =
         AvControlsChipModel(
             sensorActivityModel =
-                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA)
+                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA),
+            sensorAccessList = listOf(sensorAccess(Sensor.CAMERA)),
         )
 
     protected fun microphoneModel() =
         AvControlsChipModel(
             sensorActivityModel =
-                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.MICROPHONE)
+                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.MICROPHONE),
+            sensorAccessList = listOf(sensorAccess(Sensor.MICROPHONE)),
         )
 
     protected fun cameraAndMicrophoneModel() =
         AvControlsChipModel(
             sensorActivityModel =
-                SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA_AND_MICROPHONE)
+                SensorActivityModel.Active(
+                    SensorActivityModel.Active.Sensors.CAMERA_AND_MICROPHONE
+                ),
+            sensorAccessList = listOf(sensorAccess(Sensor.CAMERA), sensorAccess(Sensor.MICROPHONE)),
         )
 
     protected fun screenSharingModel() =
@@ -71,6 +108,7 @@ abstract class AvControlsChipInteractorTestBase() : SysuiTestCase() {
         AvControlsChipModel(
             sensorActivityModel =
                 SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA),
+            sensorAccessList = listOf(sensorAccess(Sensor.CAMERA)),
             screenShareInfo =
                 ScreenShareInfo(packageName = "some.package", appName = "some.package", icon = null),
         )

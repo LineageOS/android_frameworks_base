@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
-import android.Manifest
-import android.app.AppOpsManager
 import android.app.IActivityManager
 import android.content.Context
 import android.content.Intent
@@ -25,7 +23,6 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.hardware.SensorPrivacyManager
 import android.os.UserHandle
-import android.permission.PermissionManager
 import com.android.systemui.Flags
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -53,7 +50,6 @@ import dagger.assisted.AssistedInject
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,11 +60,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Interactor for managing the state of the video conference privacy chip in the status bar.
@@ -128,14 +122,12 @@ class AvControlsChipInteractorImpl
 constructor(
     @Assisted private val backgroundScope: CoroutineScope,
     @Background private val bgDispatcher: CoroutineDispatcher,
-    privacyChipRepository: PrivacyChipRepository,
+    private val privacyChipRepository: PrivacyChipRepository,
     @Assisted statusBarModePerDisplayRepository: StatusBarModePerDisplayRepository,
     private val sensorPrivacyController: IndividualSensorPrivacyController,
-    private val permissionManager: PermissionManager,
     private val packageManager: PackageManager,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val appIconProvider: AppIconProvider,
-    private val appOpsManager: AppOpsManager,
     private val activityManager: IActivityManager,
     private val activityStarter: ActivityStarter,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
@@ -186,42 +178,47 @@ constructor(
             )
 
     private val _sensorAccessList: Flow<List<SensorAccess>> =
-        callbackFlow {
-                val listener =
-                    object : AppOpsManager.OnOpActiveChangedListener {
-                        override fun onOpActiveChanged(
-                            op: String,
-                            uid: Int,
-                            packageName: String,
-                            active: Boolean,
-                        ) {
-                            trySend(Unit)
+        privacyChipRepository.privacyItems
+            .map { items ->
+                items.mapNotNull { item ->
+                    val sensor: Sensor? =
+                        when (item.privacyType) {
+                            PrivacyType.TYPE_CAMERA -> Sensor.CAMERA
+                            PrivacyType.TYPE_MICROPHONE -> Sensor.MICROPHONE
+                            else -> null
                         }
-
-                        override fun onOpActiveChanged(
-                            op: String,
-                            uid: Int,
-                            packageName: String,
-                            attributionTag: String?,
-                            virtualDeviceId: Int,
-                            active: Boolean,
-                            attributionFlags: Int,
-                            attributionChainId: Int,
-                        ) {
-                            trySend(Unit)
-                        }
+                    if (sensor == null) {
+                        return@mapNotNull null
                     }
-                appOpsManager.startWatchingActive(
-                    arrayOf<String>(AppOpsManager.OPSTR_CAMERA, AppOpsManager.OPSTR_RECORD_AUDIO),
-                    bgDispatcher.asExecutor(),
-                    listener,
-                )
-                awaitClose { appOpsManager.stopWatchingActive(listener) }
-            }
-            .onStart { emit(Unit) }
-            .map {
-                // TODO(436221760): Maybe we can just update the list rather than
-                sensorAccessList()
+                    var appName = item.application.packageName
+
+                    var icon: Drawable? = null
+                    val userId = UserHandle.getUserId(item.application.uid)
+                    try {
+                        icon =
+                            appIconProvider.getOrFetchAppIcon(
+                                packageName = item.application.packageName,
+                                userHandle = UserHandle.of(userId),
+                                instanceKey = "AvControlsChipInteractor",
+                            )
+                    } catch (_: PackageManager.NameNotFoundException) {}
+                    try {
+                        val appInfo =
+                            packageManager.getApplicationInfoAsUser(
+                                item.application.packageName,
+                                0,
+                                userId,
+                            )
+                        appName = appInfo.loadLabel(packageManager).toString()
+                    } catch (_: PackageManager.NameNotFoundException) {}
+
+                    SensorAccess(
+                        packageName = item.application.packageName,
+                        appName = appName,
+                        sensor = sensor,
+                        icon = icon,
+                    )
+                }
             }
             .flowOn(bgDispatcher)
 
@@ -242,49 +239,6 @@ constructor(
                 started = SharingStarted.WhileSubscribed(),
                 initialValue = false,
             )
-
-    private suspend fun sensorAccessList(): List<SensorAccess> =
-        withContext(bgDispatcher) {
-            permissionManager.getIndicatorAppOpUsageData(false).mapNotNull {
-                val sensor: Sensor? =
-                    when (it.permissionGroupName) {
-                        Manifest.permission_group.CAMERA -> Sensor.CAMERA
-                        Manifest.permission_group.MICROPHONE -> Sensor.MICROPHONE
-                        else -> null
-                    }
-                if (sensor == null) {
-                    return@mapNotNull null
-                }
-                var appName = it.packageName
-
-                var icon: Drawable? = null
-                try {
-                    icon =
-                        appIconProvider.getOrFetchAppIcon(
-                            packageName = it.packageName,
-                            userHandle = UserHandle.of(UserHandle.getUserId(it.uid)),
-                            instanceKey = "AvControlsChipInteractor",
-                        )
-                } catch (_: PackageManager.NameNotFoundException) {}
-                if (!it.isPhoneCall) {
-                    try {
-                        val appInfo =
-                            packageManager.getApplicationInfoAsUser(
-                                it.packageName,
-                                0,
-                                UserHandle.getUserId(it.uid),
-                            )
-                        appName = appInfo.loadLabel(packageManager).toString()
-                    } catch (_: PackageManager.NameNotFoundException) {}
-                }
-                return@mapNotNull SensorAccess(
-                    packageName = it.packageName,
-                    appName = appName,
-                    sensor = sensor,
-                    icon = icon,
-                )
-            }
-        }
 
     override fun setCameraBlocked(value: Boolean) {
         backgroundScope.launch {
@@ -370,22 +324,18 @@ constructor(
     override val model: StateFlow<AvControlsChipModel> =
         combine(
                 _sensorAccessList,
-                privacyChipRepository.privacyItems,
                 deviceProvisioningInteractor.isDeviceProvisioned,
                 screenShareInfo,
-            ) { sensorAccessList, privacyItems, isDeviceProvisioned, shareInfo ->
+            ) { sensorAccessList, isDeviceProvisioned, shareInfo ->
                 if (Flags.privacyIndicatorOobeHide() && !isDeviceProvisioned) {
                     AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)
                 } else {
                     AvControlsChipModel(
                         sensorActivityModel =
                             createSensorActivityModel(
-                                cameraActive =
-                                    privacyItems.any { it.privacyType == PrivacyType.TYPE_CAMERA },
+                                cameraActive = sensorAccessList.any { it.sensor == Sensor.CAMERA },
                                 microphoneActive =
-                                    privacyItems.any {
-                                        it.privacyType == PrivacyType.TYPE_MICROPHONE
-                                    },
+                                    sensorAccessList.any { it.sensor == Sensor.MICROPHONE },
                             ),
                         sensorAccessList = sensorAccessList,
                         screenShareInfo = shareInfo,
