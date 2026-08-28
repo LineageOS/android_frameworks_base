@@ -1649,6 +1649,7 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManager.createRequestEnableUnderstanderIntent(
                         componentName,
                         type);
+        intent.putExtra(Intent.EXTRA_USER, UserHandle.of(userId));
         intent.setPackage(systemUiPackage);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivityAsUser(intent, UserHandle.of(userId));

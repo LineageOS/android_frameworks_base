@@ -19,9 +19,11 @@ package com.android.systemui.personalcontext
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Process
+import android.os.UserHandle
 import android.service.personalcontext.PersonalContextManager
 import android.text.Html
 import android.util.Log
@@ -71,7 +73,15 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
             return
         }
 
-        val personalContextManager = getSystemService(PersonalContextManager::class.java)
+        val targetUser = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle::class.java)
+        if (targetUser == null) {
+            Log.e(TAG, "targetUser is null")
+            finish()
+            return
+        }
+        val targetContext = if (targetUser != user) createContextAsUser(targetUser, 0) else this
+        val personalContextManager =
+            targetContext.getSystemService(PersonalContextManager::class.java)
         if (personalContextManager == null) {
             Log.e(TAG, "PersonalContextManager is null")
             finish()
@@ -79,7 +89,7 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
         }
 
         val packageName = componentName.packageName
-        val pm = packageManager
+        val pm = targetContext.packageManager
         val appLabel =
             try {
                 pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0))
