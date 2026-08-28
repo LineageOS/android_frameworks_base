@@ -68,7 +68,7 @@ final class ComputerControlPeripheralNotificationController implements
     @VisibleForTesting
     static final int MAX_PENDING_NOTIFICATIONS = 20;
     @VisibleForTesting
-    static final long ENTRY_TTL_MS = 60000L;
+    static final long ENTRY_TTL_MS = 3600000L;
     private final CompanionDeviceManager mCompanionDeviceManager;
 
     private final BoundedShortLivedMap<NotificationKey, NotificationEntry>
