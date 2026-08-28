@@ -655,7 +655,12 @@ public final class PccSandboxManager {
                     new IAuditLogMetadataCallback.Stub() {
                         @Override
                         public void onResult(AuditLogMetadata metadata) {
-                            executor.execute(() -> callback.onResult(metadata));
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(() -> callback.onResult(metadata));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
                         }
 
                         @Override
