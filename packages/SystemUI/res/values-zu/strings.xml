@@ -69,66 +69,36 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Umkhiqizo ongaziwa (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Vumela"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ungavumeli"</string>
-    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
-    <skip />
-    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
-    <skip />
-    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
-    <skip />
+    <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"Idivayisi yekilasi engacacisiwe"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"Idivayisi yekilasi lomsindo"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"Idivayisi yekilasi lezokuxhumana"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"Faka idivayisi yekilasi"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"Ikhibhodi"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"I-mouse"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"Idivayisi yekilasi elingokoqobo"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"Idivayisi yekilasi lesithombe"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"Idivayisi yekilasi lephrinta"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"Idivayisi yekilasi Yesitoreji Esikhulu"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"Idivayisi yekilasi lehabhu"</string>
+    <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"Idivayisi yekilasi le-CDC-Data"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"Idivayisi yekilasi Lekhadi Elismathi"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Idivayisi yesigaba Sokuvikeleka Kukhontenti"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"Idivayisi yekilasi levidiyo"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Ikhamera yekhompyutha"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Idivayisi yekilasi Lokunakekela Impilo Yomuntu"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Idivayisi yekilasi Lokulalelwayo/Levidiyo"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Idivayisi yekilasi lebhilibhodi"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"Idivayisi yekilasi lebhuloho ye-USB Type-C"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"Idivayisi yekilasi ledivayisi ye-I3C"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Idivayisi yekilasi leDivayisi Yokuhlola"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Idivayisi yekilasi Lesilawuli Esingenantambo"</string>
+    <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"Idivayisi yekilasi elihlukahlukene"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Ikilasi eliqondene ne-Application yedivayisi"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Idivayisi yekilasi elithile lomthengisi"</string>
+    <string name="usb_known_interface_composite" msgid="3532275482255609853">"Idivayisi ye-USB edidiyelwe"</string>
+    <string name="usb_known_interface_generic" msgid="9023884745644860121">"Idivayisi ye-USB"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"Uma uchofoza okuthi vumela, ngena ngemvume phakathi nemizuzwana engama-60 ukuze uyethembe ngokugcwele le divayisi ye-USB. Uma kungenjalo, kuzodingeka uyikhiphe uphinde uyixhume."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"Uma uchofoza okuthi vumela, ngena ngemvume phakathi nemizuzwana engama-60 ukuze uwethembe ngokugcwele la madivayisi e-USB. Uma ungakwenzi lokho, kuzodingeka uwakhiphe uphinde uwaxhume kabusha."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Vumela i-<xliff:g id="APP_NAME">%1$s</xliff:g> ukuthi ifinyelele idivayisi yesixhumi esibonakalayo somuntu (i-HID)?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"I-<xliff:g id="APP_NAME">%1$s</xliff:g> idinga ukufinyelela ngokuqondile ku-HID elandelayo. Qiniseka ukuthi uyayethemba le app. Qaphela ukuthi i-app eyodwa kuphela engakwazi ukufinyelela i-HID yakho ngesikhathi."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Yenqaba"</string>
@@ -1081,6 +1051,8 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Manje izingxoxo zakhe ezinde kakhulu sezingafinyezwa ukuze uthole ukubuyekeza okusheshayo"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Idivayisi nama-app wakho manje zingakwazi ukufingqa izingxoxo ezinde ukuze akunikeze ama-recap asheshayo"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Isihleli sezaziso siqoqa futhi sithulisa izaziso ezingabalulekile kakhulu. Faka imikhakha eyengezizwe kokuthi Amasethingi."</string>
+    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
+    <skip />
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{Isaziso esi-#}one{Izaziso ezingu-#}other{Izaziso ezingu-#}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Kwenziwe"</string>
@@ -2061,8 +2033,25 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Inkinobho yamasethingi"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Inkinobho yempendulo ethi kulungile"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Inkinobho yempendulo ethi izithupha phansi"</string>
-    <string name="personal_context_consent_title" msgid="8970718877140355770">"Vumela &lt;b&gt;i-<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ukufinyelela idatha esikrinini sakho nasezazisweni?"</string>
-    <string name="personal_context_consent_message" msgid="2537076923044575960">"I-<xliff:g id="APP_NAME_0">%1$s</xliff:g> izokwazi ukufinyelela okuqukethwe okuvela kuma-app akho asesikrinini, izaziso, nendawo ukuze kwenziwe iziphakamiso.\n\nIdatha yakho izokwabelwa i-<xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
-    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Vumela wonke ama-app"</string>
+    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
+    <skip />
+    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
+    <skip />
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Ungavumeli"</string>
+    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
+    <skip />
+    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
+    <skip />
 </resources>
