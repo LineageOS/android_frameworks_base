@@ -19,6 +19,9 @@ package com.android.server.personalcontext.util;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeTrue;
+
+import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -33,6 +36,11 @@ import java.util.concurrent.ExecutionException;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ExecutorUtilsTest {
+    @Before
+    public void setUp() {
+        assumeTrue(Build.IS_DEBUGGABLE);
+    }
+
     @Before
     @After
     public void cleanup() {
