@@ -7284,38 +7284,86 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.isDeviceManaged()).isTrue();
     }
 
+    private void callWithPermission(int callingUid, String permission, Runnable action) {
+        int previousUid = mContext.binder.callingUid;
+        mContext.binder.callingUid = callingUid;
+        mContext.binder
+                .callingPermissions
+                .computeIfAbsent(callingUid, k -> new ArrayList<>())
+                .add(permission);
+        try {
+            action.run();
+        } finally {
+            mContext.binder.callingPermissions.remove(callingUid);
+            mContext.binder.callingUid = previousUid;
+        }
+    }
+
     @Test
     public void isDeviceManaged_withDeviceOwner_withPermission_returnsTrue() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
         int mockedUid = getMockedUidFromLocalPackageManager();
-        mContext.binder.callingUid = mockedUid;
-        mContext.binder
-                .callingPermissions
-                .computeIfAbsent(mockedUid, k -> new ArrayList<>())
-                .add(permission.MANAGE_USERS);
-
-        assertThat(dpm.isDeviceManaged()).isTrue();
-        mContext.binder.callingPermissions.remove(mockedUid);
+        callWithPermission(
+                mockedUid,
+                permission.MANAGE_USERS,
+                () -> {
+                    assertThat(dpm.isDeviceManaged()).isTrue();
+                });
     }
 
     @Test
     public void isDeviceManaged_withoutDeviceOwner_withPermission_returnsFalse() {
         int mockedUid = getMockedUidFromLocalPackageManager();
-        mContext.binder.callingUid = mockedUid;
-        mContext.binder
-                .callingPermissions
-                .computeIfAbsent(mockedUid, k -> new ArrayList<>())
-                .add(permission.MANAGE_USERS);
-
-        assertThat(dpm.isDeviceManaged()).isFalse();
-        mContext.binder.callingPermissions.remove(mockedUid);
+        callWithPermission(
+                mockedUid,
+                permission.MANAGE_USERS,
+                () -> {
+                    assertThat(dpm.isDeviceManaged()).isFalse();
+                });
     }
 
     @Test
     public void isDeviceManaged_withoutDeviceOwner_without_throwsSecurityException() {
         mContext.binder.callingUid = getMockedUidFromLocalPackageManager();
         assertThrows(SecurityException.class, () -> dpm.isDeviceManaged());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void isDeviceManaged_multiUserManagementProvisioning_recentSDK_returnsTrue() {
+        int mockedUid = getMockedUidFromLocalPackageManager();
+        callWithPermission(
+                mockedUid,
+                permission.MANAGE_USERS,
+                () -> {
+                    dpms.mStateCache.setDeviceManaged(true);
+                    dpms.mMockInjector.setChangeEnabledForPackage(
+                            DevicePolicyManagerService.EXPAND_DEVICE_MANAGED_SCOPE,
+                            /* enabled= */ true,
+                            mContext.getPackageName(),
+                            UserHandle.getUserId(mockedUid));
+
+                    assertThat(dpm.isDeviceManaged()).isTrue();
+                });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING)
+    public void isDeviceManaged_multiUserManagementProvisioning_olderSDK_returnsFalse() {
+        int mockedUid = getMockedUidFromLocalPackageManager();
+        callWithPermission(
+                mockedUid,
+                permission.MANAGE_USERS,
+                () -> {
+                    dpms.mStateCache.setDeviceManaged(true);
+                    dpms.mMockInjector.setChangeEnabledForPackage(
+                            DevicePolicyManagerService.EXPAND_DEVICE_MANAGED_SCOPE,
+                            /* enabled= */ false,
+                            mContext.getPackageName(),
+                            UserHandle.getUserId(mockedUid));
+                    assertThat(dpm.isDeviceManaged()).isFalse();
+                });
     }
 
     @Test
