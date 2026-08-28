@@ -189,12 +189,9 @@
     <string name="bluetooth_talkback_phone" msgid="868393783858123880">"Tālrunis"</string>
     <string name="bluetooth_talkback_imaging" msgid="8781682986822514331">"Attēlu apstrādes ierīce"</string>
     <string name="bluetooth_talkback_headphone" msgid="8613073829180337091">"Austiņas"</string>
-    <!-- no translation found for bluetooth_talkback_speaker (2409109985930986520) -->
-    <skip />
-    <!-- no translation found for bluetooth_talkback_car (3625308100969825695) -->
-    <skip />
-    <!-- no translation found for bluetooth_talkback_watch (3547503486284626211) -->
-    <skip />
+    <string name="bluetooth_talkback_speaker" msgid="2409109985930986520">"Skaļrunis"</string>
+    <string name="bluetooth_talkback_car" msgid="3625308100969825695">"Automašīna"</string>
+    <string name="bluetooth_talkback_watch" msgid="3547503486284626211">"Pulkstenis"</string>
     <string name="bluetooth_talkback_input_peripheral" msgid="5133944817800149942">"Ievades ierīce"</string>
     <string name="bluetooth_talkback_hearing_aids" msgid="3983279945542595479">"Dzirdes aparāti"</string>
     <string name="bluetooth_talkback_bluetooth" msgid="1143241359781999989">"Bluetooth"</string>
@@ -441,7 +438,8 @@
     <string name="enable_gpu_debug_layers" msgid="4986675516188740397">"Iesp. GPU atkļūd. slāņus"</string>
     <string name="enable_gpu_debug_layers_summary" msgid="4921521407377170481">"Atļaut GPU atkļūd. slāņu ielādi atkļūd. lietotnēm"</string>
     <string name="enable_verbose_vendor_logging" msgid="1196698788267682072">"Iespējot izvērsto reģistrēšanu"</string>
-    <string name="enable_verbose_vendor_logging_summary" msgid="5426292185780393708">"Iekļaut kļūdu pārskatos konkrētas ierīces papildu nodrošinātāju žurnālus (var iekļaut privātu informāciju, patērēt vairāk akumulatora enerģijas un/vai aizņemt vairāk vietas krātuvē)."</string>
+    <!-- no translation found for enable_verbose_vendor_logging_summary (7011474709182655431) -->
+    <skip />
     <string name="enable_verbose_vendor_logging_checkbox" msgid="3864578373293835530">"Atspējot pēc vienas dienas"</string>
     <string name="verbose_vendor_logging_notification_title" msgid="6811217272559843592">"Detalizētā nodrošinātāju reģistrēšana ir beigusies"</string>
     <string name="verbose_vendor_logging_notification_summary" msgid="5226524769774370942">"Iespējota uz vienu dienu"</string>
