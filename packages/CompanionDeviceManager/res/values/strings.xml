@@ -305,14 +305,14 @@
     <!-- The type of the device for other device [CHAR LIMIT=30] -->
     <string name="device_type" product="device">device</string>
 
-    <!-- Title of the trust pairing initiator confirmation dialog. -->
-    <string name="trust_pairing_initiator_title">Confirm PIN to pair the app &lt;strong&gt;<xliff:g id="app_name" example="Fitbit">%1$s</xliff:g>&lt;/strong&gt; with &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%2$s</xliff:g>&lt;/strong&gt;?</string>
+    <!-- Title of the trust pairing initiator confirmation dialog. [CHAR LIMIT=NONE] -->
+    <string name="trust_pairing_initiator_title">Confirm PIN on both devices to establish a trusted connection</string>
 
-    <!-- Summary of the trust pairing initiator confirmation dialog. -->
-    <string name="trust_pairing_initiator_summary">Pairing allows the use of features across devices even when the phone is locked.</string>
+    <!-- Summary of the trust pairing initiator confirmation dialog. [CHAR LIMIT=NONE] -->
+    <string name="trust_pairing_initiator_summary">This establishes a trusted connection between &lt;strong&gt;<xliff:g id="app_name" example="Watch Companion">%1$s</xliff:g>&lt;/strong&gt; app on this device and your &lt;strong&gt;<xliff:g id="companion_device_name" example="My Watch">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Confirming will also allow you to use the following types of features across your &lt;strong&gt;<xliff:g id="companion_device_name" example="My Watch">%2$s</xliff:g>&lt;/strong&gt; and &lt;strong&gt;<xliff:g id="local_device_name" example="My Phone">%3$s</xliff:g>&lt;/strong&gt;, even when &lt;strong&gt;<xliff:g id="local_device_name" example="My Phone">%3$s</xliff:g>&lt;/strong&gt; is locked.</string>
 
-    <!-- Title of the trust pairing responder confirmation dialog. -->
-    <string name="trust_pairing_responder_title">Confirm PIN to pair with your &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%1$s</xliff:g>&lt;/strong&gt;?</string>
+    <!-- Title of the trust pairing responder confirmation dialog. [CHAR LIMIT=NONE] [BACKUP_MESSAGE_ID=8016928393951237124] -->
+    <string name="trust_pairing_responder_title">Confirm PIN to establish a trusted connection with your &lt;strong&gt;<xliff:g id="device_name" example="My Phone">%1$s</xliff:g>&lt;/strong&gt;</string>
 
     <!-- Title for screen automation trust feature [CHAR LIMIT=30] -->
     <string name="trust_type_screen_automation_title">Screen automation</string>
