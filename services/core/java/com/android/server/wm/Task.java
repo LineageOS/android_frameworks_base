@@ -551,15 +551,8 @@ class Task extends TaskFragment {
 
     /**
      * Whether the child tasks can have override bounds.
-     * @deprecated Use {@link #mAllowOverrideBoundsForOrganizedChildTasks} instead.
      */
-    @Deprecated
     private boolean mDisallowOverrideBoundsForChildren;
-
-    /**
-     * Whether the organized child tasks can have override bounds.
-     */
-    private boolean mAllowOverrideBoundsForOrganizedChildTasks;
 
     /**
      * Whether the child tasks can have override windowing modes.
@@ -1350,22 +1343,13 @@ class Task extends TaskFragment {
         });
     }
 
-    /**
-     * Returns whether this task is allowed to override its bounds.
-     */
     boolean isOverrideBoundsAllowed() {
-        final boolean disallowByDefault =
-                Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault();
         Task parentTask = getParent() != null ? getParent().asTask() : null;
         while (parentTask != null) {
-            final boolean disallow = disallowByDefault
-                    ? parentTask.mCreatedByOrganizer
-                            && !parentTask.mAllowOverrideBoundsForOrganizedChildTasks
-                    : parentTask.mDisallowOverrideBoundsForChildren;
-            if (disallow) {
+            if (parentTask.mDisallowOverrideBoundsForChildren) {
                 return false;
             }
-            parentTask = parentTask.getParent() != null ? parentTask.getParent().asTask() : null;
+            parentTask = parentTask.getParent().asTask();
         }
         return true;
     }
@@ -6499,12 +6483,8 @@ class Task extends TaskFragment {
         if (mDisablePip) {
             pw.println(prefix + "  mDisablePip=true");
         }
-        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            if (mDisallowOverrideBoundsForChildren) {
-                pw.println(prefix + "  mDisallowOverrideBoundsForChildren=true");
-            }
-        } else if (mAllowOverrideBoundsForOrganizedChildTasks) {
-            pw.println(prefix + "  mAllowOverrideBoundsForOrganizedChildTasks=true");
+        if (mDisallowOverrideBoundsForChildren) {
+            pw.println(prefix + "  mDisallowOverrideBoundsForChildren=true");
         }
         if (mLastNonFullscreenBounds != null) {
             pw.print(prefix); pw.print("  mLastNonFullscreenBounds=");
@@ -6956,14 +6936,8 @@ class Task extends TaskFragment {
      *
      * @param disallowOverrideBoundsForChildren whether to disallow the override bounds
      * @return a bitmask representing the types of bounds changes made to the child tasks.
-     * @deprecated Use {@link #setAllowOverrideBoundsForOrganizedChildTasks(boolean)} instead.
      */
-    @Deprecated
     int setDisallowOverrideBoundsForChildren(boolean disallowOverrideBoundsForChildren) {
-        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            throw new UnsupportedOperationException(
-                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is enabled");
-        }
         if (!mCreatedByOrganizer) {
             Slog.w(TAG, "Can only disable child bounds override on tasks created by organizer");
             return BOUNDS_CHANGE_NONE;
@@ -6972,31 +6946,6 @@ class Task extends TaskFragment {
             return BOUNDS_CHANGE_NONE;
         }
         mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
-        return BOUNDS_CHANGE_SIZE;
-    }
-
-    /**
-     * Sets whether the organized child tasks can have override bounds.
-     *
-     * @param allowOverrideBoundsForOrganizedChildTasks whether to allow organized child tasks to
-     *                                                  override bounds
-     * @return a bitmask representing the types of bounds changes made to the child tasks.
-     */
-    int setAllowOverrideBoundsForOrganizedChildTasks(
-            boolean allowOverrideBoundsForOrganizedChildTasks) {
-        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
-            throw new UnsupportedOperationException(
-                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is disabled");
-        }
-        if (!mCreatedByOrganizer) {
-            Slog.w(TAG, "Can only set child bounds override on tasks created by organizer");
-            return BOUNDS_CHANGE_NONE;
-        }
-        if (mAllowOverrideBoundsForOrganizedChildTasks
-                == allowOverrideBoundsForOrganizedChildTasks) {
-            return BOUNDS_CHANGE_NONE;
-        }
-        mAllowOverrideBoundsForOrganizedChildTasks = allowOverrideBoundsForOrganizedChildTasks;
         return BOUNDS_CHANGE_SIZE;
     }
 

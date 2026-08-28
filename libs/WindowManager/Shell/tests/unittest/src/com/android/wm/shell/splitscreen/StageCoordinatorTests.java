@@ -30,7 +30,6 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_START_SHORTCUT;
 
 import static com.android.window.flags.Flags.FLAG_DESKTOP_HIDE_AND_REMOVE;
-import static com.android.window.flags.Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT;
 import static com.android.wm.shell.Flags.FLAG_SET_REMAINING_SPLIT_STAGE_WINDOWING_MODE_ON_DESKTOP_EXIT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
@@ -814,8 +813,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void onRootTaskAppeared_disableChildTaskBounds_flagDisabled() {
+    public void onRootTaskAppeared_disableChildTaskBounds() {
         // root tasks for stages are created in setUp, mark them set
         mMainStage.mHasRootTask = true;
         mSideStage.mHasRootTask = true;
@@ -835,25 +833,6 @@ public class StageCoordinatorTests extends ShellTestCase {
                 .asBinder());
         assertThat(capturedWct.getChanges().get(mSideStage.mRootTaskInfo.token.asBinder())
                 .getDisallowOverrideBoundsForChildren()).isTrue();
-    }
-
-    @Test
-    @EnableFlags(FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
-    public void onRootTaskAppeared_allowChildTaskBounds_flagEnabled() {
-        // root tasks for stages are created in setUp, mark them set
-        mMainStage.mHasRootTask = true;
-        mSideStage.mHasRootTask = true;
-
-        mStageCoordinator.onRootTaskAppeared();
-
-        ArgumentCaptor<WindowContainerTransaction> wctCaptor =
-                ArgumentCaptor.forClass(WindowContainerTransaction.class);
-        verify(mSyncQueue).queue(wctCaptor.capture());
-
-        WindowContainerTransaction capturedWct = wctCaptor.getValue();
-        assertThat(capturedWct.getChanges()).containsKey(mSplitRootTaskInfo.token.asBinder());
-        assertThat(capturedWct.getChanges().get(mSplitRootTaskInfo.token.asBinder())
-                .getAllowOverrideBoundsForOrganizedChildTasks()).isTrue();
     }
 
     @Test(expected = IllegalStateException.class)

@@ -1131,15 +1131,6 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
         }
 
         if ((c.getChangeMask() & WindowContainerTransaction.Change
-                .CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS) != 0) {
-            tr.forAllTasks(chain::collect);
-            if (tr.setAllowOverrideBoundsForOrganizedChildTasks(
-                    c.getAllowOverrideBoundsForOrganizedChildTasks()) != BOUNDS_CHANGE_NONE) {
-                recomputeConfigNeeded = true;
-            }
-        }
-
-        if ((c.getChangeMask() & WindowContainerTransaction.Change
                 .CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) != 0) {
             tr.forAllTasks(chain::collect);
             if (tr.setDisallowOverrideWindowingModeForChildren(
