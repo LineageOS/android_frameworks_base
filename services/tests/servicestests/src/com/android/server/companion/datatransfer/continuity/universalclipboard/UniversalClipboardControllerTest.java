@@ -189,6 +189,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnClipItemRequestMessageReceived_callsOutgoingManager() throws Exception {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         UniversalClipboardClipItemRequestMessage message =
                 new UniversalClipboardClipItemRequestMessage.Builder()
@@ -206,6 +207,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnClipChangedMessageReceived_startsRequest() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         long timestamp = 12345L;
         EncodedClipDescription description = new EncodedClipDescription("label", timestamp, false);
@@ -224,6 +226,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnClipItemRequestResponseReceived_callsIncomingClipDataTransferManager() {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         UniversalClipboardClipItemRequestResponseMessage response =
                 new UniversalClipboardClipItemRequestResponseMessage.Builder()
@@ -241,6 +244,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnClipItemRequestReceived_sendsClipItemToAssociation() throws Exception {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         UniversalClipboardClipItemRequestMessage request =
                 new UniversalClipboardClipItemRequestMessage.Builder()
@@ -258,6 +262,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
     @Test
     public void testOnAccessedEventReceived_showsClipAccessedToast() throws Exception {
+        mUniversalClipboardController.enable();
         int associationId = 1;
         UniversalClipboardClipAccessedMessage accessedEvent =
                 new UniversalClipboardClipAccessedMessage.Builder()
@@ -328,5 +333,59 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         verify(mMockIncomingClipDataTransferManager).cancelActiveTransfer();
         verify(mMockClipboardWrapper).setPrimaryClip(null, 0);
+    }
+
+    @Test
+    public void testOnUniversalClipboardMessages_whenDisabled_ignoresMessages() {
+        mUniversalClipboardController.disable();
+        int associationId = 1;
+
+        // Clip changed
+        UniversalClipboardClipChangedMessage changedMessage =
+                new UniversalClipboardClipChangedMessage.Builder()
+                        .setDescription(new EncodedClipDescription("label", 12345L, false))
+                        .setItemCount(1)
+                        .build();
+        mUniversalClipboardController.onMessageReceived(
+                associationId, new TaskContinuityMessage.Builder().setData(changedMessage).build());
+        verify(mMockIncomingClipDataTransferManager, never())
+                .maybeStartTransfer(anyInt(), any(), anyInt());
+
+        // Clip item request
+        UniversalClipboardClipItemRequestMessage requestMessage =
+                new UniversalClipboardClipItemRequestMessage.Builder()
+                        .setDescription(new EncodedClipDescription("label", 12345L, false))
+                        .setItemId(0)
+                        .build();
+        mUniversalClipboardController.onMessageReceived(
+                associationId, new TaskContinuityMessage.Builder().setData(requestMessage).build());
+        verify(mMockOutgoingClipDataTransferManager, never())
+                .sendClipItemToAssociation(anyInt(), any(), anyInt());
+
+        // Clip item response
+        UniversalClipboardClipItemRequestResponseMessage responseMessage =
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(new EncodedClipDescription("label", 12345L, false))
+                        .setItemId(0)
+                        .setItem(new EncodedClipDataItem.Builder().setText("text").build())
+                        .build();
+        mUniversalClipboardController.onMessageReceived(
+                associationId,
+                new TaskContinuityMessage.Builder().setData(responseMessage).build());
+        verify(mMockIncomingClipDataTransferManager, never())
+                .processClipItemResponse(anyInt(), any());
+
+        // Clip accessed
+        UniversalClipboardClipAccessedMessage accessedMessage =
+                new UniversalClipboardClipAccessedMessage.Builder()
+                        .setDeviceName("Remote Device")
+                        .setAppName("com.example.app")
+                        .setTimestamp(System.currentTimeMillis())
+                        .setAccessType(android.companion.UniversalClipboardClipAccessedMessage.APP)
+                        .build();
+        mUniversalClipboardController.onMessageReceived(
+                associationId,
+                new TaskContinuityMessage.Builder().setData(accessedMessage).build());
+        verify(mMockToastPresenter, never()).showClipAccessedToast(any());
     }
 }
