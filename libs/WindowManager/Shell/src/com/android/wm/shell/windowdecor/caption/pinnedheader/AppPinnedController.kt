@@ -24,7 +24,6 @@ import android.view.Display
 import android.view.LayoutInflater
 import android.view.SurfaceControl
 import android.view.View
-import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
@@ -129,7 +128,6 @@ class AppPinnedController(
     override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
 
     override fun updateViewHolder(
-        captionLayoutResult: CaptionRelayoutResult?,
         useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =

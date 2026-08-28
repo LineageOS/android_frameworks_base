@@ -280,7 +280,7 @@ class AppHeaderController(
     }
 
     private fun notifyCaptionStateChanged() {
-        if (!this::captionLayoutResult.isInitialized) return
+        val captionLayoutResult = captionLayoutResult ?: return
         if (!isVisibleInRecentLayout() || !hasGlobalFocus) {
             notifyNoCaption()
             return
@@ -506,6 +506,10 @@ class AppHeaderController(
         appToWebData: HandleMenu.AppToWebData?,
         minimumInstancesFound: Boolean,
     ) {
+        val captionLayoutResult =
+            requireNotNull(captionLayoutResult) {
+                "Attempted to create handle menu when captionLayoutResult is null"
+            }
         val supportsMultiInstance =
             multiInstanceHelper.supportsMultiInstanceSplit(taskInfo.baseActivity, taskInfo.userId)
         val shouldShowManageWindowsButton = supportsMultiInstance && minimumInstancesFound
@@ -601,6 +605,10 @@ class AppHeaderController(
 
     /** Creates and shows the manage windows menu. */
     override fun createManageWindowsMenu(snapshotList: ArrayList<Pair<Int, TaskSnapshot>>) {
+        val captionLayoutResult =
+            requireNotNull(captionLayoutResult) {
+                "Attempted to create manage windows menu when captionLayoutResult is null"
+            }
         // The menu uses display-wide coordinates for positioning, so make position the sum
         // of task position and caption position.
         val taskBounds = taskInfo.configuration.windowConfiguration.bounds
@@ -639,16 +647,14 @@ class AppHeaderController(
 
     /** Update the view holder for app header. */
     override fun updateViewHolder(
-        captionLayoutResult: CaptionRelayoutResult?,
         useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppHeaderController#updateViewHolder") {
             ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION,
-                "%s: updateViewHolder, captionLayoutResult=%s useFocusedStyle=%b",
+                "%s: updateViewHolder, useFocusedStyle=%b",
                 TAG,
-                captionLayoutResult,
                 useFocusedStyle,
             )
             val displayId = taskInfo.displayId
