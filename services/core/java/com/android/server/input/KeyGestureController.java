@@ -2364,13 +2364,20 @@ final class KeyGestureController {
 
             case UriCustomizationAction.TYPE_OPEN_FOLDER -> {
                 reason = "executeUriAction:OPEN_FOLDER";
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                final Uri folderUri;
+                // Convert the Tree URI into a navigable Document URI
+                if (DocumentsContract.isTreeUri(uri)) {
+                    String docId = DocumentsContract.getTreeDocumentId(uri);
+                    folderUri = DocumentsContract.buildDocumentUriUsingTree(uri, docId);
+                } else {
+                    folderUri = uri;
+                }
                 // Explicitly set the mime type to directory to guarantee the right type is used
                 // and we get predictable behavior.
-                intent.setDataAndTypeAndNormalize(uri, DocumentsContract.Document.MIME_TYPE_DIR);
-                // Selector Intent: Target the files app category
-                Intent selectorIntent = Intent.makeMainSelectorActivity(
-                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_FILES);
-                intent.setSelector(selectorIntent);
+                intent.setDataAndTypeAndNormalize(folderUri,
+                        DocumentsContract.Document.MIME_TYPE_DIR);
             }
 
             case UriCustomizationAction.TYPE_OPEN_URL -> {
