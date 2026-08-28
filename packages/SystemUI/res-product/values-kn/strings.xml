@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"ನಿಮ್ಮ ಸಾಧನವನ್ನು ಅನ್‌ಲಾಕ್ ಮಾಡದೆಯೇ ನೀವು ಕೆಲವು ಸಾಧನಗಳನ್ನು ನಿಯಂತ್ರಿಸಬಹುದು. ಈ ವಿಧಾನದ ಮೂಲಕ ಯಾವ ಸಾಧನಗಳನ್ನು ನಿಯಂತ್ರಿಸಬಹುದು ಎಂಬುದನ್ನು ನಿಮ್ಮ ಡಿವೈಸ್ ಆ್ಯಪ್ ನಿರ್ಧರಿಸುತ್ತದೆ."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಸೆನ್ಸರ್ ಅನ್ನು ಸ್ಪರ್ಶಿಸಿ. ಇದು ಫೋನ್‌ನ ಬದಿಯಲ್ಲಿರುವ ಚಿಕ್ಕ ಬಟನ್ ಆಗಿದೆ"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಸೆನ್ಸರ್ ಅನ್ನು ಸ್ಪರ್ಶಿಸಿ. ಇದು ಸಾಧನದ ಬದಿಯಲ್ಲಿರುವ ಬಟನ್ ಆಗಿದೆ"</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಲು ಅದರ ಹತ್ತಿರಕ್ಕೆ ಬನ್ನಿ"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡಲು ಅದರ ಹತ್ತಿರಕ್ಕೆ ಬನ್ನಿ"</string>
 </resources>

@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Jy kan sommige toestelle beheer sonder om jou toestel te ontsluit. Jou toestelapp bepaal watter toestelle op dié manier beheer kan word."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Raak die vingerafdruksensor. Dis die korter knoppie aan die kant van die foon"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Raak die vingerafdruksensor. Dis ’n knoppie aan die kant van die toestel"</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Beweeg nader om op <xliff:g id="DEVICENAME">%1$s</xliff:g> te speel"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Beweeg nader om op <xliff:g id="DEVICENAME">%1$s</xliff:g> te speel"</string>
 </resources>

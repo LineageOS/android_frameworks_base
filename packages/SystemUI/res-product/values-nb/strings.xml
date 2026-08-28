@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Du kan kontrollere enkelte enheter uten å låse opp enheten. Enhetsappen avgjør hvilke enheter som kan kontrolleres på denne måten."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Trykk på fingeravtrykkssensoren. Det er den korte knappen på siden av telefonen."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Trykk på fingeravtrykkssensoren. Det er en knapp på siden av enheten."</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Flytt nærmere for å spille av på <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Flytt nærmere for å spille av på <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
 </resources>

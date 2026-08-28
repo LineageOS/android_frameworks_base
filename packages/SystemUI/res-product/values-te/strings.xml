@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"మీ డివైజ్‌ను అన్‌లాక్ చేయకుండానే మీరు కొన్ని డివైజ్‌లను కంట్రోల్ చేయవచ్చు. ఈ విధంగా ఏ డివైజ్‌లను కంట్రోల్ చేయవచ్చో మీ డివైజ్ యాప్ నిర్ణయిస్తుంది."</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"వేలిముద్ర సెన్సర్‌ను తాకండి. ఇది ఫోన్‌కు పక్క వైపున ఉండే బటన్‌లలో చిన్నది"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"వేలిముద్ర సెన్సర్‌ను తాకండి. ఇది డివైజ్‌కు పక్క వైపున ఉన్న బటన్"</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g>లో ప్లే చేయడానికి ఇంకా దగ్గరకు వెళ్లండి"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g>లో ప్లే చేయడానికి ఇంకా దగ్గరకు వెళ్లండి"</string>
 </resources>

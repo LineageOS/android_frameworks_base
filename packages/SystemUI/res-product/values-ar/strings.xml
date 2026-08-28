@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"تمّ فتح قفل جهازك باستخدام بصمة الوجه. يمكنك الضغط لفتحه."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"تمّ فتح قفل جهازك باستخدام بصمة الوجه"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"تمّ فتح قفل جهازك باستخدام بصمة الوجه"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"لإعداد ميزة \"فتح الجهاز ببصمة الإصبع\" مجددًا، سيتم حذف صور البصمات ونماذجها الحالية.\n\nبعد حذفها، يجب إعداد الميزة مجددًا لاستخدام بصمة إصبعك في فتح قفل هاتفك أو إثبات هويتك."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"لإعداد ميزة \"فتح الجهاز ببصمة الإصبع\" مجددًا، سيتم حذف صور البصمات ونماذجها الحالية.\n\nبعد حذفها، يجب إعداد الميزة مجددًا لاستخدام بصمة إصبعك في فتح قفل جهازك أو إثبات هويتك."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"لإعداد ميزة \"فتح الجهاز ببصمة الإصبع\" مجددًا، سيتم حذف صور بصمتك ونموذجها الحالي.\n\nبعد حذفها، يجب إعداد الميزة مجددًا لاستخدام بصمة إصبعك في فتح قفل هاتفك أو إثبات هويتك."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"لإعداد ميزة \"فتح الجهاز ببصمة الإصبع\" مجددًا، سيتم حذف صور بصمتك ونموذجها الحالي.\n\nبعد حذفها، يجب إعداد الميزة مجددًا لاستخدام بصمة إصبعك في فتح قفل جهازك أو إثبات هويتك."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"يمكنك ضبط طريقة دفع لإجراء عمليات الشراء بسرعة وأمان أكبر باستخدام هاتفك"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"يمكنك ضبط طريقة دفع لإجراء عمليات الشراء بسرعة وأمان أكبر باستخدام جهازك"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"يمكنك إضافة عناصر التحكم في أجهزتك الخارجية إلى شاشة القفل.\n\nقد يسمح لك تطبيق إدارة أجهزتك بالتحكّم في بعضها بدون فتح قفل هاتفك أو جهازك اللوحي.\n\nيمكنك متى شئت إجراء تغييرات عبر \"الإعدادات\"."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"يمكنك إضافة عناصر التحكم في أجهزتك الخارجية إلى شاشة القفل.\n\nقد يسمح لك تطبيق إدارة أجهزتك بالتحكّم في بعضها بدون فتح قفل جهازك.\n\nيمكنك متى شئت إجراء تغييرات عبر \"الإعدادات\"."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"يمكنك التحكّم في بعض الأجهزة بدون فتح قفل هاتفك أو جهازك اللوحي، وذلك حسب ما يحدده تطبيق إدارة أجهزتك."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"يمكنك التحكّم في بعض الأجهزة بدون فتح قفل جهازك، وذلك حسب ما يحدده تطبيق إدارة أجهزتك."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"يُرجى لمس أداة استشعار بصمة الإصبع وهي الزر الأقصر على جانب الهاتف"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"يُرجى لمس زر أداة استشعار بصمة الإصبع على جانب الجهاز"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"عليك الاقتراب لتشغيل الوسائط على \"<xliff:g id="DEVICENAME">%1$s</xliff:g>\""</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"عليك الاقتراب لتشغيل الوسائط على \"<xliff:g id="DEVICENAME">%1$s</xliff:g>\""</string>
 </resources>

@@ -140,8 +140,6 @@
     <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"သင့်စက်ကို လော့ခ်မဖွင့်ဘဲ စက်အချို့ကို ထိန်းချုပ်နိုင်သည်။ ဤနည်းလမ်းဖြင့် ထိန်းချုပ်နိုင်မည့် စက်များကို သင့်စက်ပစ္စည်းအက်ပ်က ဆုံးဖြတ်သည်။"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"လက်ဗွေ အာရုံခံကိရိယာကို ထိပါ။ ၎င်းသည် ဖုန်းဘေးရှိ ခလုတ်အတို ဖြစ်သည်"</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"လက်ဗွေ အာရုံခံကိရိယာကို ထိပါ။ ၎င်းသည် စက်ဘေးရှိ ခလုတ်ဖြစ်သည်"</string>
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> တွင် ဖွင့်ရန် အနီးသို့ရွှေ့ပါ"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> တွင် ဖွင့်ရန် အနီးသို့ရွှေ့ပါ"</string>
 </resources>
