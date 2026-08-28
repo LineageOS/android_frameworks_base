@@ -840,6 +840,10 @@ package android.app.job {
     field public static final int INTERNAL_STOP_REASON_USER_UI_STOP = 11; // 0xb
   }
 
+  public abstract class JobScheduler {
+    method @Nullable @RequiresPermission(android.Manifest.permission.DUMP) public android.app.job.JobInfo getPendingJobForPackage(int, @NonNull String, @Nullable String, int);
+  }
+
 }
 
 package android.app.modes {
