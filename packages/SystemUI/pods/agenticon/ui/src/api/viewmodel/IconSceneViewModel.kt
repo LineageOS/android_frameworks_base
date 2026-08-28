@@ -58,10 +58,4 @@ interface IconSceneViewModel {
 
     /** Launches the click action for the icon, which should show the agent UI. */
     fun launchAgentClickAction(bounds: Rect? = null)
-
-    /** Registers that an icon UI surface at [location] is currently active/attached. */
-    fun registerSurface(location: AgentIconLocation)
-
-    /** Unregisters an icon UI surface at [location] when it is detached or destroyed. */
-    fun unregisterSurface(location: AgentIconLocation)
 }

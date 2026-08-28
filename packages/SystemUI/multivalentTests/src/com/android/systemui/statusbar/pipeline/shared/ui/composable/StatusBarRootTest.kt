@@ -48,7 +48,6 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.runTest
@@ -112,7 +111,7 @@ class StatusBarRootTest : SysuiTestCase() {
 
             @Composable
             override fun StateIconOnlyContent(
-                viewModel: IconSceneViewModel,
+                viewModel: AgentIconViewModel,
                 location: AgentIconLocation,
                 iconColor: Color,
                 modifier: Modifier,

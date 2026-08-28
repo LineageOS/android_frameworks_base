@@ -19,11 +19,15 @@ package com.android.systemui.agenticon.ui.viewmodel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.AvailableUi
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -55,5 +59,26 @@ class AgentIconViewModelTest : SysuiTestCase() {
         fakeIconSceneInteractor.icon = null
 
         assertThat(underTest.restingScene()).isEqualTo(AgentIconStl.Scenes.Gone)
+    }
+
+    @Test
+    fun registerSurface_delegatesToInteractor() = kosmos.runTest {
+        underTest.unregisterSurface(AgentIconLocation.TEST)
+        runCurrent()
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+
+        underTest.registerSurface(AgentIconLocation.STATUS_BAR)
+        runCurrent()
+
+        assertThat(agentIconUiStateInteractor.availableUi.value)
+            .isEqualTo(AgentIconLocation.STATUS_BAR.supportedUi)
+    }
+
+    @Test
+    fun unregisterSurface_delegatesToInteractor() = kosmos.runTest {
+        underTest.unregisterSurface(AgentIconLocation.TEST)
+        runCurrent()
+
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
     }
 }

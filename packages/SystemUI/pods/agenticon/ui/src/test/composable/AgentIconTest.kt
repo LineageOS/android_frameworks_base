@@ -50,7 +50,6 @@ import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AvailableUi
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.iconSceneViewModel
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
@@ -165,7 +164,7 @@ class AgentIconTest : SysuiTestCase() {
                     uiBackgroundCoroutineContext = backgroundCoroutineContext,
                 )
                 .StateIconOnlyContent(
-                    viewModel = kosmos.iconSceneViewModel,
+                    viewModel = kosmos.agentIconViewModel,
                     location = location,
                     iconColor = Color.Black,
                     modifier = Modifier.fillMaxSize(),

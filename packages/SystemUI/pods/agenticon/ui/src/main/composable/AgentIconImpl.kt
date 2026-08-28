@@ -45,7 +45,6 @@ import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.statusbar.ui.common.composable.StatusBarDimensions
@@ -68,12 +67,7 @@ constructor(
         onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
         modifier: Modifier,
     ) {
-        RegisterSurfaceWithLifecycle(
-            key = viewModel,
-            location = location,
-            registerSurface = viewModel::registerSurface,
-            unregisterSurface = viewModel::unregisterSurface,
-        )
+        RegisterSurfaceWithLifecycle(viewModel = viewModel, location = location)
         AgentUi(
             viewModel = viewModel,
             location = location,
@@ -89,19 +83,14 @@ constructor(
 
     @Composable
     override fun StateIconOnlyContent(
-        viewModel: IconSceneViewModel,
+        viewModel: AgentIconViewModel,
         location: AgentIconLocation,
         iconColor: Color,
         modifier: Modifier,
     ) {
-        RegisterSurfaceWithLifecycle(
-            key = viewModel,
-            location = location,
-            registerSurface = viewModel::registerSurface,
-            unregisterSurface = viewModel::unregisterSurface,
-        )
+        RegisterSurfaceWithLifecycle(viewModel = viewModel, location = location)
         AgentIconContent(
-            viewModel = viewModel,
+            viewModel = viewModel.iconSceneViewModel,
             location = location,
             iconColor = iconColor,
             insetStart = 0.dp,
@@ -115,14 +104,12 @@ constructor(
 
 @Composable
 private fun RegisterSurfaceWithLifecycle(
-    key: Any,
+    viewModel: AgentIconViewModel,
     location: AgentIconLocation,
-    registerSurface: (AgentIconLocation) -> Unit,
-    unregisterSurface: (AgentIconLocation) -> Unit,
 ) {
-    DisposableEffectWithLifecycle(key, location) {
-        registerSurface(location)
-        onDispose { unregisterSurface(location) }
+    DisposableEffectWithLifecycle(viewModel, location) {
+        viewModel.registerSurface(location)
+        onDispose { viewModel.unregisterSurface(location) }
     }
 }
 

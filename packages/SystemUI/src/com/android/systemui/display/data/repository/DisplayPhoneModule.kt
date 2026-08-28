@@ -16,7 +16,9 @@
 
 package com.android.systemui.display.data.repository
 
+import android.view.Display
 import com.android.app.displaylib.PerDisplayRepository
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.display.dagger.ReferenceSysUIDisplaySubcomponent
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
@@ -34,5 +36,15 @@ object DisplayPhoneModule {
     ): PerDisplayRepository<ReferenceSysUIDisplaySubcomponent> {
         return perDisplaySubcomponentRepository
             as PerDisplayRepository<ReferenceSysUIDisplaySubcomponent>
+    }
+
+    @Provides
+    @SysUISingleton
+    fun agentIconViewModel(
+        displayPhoneSubcomponentRepo: PerDisplayRepository<ReferenceSysUIDisplaySubcomponent>
+    ): AgentIconViewModel {
+        // TODO(b/514312074): Provide main display viewModel until true multi-display support is
+        //     implemented.
+        return displayPhoneSubcomponentRepo[Display.DEFAULT_DISPLAY]!!.agentIconViewModel
     }
 }

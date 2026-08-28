@@ -24,6 +24,8 @@ import android.view.Display
 import android.view.mockIWindowManager
 import com.android.app.displaylib.fakes.FakePerDisplayRepository
 import com.android.systemui.SysUICutoutProvider
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.configurationState
 import com.android.systemui.decor.dagger.ReferenceSystemDecorationsSubcomponentRepository
@@ -149,6 +151,7 @@ fun Kosmos.createFakeDisplaySubcomponent(
     sharedSystemStatusIconCache: () -> SharedSystemStatusIconCache = {
         this.sharedSystemStatusIconCache
     },
+    agentIconViewModel: () -> AgentIconViewModel = { this.agentIconViewModel },
 ): ReferenceSysUIDisplaySubcomponent {
     return object : ReferenceSysUIDisplaySubcomponent {
         override val displayCoroutineScope: CoroutineScope
@@ -233,6 +236,9 @@ fun Kosmos.createFakeDisplaySubcomponent(
 
         override val statusBarRootFactory: StatusBarRootFactory
             get() = statusBarRootFactory()
+
+        override val agentIconViewModel: AgentIconViewModel
+            get() = agentIconViewModel()
 
         override val statusBarWindowStateRepository: StatusBarWindowStatePerDisplayRepository
             get() = statusBarWindowStateRepository()

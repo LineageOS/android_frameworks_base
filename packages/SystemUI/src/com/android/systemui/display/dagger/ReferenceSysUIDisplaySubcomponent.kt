@@ -16,6 +16,7 @@
 
 package com.android.systemui.display.dagger
 
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.decor.dagger.ReferenceSystemDecorationsSubcomponentRepository
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarComponent
@@ -50,6 +51,8 @@ interface ReferenceSysUIDisplaySubcomponent : SystemUIDisplaySubcomponent {
     @get:DisplayAware val statusBarLongPressGestureDetector: StatusBarLongPressGestureDetector
 
     @get:DisplayAware val statusBarRootFactory: StatusBarRootFactory
+
+    @get:DisplayAware val agentIconViewModel: AgentIconViewModel
 
     @get:DisplayAware val statusBarWindowStateRepository: StatusBarWindowStatePerDisplayRepository
 

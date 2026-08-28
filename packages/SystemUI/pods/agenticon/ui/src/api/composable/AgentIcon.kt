@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
 /** Interface for the AgentIcon UI composer. */
 interface AgentIcon {
@@ -62,7 +61,7 @@ interface AgentIcon {
     fun StateIconOnlyContent(
         // Important: Do not add default values for these parameters. Default values cause a runtime
         // error because of the interface / implementation split.
-        viewModel: IconSceneViewModel,
+        viewModel: AgentIconViewModel,
         location: AgentIconLocation,
         iconColor: Color,
         modifier: Modifier,

@@ -37,7 +37,6 @@ val Kosmos.agentIconViewModelHelper by Kosmos.Fixture {
 val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     IconSceneViewModelImpl(
         interactor = iconSceneInteractor,
-        agentIconUiStateInteractor = agentIconUiStateInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
         egressInteractor = agentEgressInteractor,
         eventLogger = agentIconEventLogger,

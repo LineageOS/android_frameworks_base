@@ -107,7 +107,7 @@ import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.clock.ClockModernizationShadeHeader
 import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.common.ui.compose.byLayoutId
@@ -224,8 +224,7 @@ fun ContentScope.CollapsedShadeHeader(
 
     val textColor = ShadeHeader.Colors.textColor
 
-    val agentIconSceneViewModel =
-        viewModel.agentIconSceneViewModel.takeIf { StatusBarAgentIcon.isEnabled }
+    val agentIconViewModel = viewModel.agentIconViewModel.takeIf { StatusBarAgentIcon.isEnabled }
 
     // This layout assumes it is globally positioned at (0, 0) and is the same size as the screen.
     CutoutAwareShadeHeader(
@@ -239,11 +238,11 @@ fun ContentScope.CollapsedShadeHeader(
                     Modifier.padding(horizontal = horizontalPadding)
                         .layoutId(ShadeHeader.LayoutId.StartContent),
             ) {
-                if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
+                if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
                     AgentIcon(
                         viewModel = viewModel,
                         location = AgentIconLocation.SHADE,
-                        agentIconSceneViewModel = agentIconSceneViewModel,
+                        agentIconViewModel = agentIconViewModel,
                         textColor = textColor,
                         modifier =
                             Modifier.element(ShadeHeader.Elements.AgentIcon)
@@ -343,8 +342,7 @@ fun ContentScope.ExpandedShadeHeader(
 
     val textColor = ShadeHeader.Colors.textColor
 
-    val agentIconSceneViewModel =
-        viewModel.agentIconSceneViewModel.takeIf { StatusBarAgentIcon.isEnabled }
+    val agentIconViewModel = viewModel.agentIconViewModel.takeIf { StatusBarAgentIcon.isEnabled }
 
     Box(modifier = modifier.sysuiResTag(ShadeHeader.TestTags.Root)) {
         if (viewModel.isPrivacyChipVisible) {
@@ -371,13 +369,11 @@ fun ContentScope.ExpandedShadeHeader(
                     contents =
                         listOf(
                             {
-                                if (
-                                    StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null
-                                ) {
+                                if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
                                     AgentIcon(
                                         viewModel = viewModel,
                                         location = AgentIconLocation.QUICK_SETTINGS,
-                                        agentIconSceneViewModel = agentIconSceneViewModel,
+                                        agentIconViewModel = agentIconViewModel,
                                         textColor = textColor,
                                         modifier =
                                             Modifier.element(ShadeHeader.Elements.AgentIcon)
@@ -470,7 +466,7 @@ fun ContentScope.ExpandedShadeHeader(
                             modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
                         )
                     }
-                    if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
+                    if (StatusBarAgentIcon.isEnabled && agentIconViewModel != null) {
                         // We use defaultMinSize + wrapContentSize modifiers instead of
                         // minimumInteractiveComponentSize because of a known issue in which it
                         // could add extra translation: ag/38908383.
@@ -485,7 +481,7 @@ fun ContentScope.ExpandedShadeHeader(
                             AgentIcon(
                                 viewModel = viewModel,
                                 location = AgentIconLocation.QUICK_SETTINGS,
-                                agentIconSceneViewModel = agentIconSceneViewModel,
+                                agentIconViewModel = agentIconViewModel,
                                 textColor = textColor,
                                 modifier =
                                     Modifier.element(ShadeHeader.Elements.AgentIcon)
@@ -888,12 +884,12 @@ private fun ContentScope.Clock(
 private fun AgentIcon(
     viewModel: ShadeHeaderViewModel,
     location: AgentIconLocation,
-    agentIconSceneViewModel: IconSceneViewModel,
+    agentIconViewModel: AgentIconViewModel,
     textColor: Color,
     modifier: Modifier = Modifier,
 ) {
     viewModel.agentIconComposer.StateIconOnlyContent(
-        viewModel = agentIconSceneViewModel,
+        viewModel = agentIconViewModel,
         location = location,
         iconColor = textColor,
         modifier = modifier,

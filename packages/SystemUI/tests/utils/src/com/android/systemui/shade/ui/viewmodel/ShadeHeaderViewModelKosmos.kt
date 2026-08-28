@@ -18,7 +18,7 @@ package com.android.systemui.shade.ui.viewmodel
 
 import android.content.applicationContext
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
-import com.android.systemui.agenticon.ui.viewmodel.iconSceneViewModelImpl
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.clock.domain.interactor.clockInteractor
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
@@ -67,7 +67,7 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by Kosmos.F
                 dualShadeEducationInteractor = dualShadeEducationInteractor,
                 desktopInteractor = desktopInteractor,
                 agentIconComposer = agentIconComposer,
-                agentIconSceneViewModel = iconSceneViewModelImpl,
+                agentIconViewModel = agentIconViewModel,
                 systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
                 systemBarUtilsState = systemBarUtilsState,
                 collapsedShadeHeaderStatusIconBlocklistInteractor =
