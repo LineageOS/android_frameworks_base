@@ -13,6 +13,8 @@ android_test {
     static_libs: [
         "androidx.test.rules",
         "androidx.test.core",
+        "flag-junit",
+        "android.hardware.usb.flags-aconfig-java",
     ],
     platform_apis: true,
 }

@@ -19,11 +19,15 @@ import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.hardware.usb.flags.Flags;
 import android.os.Build;
 import android.os.FileUtils;
 import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import androidx.test.InstrumentationRegistry;
@@ -36,6 +40,7 @@ import org.junit.After;
 import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -52,6 +57,9 @@ import java.io.OutputStream;
 @RunWith(AndroidJUnit4.class)
 public class MtpDatabaseTest {
     private static final String TAG = MtpDatabaseTest.class.getSimpleName();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final Context mContext = InstrumentationRegistry.getContext();
 
@@ -313,5 +321,109 @@ public class MtpDatabaseTest {
         numObj = mMtpDatabase.getNumObjects(SCND_STORAGE_ID, 0, 0xFFFFFFFF);
         Assert.assertTrue(
                 "Fail to get objects in 2nd storage, object numbers = " + numObj, numObj >= 0);
+    }
+
+    private void runFormatParameterLeakTest(boolean expectPngDescription,
+            boolean expectTxtDescription) throws IOException {
+        logMethodName();
+        final String baseTestDirStr = mMainStorageDir.getPath() + "/TestFormatLeak";
+        int baseHandle = mMtpDatabase.beginSendObject(baseTestDirStr,
+                MtpConstants.FORMAT_ASSOCIATION, 0, MAIN_STORAGE_ID);
+        File baseDir = new File(baseTestDirStr);
+        baseDir.mkdirs();
+
+        final File pngFile = new File(baseDir, "test.png");
+        final File txtFile = new File(baseDir, "test.txt");
+
+        int handlePng = mMtpDatabase.beginSendObject(pngFile.getPath(),
+                MtpConstants.FORMAT_PNG, baseHandle, MAIN_STORAGE_ID);
+        writeNewFileFromByte(pngFile, createPngRawData(16, 16));
+
+        int handleTxt = mMtpDatabase.beginSendObject(txtFile.getPath(),
+                MtpConstants.FORMAT_TEXT, baseHandle, MAIN_STORAGE_ID);
+        writeNewFile(txtFile);
+
+        // Fetch properties for the directory, depth=1
+        MtpPropertyList ret = mMtpDatabase.getObjectPropertyList(
+                baseHandle, 0, 0xffffffff, 0, 1);
+
+        Assert.assertNotNull(ret);
+        try {
+            java.lang.reflect.Method getCodeMethod = ret.getClass()
+                    .getDeclaredMethod("getCode");
+            getCodeMethod.setAccessible(true);
+            int code = (int) getCodeMethod.invoke(ret);
+            Assert.assertEquals(MtpConstants.RESPONSE_OK, code);
+
+            java.lang.reflect.Method getObjectHandles = ret.getClass()
+                    .getDeclaredMethod("getObjectHandles");
+            getObjectHandles.setAccessible(true);
+            int[] handles = (int[]) getObjectHandles.invoke(ret);
+
+            java.lang.reflect.Method getPropertyCodes = ret.getClass()
+                    .getDeclaredMethod("getPropertyCodes");
+            getPropertyCodes.setAccessible(true);
+            int[] props = (int[]) getPropertyCodes.invoke(ret);
+
+            java.lang.reflect.Method getLongValues = ret.getClass()
+                    .getDeclaredMethod("getLongValues");
+            getLongValues.setAccessible(true);
+            long[] values = (long[]) getLongValues.invoke(ret);
+
+            boolean foundPngFormat = false;
+            boolean foundTxtFormat = false;
+            boolean foundPngDescription = false;
+            boolean foundTxtDescription = false;
+
+            for (int i = 0; i < props.length; i++) {
+                if (handles[i] == handlePng) {
+                    if (props[i] == MtpConstants.PROPERTY_OBJECT_FORMAT) {
+                        Assert.assertEquals("PNG Format should match",
+                                MtpConstants.FORMAT_PNG, values[i]);
+                        foundPngFormat = true;
+                    } else if (props[i] == MtpConstants.PROPERTY_DESCRIPTION) {
+                        foundPngDescription = true;
+                    }
+                } else if (handles[i] == handleTxt) {
+                    if (props[i] == MtpConstants.PROPERTY_OBJECT_FORMAT) {
+                        Assert.assertEquals("TXT Format should not leak",
+                                MtpConstants.FORMAT_TEXT, values[i]);
+                        foundTxtFormat = true;
+                    } else if (props[i] == MtpConstants.PROPERTY_DESCRIPTION) {
+                        foundTxtDescription = true;
+                    }
+                }
+            }
+
+            Assert.assertTrue("Test didn't find PNG Format property", foundPngFormat);
+            Assert.assertTrue("Test didn't find TXT Format property", foundTxtFormat);
+
+            Assert.assertEquals("PNG PROPERTY_DESCRIPTION presence mismatch",
+                    expectPngDescription, foundPngDescription);
+            Assert.assertEquals("TXT PROPERTY_DESCRIPTION presence mismatch",
+                    expectTxtDescription, foundTxtDescription);
+        } catch (Exception e) {
+            Assert.fail("Reflection failed: " + e.getMessage());
+        }
+    }
+
+    @Test
+    @SmallTest
+    @EnableFlags(
+        Flags.FLAG_ENABLE_MTP_PARAMETER_LEAK_FIX)
+    public void testGetObjectPropertyList_formatParameterLeak_enabled() throws IOException {
+        // With fix enabled, PNG should include image-specific PROPERTY_DESCRIPTION,
+        // and TXT shouldn't.
+        runFormatParameterLeakTest(true, false);
+    }
+
+    @Test
+    @SmallTest
+    @DisableFlags(
+        Flags.FLAG_ENABLE_MTP_PARAMETER_LEAK_FIX)
+    public void testGetObjectPropertyList_formatParameterLeak_disabled() throws IOException {
+        // With fix disabled, the directory FORMAT_ASSOCIATION format leaks,
+        // meaning PNG misses its PROPERTY_DESCRIPTION because it's treated as a directory.
+        runFormatParameterLeakTest(false, false);
     }
 }
