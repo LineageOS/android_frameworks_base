@@ -20,6 +20,7 @@ import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE
 import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE_CLOCK_DESCRIPTION;
 import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE_GENERAL_CLOCK;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.backup.BackupRestoreEventLogger;
 
@@ -84,6 +85,28 @@ public class CustomizationEventLoggerTest {
         mEventLogger.onNoClockToBackup();
 
         verify(mMockLogger).logItemsBackedUp(DATA_TYPE_GENERAL_CLOCK, 0);
+    }
+
+    @Test
+    public void testOnClockManagerNotAvailable_duringBackup_logsBackupFailure() {
+        when(mMockLogger.getOperationType())
+                .thenReturn(android.app.backup.BackupAnnotations.OperationType.BACKUP);
+
+        mEventLogger.onClockManagerNotAvailable();
+
+        verify(mMockLogger)
+                .logItemsBackupFailed(DATA_TYPE_GENERAL_CLOCK, 1, "ClockManager is null");
+    }
+
+    @Test
+    public void testOnClockManagerNotAvailable_duringRestore_logsRestoreFailure() {
+        when(mMockLogger.getOperationType())
+                .thenReturn(android.app.backup.BackupAnnotations.OperationType.RESTORE);
+
+        mEventLogger.onClockManagerNotAvailable();
+
+        verify(mMockLogger)
+                .logItemsRestoreFailed(DATA_TYPE_GENERAL_CLOCK, 1, "ClockManager is null");
     }
 
     @Test

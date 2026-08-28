@@ -133,6 +133,22 @@ public class CustomizationBackupAgentTest {
     }
 
     @Test
+    public void testOnFullBackup_nullClockManager_logsErrorAndReturns() throws Exception {
+        injectField(mAgent, "mClockManager", null);
+
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        assertThat(mBackedUpFiles).isEmpty();
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getErrors()).containsKey("ClockManager is null");
+    }
+
+    @Test
     public void testOnFullBackup_withChangedClock_backsUpDescriptionAndAssets() throws Exception {
         // Setup: Clock has changed (Last ID = null, Current ID = "clock_id")
         when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
@@ -209,6 +225,25 @@ public class CustomizationBackupAgentTest {
         assertThat(result.getFailCount()).isEqualTo(1);
         assertThat(result.getErrors())
                 .containsKey("XmlPullParserException: No START_TAG found in XML");
+    }
+
+    @Test
+    public void testOnRestoreFinished_nullClockManager_logsErrorAndReturns() throws Exception {
+        BackupRestoreEventLogger restoreLogger =
+                new BackupRestoreEventLogger(BackupAnnotations.OperationType.RESTORE);
+        mEventLogger = new CustomizationEventLogger(restoreLogger);
+        injectField(mAgent, "mEventLogger", mEventLogger);
+        injectField(mAgent, "mClockManager", null);
+
+        mAgent.onRestoreFinished();
+
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getErrors()).containsKey("ClockManager is null");
     }
 
     @Test
