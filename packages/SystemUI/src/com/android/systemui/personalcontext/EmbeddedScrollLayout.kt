@@ -29,13 +29,16 @@ import android.widget.FrameLayout
  * velocities to clients. Only supports one nested scroll axis at a time.
  */
 class EmbeddedScrollLayout(context: Context, clientInfo: InsightSurfaceClientInfo) :
-    FrameLayout(context), ClientInfoListener {
+    FrameLayout(context), VisualizerContainer {
+
+    override val scrollsHorizontally: Boolean
+        get() = false
 
     private val touchHelper =
         NestedScrollTouchHelper(
             hostView = this,
             clientInfo = clientInfo,
-            canHostScrollHorizontally = { false },
+            canHostScrollHorizontally = { scrollsHorizontally },
         )
 
     override fun onClientInfoUpdated(clientInfo: InsightSurfaceClientInfo) {

@@ -74,6 +74,7 @@ constructor(
     private val layoutEngine: VisualizerLayoutEngine,
 ) : Service() {
 
+    // TODO(b/553756215): refactor this data class
     internal data class ActiveSession(
         val scvh: SurfaceControlViewHost,
         var clientInfo: InsightSurfaceClientInfo,
@@ -81,12 +82,23 @@ constructor(
         val eventCallback: IVisualizationEventCallback?,
         val windowContext: Context,
         var lastHints: List<ContextHintWrapper>? = null,
-        var currentRemoteViews: RemoteViews? = null,
         var currentInteractionHandler: RemoteViews.InteractionHandler? = null,
         val understanderComponentId: UUID? = null,
         var understanderDeathRecipient: IBinder.DeathRecipient? = null,
         var clientDeathRecipient: IBinder.DeathRecipient? = null,
-    )
+    ) {
+        val rootFrame: ViewGroup?
+            get() = scvh.view as? ViewGroup
+
+        val container: VisualizerContainer?
+            get() = rootFrame?.getChildAt(0) as? VisualizerContainer
+
+        val currentInflatedView: View?
+            get() = container?.contentView
+
+        val isCurrentlyHorizontal: Boolean
+            get() = container?.scrollsHorizontally == true
+    }
 
     @VisibleForTesting internal val activeSessions = HashMap<UUID, ActiveSession>()
 
@@ -232,21 +244,46 @@ constructor(
         remoteViews: RemoteViews,
         interactionHandler: RemoteViews.InteractionHandler,
     ) {
-        val rootView = session.scvh.view as? ViewGroup ?: return
-        session.currentRemoteViews = remoteViews
+        val rootFrame = session.rootFrame ?: return
         session.currentInteractionHandler = interactionHandler
+
+        // Attempt to update the RemoteViews using reapply if possible to preserve UI state, such as
+        // scrolling.
+        var reapplied = false
         val inflatedView =
-            try {
-                remoteViews.apply(session.windowContext, rootView, interactionHandler)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed applying third-party RemoteViews for clientId=$clientId", e)
-                removeAndCleanUpSession(
-                    clientId,
-                    reason = "RemoteViews apply failed: ${e.message}",
-                    hostInitiated = true,
-                )
-                return
-            }
+            session.currentInflatedView
+                ?.takeIf { remoteViews.canRecycleView(it) }
+                ?.let { currentView ->
+                    runCatching {
+                            remoteViews.reapply(
+                                session.windowContext,
+                                currentView,
+                                interactionHandler,
+                            )
+                            reapplied = true
+                            currentView
+                        }
+                        .onFailure { e ->
+                            Log.w(
+                                TAG,
+                                "RemoteViews.reapply failed for clientId=$clientId, falling back to full apply",
+                                e,
+                            )
+                        }
+                        .getOrNull()
+                }
+                ?: try {
+                    remoteViews.apply(session.windowContext, rootFrame, interactionHandler)
+                } catch (e: Exception) {
+                    Log.e(TAG, "RemoteViews.apply failed for clientId=$clientId", e)
+                    removeAndCleanUpSession(
+                        clientId,
+                        reason = "RemoteViews.apply failed: ${e.message}",
+                        hostInitiated = true,
+                    )
+                    return
+                }
+
         bindLongClickListeners(inflatedView, clientId, session)
         val layoutResult =
             layoutEngine.computeLayout(
@@ -255,15 +292,26 @@ constructor(
                 clientHeightSpec = session.clientInfo.measureSpecHeight,
             )
 
-        val contentView =
-            wrapContentView(
-                context = session.windowContext,
-                clientInfo = session.clientInfo,
-                inflatedView = inflatedView,
-                result = layoutResult,
-            )
-        rootView.removeAllViews()
-        rootView.addView(contentView)
+        // Only wrap the inflated RemoteViews in a container if reapply was not possible or the new
+        // view has crossed the threshold for needing horizontal scrolling.
+        val needContainerWrap =
+            !reapplied || (session.isCurrentlyHorizontal != layoutResult.needsHorizontalScroll)
+
+        val contentView: View =
+            if (needContainerWrap) {
+                session.container?.containerView?.removeView(inflatedView)
+                rootFrame.removeAllViews()
+                wrapContentView(
+                        context = session.windowContext,
+                        clientInfo = session.clientInfo,
+                        inflatedView = inflatedView,
+                        result = layoutResult,
+                    )
+                    .also { newContainer -> rootFrame.addView(newContainer) }
+            } else {
+                inflatedView.layoutParams = layoutResult.childLayoutParams
+                session.container!!.containerView
+            }
 
         // Measure and layout surface to calculated size.
         val finalWidthSpec =
@@ -293,27 +341,36 @@ constructor(
         // RemoteViews binds its actions using this tag.
         val pendingIntent =
             view.getTag(com.android.internal.R.id.pending_intent_tag) as? PendingIntent
-        pendingIntent?.intent?.apply {
-            if (!hasExtra(VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION)) {
-                return@apply
-            }
-            getParcelableExtra(
+        val longClickAction =
+            pendingIntent
+                ?.intent
+                ?.takeIf { it.hasExtra(VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION) }
+                ?.getParcelableExtra(
                     VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION,
                     VisualizerViewAction::class.java,
                 )
-                ?.apply {
-                    view.setOnLongClickListener { v ->
-                        Log.d(TAG, "onLongClick triggered on view=${v.id}")
-                        executeVisualizerAction(
-                            clientId,
-                            session.clientInfo,
-                            session.understanderComponentId,
-                            this,
-                            actionType = "long click",
-                        )
-                        true
-                    }
+
+        if (longClickAction != null) {
+            view.setOnLongClickListener { v ->
+                Log.d(TAG, "onLongClick triggered on view=${v.id}")
+                try {
+                    executeVisualizerAction(
+                        clientId,
+                        session.clientInfo,
+                        session.understanderComponentId,
+                        longClickAction,
+                        actionType = "long click",
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to executeVisualizerAction for long click", e)
                 }
+                true
+            }
+        } else if (view.hasOnClickListeners() || view.isLongClickable) {
+            // Remove long click listener if the RemoteViews.reapply was used and the long click
+            // action was removed.
+            view.setOnLongClickListener(null)
+            view.isLongClickable = false
         }
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
@@ -550,10 +607,8 @@ constructor(
 
         val newClientInfo = session.clientInfo.createInfoFromUpdate(update)
         session.clientInfo = newClientInfo
-        val rootFrame = session.scvh.view as? ViewGroup
-        rootFrame?.setBackgroundColor(newClientInfo.backgroundColor.toArgb())
-        val listener = rootFrame?.getChildAt(0) as? ClientInfoListener
-        listener?.onClientInfoUpdated(newClientInfo)
+        session.rootFrame?.setBackgroundColor(newClientInfo.backgroundColor.toArgb())
+        session.container?.onClientInfoUpdated(newClientInfo)
 
         val requiresNewRemoteViews =
             // Ask for a new RemoteViews for width/height in case the visualizer may want a new
