@@ -182,8 +182,8 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
     }
 
     /**
-     * @return {@code true} if the given request represents a TO_FRONT transition from Recents
-     * for a Task previously in PiP mode.
+     * @return {@code true} if the request is a TO_FRONT transition from Recents for a task
+     * in PiP, and is not being launched into split-screen.
      */
     private boolean isExitPipFromRecents(@NonNull TransitionRequestInfo request) {
         if (!Flags.enablePipOnAnyAppSwitch()
@@ -191,10 +191,19 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 || mPipTransitionState.getPipTaskInfo() == null) {
             return false;
         }
+
         final ActivityManager.RunningTaskInfo task = request.getTriggerTask();
-        return request.getType() == TRANSIT_TO_FRONT
-                && task != null
-                && task.getTaskId() == mPipTransitionState.getPipTaskInfo().taskId;
+        if (task == null || request.getType() != TRANSIT_TO_FRONT
+                || task.getTaskId() != mPipTransitionState.getPipTaskInfo().taskId) {
+            return false;
+        }
+        // Do not intercept if this task is being launched into split-screen
+        if (mSplitScreenControllerOptional.isPresent()
+                && mSplitScreenControllerOptional.get().isLaunchToSplit(task)) {
+            return false;
+        }
+
+        return true;
     }
 
     @Override
