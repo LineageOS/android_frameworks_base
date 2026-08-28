@@ -4335,9 +4335,12 @@ class Task extends TaskFragment {
         out.attributeInt(null, ATTR_PREV_AFFILIATION, mPrevAffiliateTaskId);
         out.attributeInt(null, ATTR_NEXT_AFFILIATION, mNextAffiliateTaskId);
         out.attributeInt(null, ATTR_CALLING_UID, mCallingUid);
-        out.attribute(null, ATTR_CALLING_PACKAGE, mCallingPackage == null ? "" : mCallingPackage);
-        out.attribute(null, ATTR_CALLING_FEATURE_ID,
-                mCallingFeatureId == null ? "" : mCallingFeatureId);
+        if (mCallingPackage != null) {
+            out.attribute(null, ATTR_CALLING_PACKAGE, mCallingPackage);
+        }
+        if (mCallingFeatureId != null) {
+            out.attribute(null, ATTR_CALLING_FEATURE_ID, mCallingFeatureId);
+        }
         out.attributeInt(null, ATTR_RESIZE_MODE, mResizeMode);
         out.attributeBoolean(null, ATTR_SUPPORTS_PICTURE_IN_PICTURE, mSupportsPictureInPicture);
         if (mLastNonFullscreenBounds != null) {
@@ -4417,7 +4420,7 @@ class Task extends TaskFragment {
         int prevTaskId = INVALID_TASK_ID;
         int nextTaskId = INVALID_TASK_ID;
         int callingUid = -1;
-        String callingPackage = "";
+        String callingPackage = null;
         String callingFeatureId = null;
         int resizeMode = RESIZE_MODE_FORCE_RESIZEABLE;
         boolean supportsPictureInPicture = false;
@@ -4500,11 +4503,17 @@ class Task extends TaskFragment {
                 case ATTR_CALLING_UID:
                     callingUid = Integer.parseInt(attrValue);
                     break;
+                // Older versions serialized null callingPackage / callingFeatureId as "".
+                // Skip empty strings to maintain backward compatibility.
                 case ATTR_CALLING_PACKAGE:
-                    callingPackage = attrValue;
+                    if (!attrValue.isEmpty()) {
+                        callingPackage = attrValue;
+                    }
                     break;
                 case ATTR_CALLING_FEATURE_ID:
-                    callingFeatureId = attrValue;
+                    if (!attrValue.isEmpty()) {
+                        callingFeatureId = attrValue;
+                    }
                     break;
                 case ATTR_RESIZE_MODE:
                     resizeMode = Integer.parseInt(attrValue);
