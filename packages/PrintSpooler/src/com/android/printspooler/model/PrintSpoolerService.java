@@ -545,7 +545,8 @@ public final class PrintSpoolerService extends Service {
     }
 
     // Stats Logging
-    private void logPrintJobFinalState(PrinterId printerId, PrintJobInfo printJob) {
+    private void logPrintJobFinalState(PrinterId printerId, PrintJobInfo printJob,
+            boolean isAbandoned) {
         final ComponentName service = (printerId == null) ? null : printerId.getServiceName();
         if (service == null) {
             // We don't know what to do without an identifiable service.
@@ -589,7 +590,8 @@ public final class PrintSpoolerService extends Service {
                                            duplexMode,
                                            docType,
                                            savedPdf,
-                                           pageCount);
+                                           pageCount,
+                                           isAbandoned);
 
     }
 
@@ -619,6 +621,8 @@ public final class PrintSpoolerService extends Service {
                 Slog.i(LOG_TAG, "[STATE CHANGED] " + printJob);
 
                 MetricsLogger.histogram(this, PRINT_JOB_STATE_HISTO, state);
+                final boolean isPreviewDismissal = (oldState == PrintJobInfo.STATE_CREATED
+                        && state == PrintJobInfo.STATE_CANCELED);
                 switch (state) {
                     case PrintJobInfo.STATE_COMPLETED:
                     case PrintJobInfo.STATE_CANCELED:
@@ -640,7 +644,7 @@ public final class PrintSpoolerService extends Service {
                     case PrintJobInfo.STATE_FAILED: {
                         PrinterId printerId = printJob.getPrinterId();
                         if (printerId != null) {
-                            logPrintJobFinalState(printerId, printJob);
+                            logPrintJobFinalState(printerId, printJob, isPreviewDismissal);
                             ComponentName service = printerId.getServiceName();
                             if (!hasActivePrintJobsForServiceLocked(service)) {
                                 sendOnAllPrintJobsForServiceHandled(service);

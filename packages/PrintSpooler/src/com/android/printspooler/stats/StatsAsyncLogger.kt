@@ -263,6 +263,7 @@ object StatsAsyncLogger {
         docType: Int,
         savedPdf: Boolean,
         pageCount: Int,
+        isAbandoned: Boolean = false,
     ): Boolean {
         if (!logging) {
             return false
@@ -271,7 +272,11 @@ object StatsAsyncLogger {
             Log.d(TAG, "Logging PrintJob event")
         }
 
-        val finalState = InternalFinalStatePrintJobEvent.from(finalJobState)
+        val finalState = if (isAbandoned) {
+            InternalFinalStatePrintJobEvent.ABANDONED
+        } else {
+            InternalFinalStatePrintJobEvent.from(finalJobState)
+        }
         val colorMode = InternalColorModePrintJobEvent.from(colorModeMask)
         val size = InternalMediaSizePrintJobEvent.from(mediaSize?.getId() ?: null)
         val duplexMode = InternalDuplexModePrintJobEvent.from(duplexModeMask)
@@ -835,6 +840,11 @@ object StatsAsyncLogger {
         FAILED(
             PrintJobInfo.STATE_FAILED,
             PrintSpoolerStatsLog.FRAMEWORK_PRINT_JOB__FINAL_STATE__FRAMEWORK_PRINT_JOB_RESULT_FAILED,
+        ),
+        ABANDONED(
+            null,
+            PrintSpoolerStatsLog
+                .FRAMEWORK_PRINT_JOB__FINAL_STATE__FRAMEWORK_PRINT_JOB_RESULT_ABANDONED,
         ),
         UNSPECIFIED(
             null,
