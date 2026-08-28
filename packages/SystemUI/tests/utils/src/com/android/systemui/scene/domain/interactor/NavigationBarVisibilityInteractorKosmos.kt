@@ -17,12 +17,13 @@
 package com.android.systemui.scene.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.supervision.domain.interactor.supervisionInteractor
 import com.android.systemui.user.data.repository.userRepository
 
-val Kosmos.navigationBarVisibilityInteractor by
-    Kosmos.Fixture {
-        NavigationBarVisibilityInteractor(
-            userRepository = userRepository,
-            largeScreenSpecificBehaviorInteractor = largeScreenSpecificBehaviorInteractor,
-        )
-    }
+val Kosmos.navigationBarVisibilityInteractor by Kosmos.Fixture {
+    NavigationBarVisibilityInteractor(
+        userRepository = userRepository,
+        largeScreenSpecificBehaviorInteractor = largeScreenSpecificBehaviorInteractor,
+        supervisionInteractor = supervisionInteractor,
+    )
+}

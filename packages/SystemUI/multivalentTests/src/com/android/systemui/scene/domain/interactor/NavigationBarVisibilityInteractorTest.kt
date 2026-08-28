@@ -24,10 +24,13 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_BACK_BUTTON_ON_BOUNCER_FIX
 import com.android.systemui.Flags.FLAG_BACK_BUTTON_ON_BOUNCER_FIX_2
 import com.android.systemui.Flags.FLAG_HIDE_NAVIGATION_BARS_ON_LOCKSCREEN_IF_BOUNCER_HAS_BACK_BUTTON
+import com.android.systemui.Flags.FLAG_SUPERVISION_LOCKSCREEN_SCENE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.supervision.domain.interactor.supervisionInteractor
+import com.android.systemui.supervision.shared.model.LockMode
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
@@ -299,4 +302,36 @@ class NavigationBarVisibilityInteractorTest : SysuiTestCase() {
                 )
                 .isTrue()
         }
+
+    @Test
+    @EnableFlags(FLAG_SUPERVISION_LOCKSCREEN_SCENE)
+    fun shouldBeVisible_supervisionScene_hardLock_returnsFalse() = kosmos.runTest {
+        kosmos.supervisionInteractor.lockMode = LockMode.HARD_LOCK
+        assertThat(
+                underTest.shouldBeVisible(
+                    hasBackAction = false,
+                    sceneKey = Scenes.Supervision,
+                    aodOrDozing = false,
+                    hasAnyEnabledBackHandler = false,
+                    isGestureNavigation = true,
+                )
+            )
+            .isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPERVISION_LOCKSCREEN_SCENE)
+    fun shouldBeVisible_supervisionScene_softLock_gestureNav_returnsTrue() = kosmos.runTest {
+        kosmos.supervisionInteractor.lockMode = LockMode.SOFT_LOCK
+        assertThat(
+                underTest.shouldBeVisible(
+                    hasBackAction = false,
+                    sceneKey = Scenes.Supervision,
+                    aodOrDozing = false,
+                    hasAnyEnabledBackHandler = false,
+                    isGestureNavigation = true,
+                )
+            )
+            .isTrue()
+    }
 }

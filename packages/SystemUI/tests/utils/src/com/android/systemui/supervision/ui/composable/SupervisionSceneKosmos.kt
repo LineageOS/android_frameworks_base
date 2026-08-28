@@ -20,6 +20,7 @@ import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.supervision.domain.interactor.supervisionInteractor
+import com.android.systemui.supervision.ui.viewmodel.SupervisionUserActionsViewModel
 import com.android.systemui.supervision.ui.viewmodel.SupervisionViewModel
 
 val Kosmos.supervisionViewModelFactory by Fixture {
@@ -33,6 +34,17 @@ val Kosmos.supervisionViewModelFactory by Fixture {
     }
 }
 
+val Kosmos.supervisionUserActionsViewModelFactory by Fixture {
+    object : SupervisionUserActionsViewModel.Factory {
+        override fun create(): SupervisionUserActionsViewModel {
+            return SupervisionUserActionsViewModel(supervisionInteractor = supervisionInteractor)
+        }
+    }
+}
+
 val Kosmos.supervisionScene by Fixture {
-    SupervisionScene(viewModelFactory = supervisionViewModelFactory)
+    SupervisionScene(
+        viewModelFactory = supervisionViewModelFactory,
+        actionsViewModelFactory = supervisionUserActionsViewModelFactory,
+    )
 }
