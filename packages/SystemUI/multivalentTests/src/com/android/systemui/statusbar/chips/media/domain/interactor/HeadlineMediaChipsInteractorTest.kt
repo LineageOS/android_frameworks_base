@@ -16,23 +16,20 @@
 
 package com.android.systemui.statusbar.chips.media.domain.interactor
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.headline.shared.HeadlineUmo
-import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.headline.shared.DisableHeadline
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
@@ -45,7 +42,6 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableSceneContainer
-@EnableFlags(StatusBarHeadline.FLAG_NAME)
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
 
@@ -57,7 +53,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chipsById_hasActiveSession_containsInteractor() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
@@ -72,7 +68,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chipsById_sessionBecomesInactive_removed() {
         kosmos.runKairosTest {
             // Add active session
@@ -89,7 +85,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(HeadlineUmo.FLAG_NAME)
+    @DisableHeadline
     fun chipsById_flagDisabled_empty() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
@@ -98,7 +94,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun mediaChipInteractor_showMediaHun_lifecycle() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
@@ -132,7 +128,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun orderedChipIds_matchesSessionOrder() {
         kosmos.runKairosTest {
             val session1 =
@@ -156,7 +152,7 @@ class HeadlineMediaChipsInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME, StatusBarHeadline.FLAG_NAME)
+    @EnableHeadline
     fun showMediaAlertWithExpandable_updatesVisibleHunsLifecycle() {
         kosmos.runKairosTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))

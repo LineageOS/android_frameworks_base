@@ -34,7 +34,6 @@ import com.android.systemui.dump.util.kairos.registerPrintableState
 import com.android.systemui.dump.util.printNested
 import com.android.systemui.dump.util.printSection
 import com.android.systemui.dump.util.println
-import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.ConflatedMutableEvents
@@ -97,7 +96,7 @@ constructor(
         }
 
     private val mediaSessions: State<List<MediaSessionData>> =
-        if (HeadlineUmo.isEnabled) {
+        if (StatusBarHeadline.isEnabled) {
             builder.buildState {
                 snapshotFlowBuilder
                     .snapshotFlow {

@@ -18,7 +18,6 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -28,7 +27,6 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.EnableHeadline
-import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
@@ -40,7 +38,6 @@ import com.android.systemui.media.controls.data.repository.mediaDataRepository
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.shadeTestUtil
@@ -684,7 +681,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun mediaHun_onSwipeUp_removesNotificationCorrectly() {
         testScope.runTest {
             // GIVEN a pinned media HUN
@@ -711,7 +708,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun mediaHun_onSwipeDismiss_removesHunAndChip() {
         testScope.runTest {
             // GIVEN a media HUN
@@ -748,7 +745,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun mediaHun_onTouchDown_pausesTimer() = testScope.runTest {
         // GIVEN a media HUN
         val session = kosmos.fakeMediaSessionModel
@@ -769,7 +766,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun mediaHun_onTouchUp_resumesTimerAndResetsTimeout() = testScope.runTest {
         // GIVEN a media HUN
         val session = kosmos.fakeMediaSessionModel

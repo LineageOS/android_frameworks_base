@@ -16,9 +16,7 @@
 
 package com.android.systemui.media
 
-import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,9 +27,9 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -60,7 +58,7 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
-@EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
+@EnableHeadline
 @SystemUiIntegrationTest
 class SwipeDownToMediaTest : IntegrationTestBase() {
 

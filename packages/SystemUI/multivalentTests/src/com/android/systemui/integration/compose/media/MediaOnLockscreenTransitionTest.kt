@@ -15,9 +15,7 @@
  */
 package com.android.systemui.media
 
-import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.TestableLooper
 import androidx.compose.runtime.Composable
@@ -33,11 +31,11 @@ import androidx.test.filters.SmallTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
-import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.integration.FoldBehavior
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
@@ -86,7 +84,7 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(Flags.FLAG_DUAL_SHADE)
-@EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
+@EnableHeadline
 @SystemUiIntegrationTest
 class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
 

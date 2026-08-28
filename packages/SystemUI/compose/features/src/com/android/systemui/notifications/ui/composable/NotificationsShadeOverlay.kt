@@ -55,6 +55,7 @@ import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
@@ -268,7 +269,7 @@ constructor(
                                         isLockscreenToNotificationShadeTransition,
                                         shadeContainerState,
                                     )
-                            if (Flags.umoHeadsUp()) {
+                            if (StatusBarHeadline.isEnabled) {
                                 Media(
                                     viewModelFactory = viewModel.mediaViewModelFactory,
                                     presentationStyle = MediaPresentationStyle.Default,

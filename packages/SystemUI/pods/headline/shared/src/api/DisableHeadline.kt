@@ -22,7 +22,7 @@ import android.platform.test.annotations.DisableFlags
  * This includes @[DisableFlags] to work with [SetFlagsRule] to enable all aconfig flags required by
  * the feature.
  */
-@DisableFlags(StatusBarHeadline.FLAG_NAME, HeadlineUmo.FLAG_NAME)
+@DisableFlags(StatusBarHeadline.FLAG_NAME)
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.CLASS)
 annotation class DisableHeadline

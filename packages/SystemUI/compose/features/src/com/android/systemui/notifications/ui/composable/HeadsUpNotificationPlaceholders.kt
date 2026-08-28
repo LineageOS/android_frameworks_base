@@ -69,6 +69,7 @@ import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.thenIf
 import com.android.compose.modifiers.width
 import com.android.systemui.Flags
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaCard
 import com.android.systemui.res.R
@@ -296,7 +297,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                 },
     ) {
         val currentMediaAlertVm by rememberUpdatedState(mediaAlertVm)
-        if (Flags.umoHeadsUp() && mediaAlertVm != null) {
+        if (StatusBarHeadline.isEnabled && mediaAlertVm != null) {
             val vm = mediaAlertVm
             // Registers target HUN expandable container in repository when card enters composition,
             // and unregisters it when card leaves composition.

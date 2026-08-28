@@ -108,6 +108,7 @@ import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
@@ -437,7 +438,7 @@ private fun ContentScope.SingleShade(
                             val isTransitioning =
                                 layoutState.isTransitioning(from = Scenes.Gone, to = Scenes.Shade)
                             val isMediaHunActive =
-                                Flags.umoHeadsUp() &&
+                                StatusBarHeadline.isEnabled &&
                                     notificationsPlaceholderViewModel.headsUpMediaAlertViewModel !=
                                         null
                             isTransitioning && isMediaHunActive
@@ -576,7 +577,7 @@ private fun ContentScope.SingleShade(
                                                     )
                                             }
                                         }
-                                        .thenIf(Flags.umoHeadsUp()) {
+                                        .thenIf(StatusBarHeadline.isEnabled) {
                                             Modifier.onPlaced { coordinates ->
                                                     if (
                                                         notificationsPlaceholderViewModel
@@ -594,7 +595,7 @@ private fun ContentScope.SingleShade(
                                                 }
                                         }
 
-                                if (Flags.umoHeadsUp()) {
+                                if (StatusBarHeadline.isEnabled) {
                                     val isMediaHunActive by
                                         remember(notificationsPlaceholderViewModel) {
                                             derivedStateOf {
@@ -636,7 +637,7 @@ private fun ContentScope.SingleShade(
                                         },
                                         canShowMediaSettings = { false },
                                     )
-                                } else { // Flags.umoHeadsUp() is false
+                                } else { // StatusBarHeadline.isEnabled is false
                                     Element(
                                         key = Media.Elements.MediaCarousel,
                                         modifier = mediaModifier,

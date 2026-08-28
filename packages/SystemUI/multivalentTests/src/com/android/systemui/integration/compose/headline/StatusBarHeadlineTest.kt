@@ -17,7 +17,6 @@
 package com.android.systemui.integration.compose.headline
 
 import android.content.applicationContext
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,14 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
-import com.android.systemui.Flags.FLAG_HEADLINE_UMO
-import com.android.systemui.Flags.FLAG_UMO_HEADS_UP
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.ui.composable.headlineComposer
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent
@@ -87,7 +84,7 @@ import org.robolectric.annotation.LooperMode
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
-@EnableFlags(StatusBarHeadline.FLAG_NAME, FLAG_HEADLINE_UMO, FLAG_UMO_HEADS_UP)
+@EnableHeadline
 @SystemUiIntegrationTest
 class StatusBarHeadlineTest : IntegrationTestBase() {
 
