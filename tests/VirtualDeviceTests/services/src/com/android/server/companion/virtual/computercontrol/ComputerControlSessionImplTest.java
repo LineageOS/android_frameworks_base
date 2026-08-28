@@ -830,7 +830,7 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
 
         verify(mNotificationManagerInternal).removeComputerControlFlagFromNotification(
-                mSession.getOwnerPackageName(), NOTIFICATION_ID, USER_ID);
+                mSession.getOwnerPackageName(), NOTIFICATION_TAG, NOTIFICATION_ID, USER_ID);
     }
 
     @Test
