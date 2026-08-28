@@ -1861,7 +1861,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testClearAuditLogs_keyguardLocked_throwsSecurityException() {
+    public void testClearAuditLogs_deviceLocked_throwsSecurityException() {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -1869,7 +1869,7 @@ public class PccSandboxManagerServiceImplTest {
                         eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
 
         assertThrows(
                 SecurityException.class,
@@ -1956,7 +1956,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testSetAuditModeStatus_keyguardLocked_throwsSecurityException() {
+    public void testSetAuditModeStatus_deviceLocked_throwsSecurityException() {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -1964,7 +1964,7 @@ public class PccSandboxManagerServiceImplTest {
                         eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
 
         assertThrows(
                 SecurityException.class,
@@ -2239,7 +2239,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testGetAuditLogData_keyguardLocked_throwsSecurityException() {
+    public void testGetAuditLogData_deviceLocked_throwsSecurityException() {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -2247,7 +2247,7 @@ public class PccSandboxManagerServiceImplTest {
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
 
         assertThrows(
                 SecurityException.class,
@@ -2314,7 +2314,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testExportAuditLogData_keyguardLocked_throwsSecurityException() throws Exception {
+    public void testExportAuditLogData_deviceLocked_throwsSecurityException() throws Exception {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -2322,7 +2322,7 @@ public class PccSandboxManagerServiceImplTest {
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
 
         File exportFile = new File(mAuditLogDirUser1, "export_locked_test.bin");
         ParcelFileDescriptor pfd =
@@ -2453,7 +2453,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testGetAuditLogMetadata_keyguardLocked_throwsSecurityException() throws Exception {
+    public void testGetAuditLogMetadata_deviceLocked_throwsSecurityException() throws Exception {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -2461,7 +2461,7 @@ public class PccSandboxManagerServiceImplTest {
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
 
         assertThrows(
                 SecurityException.class,
