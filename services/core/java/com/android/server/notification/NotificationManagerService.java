@@ -4039,8 +4039,10 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void onPropertiesChanged(@androidx.annotation.NonNull Properties properties) {
-            mNlsCompletionDurationMs = properties.getLong(NLS_COMPLETION_DURATION_MS,
-                    DEFAULT_NLS_COMPLETION_DURATION_MS);
+            if (properties.getKeyset().contains(NLS_COMPLETION_DURATION_MS)) {
+                mNlsCompletionDurationMs = properties.getLong(NLS_COMPLETION_DURATION_MS,
+                        DEFAULT_NLS_COMPLETION_DURATION_MS);
+            }
         }
 
         @SuppressLint("MissingPermission")
