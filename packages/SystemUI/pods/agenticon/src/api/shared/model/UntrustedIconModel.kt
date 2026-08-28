@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.shared.model
 
+import android.animation.ValueAnimator
 import android.annotation.UserIdInt
 import android.content.Context
 import android.graphics.ImageDecoder
@@ -85,5 +86,11 @@ data class UntrustedIconModel(
                 return@withContext null
             }
         }
+    }
+
+    companion object {
+        @JvmStatic
+        val canAnimate: Boolean
+            get() = ValueAnimator.areAnimatorsEnabled()
     }
 }

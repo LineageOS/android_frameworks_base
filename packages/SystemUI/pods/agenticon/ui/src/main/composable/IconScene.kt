@@ -67,6 +67,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
@@ -245,10 +246,10 @@ private fun rememberIconDrawablePainter(
         DisposableEffect(drawable, painter, shouldLoopAnimation) {
             val loadedDrawable = drawable
             var animatedIconJob: Job? = null
-            if (
-                loadedDrawable is Animatable &&
-                    (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce)
-            ) {
+            val animate =
+                (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce) &&
+                    UntrustedIconModel.canAnimate
+            if (loadedDrawable is Animatable && animate) {
                 val animatable = loadedDrawable.toAgentIconAnimatable()
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
@@ -262,11 +263,7 @@ private fun rememberIconDrawablePainter(
                         viewModel = viewModel,
                         location = location,
                     )
-            } else if (
-                loadedDrawable is Animatable &&
-                    viewModel.iconAnimatedAtLeastOnce &&
-                    !shouldLoopAnimation
-            ) {
+            } else if (loadedDrawable is Animatable && !animate) {
                 loadedDrawable.toAgentIconAnimatable().jumpToLastFrame()
             }
             onDispose { animatedIconJob?.cancel() }

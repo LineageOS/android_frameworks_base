@@ -107,7 +107,12 @@ internal fun rememberWhisperBackground(
 
         is WhisperBackground.Custom -> {
             val customBackground = background as WhisperBackground.Custom
-            val loadedDrawable = customBackground.backgroundDrawable
+            val loadedDrawable =
+                if (UntrustedIconModel.canAnimate) {
+                    customBackground.backgroundDrawable
+                } else {
+                    StaticDrawableWrapper(customBackground.backgroundDrawable)
+                }
             val painter = rememberDrawablePainter(loadedDrawable)
             DisposableEffect(painter) {
                 var job: Job? = null
