@@ -636,20 +636,20 @@ public class CachedAppOptimizer {
             DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER;
     @VisibleForTesting final boolean mZramWritebackPerProcessForceEnabled;
     @GuardedBy("mPhenotypeFlagLock")
-    @VisibleForTesting volatile long mZramWritebackWaitSeconds =
-            DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS;
+    @VisibleForTesting volatile long mZramWritebackWaitSeconds;
+    @VisibleForTesting final long mDefaultZramWritebackWaitSeconds;
     @GuardedBy("mPhenotypeFlagLock")
-    @VisibleForTesting volatile long mZramWritebackThresholdKb =
-            DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB;
+    @VisibleForTesting volatile long mZramWritebackThresholdKb;
+    @VisibleForTesting final long mDefaultZramWritebackThresholdKb;
     @GuardedBy("mPhenotypeFlagLock")
-    @VisibleForTesting volatile long mZramWritebackGpuMemThresholdKb =
-            DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB;
+    @VisibleForTesting volatile long mZramWritebackGpuMemThresholdKb;
+    @VisibleForTesting final long mDefaultZramWritebackGpuMemThresholdKb;
     @GuardedBy("mPhenotypeFlagLock")
-    @VisibleForTesting volatile long mZramWritebackDmabufMemThresholdKb =
-            DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB;
+    @VisibleForTesting volatile long mZramWritebackDmabufMemThresholdKb;
+    @VisibleForTesting final long mDefaultZramWritebackDmabufMemThresholdKb;
     @GuardedBy("mPhenotypeFlagLock")
-    @VisibleForTesting volatile int mZramWritebackOomAdj =
-            OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ;
+    @VisibleForTesting volatile int mZramWritebackOomAdj;
+    @VisibleForTesting final int mDefaultZramWritebackOomAdj;
     @GuardedBy("mPhenotypeFlagLock")
     private volatile boolean mUseCompaction = DEFAULT_USE_COMPACTION;
     private volatile boolean mUseFreezer = false; // set to DEFAULT in init()
@@ -743,6 +743,36 @@ public class CachedAppOptimizer {
         mFreezerDebounceTimeout = mDefaultFreezerDebounceTimeout;
         mZramWritebackPerProcessForceEnabled = res.getBoolean(
                 com.android.internal.R.bool.config_zramWritebackPerProcessForceEnabled);
+
+        long waitSeconds = res.getInteger(
+                com.android.internal.R.integer.config_zramWritebackWaitSeconds);
+        mDefaultZramWritebackWaitSeconds = waitSeconds < 0
+                ? DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS : waitSeconds;
+        mZramWritebackWaitSeconds = mDefaultZramWritebackWaitSeconds;
+
+        int oomAdj = res.getInteger(
+                com.android.internal.R.integer.config_zramWritebackOomAdj);
+        mDefaultZramWritebackOomAdj = (oomAdj < 0 || oomAdj > CACHED_APP_MAX_ADJ)
+                ? OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ : oomAdj;
+        mZramWritebackOomAdj = mDefaultZramWritebackOomAdj;
+
+        long thresholdKb = res.getInteger(
+                com.android.internal.R.integer.config_zramWritebackThresholdKb);
+        mDefaultZramWritebackThresholdKb = thresholdKb <= 0
+                ? DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB : thresholdKb;
+        mZramWritebackThresholdKb = mDefaultZramWritebackThresholdKb;
+
+        long gpuMemThresholdKb = res.getInteger(
+                com.android.internal.R.integer.config_zramWritebackGpuMemThresholdKb);
+        mDefaultZramWritebackGpuMemThresholdKb = gpuMemThresholdKb < 0
+                ? DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB : gpuMemThresholdKb;
+        mZramWritebackGpuMemThresholdKb = mDefaultZramWritebackGpuMemThresholdKb;
+
+        long dmabufMemThresholdKb = res.getInteger(
+                com.android.internal.R.integer.config_zramWritebackDmabufMemThresholdKb);
+        mDefaultZramWritebackDmabufMemThresholdKb = dmabufMemThresholdKb < 0
+                ? DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB : dmabufMemThresholdKb;
+        mZramWritebackDmabufMemThresholdKb = mDefaultZramWritebackDmabufMemThresholdKb;
 
         // This must be done exactly once, and as early as possible so that system_server can open
         // the singleton binder netlink socket.  mBinderMonitorEnabled will be false in test
@@ -1352,26 +1382,29 @@ public class CachedAppOptimizer {
     @GuardedBy("mPhenotypeFlagLock")
     private void updateZramWritebackWait() {
         mZramWritebackWaitSeconds = DeviceConfig.getLong(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
-                KEY_ZRAM_WRITEBACK_WAIT_SECONDS, DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS);
+                KEY_ZRAM_WRITEBACK_WAIT_SECONDS, mDefaultZramWritebackWaitSeconds);
         // Don't allow negative values.
         if (mZramWritebackWaitSeconds < 0) {
-            mZramWritebackWaitSeconds = DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS;
+            mZramWritebackWaitSeconds = mDefaultZramWritebackWaitSeconds;
         }
     }
 
     @GuardedBy("mPhenotypeFlagLock")
     private void updateZramWritebackOomAdj() {
         mZramWritebackOomAdj = DeviceConfig.getInt(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
-                KEY_ZRAM_WRITEBACK_OOM_ADJ, OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ);
+                KEY_ZRAM_WRITEBACK_OOM_ADJ, mDefaultZramWritebackOomAdj);
+        if (mZramWritebackOomAdj < 0 || mZramWritebackOomAdj > CACHED_APP_MAX_ADJ) {
+            mZramWritebackOomAdj = mDefaultZramWritebackOomAdj;
+        }
         mAm.mOomAdjuster.configureAdjForZramWriteback(mZramWritebackOomAdj);
     }
 
     @GuardedBy("mPhenotypeFlagLock")
     private void updateZramWritebackThresholdKb() {
         mZramWritebackThresholdKb = DeviceConfig.getLong(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
-                KEY_ZRAM_WRITEBACK_THRESHOLD_KB, DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB);
+                KEY_ZRAM_WRITEBACK_THRESHOLD_KB, mDefaultZramWritebackThresholdKb);
         if (mZramWritebackThresholdKb <= 0) {
-            mZramWritebackThresholdKb = DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB;
+            mZramWritebackThresholdKb = mDefaultZramWritebackThresholdKb;
         }
     }
 
@@ -1380,9 +1413,9 @@ public class CachedAppOptimizer {
         mZramWritebackGpuMemThresholdKb = DeviceConfig.getLong(
                 DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
                 KEY_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB,
-                DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB);
+                mDefaultZramWritebackGpuMemThresholdKb);
         if (mZramWritebackGpuMemThresholdKb < 0) {
-            mZramWritebackGpuMemThresholdKb = DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB;
+            mZramWritebackGpuMemThresholdKb = mDefaultZramWritebackGpuMemThresholdKb;
         }
     }
 
@@ -1391,9 +1424,9 @@ public class CachedAppOptimizer {
         mZramWritebackDmabufMemThresholdKb = DeviceConfig.getLong(
                 DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
                 KEY_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB,
-                DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB);
+                mDefaultZramWritebackDmabufMemThresholdKb);
         if (mZramWritebackDmabufMemThresholdKb < 0) {
-            mZramWritebackDmabufMemThresholdKb = DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB;
+            mZramWritebackDmabufMemThresholdKb = mDefaultZramWritebackDmabufMemThresholdKb;
         }
     }
 

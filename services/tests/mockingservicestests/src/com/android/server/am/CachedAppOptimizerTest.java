@@ -46,6 +46,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManagerInternal;
+import android.content.res.Resources;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IMmd;
@@ -69,6 +70,7 @@ import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -148,6 +150,27 @@ public final class CachedAppOptimizerTest {
                 true /* allowIo */);
         mThread.start();
         mContext = spy(InstrumentationRegistry.getInstrumentation().getContext());
+        Resources spyResources = spy(mContext.getResources());
+        doReturn(spyResources).when(mContext).getResources();
+        doReturn((int) CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS)
+                .when(spyResources).getInteger(
+                        com.android.internal.R.integer.config_zramWritebackWaitSeconds);
+        doReturn(OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ)
+                .when(spyResources).getInteger(
+                        com.android.internal.R.integer.config_zramWritebackOomAdj);
+        doReturn((int) CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB)
+                .when(spyResources).getInteger(
+                        com.android.internal.R.integer.config_zramWritebackThresholdKb);
+        doReturn(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB)
+                .when(spyResources).getInteger(
+                        com.android.internal.R.integer.config_zramWritebackGpuMemThresholdKb);
+        doReturn(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB)
+                .when(spyResources).getInteger(
+                        com.android.internal.R.integer.config_zramWritebackDmabufMemThresholdKb);
+        doReturn(false)
+                .when(spyResources).getBoolean(
+                        com.android.internal.R.bool.config_zramWritebackPerProcessForceEnabled);
+
         AlarmManager alarmManager = mock(AlarmManager.class);
         doReturn(alarmManager).when(mContext).getSystemService(AlarmManager.class);
         doReturn(alarmManager).when(mContext).getSystemService(Context.ALARM_SERVICE);
@@ -243,6 +266,19 @@ public final class CachedAppOptimizerTest {
             assertThat(mCachedAppOptimizerUnderTest.mZramWritebackEnabled).isEqualTo(
                     CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_ENABLED);
             assertThat(mCachedAppOptimizerUnderTest.mZramWritebackPerProcessForceEnabled).isFalse();
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackForceDisableAlarmManager)
+                    .isEqualTo(
+                            CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackWaitSeconds).isEqualTo(
+                    CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackOomAdj).isEqualTo(
+                    OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackThresholdKb).isEqualTo(
+                    CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackGpuMemThresholdKb).isEqualTo(
+                    CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB);
+            assertThat(mCachedAppOptimizerUnderTest.mZramWritebackDmabufMemThresholdKb).isEqualTo(
+                    CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB);
         }
 
 
@@ -314,6 +350,26 @@ public final class CachedAppOptimizerTest {
                         ? "false" : "true", false);
         DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
                 CachedAppOptimizer.KEY_ZRAM_WRITEBACK_ENABLED, "true", false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER, "true", false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_WAIT_SECONDS,
+                Long.toString(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS + 10), false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_OOM_ADJ,
+                Integer.toString(OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ + 10), false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_THRESHOLD_KB,
+                Long.toString(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB + 100), false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB,
+                Long.toString(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB + 10),
+                false);
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                CachedAppOptimizer.KEY_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB,
+                Long.toString(
+                        CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB + 10),
+                false);
 
         // Then calling init will read and set that flag.
         mCachedAppOptimizerUnderTest.init();
@@ -342,6 +398,17 @@ public final class CachedAppOptimizerTest {
                 CachedAppOptimizer.DEFAULT_COMPACT_FULL_RSS_THROTTLE_KB + 1);
         assertThat(mCachedAppOptimizerUnderTest.mProcStateThrottle).containsExactly(1, 2, 3);
         assertThat(mCachedAppOptimizerUnderTest.mZramWritebackEnabled).isTrue();
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackForceDisableAlarmManager).isTrue();
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackWaitSeconds).isEqualTo(
+                CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS + 10);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackOomAdj).isEqualTo(
+                OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ + 10);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackThresholdKb).isEqualTo(
+                CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB + 100);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackGpuMemThresholdKb).isEqualTo(
+                CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB + 10);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackDmabufMemThresholdKb).isEqualTo(
+                CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB + 10);
 
         Assume.assumeTrue(mAms.isAppFreezerSupported());
         if (mAms.isAppFreezerSupported()) {
@@ -935,6 +1002,116 @@ public final class CachedAppOptimizerTest {
                 new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/9000};
         verifyZramWriteback(rssAfter, /*hasActivities*/ true, /*supportsZramOps*/ true,
                 /*shouldBeCalled*/ true);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void zramWriteback_listensToDeviceConfigChanges() throws Exception {
+        mCachedAppOptimizerUnderTest.init();
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER, "true", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackForceDisableAlarmManager).isTrue();
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_WAIT_SECONDS, "1200", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackWaitSeconds).isEqualTo(1200);
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_OOM_ADJ, "300", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackOomAdj).isEqualTo(300);
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_THRESHOLD_KB, "204800", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackThresholdKb).isEqualTo(204800);
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB, "100", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackGpuMemThresholdKb).isEqualTo(100);
+
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB, "50", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackDmabufMemThresholdKb).isEqualTo(50);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void zramWriteback_listensToDeviceConfigChangesBadValues() throws Exception {
+        mCachedAppOptimizerUnderTest.init();
+
+        // Negative wait seconds falls back to default
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_WAIT_SECONDS, "-1", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackWaitSeconds)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackWaitSeconds);
+
+        // Non-positive threshold falls back to default
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_THRESHOLD_KB, "-100", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackThresholdKb)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackThresholdKb);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_THRESHOLD_KB, "0", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackThresholdKb)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackThresholdKb);
+
+        // Negative GPU mem threshold falls back to default
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB, "-5", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackGpuMemThresholdKb)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackGpuMemThresholdKb);
+
+        // Negative DMABUF mem threshold falls back to default
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB, "-5", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackDmabufMemThresholdKb)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackDmabufMemThresholdKb);
+
+        // Out-of-bounds OOM adj scores fall back to default
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_OOM_ADJ, "-50", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackOomAdj)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackOomAdj);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_OOM_ADJ, "2000", false);
+        assertThat(mCachedAppOptimizerUnderTest.mZramWritebackOomAdj)
+                .isEqualTo(mCachedAppOptimizerUnderTest.mDefaultZramWritebackOomAdj);
+    }
+
+    @Test
+    public void init_sanitizesInvalidResourceOverlayDefaults() throws Exception {
+        Context mockContext = spy(mContext);
+        Resources spyResources = spy(mContext.getResources());
+        doReturn(spyResources).when(mockContext).getResources();
+
+        // Inject invalid/negative values in the resource overlay
+        doReturn(-1).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackWaitSeconds);
+        doReturn(-50).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackOomAdj);
+        doReturn(-100).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackThresholdKb);
+        doReturn(-10).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackGpuMemThresholdKb);
+        doReturn(-20).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackDmabufMemThresholdKb);
+        doReturn(0).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_defaultFreezerDebounceTimeout);
+        doReturn(false).when(spyResources).getBoolean(
+                com.android.internal.R.bool.config_zramWritebackPerProcessForceEnabled);
+
+        TestInjector injector = new TestInjector(mockContext);
+        ActivityManagerService ams =
+                new ActivityManagerService(injector, mServiceThreadRule.getThread());
+        CachedAppOptimizer cao =
+                new CachedAppOptimizer(ams, () -> {}, mProcessDependencies);
+
+        // Verify that invalid overlay defaults fall back to safe system baselines
+        assertThat(cao.mDefaultZramWritebackWaitSeconds)
+                .isEqualTo(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS);
+        assertThat(cao.mDefaultZramWritebackOomAdj)
+                .isEqualTo(OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ);
+        assertThat(cao.mDefaultZramWritebackThresholdKb)
+                .isEqualTo(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB);
+        assertThat(cao.mDefaultZramWritebackGpuMemThresholdKb)
+                .isEqualTo(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB);
+        assertThat(cao.mDefaultZramWritebackDmabufMemThresholdKb)
+                .isEqualTo(CachedAppOptimizer.DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB);
+
+        // Also test upper bound for oomAdj (> CACHED_APP_MAX_ADJ)
+        doReturn(2000).when(spyResources).getInteger(
+                com.android.internal.R.integer.config_zramWritebackOomAdj);
+        CachedAppOptimizer cao2 =
+                new CachedAppOptimizer(ams, () -> {}, mProcessDependencies);
+        assertThat(cao2.mDefaultZramWritebackOomAdj)
+                .isEqualTo(OomAdjuster.DEFAULT_ZRAM_WRITEBACK_OOM_ADJ);
     }
 
     @EnableFlags({
