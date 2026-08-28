@@ -25,7 +25,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
@@ -45,7 +44,6 @@ import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 
@@ -83,16 +81,14 @@ public class AugmentedAutofillRenderer
                             + componentNameString);
             return null;
         }
-        intent.setComponent(componentName);
-        List<ResolveInfo> resolveInfos =
-                context.getPackageManager()
-                        .queryIntentServicesAsUser(
-                                intent, PackageManager.GET_META_DATA, user.getIdentifier());
-        if (resolveInfos.isEmpty()) {
-            Slog.e(TAG, "No service found for AutofillInsightConverterService");
+        try {
+            return context.getPackageManager().getServiceInfo(
+                    componentName, PackageManager.GET_META_DATA);
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.e(TAG, "No service found for AutofillInsightConverterService: "
+                    + componentNameString, e);
             return null;
         }
-        return resolveInfos.get(0).serviceInfo;
     }
 
     public AugmentedAutofillRenderer(
@@ -107,7 +103,7 @@ public class AugmentedAutofillRenderer
                 accessController,
                 componentId,
                 serviceInfo,
-                userHandle,
+                UserHandle.SYSTEM,
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
                 operatingModeProvider);

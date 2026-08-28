@@ -2089,6 +2089,33 @@ public class PersonalContextManagerServiceTest {
                         any());
     }
 
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testLocalService_publishAugmentedAutofillHint_secondaryUser_destinationEnabled() {
+        mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser2);
+        mService.onUserUnlocked(mUser2);
+
+        AutofillInlineRequestHint mockHint = mock(AutofillInlineRequestHint.class);
+        InlineAutofillData mockData = mock(InlineAutofillData.class);
+
+        mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_2);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_2),
+                        anyInt(),
+                        eq("android"),
+                        eq(Set.of(mockHint)),
+                        any(),
+                        any(),
+                        any());
+    }
+
     @EnableFlags(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     @DisableFlags(Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
     @Test
@@ -2392,19 +2419,22 @@ public class PersonalContextManagerServiceTest {
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();
-        ResolveInfo resolveInfo = new ResolveInfo();
-        resolveInfo.serviceInfo = serviceInfo;
+        serviceInfo.applicationInfo = new ApplicationInfo();
 
-        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
-        when(context.getString(
-                        R.string.config_autofillInsightConverterComponent))
-                .thenReturn(componentName.flattenToString());
+        for (UserHandle user : List.of(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2))) {
+            Context context = mContext.getMockUserContext(user);
+            if (context != null) {
+                when(context.getString(
+                                R.string.config_autofillInsightConverterComponent))
+                        .thenReturn(componentName.flattenToString());
+            }
+        }
 
-        ArgumentMatcher<Intent> intentMatcher =
-                intent -> componentName.equals(intent.getComponent());
-
-        when(mPackageManager.queryIntentServicesAsUser(argThat(intentMatcher), anyInt(), anyInt()))
-                .thenReturn(List.of(resolveInfo));
+        try {
+            doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+        } catch (PackageManager.NameNotFoundException e) {
+            // Unreachable with Mockito doReturn
+        }
     }
 
     /** Mocks package manager returning a service for IScreenWhisperBridge. */
@@ -2417,10 +2447,14 @@ public class PersonalContextManagerServiceTest {
         serviceInfo.name = componentName.getClassName();
         serviceInfo.applicationInfo = new ApplicationInfo();
 
-        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
-        when(context.getString(
-                        R.string.config_screenWhisperBridgeComponent))
-                .thenReturn(componentName.flattenToString());
+        for (UserHandle user : List.of(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2))) {
+            Context context = mContext.getMockUserContext(user);
+            if (context != null) {
+                when(context.getString(
+                                R.string.config_screenWhisperBridgeComponent))
+                        .thenReturn(componentName.flattenToString());
+            }
+        }
 
         doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
     }

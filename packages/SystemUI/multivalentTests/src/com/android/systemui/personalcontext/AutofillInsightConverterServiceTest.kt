@@ -23,14 +23,17 @@ import android.app.personalcontext.insight.ContextInsightWrapper
 import android.app.personalcontext.insight.InsightDisplayDetails
 import android.app.slice.SliceItem
 import android.content.ComponentName
+import android.content.Context
 import android.content.applicationContext
 import android.os.Binder
 import android.os.Bundle
+import android.os.UserHandle
 import android.service.autofill.Dataset
 import android.service.personalcontext.builtin.InlineAutofillData
 import android.testing.AndroidTestingRunner
 import android.util.Size
 import android.view.autofill.AutofillId
+import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
 import android.view.autofill.autofillManager
 import android.view.inputmethod.InlineSuggestionsRequest
@@ -46,11 +49,16 @@ import java.util.UUID
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.spy
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
@@ -174,6 +182,113 @@ class AutofillInsightConverterServiceTest : SysuiTestCase() {
         assertThat(datasetCaptor.firstValue).hasSize(0)
     }
 
+    @Test
+    fun testConvert_secondaryUser_usesUserScopedAutofillManager() = kosmos.runTest {
+        val secondaryUser = UserHandle.of(10)
+        val mockUserContext: Context = spy(applicationContext)
+        val mockUserAutofillManager: AutofillManager = mock()
+        doReturn(mockUserAutofillManager)
+            .`when`(mockUserContext)
+            .getSystemService(AutofillManager::class.java)
+
+        val spyContext = spy(applicationContext)
+        doReturn(mockUserContext)
+            .`when`(spyContext)
+            .createContextAsUser(eq(secondaryUser), anyInt())
+
+        val service =
+            AutofillInsightConverterService(
+                context = spyContext,
+                autofillManager = autofillManager,
+                mainExecutor = { it.run() },
+            )
+        service.attach(
+            spyContext,
+            null,
+            AutofillInsightConverterService::class.java.name,
+            null,
+            mock(),
+            null,
+        )
+
+        val title = "test title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val optionInsight = AugmentedAutofillOptionInsight.Builder(displayDetails).build()
+        val contextInsight = AugmentedAutofillInsight(listOf(optionInsight))
+
+        val inlineAutofillData =
+            InlineAutofillData(INLINE_SUGGESTIONS_REQUEST, SESSION_ID, FOCUSED_ID, secondaryUser)
+
+        val binder = IAutofillInsightConverterService.Stub.asInterface(service.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), inlineAutofillData)
+
+        verify(mockUserAutofillManager).notifySystemInlineSuggestions(eq(SESSION_ID), any())
+    }
+
+    @Test
+    fun testConvert_nullAutofillManager_returnsSafely() = kosmos.runTest {
+        val service =
+            AutofillInsightConverterService(
+                context = applicationContext,
+                autofillManager = null,
+                mainExecutor = { it.run() },
+            )
+        service.attach(
+            applicationContext,
+            null,
+            AutofillInsightConverterService::class.java.name,
+            null,
+            mock(),
+            null,
+        )
+
+        val title = "test title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val optionInsight = AugmentedAutofillOptionInsight.Builder(displayDetails).build()
+        val contextInsight = AugmentedAutofillInsight(listOf(optionInsight))
+
+        val binder = IAutofillInsightConverterService.Stub.asInterface(service.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), INLINE_AUTOFILL_DATA)
+    }
+
+    @Test
+    fun testConvert_secondaryUser_nullAutofillManager_returnsSafely() = kosmos.runTest {
+        val secondaryUser = UserHandle.of(10)
+        val mockUserContext: Context = mock()
+        whenever(mockUserContext.getSystemService(AutofillManager::class.java)).thenReturn(null)
+
+        val spyContext = spy(applicationContext)
+        doReturn(mockUserContext)
+            .`when`(spyContext)
+            .createContextAsUser(eq(secondaryUser), anyInt())
+
+        val service =
+            AutofillInsightConverterService(
+                context = spyContext,
+                autofillManager = autofillManager,
+                mainExecutor = { it.run() },
+            )
+        service.attach(
+            spyContext,
+            null,
+            AutofillInsightConverterService::class.java.name,
+            null,
+            mock(),
+            null,
+        )
+
+        val title = "test title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val optionInsight = AugmentedAutofillOptionInsight.Builder(displayDetails).build()
+        val contextInsight = AugmentedAutofillInsight(listOf(optionInsight))
+
+        val inlineAutofillData =
+            InlineAutofillData(INLINE_SUGGESTIONS_REQUEST, SESSION_ID, FOCUSED_ID, secondaryUser)
+
+        val binder = IAutofillInsightConverterService.Stub.asInterface(service.onBind(null))
+        binder.convert(ContextInsightWrapper(contextInsight), inlineAutofillData)
+    }
+
     private companion object {
         const val SESSION_ID = 42
         val FOCUSED_ID = AutofillId(0)
@@ -203,6 +318,11 @@ class AutofillInsightConverterServiceTest : SysuiTestCase() {
                 .build()
 
         val INLINE_AUTOFILL_DATA =
-            InlineAutofillData(INLINE_SUGGESTIONS_REQUEST, SESSION_ID, FOCUSED_ID)
+            InlineAutofillData(
+                INLINE_SUGGESTIONS_REQUEST,
+                SESSION_ID,
+                FOCUSED_ID,
+                android.os.Process.myUserHandle(),
+            )
     }
 }

@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.UserHandle;
 import android.view.autofill.AutofillId;
 import android.view.inputmethod.InlineSuggestionsRequest;
 
@@ -33,6 +34,7 @@ public final class InlineAutofillData implements Parcelable {
     private final InlineSuggestionsRequest mInlineSuggestionsRequest;
     private final int mSessionId;
     private final AutofillId mFocusedId;
+    private final UserHandle mUserHandle;
 
     /**
      * Constructs a new {@link InlineAutofillData}.
@@ -40,20 +42,24 @@ public final class InlineAutofillData implements Parcelable {
      * @param inlineSuggestionsRequest the inline suggestions request containing specs for the UI
      * @param sessionId the ID of the autofill session
      * @param focusedId the ID of the focused view node being autofilled
+     * @param userHandle the {@link UserHandle} of the user whose autofill session is active
      */
     public InlineAutofillData(
             @NonNull InlineSuggestionsRequest inlineSuggestionsRequest,
             int sessionId,
-            @NonNull AutofillId focusedId) {
+            @NonNull AutofillId focusedId,
+            @NonNull UserHandle userHandle) {
         mInlineSuggestionsRequest = requireNonNull(inlineSuggestionsRequest);
         mSessionId = sessionId;
         mFocusedId = requireNonNull(focusedId);
+        mUserHandle = requireNonNull(userHandle);
     }
 
     private InlineAutofillData(Parcel in) {
         mInlineSuggestionsRequest = in.readTypedObject(InlineSuggestionsRequest.CREATOR);
         mSessionId = in.readInt();
         mFocusedId = in.readTypedObject(AutofillId.CREATOR);
+        mUserHandle = in.readTypedObject(UserHandle.CREATOR);
     }
 
     /**
@@ -79,11 +85,20 @@ public final class InlineAutofillData implements Parcelable {
         return mFocusedId;
     }
 
+    /**
+     * Returns the {@link UserHandle} associated with this autofill request.
+     */
+    @NonNull
+    public UserHandle getUserHandle() {
+        return mUserHandle;
+    }
+
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mInlineSuggestionsRequest, flags);
         dest.writeInt(mSessionId);
         dest.writeTypedObject(mFocusedId, flags);
+        dest.writeTypedObject(mUserHandle, flags);
     }
 
     @Override
