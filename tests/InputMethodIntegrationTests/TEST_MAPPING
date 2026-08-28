@@ -22,10 +22,6 @@
         },
         {
           // TODO(b/543301724): Fix the following test on desktop.
-          "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testImeSwitcherMenu_noLanguageSettingsWhenScreenLocked"
-        },
-        {
-          // TODO(b/543301724): Fix the following test on desktop.
           "exclude-filter": "com.android.inputmethodservice.InputMethodServiceTest#testNoNavigationBar_thenImeNoCaptionBar"
         },
         {
