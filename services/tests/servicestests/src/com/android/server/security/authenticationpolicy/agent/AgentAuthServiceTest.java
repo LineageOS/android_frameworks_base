@@ -71,9 +71,14 @@ import com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Ke
 import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
 import com.android.server.security.authenticationpolicy.agent.extensions.impl.ComputerControlExtension;
 
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS;
+
 import java.nio.ByteBuffer;
 import java.util.UUID;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.filters.SmallTest;
 import org.junit.After;
 import org.mockito.ArgumentCaptor;
@@ -121,6 +126,7 @@ public class AgentAuthServiceTest {
             new DeviceId.Builder().setCustomId("123").build();
 
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private Context mMockContext;
@@ -1818,6 +1824,7 @@ public class AgentAuthServiceTest {
     }
 
     @Test
+    @DisableFlags(FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS)
     public void testParseRequest_requiresComputerControl_withNotAllowed_failsWithUnauthorizedError()
             throws Exception {
         final ComputerControlSourceDeviceInfo ccExt =
@@ -1858,6 +1865,47 @@ public class AgentAuthServiceTest {
         assertThat(exception.getErrorCode())
                 .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED);
         assertThat(exception.getMessage()).contains("Notification not displayed");
+    }
+
+    @Test
+    @EnableFlags(FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS)
+    public void testParseRequest_flagEnabled_skipsComputerControlChecks_succeeds()
+            throws Exception {
+        final ComputerControlSourceDeviceInfo ccExt =
+                new ComputerControlSourceDeviceInfo.Builder()
+                        .setErrorMessage("Notification not displayed")
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions ext =
+                new CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions.Builder()
+                        .setComputerControlSourceDeviceInfo(ccExt)
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                        .setPackageName(TEST_PACKAGE)
+                        .setCurrentSignatures(List.of(TEST_SIGNATURE))
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(Instant.now(mClock))
+                        .setDeviceWatch(true)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setUserId(USER_ID)
+                        .setProtectedServiceExtensions(ext)
+                        .build();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+
+        final CrossDeviceAuthenticationExtensions extensions =
+                new CrossDeviceAuthenticationExtensions.Builder()
+                        .setRequiresComputerControl(true)
+                        .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                USER_ID, requestUuid, TEST_PACKAGE, extensions, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
     }
 
     @Test

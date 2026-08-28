@@ -134,6 +134,16 @@ flag {
 }
 
 flag {
+    name: "agent_auth_xdevice_token_no_cc_checks"
+    namespace: "biometrics_framework"
+    description: "Bug fix flag for disabling computer control checks in xdevice agent auth token"
+    bug: "552081175"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "embedded_bp_api"
   namespace: "biometrics_framework"
   description: "Feature flag for APIs for biometric prompt with embedded content"

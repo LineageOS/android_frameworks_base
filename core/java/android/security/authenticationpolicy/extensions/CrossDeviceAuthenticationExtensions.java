@@ -16,6 +16,8 @@
 
 package android.security.authenticationpolicy.extensions;
 
+import static android.hardware.biometrics.Flags.agentAuthXdeviceTokenNoCcChecks;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,6 +53,9 @@ public final class CrossDeviceAuthenticationExtensions implements Parcelable {
 
     /** Returns whether the computer control extension checks are required. */
     public boolean requiresComputerControl() {
+        if (agentAuthXdeviceTokenNoCcChecks()) {
+            return false;
+        }
         return mRequiresComputerControl;
     }
 
