@@ -22,6 +22,7 @@ import static android.content.pm.PackageManager.RESTRICTION_NONE;
 
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
@@ -882,5 +883,31 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     @Override
     public void scheduleWritePackageRestrictions(int userId) {
         mService.scheduleWritePackageRestrictions(userId);
+    }
+
+    @Override
+    public int getPackageInstallerUid(@NonNull String packageName, int userId) {
+        final Computer snapshot = mService.snapshotComputer();
+        final PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+        if (ps != null && ps.getInstallSource() != null) {
+            int installerUid = ps.getInstallSource().mInstallerPackageUid;
+            if (installerUid == Process.INVALID_UID
+                    && ps.getInstallSource().mInstallerPackageName != null) {
+                installerUid = snapshot.getPackageUid(
+                        ps.getInstallSource().mInstallerPackageName, 0, userId);
+            }
+            return installerUid;
+        }
+        return Process.INVALID_UID;
+    }
+
+    @Override
+    public boolean isUidRegisteredAppStore(int uid) {
+        if (uid == Process.INVALID_UID) {
+            return false;
+        }
+        return mService.snapshotComputer().checkUidPermission(
+                Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                uid) == PackageManager.PERMISSION_GRANTED;
     }
 }

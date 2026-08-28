@@ -1294,6 +1294,9 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                         && mPm.isSameRegisteredAppStore(
                                 existingRegisteredAppStore, getInstallerPackageName(),
                                 getInstallerUid());
+        synchronized (mMetrics) {
+            mMetrics.onReclaimedByRegisteredAppStore(isReclaimedByRegisteredAppStore);
+        }
 
         // If the installer is a registered app store, it can silently install the package if it is
         // a new installation or it is an update that doesn't involve a switch of the installer of
@@ -1466,6 +1469,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         // Check if REQUEST_INSTALL_PACKAGES permission has been requested in manifest.
         boolean installerHasRequestInstallPackagesPermission = isInstallerRequestingPermission(
                 snapshot, Manifest.permission.REQUEST_INSTALL_PACKAGES);
+        boolean installerHasInstallPackagesAsRegisteredAppStorePermission =
+                snapshot.checkUidPermission(
+                        Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                        mInstallerUid) == PackageManager.PERMISSION_GRANTED;
         // Populate installer permissions fields.
         synchronized (mMetrics) {
             mMetrics.onInstallerHasInstallPackagesPermission(installerHasInstallPackagesPermission);
@@ -1477,6 +1484,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     installerHasUpdatePackagesWithoutUserActionPermission);
             mMetrics.onInstallerHasRequestInstallPackagesPermission(
                     installerHasRequestInstallPackagesPermission);
+            mMetrics.onInstallerHasInstallPackagesAsRegisteredAppStorePermission(
+                    installerHasInstallPackagesAsRegisteredAppStorePermission);
         }
 
         // Proactively bind to the verification service if it's not already bound, for newly
@@ -6483,6 +6492,24 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         return mIsRegisteredAppStoreCandidate;
     }
 
+    boolean isInstallingRegisteredAppStore() {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+        if (!isRegisteredAppStoreCandidate()
+                || getPackageName() == null
+                || getSigningDetails() == null) {
+            return false;
+        }
+        final RegisteredAppStoreController controller =
+                mPm.mInstallerService.getRegisteredAppStoreController();
+        if (controller == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(controller.isPackageAllowlisted(
+                getPackageName(), getSigningDetails(), userId));
+    }
+
     private void dispatchSessionFinished(int returnCode, String msg, @Nullable Bundle extras) {
         // Session can be marked as finished due to user rejecting pre approval or commit request,
         // any internal error or after successful completion. As such, check whether
@@ -6499,7 +6526,9 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         } finally {
             mLock.unlock();
         }
+        final boolean isInstallingRegisteredAppStore = isInstallingRegisteredAppStore();
         synchronized (mMetrics) {
+            mMetrics.onInstallingRegisteredAppStore(isInstallingRegisteredAppStore);
             mMetrics.onInternalInstallationFinished();
             mMetrics.onSessionFinished(returnCode, packageName);
         }
@@ -7367,7 +7396,9 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * Called to log the metrics about a session being removed due to expiration.
      */
     public void onSessionExpired() {
+        final boolean isInstallingRegisteredAppStore = isInstallingRegisteredAppStore();
         synchronized (mMetrics) {
+            mMetrics.onInstallingRegisteredAppStore(isInstallingRegisteredAppStore);
             mMetrics.onSessionExpired();
         }
     }
