@@ -142,6 +142,7 @@ constructor(
                         icon = it,
                         contentDescription = null,
                         appPackageName = PACKAGE_NAME,
+                        userId = applicationContext.userId,
                     )
                 }
 
@@ -181,6 +182,7 @@ constructor(
                             icon = icon,
                             contentDescription = description,
                             appPackageName = PACKAGE_NAME,
+                            userId = applicationContext.userId,
                         ),
                     clickAction = createFakeClickAction(),
                     shouldLoopAnimation = loop,

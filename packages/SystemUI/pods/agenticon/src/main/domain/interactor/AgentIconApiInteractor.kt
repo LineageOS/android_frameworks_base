@@ -20,6 +20,7 @@ import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
+import android.annotation.UserIdInt
 import android.os.RemoteException
 import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
@@ -111,7 +112,7 @@ constructor(
                 str1 = packageName
                 int1 = userId
             }
-            val agentTaskUpdate = request?.toInternalModel(packageName)
+            val agentTaskUpdate = request?.toInternalModel(packageName, userId)
             val outcome =
                 try {
                     agentIconInteractor.setAgentTask(agentTaskUpdate, userId)
@@ -142,19 +143,26 @@ constructor(
         }
     }
 
-    private fun AgentTaskUpdate.toInternalModel(packageName: String): AgentTaskUpdateModel {
-        val state = agentTaskState?.toInternalModel(packageName)
-        val event = agentTaskEvent?.toInternalModel(packageName)
+    private fun AgentTaskUpdate.toInternalModel(
+        packageName: String,
+        @UserIdInt userId: Int,
+    ): AgentTaskUpdateModel {
+        val state = agentTaskState?.toInternalModel(packageName, userId)
+        val event = agentTaskEvent?.toInternalModel(packageName, userId)
         return AgentTaskUpdateModel(state = state, event = event)
     }
 
-    private fun AgentTaskState.toInternalModel(packageName: String): AgentTaskStateModel {
+    private fun AgentTaskState.toInternalModel(
+        packageName: String,
+        @UserIdInt userId: Int,
+    ): AgentTaskStateModel {
         return AgentTaskStateModel(
             icon =
                 UntrustedIconModel(
                     icon = icon,
                     contentDescription = contentDescription.toString(),
                     appPackageName = packageName,
+                    userId = userId,
                 ),
             clickAction = clickAction,
             shouldLoopAnimation = shouldLoopAnimation(),
@@ -162,12 +170,25 @@ constructor(
         )
     }
 
-    private fun AgentTaskEvent.toInternalModel(packageName: String): AgentTaskEventModel {
+    private fun AgentTaskEvent.toInternalModel(
+        packageName: String,
+        @UserIdInt userId: Int,
+    ): AgentTaskEventModel {
         val leadingIconModels = leadingIcons.map {
-            UntrustedIconModel(icon = it, contentDescription = null, appPackageName = packageName)
+            UntrustedIconModel(
+                icon = it,
+                contentDescription = null,
+                appPackageName = packageName,
+                userId = userId,
+            )
         }
         val trailingIconModels = trailingIcons.map {
-            UntrustedIconModel(icon = it, contentDescription = null, appPackageName = packageName)
+            UntrustedIconModel(
+                icon = it,
+                contentDescription = null,
+                appPackageName = packageName,
+                userId = userId,
+            )
         }
         return AgentTaskEventModel(
             mainContent =
@@ -182,6 +203,7 @@ constructor(
                         icon = it,
                         contentDescription = null,
                         appPackageName = packageName,
+                        userId = userId,
                     )
                 },
             clickAction = clickAction?.let { EventClickAction.PendingIntent(it) },

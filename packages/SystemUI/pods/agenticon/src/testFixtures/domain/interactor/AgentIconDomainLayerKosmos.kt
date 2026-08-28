@@ -121,13 +121,15 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     )
 }
 
-val Kosmos.defaultAgentIcon by Kosmos.Fixture {
+val Kosmos.defaultAgentIcon by Kosmos.Fixture { defaultAgentIcon() }
+
+fun Kosmos.defaultAgentIcon(@UserIdInt userId: Int = selectedUserInteractor.getSelectedUserId()) =
     UntrustedIconModel(
         Icon.createWithResource(PACKAGE_NAME, android.R.drawable.ic_menu_add),
         "Default Icon 1",
         PACKAGE_NAME,
+        userId,
     )
-}
 
 /** An [AgentDefaultStateModel] for the currentUser */
 val Kosmos.defaultAgentIconState by Kosmos.Fixture { defaultAgentIconState() }

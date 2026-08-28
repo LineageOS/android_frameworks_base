@@ -234,6 +234,7 @@ constructor(
                                 )
                                 .toString(),
                         appPackageName = assistantPackage,
+                        userId = user.identifier,
                     ),
                 clickAction = pendingIntent,
                 userId = user.identifier,
