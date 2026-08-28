@@ -687,17 +687,19 @@ public class AssociationStore {
             List<AssociationInfo> associationsForCurrentUser =
                     getActiveAssociationsByUser(userId);
             List<AssociationInfo> allAssociations = getActiveAssociations();
-            mRemoteListeners.broadcast((listener, callbackUserId) -> {
-                int listenerUserId = (int) callbackUserId;
-                try {
-                    if (listenerUserId == userId) {
-                        listener.onAssociationsChanged(associationsForCurrentUser);
-                    } else if (listenerUserId == UserHandle.USER_ALL) {
-                        listener.onAssociationsChanged(allAssociations);
+            synchronized (mRemoteListeners) {
+                mRemoteListeners.broadcast((listener, callbackUserId) -> {
+                    int listenerUserId = (int) callbackUserId;
+                    try {
+                        if (listenerUserId == userId) {
+                            listener.onAssociationsChanged(associationsForCurrentUser);
+                        } else if (listenerUserId == UserHandle.USER_ALL) {
+                            listener.onAssociationsChanged(allAssociations);
+                        }
+                    } catch (RemoteException ignored) {
                     }
-                } catch (RemoteException ignored) {
-                }
-            });
+                });
+            }
         }
     }
 }
