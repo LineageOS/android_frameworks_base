@@ -43,11 +43,9 @@ final class EgressReminderNotifier {
     private static final int NOTIFICATION_ID_BASE = 1000000;
 
     private final Context mContext;
-    private final NotificationManager mNotificationManager;
 
     EgressReminderNotifier(Context context) {
         mContext = context;
-        mNotificationManager = context.getSystemService(NotificationManager.class);
     }
 
     static int getNotificationId(@NonNull String featureName) {
@@ -55,7 +53,16 @@ final class EgressReminderNotifier {
     }
 
     void showNotification(@UserIdInt int userId, @NonNull String featureName) {
-        if (mNotificationManager == null) {
+        final Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to create user context for user: " + userId, e);
+            return;
+        }
+        final NotificationManager notificationManager =
+                userContext.getSystemService(NotificationManager.class);
+        if (notificationManager == null) {
             Log.w(TAG, "NotificationManager not available, cannot show reminder.");
             return;
         }
@@ -64,7 +71,7 @@ final class EgressReminderNotifier {
                 com.android.internal.R.string.pcc_egress_reminder_title);
         NotificationChannel channel = new NotificationChannel(
                 NOTIFICATION_CHANNEL_ID, title, NotificationManager.IMPORTANCE_DEFAULT);
-        mNotificationManager.createNotificationChannel(channel);
+        notificationManager.createNotificationChannel(channel);
         String text = mContext.getString(
                 com.android.internal.R.string.pcc_egress_reminder_text);
         String actionText = mContext.getString(
@@ -94,7 +101,8 @@ final class EgressReminderNotifier {
             Log.w(TAG, "Failed to create action PendingIntent for user: " + userId, e);
         }
 
-        Notification.Builder builder = new Notification.Builder(mContext, NOTIFICATION_CHANNEL_ID)
+        Notification.Builder builder =
+                new Notification.Builder(userContext, NOTIFICATION_CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -114,16 +122,23 @@ final class EgressReminderNotifier {
         builder.addExtras(extras);
 
         int notificationId = getNotificationId(featureName);
-        mNotificationManager.notifyAsUser(
+        notificationManager.notifyAsUser(
                 TAG, notificationId, builder.build(), UserHandle.of(userId));
         Log.d(TAG, "Posted egress reminder notification for user: " + userId
                 + ", feature: " + featureName + ", notificationId: " + notificationId);
     }
 
     void cancelNotification(@UserIdInt int userId, @NonNull String featureName) {
-        if (mNotificationManager != null) {
-            mNotificationManager.cancelAsUser(
-                    TAG, getNotificationId(featureName), UserHandle.of(userId));
+        try {
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            NotificationManager notificationManager =
+                    userContext.getSystemService(NotificationManager.class);
+            if (notificationManager != null) {
+                notificationManager.cancelAsUser(
+                        TAG, getNotificationId(featureName), UserHandle.of(userId));
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to cancel notification for user: " + userId, e);
         }
     }
 }
