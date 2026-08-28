@@ -742,11 +742,15 @@ public class AppWidgetManager {
      * This method will only work when called from the uid that owns the AppWidget provider.
      *
      * <p>
-     * The total Bitmap memory used by the RemoteViews object cannot exceed that required to
-     * fill the screen 1.5 times, ie. (screen width x screen height x 4 x 1.5) bytes.
+     * The combined memory used by the Bitmaps and Icons in the RemoteViews object must not
+     * exceed memory that is required to fill the screen 1.5 times,
+     * ie. (screen width x screen height x 4 x 1.5) bytes. Starting in Android 17 (SDK 37) an
+     * error will be thrown.
      *
      * @param appWidgetIds The AppWidget instances for which to set the RemoteViews.
      * @param views The RemoteViews object to show.
+     * @throws IllegalArgumentException If the combined memory used by Bitmaps and Icons in
+     *         {@code views} exceeds the maximum limit.
      */
     public void updateAppWidget(int[] appWidgetIds, RemoteViews views) {
         if (mService == null) {
@@ -818,11 +822,15 @@ public class AppWidgetManager {
      * This method will only work when called from the uid that owns the AppWidget provider.
      *
      * <p>
-     * The total Bitmap memory used by the RemoteViews object cannot exceed that required to
-     * fill the screen 1.5 times, ie. (screen width x screen height x 4 x 1.5) bytes.
+     * The combined memory used by the Bitmaps and Icons in the RemoteViews object must not
+     * exceed memory that is required to fill the screen 1.5 times,
+     * ie. (screen width x screen height x 4 x 1.5) bytes. Starting in Android 17 (SDK 37) an
+     * error will be thrown.
      *
-     * @param appWidgetId      The AppWidget instance for which to set the RemoteViews.
-     * @param views         The RemoteViews object to show.
+     * @param appWidgetId The AppWidget instance for which to set the RemoteViews.
+     * @param views The RemoteViews object to show.
+     * @throws IllegalArgumentException If the combined memory used by Bitmaps and Icons in
+     *         {@code views} exceeds the maximum limit.
      */
     public void updateAppWidget(int appWidgetId, RemoteViews views) {
         if (mService == null) {
