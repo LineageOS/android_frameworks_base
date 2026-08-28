@@ -38,7 +38,6 @@ import static android.service.dreams.Flags.dreamPolicyEnabled;
 
 import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.internal.util.LatencyTracker.ACTION_TURN_ON_SCREEN;
-import static com.android.server.deviceidle.Flags.disableWakelocksInLightIdle;
 import static com.android.server.display.brightness.BrightnessUtils.isValidBrightnessValue;
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_NOT_ACQUIRED;
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_WAKE_LOCK_DEATH;
@@ -4696,9 +4695,6 @@ public final class PowerManagerService extends SystemService
             if (mLightDeviceIdleMode != enabled) {
                 mLightDeviceIdleMode = enabled;
                 mPowerManagerASM.onLightDeviceIdleModeChanged(enabled);
-                if (!mDeviceIdleMode && disableWakelocksInLightIdle()) {
-                    updateWakeLockDisabledStatesLocked();
-                }
                 setPowerModeInternal(MODE_DEVICE_IDLE, mDeviceIdleMode || mLightDeviceIdleMode);
                 return true;
             }
@@ -4709,7 +4705,7 @@ public final class PowerManagerService extends SystemService
     void setDeviceIdleWhitelistInternal(int[] appids) {
         synchronized (mLock) {
             mDeviceIdleWhitelist = appids;
-            if (doesIdleStateBlockWakeLocksLocked()) {
+            if (mDeviceIdleMode) {
                 updateWakeLockDisabledStatesLocked();
             }
         }
@@ -4718,7 +4714,7 @@ public final class PowerManagerService extends SystemService
     void setDeviceIdleTempWhitelistInternal(int[] appids) {
         synchronized (mLock) {
             mDeviceIdleTempWhitelist = appids;
-            if (doesIdleStateBlockWakeLocksLocked()) {
+            if (mDeviceIdleMode) {
                 updateWakeLockDisabledStatesLocked();
             }
         }
@@ -4778,7 +4774,7 @@ public final class PowerManagerService extends SystemService
                     <= ActivityManager.PROCESS_STATE_RECEIVER;
             state.mProcState = procState;
             if (state.mNumWakeLocks > 0) {
-                if (doesIdleStateBlockWakeLocksLocked() || mLowPowerStandbyActive) {
+                if (mDeviceIdleMode || mLowPowerStandbyActive) {
                     handleUidStateChangeLocked();
                 } else if (!state.mActive && oldShouldAllow !=
                         (procState <= ActivityManager.PROCESS_STATE_RECEIVER)) {
@@ -4798,7 +4794,7 @@ public final class PowerManagerService extends SystemService
                 state.mProcState = ActivityManager.PROCESS_STATE_NONEXISTENT;
                 state.mActive = false;
                 mUidState.removeAt(index);
-                if ((doesIdleStateBlockWakeLocksLocked() || mLowPowerStandbyActive)
+                if ((mDeviceIdleMode || mLowPowerStandbyActive)
                         && state.mNumWakeLocks > 0) {
                     handleUidStateChangeLocked();
                 }
@@ -4867,11 +4863,6 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
-    private boolean doesIdleStateBlockWakeLocksLocked() {
-        return mDeviceIdleMode || (mLightDeviceIdleMode && disableWakelocksInLightIdle());
-    }
-
-    @GuardedBy("mLock")
     private void updateWakeLockDisabledStatesLocked(List<WakeLock> wakelocks) {
         boolean changed = false;
         int numWakeLocks = wakelocks.size();
@@ -4927,7 +4918,7 @@ public final class PowerManagerService extends SystemService
                                     != ActivityManager.PROCESS_STATE_NONEXISTENT &&
                             wakeLock.mUidState.mProcState > ActivityManager.PROCESS_STATE_RECEIVER);
                 }
-                if (doesIdleStateBlockWakeLocksLocked()) {
+                if (mDeviceIdleMode) {
                     // If we are in idle mode, we will also ignore all partial wake locks that are
                     // for application uids that are not allowlisted.
                     final UidState state = wakeLock.mUidState;
