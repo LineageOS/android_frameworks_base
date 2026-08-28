@@ -32,7 +32,10 @@ import android.widget.HorizontalScrollView
  * nested scroll axis at a time.
  */
 class EmbeddedHorizontalScrollView(context: Context, clientInfo: InsightSurfaceClientInfo) :
-    HorizontalScrollView(context), ClientInfoListener {
+    HorizontalScrollView(context), VisualizerContainer {
+
+    override val scrollsHorizontally: Boolean
+        get() = true
 
     init {
         isFillViewport = true
