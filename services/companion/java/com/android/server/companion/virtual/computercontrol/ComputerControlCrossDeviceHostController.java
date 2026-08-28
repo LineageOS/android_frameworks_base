@@ -21,7 +21,10 @@ import android.companion.DeviceId;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
+
+import com.android.internal.annotations.GuardedBy;
 
 import java.util.function.BiConsumer;
 import java.util.function.IntFunction;
@@ -39,6 +42,9 @@ final class ComputerControlCrossDeviceHostController implements
 
     private final BiConsumer<DeviceId, byte[]> mPayloadConsumer;
     private final IntFunction<CrossDeviceAuthenticatedMessage> mMessageProvider;
+    @GuardedBy("itself")
+    private final SparseArray<CrossDeviceAuthenticatedMessage> mCachedAuthMessages =
+            new SparseArray<>();
 
     ComputerControlCrossDeviceHostController(
             @NonNull BiConsumer<DeviceId, byte[]> payloadConsumer,
@@ -61,20 +67,36 @@ final class ComputerControlCrossDeviceHostController implements
             return;
         }
 
-        sendNotificationPayload(virtualDeviceId, outState);
-    }
+        CrossDeviceAuthenticatedMessage message = mMessageProvider.apply(virtualDeviceId);
+        synchronized (mCachedAuthMessages) {
+            if (message != null) {
+                mCachedAuthMessages.put(virtualDeviceId, message);
+            } else {
+                message = mCachedAuthMessages.get(virtualDeviceId);
+            }
 
-    private void sendNotificationPayload(int virtualDeviceId, int sessionState) {
-        final ProtoOutputStream proto = new ProtoOutputStream();
-        proto.write(ComputerControlCrossDevicePayloadProto.VERSION, PROTO_VERSION);
-        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE, sessionState);
-        final CrossDeviceAuthenticatedMessage message =
-                mMessageProvider.apply(virtualDeviceId);
+            if (state instanceof LifecycleState.Closed) {
+                mCachedAuthMessages.remove(virtualDeviceId);
+            }
+        }
+
         if (message == null) {
             Slog.w(TAG, "x-device auth message not found for session with virtual device id "
                     + virtualDeviceId);
             return;
         }
+        sendNotificationPayload(outState, message);
+    }
+
+    void monitor() {
+        synchronized (mCachedAuthMessages) { /* no-op */ }
+    }
+
+    private void sendNotificationPayload(int sessionState,
+            @NonNull CrossDeviceAuthenticatedMessage message) {
+        final ProtoOutputStream proto = new ProtoOutputStream();
+        proto.write(ComputerControlCrossDevicePayloadProto.VERSION, PROTO_VERSION);
+        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE, sessionState);
         final String packageName = message.getCallingPackage().getPackageName();
         final int userId = message.getCallingPackage().getUser().getIdentifier();
         proto.write(

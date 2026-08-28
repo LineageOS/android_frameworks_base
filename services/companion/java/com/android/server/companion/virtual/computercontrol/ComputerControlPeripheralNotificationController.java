@@ -327,8 +327,11 @@ final class ComputerControlPeripheralNotificationController implements
                 if (oldActive != null) {
                     oldActive.unlinkToDeath();
                 }
-            } else {
-                notificationEntry = mActiveAgentNotificationMap.get(key);
+            } else if (mActiveAgentNotificationMap.containsKey(key)) {
+                Slog.v(TAG, "showNotification: Notification is already active for agent package "
+                        + key.packageName() + ", associationId " + key.associationId()
+                        + ", userId " + key.userId());
+                return;
             }
         }
         if (notificationEntry == null) {

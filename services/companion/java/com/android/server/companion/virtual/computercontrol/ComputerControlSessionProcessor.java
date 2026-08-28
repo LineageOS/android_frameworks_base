@@ -167,6 +167,8 @@ public final class ComputerControlSessionProcessor {
 
     @Nullable
     private ComputerControlPeripheralNotificationController mPeripheralNotificationController;
+    @Nullable
+    private ComputerControlCrossDeviceHostController mHostController;
 
     /** Listener for state updates across all running ComputerControlSessions. */
     public interface SessionLifecycleListener {
@@ -275,7 +277,7 @@ public final class ComputerControlSessionProcessor {
 
         initializeCdmMonitorForUser(mContext.getUserId());
 
-        final ComputerControlCrossDeviceHostController hostController =
+        mHostController =
                 new ComputerControlCrossDeviceHostController(
                         (deviceId, bytes) -> {
                             final ComputerControlCdmMonitor monitor;
@@ -288,7 +290,7 @@ public final class ComputerControlSessionProcessor {
                             }
                             Slog.e(TAG, "No CDM monitor found for sending payload");
                         }, this::getCrossDeviceAuthenticatedMessage);
-        addSessionStateListener(hostController);
+        addSessionStateListener(mHostController);
     }
 
     /** Perform tasks (if any) when a new user switch happens. */
@@ -1123,6 +1125,9 @@ public final class ComputerControlSessionProcessor {
         mComputerControlPackageManager.monitor();
         if (mPeripheralNotificationController != null) {
             mPeripheralNotificationController.monitor();
+        }
+        if (mHostController != null) {
+            mHostController.monitor();
         }
     }
 
