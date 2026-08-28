@@ -138,4 +138,9 @@ public class SafetyEvaluatorExtensionsTest {
     public void testGetInstance_nullContext_throwsNullPointerException() {
         assertThrows(NullPointerException.class, () -> SafetyEvaluatorExtensions.getInstance(null));
     }
+
+    @Test
+    public void testGetVersion_returnsExpectedVersion() {
+        assertThat(SafetyEvaluatorExtensions.getVersion()).isEqualTo(1);
+    }
 }

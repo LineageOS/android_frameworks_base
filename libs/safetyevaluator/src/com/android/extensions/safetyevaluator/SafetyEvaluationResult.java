@@ -29,7 +29,7 @@ import java.util.Objects;
 /**
  * An immutable evaluation decision result returned by the safety evaluation pipeline.
  *
- * <p>Contains a primary {@link DecisionCode} (ALLOW, DENY, ASK_USER)
+ * <p>Contains a primary {@link DecisionCode} (ALLOW, DENY)
  */
 public final class SafetyEvaluationResult implements Parcelable {
 
@@ -42,9 +42,6 @@ public final class SafetyEvaluationResult implements Parcelable {
     /** Outcome code: Event evaluation failed and the action is blocked by policy. */
     public static final int DECISION_DENY = 2;
 
-    /** Outcome code: Action requires explicit user prompt/confirmation before proceeding. */
-    public static final int DECISION_ASK_USER = 3;
-
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -53,7 +50,6 @@ public final class SafetyEvaluationResult implements Parcelable {
                 DECISION_UNSPECIFIED,
                 DECISION_ALLOW,
                 DECISION_DENY,
-                DECISION_ASK_USER,
             })
     public @interface DecisionCode {}
 

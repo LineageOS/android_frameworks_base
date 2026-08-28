@@ -58,4 +58,9 @@ public class SafetyEvaluatorManagerCtsTest {
         SafetyEvaluatorExtensions extensions = SafetyEvaluatorExtensions.getInstance(mContext);
         assertThat(extensions).isNotNull();
     }
+
+    @Test
+    public void testSafetyEvaluatorExtensions_getVersion() {
+        assertThat(SafetyEvaluatorExtensions.getVersion()).isAtLeast(1);
+    }
 }

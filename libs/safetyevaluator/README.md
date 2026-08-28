@@ -208,8 +208,8 @@ if (safetyExtensions != null) {
                             public void onResult(@NonNull SafetyEvaluationResult actionResult) {
                                 if (actionResult.getDecisionCode() == SafetyEvaluationResult.DECISION_ALLOW) {
                                     // Safe to execute touch gesture on display screen
-                                } else if (actionResult.getDecisionCode() == SafetyEvaluationResult.DECISION_ASK_USER) {
-                                    // Prompt user for interactive confirmation
+                                } else if (actionResult.getDecisionCode() == SafetyEvaluationResult.DECISION_DENY) {
+                                    // Action blocked by policy: abort touch gesture
                                 }
                             }
 
@@ -249,9 +249,8 @@ interactive Jetpack Compose dashboard:
   - Live inspection of `CreateScopeEvent` (prompts/plans),
     `ComputerControlTapEvent` (screenshot preview + coordinate reticle), and
     `AppFunctionExecuteEvent`.
-  - Manual interactive decisions (**Allow**, **Ask User**, **Deny**).
-  - Configurable policy toggles (`Interactive`, `Auto Allow`, `Auto Deny`,
-    `Auto Ask User`) for automated test stubbing.
+  - Manual interactive decisions (**Allow**, **Deny**).
+  - Configurable policy toggles (`Interactive`, `Auto Allow`, `Auto Deny`) for automated test stubbing.
 - **Testing Override Command**:
   ```bash
   adb shell cmd safety_evaluator set temporary-service 0 com.android.safetyevaluator.debug/.DebugSafetyEvaluatorService 30000
