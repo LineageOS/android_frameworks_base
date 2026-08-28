@@ -20,4 +20,8 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="whisper_default_content_description" msgid="5702462927180834382">"رسالة من الوكيل"</string>
+    <!-- no translation found for whisper_icon_only_content_description (7182252863356147566) -->
+    <skip />
+    <!-- no translation found for whisper_text_content_description (7632382580528719034) -->
+    <skip />
 </resources>
