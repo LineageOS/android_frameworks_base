@@ -130,7 +130,8 @@ interface SchedulableItem {
         override val interruptionBehavior = InterruptionBehavior.REQUEUE_START
         override val resumptionBehavior =
             ResumptionBehavior.Remaining(
-                minRemainingDuration = AgentIconConfig.Whisper.Contextual.minRemainingDuration
+                minRemainingDuration =
+                    duration - AgentIconConfig.Whisper.Contextual.minShownDuration
             )
     }
 

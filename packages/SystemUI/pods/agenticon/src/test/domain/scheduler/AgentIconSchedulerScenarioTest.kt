@@ -94,8 +94,9 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(contextual))
             contextualDeferred.assertNotCompleted()
 
-            // Show for 1/3 of its duration
-            val firstContextualShown = contextual.duration / 3
+            // Show for a short fraction of time so remaining duration > minRemainingDuration
+            val firstContextualShown =
+                (contextual.duration - contextual.resumptionBehavior.minRemainingDuration) / 2
             advanceTimeBy(firstContextualShown)
 
             // 2. High-priority Task Whisper arrives (Priority 100 > 50) -> Preempts Contextual
