@@ -14619,11 +14619,7 @@ public class AudioService extends IAudioService.Stub
     public int getBluetoothAudioDeviceCategory(@NonNull String address) {
         super.getBluetoothAudioDeviceCategory_enforcePermission();
 
-        int category = mDeviceBroker.getAndUpdateBtAdiDeviceStateCategoryForAddress(address);
-        if (category == AudioManager.AUDIO_DEVICE_CATEGORY_GLASSES) {
-            return AudioManager.AUDIO_DEVICE_CATEGORY_OTHER;
-        }
-        return category;
+        return mDeviceBroker.getAndUpdateBtAdiDeviceStateCategoryForAddress(address);
     }
 
     @Override
