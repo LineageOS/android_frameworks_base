@@ -79,8 +79,8 @@ constructor(
     // The sensitivity setting currently selected by the user.
     private val sensitivity =
         secureSettingsRepository
-            .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 1)
-            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 1)
+            .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 2)
 
     // Detectors are exposed as var and VisibleForTesting to allow injecting mocks in
     // GestureDetectionInteractorTest. This allows testing the interactor's harness logic
