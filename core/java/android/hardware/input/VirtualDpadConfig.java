@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -27,10 +28,12 @@ import android.os.Parcelable;
 @SystemApi
 public final class VirtualDpadConfig extends VirtualInputDeviceConfig implements Parcelable {
     @NonNull
-    public static final Creator<VirtualDpadConfig> CREATOR = new Creator<VirtualDpadConfig>() {
+    public static final Creator<VirtualDpadConfig> CREATOR = new Creator<>() {
         @Override
         public VirtualDpadConfig createFromParcel(Parcel in) {
-            return new VirtualDpadConfig(in);
+            BaseVirtualInputDeviceConfig baseConfig =
+                    BaseVirtualInputDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualDpadConfig(baseConfig);
         }
 
         @Override
@@ -39,29 +42,35 @@ public final class VirtualDpadConfig extends VirtualInputDeviceConfig implements
         }
     };
 
+    @Hide
+    public VirtualDpadConfig(@NonNull BaseVirtualInputDeviceConfig baseConfig) {
+        super(baseConfig);
+    }
+
     private VirtualDpadConfig(@NonNull VirtualDpadConfig.Builder builder) {
         super(builder);
     }
 
-    private VirtualDpadConfig(@NonNull Parcel in) {
-        super(in);
+    @Hide
+    @NonNull
+    public BaseVirtualInputDeviceConfig getAidlConfig() {
+        return mBaseAidlConfig;
     }
 
     @Override
     public int describeContents() {
-        return 0;
+        return getAidlConfig().describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
+        getAidlConfig().writeToParcel(dest, flags);
     }
 
     /**
      * Builder for creating a {@link VirtualDpadConfig}.
      */
     public static final class Builder extends VirtualInputDeviceConfig.Builder<Builder> {
-
         /**
          * Builds the {@link VirtualDpadConfig} instance.
          */

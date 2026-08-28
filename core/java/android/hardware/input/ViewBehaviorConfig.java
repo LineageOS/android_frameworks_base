@@ -128,13 +128,9 @@ public final class ViewBehaviorConfig implements Parcelable {
     @SystemApi
     @FlaggedApi(Flags.FLAG_VIRTUAL_INPUT_VIEW_BEHAVIOR)
     public static final class Builder {
-        private final AidlViewBehaviorConfig mAidlConfig = new AidlViewBehaviorConfig();
-
-        public Builder() {
-            mAidlConfig.primaryDirectionalMotionAxis =
-                    InputDevice.UNSPECIFIED_PRIMARY_DIRECTIONAL_MOTION_AXIS;
-            mAidlConfig.shouldSmoothScroll = InputDevice.ViewBehavior.DEFAULT_SHOULD_SMOOTH_SCROLL;
-        }
+        private int mPrimaryDirectionalMotionAxis =
+                InputDevice.UNSPECIFIED_PRIMARY_DIRECTIONAL_MOTION_AXIS;
+        private boolean mShouldSmoothScroll = InputDevice.ViewBehavior.DEFAULT_SHOULD_SMOOTH_SCROLL;
 
         /**
          * Sets the primary directional motion axis of the input device described as one of the
@@ -155,7 +151,7 @@ public final class ViewBehaviorConfig implements Parcelable {
                 throw new IllegalArgumentException(
                         "Invalid primary directional motion axis: " + axis);
             }
-            mAidlConfig.primaryDirectionalMotionAxis = axis;
+            mPrimaryDirectionalMotionAxis = axis;
             return this;
         }
 
@@ -171,7 +167,7 @@ public final class ViewBehaviorConfig implements Parcelable {
          */
         @NonNull
         public Builder setShouldSmoothScroll(boolean shouldSmoothScroll) {
-            mAidlConfig.shouldSmoothScroll = shouldSmoothScroll;
+            mShouldSmoothScroll = shouldSmoothScroll;
             return this;
         }
 
@@ -180,7 +176,10 @@ public final class ViewBehaviorConfig implements Parcelable {
          */
         @NonNull
         public ViewBehaviorConfig build() {
-            return new ViewBehaviorConfig(mAidlConfig);
+            AidlViewBehaviorConfig config = new AidlViewBehaviorConfig();
+            config.primaryDirectionalMotionAxis = mPrimaryDirectionalMotionAxis;
+            config.shouldSmoothScroll = mShouldSmoothScroll;
+            return new ViewBehaviorConfig(config);
         }
     }
 }

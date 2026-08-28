@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 import android.companion.virtualdevice.flags.Flags;
 import android.graphics.PointF;
 import android.hardware.display.DisplayManagerInternal;
+import android.hardware.input.AidlViewBehaviorConfig;
 import android.hardware.input.AidlVirtualTouchpadButtonEvent;
 import android.hardware.input.IInputDevicesChangedListener;
 import android.hardware.input.IVirtualDpad;
@@ -411,7 +412,7 @@ public class VirtualInputDeviceControllerTest {
         ViewBehaviorConfig viewBehaviorConfig = createViewBehaviorConfig();
         mInputController.createNavigationTouchpad(NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1,
                 DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
-                viewBehaviorConfig);
+                viewBehaviorConfig.toAidl());
         verify(mInputManagerService).setConfigurationOverride(
                 startsWith("virtualNavigationTouchpad:"), mConfigurationOverrideCaptor.capture());
         assertThat(mConfigurationOverrideCaptor.getValue().getDeviceType()).isEqualTo(
@@ -429,7 +430,7 @@ public class VirtualInputDeviceControllerTest {
     public void createTouchscreen_setsDeviceConfigurationAssociation() {
         ViewBehaviorConfig viewBehaviorConfig = createViewBehaviorConfig();
         mInputController.createTouchscreen(NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
-                /* height= */ 50, /* width= */ 50, viewBehaviorConfig);
+                /* height= */ 50, /* width= */ 50, viewBehaviorConfig.toAidl());
         verify(mInputManagerService).setConfigurationOverride(
                 startsWith("virtualTouchscreen:"), mConfigurationOverrideCaptor.capture());
         assertThat(mConfigurationOverrideCaptor.getValue().getDeviceType()).isNull();
@@ -1077,10 +1078,10 @@ public class VirtualInputDeviceControllerTest {
     }
 
     private static void assertViewBehaviorConfigsEqual(
-            ViewBehaviorConfig expected, ViewBehaviorConfig actual) {
-        assertThat(actual.getPrimaryDirectionalMotionAxis()).isEqualTo(
+            ViewBehaviorConfig expected, AidlViewBehaviorConfig actual) {
+        assertThat(actual.primaryDirectionalMotionAxis).isEqualTo(
                 expected.getPrimaryDirectionalMotionAxis());
-        assertThat(actual.shouldSmoothScroll()).isEqualTo(expected.shouldSmoothScroll());
+        assertThat(actual.shouldSmoothScroll).isEqualTo(expected.shouldSmoothScroll());
     }
 
     private static ViewBehaviorConfig createViewBehaviorConfig() {

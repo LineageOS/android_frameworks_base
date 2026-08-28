@@ -16,11 +16,15 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+
+import java.util.Objects;
 
 /**
  * Configurations to create virtual navigation touchpad.
@@ -29,68 +33,85 @@ import android.os.Parcelable;
 public final class VirtualNavigationTouchpadConfig extends VirtualInputDeviceConfig
         implements Parcelable {
 
-    /** The touchpad height. */
-    private final int mHeight;
-    /** The touchpad width. */
-    private final int mWidth;
+    @NonNull
+    private final BaseVirtualTouchDeviceConfig mTouchConfig;
+
+    private VirtualNavigationTouchpadConfig(@NonNull BaseVirtualTouchDeviceConfig touchConfig) {
+        // Pass the base configuration to the parent class
+        super(Objects.requireNonNull(touchConfig.baseConfig,
+                "Missing baseConfig in AIDL structural payload"));
+        mTouchConfig = touchConfig;
+        checkForAssociatedDisplay();
+    }
 
     private VirtualNavigationTouchpadConfig(@NonNull Builder builder) {
         super(builder);
         checkForAssociatedDisplay();
+        mTouchConfig = new BaseVirtualTouchDeviceConfig();
+        mTouchConfig.baseConfig = this.mBaseAidlConfig;
 
-        mHeight = builder.mHeight;
-        mWidth = builder.mWidth;
-    }
-
-    private VirtualNavigationTouchpadConfig(@NonNull Parcel in) {
-        super(in);
-        checkForAssociatedDisplay();
-
-        mHeight = in.readInt();
-        mWidth = in.readInt();
+        mTouchConfig.height = builder.mHeight;
+        mTouchConfig.width = builder.mWidth;
     }
 
     /** Returns the touchpad height. */
     @IntRange(from = 1) public int getHeight() {
-        return mHeight;
+        return mTouchConfig.height;
     }
 
     /** Returns the touchpad width. */
     @IntRange(from = 1) public int getWidth() {
-        return mWidth;
+        return mTouchConfig.width;
+    }
+
+    @Hide
+    @NonNull
+    public BaseVirtualTouchDeviceConfig getAidlConfig() {
+        return mTouchConfig;
     }
 
     @Override
     public int describeContents() {
-        return 0;
+        return mTouchConfig.describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
-        dest.writeInt(mHeight);
-        dest.writeInt(mWidth);
+        mTouchConfig.writeToParcel(dest, flags);
     }
 
     @Override
     @NonNull
     String additionalFieldsToString() {
-        return " width=" + mWidth + " height=" + mHeight;
+        return " width=" + getWidth() + " height=" + getHeight();
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) return true;
+        if (!(o instanceof VirtualNavigationTouchpadConfig that)) return false;
+        return Objects.equals(mTouchConfig, that.mTouchConfig);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(mTouchConfig);
     }
 
     @NonNull
-    public static final Creator<VirtualNavigationTouchpadConfig> CREATOR =
-            new Creator<VirtualNavigationTouchpadConfig>() {
-                @Override
-                public VirtualNavigationTouchpadConfig createFromParcel(Parcel in) {
-                    return new VirtualNavigationTouchpadConfig(in);
-                }
+    public static final Creator<VirtualNavigationTouchpadConfig> CREATOR = new Creator<>() {
+        @Override
+        public VirtualNavigationTouchpadConfig createFromParcel(Parcel in) {
+            BaseVirtualTouchDeviceConfig touchConfig =
+                    BaseVirtualTouchDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualNavigationTouchpadConfig(touchConfig);
+        }
 
-                @Override
-                public VirtualNavigationTouchpadConfig[] newArray(int size) {
-                    return new VirtualNavigationTouchpadConfig[size];
-                }
-            };
+        @Override
+        public VirtualNavigationTouchpadConfig[] newArray(int size) {
+            return new VirtualNavigationTouchpadConfig[size];
+        }
+    };
 
     /**
      * Builder for creating a {@link VirtualNavigationTouchpadConfig}.

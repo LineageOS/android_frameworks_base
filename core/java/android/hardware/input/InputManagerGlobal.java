@@ -1799,7 +1799,7 @@ public final class InputManagerGlobal {
             // process has died and therefore clean up the virtual device.
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualMouse:" + config.getInputDeviceName());
-            virtualMouse = mIm.createVirtualMouse(token, config);
+            virtualMouse = mIm.createVirtualMouse(token, config.getAidlConfig());
             return new VirtualMouse(config, virtualMouse);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

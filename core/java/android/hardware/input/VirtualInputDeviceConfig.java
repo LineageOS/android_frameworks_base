@@ -207,6 +207,22 @@ public abstract class VirtualInputDeviceConfig {
         return "";
     }
 
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof VirtualInputDeviceConfig that)) {
+            return false;
+        }
+        return Objects.equals(mBaseAidlConfig, that.mBaseAidlConfig);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(mBaseAidlConfig);
+    }
+
     /**
      * A builder for {@link VirtualInputDeviceConfig}
      *

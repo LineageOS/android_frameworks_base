@@ -55,11 +55,11 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.hardware.display.DisplayManagerGlobal;
+import android.hardware.input.BaseVirtualInputDeviceConfig;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IVirtualMouse;
 import android.hardware.input.InputManager;
 import android.hardware.input.InputManagerGlobal;
-import android.hardware.input.VirtualMouseConfig;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -204,7 +204,7 @@ public class AccessibilityInputFilterTest {
                 mMockA11yController);
         when(mMockA11yController.isAccessibilityTracingEnabled()).thenReturn(false);
         when(mMockInputManager.createVirtualMouse(
-                any(IBinder.class), any(VirtualMouseConfig.class)))
+                any(IBinder.class), any(BaseVirtualInputDeviceConfig.class)))
                 .thenReturn(mock(IVirtualMouse.class));
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[0]);
         InputDevice testGamepad = new InputDevice.Builder()

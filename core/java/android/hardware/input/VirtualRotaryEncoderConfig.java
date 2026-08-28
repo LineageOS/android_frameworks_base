@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -33,7 +34,9 @@ public final class VirtualRotaryEncoderConfig extends VirtualInputDeviceConfig
     public static final Creator<VirtualRotaryEncoderConfig> CREATOR = new Creator<>() {
         @Override
         public VirtualRotaryEncoderConfig createFromParcel(Parcel in) {
-            return new VirtualRotaryEncoderConfig(in);
+            BaseVirtualInputDeviceConfig baseConfig =
+                    BaseVirtualInputDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualRotaryEncoderConfig(baseConfig);
         }
 
         @Override
@@ -42,31 +45,38 @@ public final class VirtualRotaryEncoderConfig extends VirtualInputDeviceConfig
         }
     };
 
+    @Hide
+    public VirtualRotaryEncoderConfig(@NonNull BaseVirtualInputDeviceConfig baseConfig) {
+        // Pass the base configuration to the parent class
+        super(baseConfig);
+        checkForAssociatedDisplay();
+    }
+
     private VirtualRotaryEncoderConfig(@NonNull VirtualRotaryEncoderConfig.Builder builder) {
         super(builder);
         checkForAssociatedDisplay();
     }
 
-    private VirtualRotaryEncoderConfig(@NonNull Parcel in) {
-        super(in);
-        checkForAssociatedDisplay();
+    @Hide
+    @NonNull
+    public BaseVirtualInputDeviceConfig getAidlConfig() {
+        return mBaseAidlConfig;
     }
 
     @Override
     public int describeContents() {
-        return 0;
+        return getAidlConfig().describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
+        getAidlConfig().writeToParcel(dest, flags);
     }
 
     /**
      * Builder for creating a {@link VirtualRotaryEncoderConfig}.
      */
     public static final class Builder extends VirtualInputDeviceConfig.Builder<Builder> {
-
         /**
          * Builds the {@link VirtualRotaryEncoderConfig} instance.
          */

@@ -183,9 +183,6 @@ static struct {
 
 static struct {
     jclass clazz;
-    jfieldID mAidlConfig;
-
-    jclass aidlClazz;
     jfieldID mPrimaryDirectionalMotionAxis;
     jfieldID mShouldSmoothScroll;
 } gViewBehaviorConfigClassInfo;
@@ -891,21 +888,14 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
                                                                      gConfigurationOverrideClassInfo
                                                                              .mViewBehaviorConfig));
             if (viewBehavior.get()) {
-                ScopedLocalRef<jobject>
-                        aidlConfigObj(env,
-                                      env->GetObjectField(viewBehavior.get(),
-                                                          gViewBehaviorConfigClassInfo
-                                                                  .mAidlConfig));
-
                 InputDeviceViewBehavior behavior{};
                 behavior.primaryDirectionalMotionAxis = std::make_optional(
-                        env->GetIntField(aidlConfigObj.get(),
+                        env->GetIntField(viewBehavior.get(),
                                          gViewBehaviorConfigClassInfo
                                                  .mPrimaryDirectionalMotionAxis));
                 behavior.shouldSmoothScroll = std::make_optional(
-                        env->GetBooleanField(aidlConfigObj.get(),
+                        env->GetBooleanField(viewBehavior.get(),
                                              gViewBehaviorConfigClassInfo.mShouldSmoothScroll));
-
                 deviceConfigOverride.viewBehavior = std::make_optional(behavior);
             }
 
@@ -4050,24 +4040,16 @@ int register_android_server_InputManager(JNIEnv* env) {
                  "mDeviceType", "Ljava/lang/String;");
     GET_FIELD_ID(gConfigurationOverrideClassInfo.mViewBehaviorConfig,
                  gConfigurationOverrideClassInfo.clazz, "mViewBehaviorConfig",
-                 "Landroid/hardware/input/ViewBehaviorConfig;");
+                 "Landroid/hardware/input/AidlViewBehaviorConfig;");
 
-    // ViewBehaviorConfig
-    FIND_CLASS(gViewBehaviorConfigClassInfo.clazz, "android/hardware/input/ViewBehaviorConfig");
+    // AidlViewBehaviorConfig
+    FIND_CLASS(gViewBehaviorConfigClassInfo.clazz, "android/hardware/input/AidlViewBehaviorConfig");
     gViewBehaviorConfigClassInfo.clazz =
             jclass(env->NewGlobalRef(gViewBehaviorConfigClassInfo.clazz));
-    GET_FIELD_ID(gViewBehaviorConfigClassInfo.mAidlConfig, gViewBehaviorConfigClassInfo.clazz,
-                 "mAidlConfig", "Landroid/hardware/input/AidlViewBehaviorConfig;");
-
-    // Cache the inner AIDL class and primitive field IDs
-    jclass aidlLocalClazz;
-    FIND_CLASS(aidlLocalClazz, "android/hardware/input/AidlViewBehaviorConfig");
-    gViewBehaviorConfigClassInfo.aidlClazz =
-            reinterpret_cast<jclass>(env->NewGlobalRef(aidlLocalClazz));
     GET_FIELD_ID(gViewBehaviorConfigClassInfo.mPrimaryDirectionalMotionAxis,
-                 gViewBehaviorConfigClassInfo.aidlClazz, "primaryDirectionalMotionAxis", "I");
+                 gViewBehaviorConfigClassInfo.clazz, "primaryDirectionalMotionAxis", "I");
     GET_FIELD_ID(gViewBehaviorConfigClassInfo.mShouldSmoothScroll,
-                 gViewBehaviorConfigClassInfo.aidlClazz, "shouldSmoothScroll", "Z");
+                 gViewBehaviorConfigClassInfo.clazz, "shouldSmoothScroll", "Z");
 
     // InputDevice
 
