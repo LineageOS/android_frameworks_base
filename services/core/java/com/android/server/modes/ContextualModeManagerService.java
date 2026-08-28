@@ -1908,7 +1908,7 @@ public final class ContextualModeManagerService extends SystemService {
 
 
         @Override
-        @PermissionManuallyEnforced
+        @RequiresNoPermission
         public NotificationManager.Policy getNotificationPolicy(String pkg) {
             if (!refactorModesCode()) {
                 throw new IllegalStateException("requires refactor_modes_code flag");
