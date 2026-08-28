@@ -157,7 +157,7 @@ static GLfloat fullScreenQuadPositions[] = {
 // ---------------------------------------------------------------------------
 
 BootAnimation::BootAnimation(sp<Callbacks> callbacks)
-        : Thread(false), mLooper(new Looper(false)), mClockEnabled(true), mTimeIsAccurate(false),
+        : mLooper(new Looper(false)), mClockEnabled(true), mTimeIsAccurate(false),
         mTimeFormat12Hour(false), mTimeCheckThread(nullptr), mCallbacks(callbacks) {
     ATRACE_CALL();
     mSession = sp<SurfaceComposerClient>::make();
@@ -571,12 +571,6 @@ ui::Size BootAnimation::limitSurfaceSize(int width, int height) const {
     return limited;
 }
 
-status_t BootAnimation::readyToRun() {
-    ATRACE_CALL();
-    mAssets.addDefaultAssets();
-    return initDisplaysAndSurfaces();
-}
-
 status_t BootAnimation::initDisplaysAndSurfaces() {
     std::vector<PhysicalDisplayId> displayIds = SurfaceComposerClient::getPhysicalDisplayIds();
     if (displayIds.empty()) {
@@ -925,18 +919,23 @@ void BootAnimation::initShaders() {
     glEnableVertexAttribArray(uvLocation);
 }
 
-bool BootAnimation::threadLoop() {
+status_t BootAnimation::run() {
     ATRACE_CALL();
-    bool result;
+    mAssets.addDefaultAssets();
+    status_t err = initDisplaysAndSurfaces();
+    if (err != NO_ERROR) {
+        return err;
+    }
+
     initShaders();
 
     // We have no bootanimation file, so we use the stock android logo
     // animation.
     if (mZipFileName.empty()) {
         ALOGD("No animation file");
-        result = android(mDisplays.front());
+        android(mDisplays.front());
     } else {
-        result = movie();
+        movie();
     }
 
     mCallbacks->shutdown();
@@ -949,11 +948,11 @@ bool BootAnimation::threadLoop() {
     }
     eglTerminate(mEgl);
     eglReleaseThread();
-    IPCThreadState::self()->stopProcess();
-    return result;
+
+    return NO_ERROR;
 }
 
-bool BootAnimation::android(const Display& display) {
+void BootAnimation::android(const Display& display) {
     ATRACE_CALL();
     glActiveTexture(GL_TEXTURE0);
 
@@ -1018,7 +1017,6 @@ bool BootAnimation::android(const Display& display) {
 
     glDeleteTextures(1, &mAndroid[0].name);
     glDeleteTextures(1, &mAndroid[1].name);
-    return false;
 }
 
 void BootAnimation::checkExit() {
@@ -1524,14 +1522,14 @@ bool BootAnimation::preloadZip(Animation& animation) {
     return true;
 }
 
-bool BootAnimation::movie() {
+void BootAnimation::movie() {
     ATRACE_CALL();
     if (mAnimation == nullptr) {
         mAnimation = loadAnimation(mZipFileName);
     }
 
     if (mAnimation == nullptr)
-        return false;
+        return;
 
     // mCallbacks->init() may get called recursively,
     // this loop is needed to get the same results
@@ -1625,8 +1623,6 @@ bool BootAnimation::movie() {
 
     releaseAnimation(mAnimation);
     mAnimation = nullptr;
-
-    return false;
 }
 
 bool BootAnimation::shouldStopPlayingPart(const Animation::Part& part,
