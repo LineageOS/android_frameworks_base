@@ -711,6 +711,50 @@ public class BaseServiceClientComponentTest {
         verify(mContext, never()).unbindService(any());
     }
 
+    @Test
+    public void testStart_defaultAllowsBackgroundActivityStarts() {
+        final TestServiceClientComponent component = createComponent();
+
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        verify(mContext)
+                .bindServiceAsUser(
+                        any(),
+                        any(),
+                        eq(
+                                Context.BIND_AUTO_CREATE
+                                        | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS),
+                        any());
+    }
+
+    @Test
+    public void testStart_disallowBackgroundActivityStarts_omitsFlag() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final TestServiceClientComponent component =
+                new TestServiceClientComponent(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        mFakeExecutor,
+                        mTestHandler) {
+                    @Override
+                    protected boolean allowBackgroundActivityStarts() {
+                        return false;
+                    }
+                };
+
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        verify(mContext).bindServiceAsUser(any(), any(), eq(Context.BIND_AUTO_CREATE), any());
+    }
+
     private ServiceConnection connectToService(TestServiceClientComponent component) {
         component.runOp();
         mFakeExecutor.runAll();

@@ -344,6 +344,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         });
     }
 
+    /**
+     * Returns true if this service client should allow the bound service to launch background
+     * activities. Defaults to true.
+     */
+    protected boolean allowBackgroundActivityStarts() {
+        return true;
+    }
+
     protected final void start() {
         mExecutor.execute(() -> {
             if (mBindingStarted) return;
@@ -358,7 +366,9 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 final boolean bound = mContext.bindServiceAsUser(
                         mServiceIntent,
                         mServiceConnection,
-                        Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
+                        Context.BIND_AUTO_CREATE
+                                | (allowBackgroundActivityStarts()
+                                        ? Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS : 0),
                         mUserHandle);
                 if (bound && Flags.clientMemoryLeakFix()) {
                     // Start a timeout between binding and connection to prevent a service ANR from

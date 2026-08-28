@@ -150,6 +150,13 @@ public class ServiceClientUnderstander
     }
 
     @Override
+    protected boolean allowBackgroundActivityStarts() {
+        // Only legacy understanders need to support BAL in order to launch their attribution and
+        // feedback activities.
+        return mType == PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
+    }
+
+    @Override
     protected IUnderstander getServiceWrapper(IBinder binder) {
         return IUnderstander.Stub.asInterface(binder);
     }

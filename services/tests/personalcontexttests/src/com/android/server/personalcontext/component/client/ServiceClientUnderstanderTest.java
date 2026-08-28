@@ -477,6 +477,57 @@ public class ServiceClientUnderstanderTest {
                 .containsExactly(hint);
     }
 
+    @Test
+    public void testAllowBackgroundActivityStarts_agentType_returnsFalse() {
+        assertThat(mServiceClientUnderstander.allowBackgroundActivityStarts()).isFalse();
+    }
+
+    @Test
+    public void testAllowBackgroundActivityStarts_oemType_returnsFalse() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "oemService";
+
+        final ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE);
+
+        assertThat(understander.allowBackgroundActivityStarts()).isFalse();
+    }
+
+    @Test
+    public void testAllowBackgroundActivityStarts_unknownType_returnsTrue() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "unknownService";
+
+        final ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
+                        AccessController.ACCESS_SYSTEM_PACKAGE);
+
+        assertThat(understander.allowBackgroundActivityStarts()).isTrue();
+    }
+
     private static final class FakeExecutor implements Executor {
         private final Queue<Runnable> mQueue = new ArrayDeque<>();
 
