@@ -22,6 +22,7 @@ import android.Manifest
 import android.app.ActivityOptions
 import android.app.AppInteractionAccessInfo
 import android.app.AppInteractionAccessServiceInterface
+import android.app.AppInteractionContract
 import android.app.AppInteractionManager
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_ONE_TIME
@@ -179,16 +180,26 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         if (!userExists(methodName, userId)) {
             return null
         }
+        val effectiveTargetPackageNames =
+            targetPackageNames
+                .mapTo(LinkedHashSet()) { getEffectiveTargetPackageName(it) }
+                .toTypedArray()
         val interactorPackageState =
             getUnfilteredPackageState(interactorPackageName, userId, methodName) ?: return null
 
         val remoteCallback = RemoteCallback { bundle ->
+            val effectiveResults = bundle?.getIntArray(EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT)
             val results =
-                bundle?.getIntArray(EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT)
-                    ?: IntArray(targetPackageNames.size) { REQUEST_ACCESS_RESULT_DENIED }
-            results.forEachIndexed { i, result ->
-                if (i >= targetPackageNames.size) return@forEachIndexed
-                val targetPackageName = targetPackageNames[i]
+                IntArray(targetPackageNames.size) { index ->
+                    val effectiveTargetPackageName =
+                        getEffectiveTargetPackageName(targetPackageNames[index])
+                    val effectiveIndex =
+                        effectiveTargetPackageNames.indexOf(effectiveTargetPackageName)
+                    effectiveResults?.getOrNull(effectiveIndex) ?: REQUEST_ACCESS_RESULT_DENIED
+                }
+            results.forEachIndexed { index, result ->
+                if (index >= targetPackageNames.size) return@forEachIndexed
+                val targetPackageName = targetPackageNames[index]
                 val flagMask =
                     ACCESS_FLAG_MASK_USER or ACCESS_FLAG_ONE_TIME or ACCESS_FLAG_UNREQUESTABLE
                 val oldFlags =
@@ -224,7 +235,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         val intent =
             Intent(ACTION_REQUEST_APP_INTERACTION_ACCESS).apply {
                 putExtra(EXTRA_INTERACTOR_PACKAGE_NAME, interactorPackageName)
-                putExtra(EXTRA_TARGET_PACKAGE_NAMES, targetPackageNames)
+                putExtra(EXTRA_TARGET_PACKAGE_NAMES, effectiveTargetPackageNames)
                 putExtra(Intent.EXTRA_USER, UserHandle.of(userId))
                 putExtra(Intent.EXTRA_REMOTE_CALLBACK, remoteCallback)
                 if (hasDisplayId) {
@@ -891,6 +902,16 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         isAppFunctionSupported(interactorPackageName, targetPackageName, userId) ||
             isComputerControlSupported(interactorPackageName, targetPackageName, userId)
 
+    private fun getEffectiveTargetPackageName(targetPackageName: String): String {
+        val deviceAssistancePackageNames =
+            AppInteractionContract.getDeviceAssistancePackageNames(context)
+        return if (targetPackageName in deviceAssistancePackageNames) {
+            DEVICE_ASSISTANCE_PACKAGE_NAME
+        } else {
+            targetPackageName
+        }
+    }
+
     private class OnAccessChangeListeners(looper: Looper) :
         Handler(looper), AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener {
         private val listeners =
@@ -940,5 +961,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
     companion object {
         private val LOG_TAG = AppInteractionAccessService::class.java.simpleName
+
+        private const val DEVICE_ASSISTANCE_PACKAGE_NAME = "android"
     }
 }
