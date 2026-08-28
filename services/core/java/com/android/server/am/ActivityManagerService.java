@@ -10596,6 +10596,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                         : ServerProtoEnums.ERROR_SOURCE_UNKNOWN;
         int uid = (r != null) ? r.uid : -1;
         int pid = (r != null) ? r.getPid() : -1;
+        int installerUid = Process.INVALID_UID;
+        boolean isInstalledByRegisteredAppStore = false;
+        if (r != null && r.info != null && r.info.packageName != null
+                && mPackageManagerInt != null) {
+            installerUid = mPackageManagerInt.getPackageInstallerUid(
+                    r.info.packageName, r.userId);
+            isInstalledByRegisteredAppStore =
+                    mPackageManagerInt.isUidRegisteredAppStore(installerUid);
+        }
+
         FrameworkStatsLog.write(FrameworkStatsLog.APP_CRASH_OCCURRED,
                 uid,
                 eventType,
@@ -10634,7 +10644,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                 incrementalMetrics != null ? incrementalMetrics.getLastReadErrorNumber()
                         : 0,
                 incrementalMetrics != null ? incrementalMetrics.getTotalDelayedReadsDurationMillis()
-                        : -1
+                        : -1,
+                isInstalledByRegisteredAppStore,
+                installerUid
         );
 
         if (eventType.equals("native_crash")) {

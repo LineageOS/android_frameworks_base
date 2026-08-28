@@ -109,6 +109,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
+import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationThreadConstants;
 import android.app.BackgroundStartPrivileges;
@@ -3569,6 +3570,26 @@ public class ActivityManagerServiceTest {
                 /* extras= */ eq(null),
                 eq(ApplicationExitInfo.REASON_USER_REQUESTED),
                 eq(ApplicationExitInfo.SUBREASON_UNKNOWN));
+    }
+
+    @Test
+    public void testHandleApplicationCrash_checksRegisteredAppStoreInstaller() {
+        final ApplicationErrorReport.CrashInfo crashInfo =
+                new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName = "java.lang.RuntimeException";
+        crashInfo.exceptionMessage = "Test exception";
+
+        final int installerUid = 10050;
+        doReturn(installerUid).when(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        doReturn(true).when(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
+
+        mAms.handleApplicationCrashInner("crash", mProcessRecord,
+                mProcessRecord.processName, crashInfo);
+
+        verify(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        verify(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
     }
 
     @SuppressWarnings("GuardedBy")
