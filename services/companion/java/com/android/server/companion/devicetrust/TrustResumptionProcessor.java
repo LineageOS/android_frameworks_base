@@ -26,6 +26,7 @@ import static com.android.server.companion.utils.Utils.concatByteArrays;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
+import android.companion.ActionRequest;
 import android.companion.AssociationInfo;
 import android.companion.IOnMessageReceivedListener;
 import android.content.Context;
@@ -34,6 +35,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.CollectionUtils;
+import com.android.server.companion.actionrequest.ActionRequestProcessor;
 import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.devicepresence.CompanionAppBinder;
 import com.android.server.companion.devicepresence.CompanionServiceConnector;
@@ -53,12 +55,14 @@ import java.util.Set;
  */
 public class TrustResumptionProcessor {
     private static final String TAG = "CDM_TrustResumptionProcessor";
+    public static final String SERVICE_NAME = "CDMTrustResumption";
 
     private final Context mContext;
     private final AssociationStore mAssociationStore;
     private final CompanionTransportManager mTransportManager;
     private final TrustKeyStore mTrustKeyStore;
     private final CompanionAppBinder mCompanionAppBinder;
+    private final ActionRequestProcessor mActionRequestProcessor;
     private final Object mLock = new Object();
 
     private static final class ResumptionState {
@@ -73,12 +77,14 @@ public class TrustResumptionProcessor {
             @NonNull AssociationStore associationStore,
             @NonNull CompanionTransportManager transportManager,
             @NonNull TrustKeyStore trustKeyStore,
-            @NonNull CompanionAppBinder companionAppBinder) {
+            @NonNull CompanionAppBinder companionAppBinder,
+            @NonNull ActionRequestProcessor actionRequestProcessor) {
         mContext = context;
         mAssociationStore = associationStore;
         mTransportManager = transportManager;
         mTrustKeyStore = trustKeyStore;
         mCompanionAppBinder = companionAppBinder;
+        mActionRequestProcessor = actionRequestProcessor;
 
         mTransportManager.addListener(MESSAGE_REQUEST_TRUST_RESUMPTION,
                 mOnMessageReceivedListener);
@@ -97,6 +103,7 @@ public class TrustResumptionProcessor {
                 return;
             }
 
+            requestTransportActivation(associationId);
             initiateResumption(associationId);
         }
     }
@@ -209,6 +216,24 @@ public class TrustResumptionProcessor {
         }
     }
 
+    private void requestTransportActivation(int associationId) {
+        Slog.i(TAG, "Requesting transport activation for trust resumption on association id=["
+                + associationId + "]");
+        final ActionRequest request = new ActionRequest.Builder(
+                ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_ACTIVATE).build();
+        mActionRequestProcessor.requestAction(
+                request, SERVICE_NAME, new int[] { associationId });
+    }
+
+    private void requestTransportDeactivation(int associationId) {
+        Slog.i(TAG, "Requesting transport deactivation after trust resumption on association id=["
+                + associationId + "]");
+        final ActionRequest request = new ActionRequest.Builder(
+                ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_DEACTIVATE).build();
+        mActionRequestProcessor.requestAction(
+                request, SERVICE_NAME, new int[] { associationId });
+    }
+
     private void handleResumptionSuccess(int associationId) {
         Slog.i(TAG, "Trust resumption succeeded on association id=[" + associationId + "]");
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
@@ -224,6 +249,7 @@ public class TrustResumptionProcessor {
                 connector.postOnDeviceTrusted(updatedAssociation);
             }
         }
+        requestTransportDeactivation(associationId);
     }
 
     private void handleResumptionFailure(int associationId) {
@@ -244,6 +270,7 @@ public class TrustResumptionProcessor {
                 connector.postOnDeviceTrustFailure(updatedAssociation, ERROR_TRUST_RESUMPTION_FAILED);
             }
         }
+        requestTransportDeactivation(associationId);
     }
 
     /**

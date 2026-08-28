@@ -267,7 +267,8 @@ public class CompanionDeviceManagerService extends SystemService {
                 mAssociationStore, mTransportManager, mCompanionAppBinder,
                 packageManagerInternal, mTrustKeyStore);
         mTrustResumptionProcessor = new TrustResumptionProcessor(context,
-                mAssociationStore, mTransportManager, mTrustKeyStore, mCompanionAppBinder);
+                mAssociationStore, mTransportManager, mTrustKeyStore, mCompanionAppBinder,
+                mActionRequestProcessor);
 
         // TODO(b/279663946): move context sync to a dedicated system service
         // mCrossDeviceSyncController = new CrossDeviceSyncController(
