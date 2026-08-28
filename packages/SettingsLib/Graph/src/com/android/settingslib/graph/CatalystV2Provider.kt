@@ -51,13 +51,16 @@ import kotlin.collections.forEach
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.preferencesapi.extractSafety
@@ -128,8 +131,11 @@ interface CatalystV2Provider {
 }
 
 private const val FALLBACK_TO_EMPTY_PARAMETERS = true
+private const val DEFAULT_MAX_PARALLELISM = 3
 private const val DEFAULT_PER_SCREEN_TIMEOUT_MS = 1000L
 private const val DEFAULT_MAX_EXECUTION_TIME_MS = 25000L
+private const val SETTING_MAX_PARALLELISM =
+    "com.android.settings.APP_FUNCTION_MAX_PARALLELISM"
 private const val SETTING_PER_SCREEN_TIMEOUT_MS =
     "com.android.settings.APP_FUNCTION_PER_SCREEN_TIMEOUT_MS"
 private const val SETTING_MAX_EXECUTION_TIME_MS =
@@ -513,6 +519,16 @@ constructor(
         var lastProcessedKey: String? = null
         var nextIndex = startIndex
 
+        val maxParallelism =
+            try {
+                Settings.Global.getInt(
+                    context.contentResolver,
+                    SETTING_MAX_PARALLELISM,
+                    DEFAULT_MAX_PARALLELISM,
+                )
+            } catch (e: Throwable) {
+                DEFAULT_MAX_PARALLELISM
+            }
         val perScreenTimeout =
             try {
                 Settings.Global.getLong(
@@ -533,112 +549,126 @@ constructor(
             } catch (e: Throwable) {
                 DEFAULT_MAX_EXECUTION_TIME_MS.milliseconds
             }
-
         val remainingKeys = keysToProcess.subList(startIndex, keysToProcess.size)
+        val semaphore = Semaphore(maxParallelism)
+        var deferredList = emptyList<Pair<String, Deferred<ScreenProcessedResult?>>>()
 
         val timedOut =
             withTimeoutOrNull(maxExecutionTime) {
-                for (chunk in remainingKeys.chunked(SCREEN_BATCH_SIZE)) {
-                    val deferredResults =
-                        supervisorScope {
-                            chunk.map { screenKey ->
+                supervisorScope {
+                    deferredList =
+                        remainingKeys.map { screenKey ->
+                            screenKey to
                                 async {
-                                    val tempScreens = mutableSetOf<ScreenDefinitionResponse>()
-                                    val tempPreferences = mutableSetOf<PreferenceState>()
-                                    val tempTypeSpecs = mutableSetOf<TypeSpecState>()
-                                    val tempPreconditions =
-                                        mutableMapOf<String, PreconditionState>()
+                                    semaphore.withPermit {
+                                        val tempScreens =
+                                            mutableSetOf<ScreenDefinitionResponse>()
+                                        val tempPreferences = mutableSetOf<PreferenceState>()
+                                        val tempTypeSpecs = mutableSetOf<TypeSpecState>()
+                                        val tempPreconditions =
+                                            mutableMapOf<String, PreconditionState>()
 
-                                    val result =
-                                        timeoutRunner.runWithTimeout(perScreenTimeout) {
-                                            state.processScreenKey(
-                                                screenKey,
-                                                tempScreens,
-                                                tempPreferences,
-                                                tempTypeSpecs,
-                                                tempPreconditions,
-                                            )
-                                        }
-
-                                    when (result) {
-                                        is ScreenTimeoutResult.Success -> {
-                                            if (result.value) {
-                                                val hasFailedPrecondition =
-                                                    tempPreconditions.values.any { pState ->
-                                                        pState.instances?.any { !it.allowed } == true
-                                                    }
-                                                screenKeyResults[screenKey] =
-                                                    if (hasFailedPrecondition) {
-                                                        SettingsApiResult.PRECONDITION_FAILED
-                                                    } else {
-                                                        SettingsApiResult.SUCCESS
-                                                    }
-                                                ScreenProcessedResult(
+                                        val result =
+                                            timeoutRunner.runWithTimeout(perScreenTimeout) {
+                                                state.processScreenKey(
                                                     screenKey,
                                                     tempScreens,
                                                     tempPreferences,
                                                     tempTypeSpecs,
                                                     tempPreconditions,
                                                 )
-                                            } else {
-                                                screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
+                                            }
+
+                                        when (result) {
+                                            is ScreenTimeoutResult.Success -> {
+                                                if (result.value) {
+                                                    val hasFailedPrecondition =
+                                                        tempPreconditions.values.any { pState ->
+                                                            pState.instances?.any { !it.allowed } == true
+                                                        }
+                                                    screenKeyResults[screenKey] =
+                                                        if (hasFailedPrecondition) {
+                                                            SettingsApiResult.PRECONDITION_FAILED
+                                                        } else {
+                                                            SettingsApiResult.SUCCESS
+                                                        }
+                                                    ScreenProcessedResult(
+                                                        screenKey,
+                                                        tempScreens,
+                                                        tempPreferences,
+                                                        tempTypeSpecs,
+                                                        tempPreconditions,
+                                                    )
+                                                } else {
+                                                    screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
+                                                    null
+                                                }
+                                            }
+                                            is ScreenTimeoutResult.TimedOut -> {
+                                                Log.e(
+                                                    TAG,
+                                                    "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
+                                                )
+                                                screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
+                                                null
+                                            }
+                                            is ScreenTimeoutResult.Failure -> {
+                                                Log.e(TAG, "Failed to process screen $screenKey", result.cause)
+                                                screenKeyResults[screenKey] = SettingsApiResult.FAILED
                                                 null
                                             }
                                         }
-                                        is ScreenTimeoutResult.TimedOut -> {
-                                            Log.e(
-                                                TAG,
-                                                "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
-                                            )
-                                            screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
-                                            null
-                                        }
-                                        is ScreenTimeoutResult.Failure -> {
-                                            Log.e(TAG, "Failed to process screen $screenKey", result.cause)
-                                            screenKeyResults[screenKey] = SettingsApiResult.FAILED
-                                            null
-                                        }
                                     }
                                 }
-                            }
                         }
-                        .awaitAll()
-
-                    var limitReached = false
-                    for (result in deferredResults) {
-                        if (result != null) {
-                            val wouldExceed =
-                                !state.request.ignorePageLimit &&
-                                    exceedsBinderLimitForScreens(
-                                        state.pageScreens + result.screens,
-                                        state.pagePreferences + result.preferences,
-                                        state.pageTypeSpecs + result.typeSpecs,
-                                        state.pagePreconditions.values.toSet() +
-                                            result.preconditions.values.toSet(),
-                                    )
-
-                            if (!wouldExceed) {
-                                state.pageScreens.addAll(result.screens)
-                                state.pagePreferences.addAll(result.preferences)
-                                state.pageTypeSpecs.addAll(result.typeSpecs)
-                                state.mergePreconditions(result.preconditions)
-                                lastProcessedKey = result.screenKey
-                                nextIndex++
-                            } else {
-                                limitReached = true
-                                break
-                            }
-                        } else {
-                            nextIndex++
-                        }
+                    try {
+                        deferredList.map { it.second }.awaitAll()
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Some tasks failed during awaitAll", e)
                     }
-
-                    if (limitReached) break
                 }
             } == null
 
         if (timedOut) {
             Log.w(TAG, "Max execution time of $maxExecutionTime exceeded.")
+        }
+
+        for ((screenKey, deferred) in deferredList) {
+            if (deferred.isCompleted && !deferred.isCancelled) {
+                val result =
+                    try {
+                        deferred.getCompleted()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to get result for screen: $screenKey", e)
+                        null
+                    }
+                if (result != null) {
+                    val wouldExceed =
+                        !state.request.ignorePageLimit &&
+                            exceedsBinderLimitForScreens(
+                                state.pageScreens + result.screens,
+                                state.pagePreferences + result.preferences,
+                                state.pageTypeSpecs + result.typeSpecs,
+                                state.pagePreconditions.values.toSet() +
+                                    result.preconditions.values.toSet(),
+                            )
+
+                    if (!wouldExceed) {
+                        state.pageScreens.addAll(result.screens)
+                        state.pagePreferences.addAll(result.preferences)
+                        state.pageTypeSpecs.addAll(result.typeSpecs)
+                        state.mergePreconditions(result.preconditions)
+                        lastProcessedKey = result.screenKey
+                        nextIndex++
+                    } else {
+                        break
+                    }
+                } else {
+                    nextIndex++
+                }
+            } else {
+                break
+            }
         }
 
         return ProcessResult(nextIndex, lastProcessedKey)
@@ -2563,7 +2593,6 @@ constructor(
         return validatedParamsList
     }
     companion object {
-        private const val SCREEN_BATCH_SIZE = 5
         private const val TAG = "LocalCatalystV2Provider"
     }
 }
