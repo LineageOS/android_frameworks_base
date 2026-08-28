@@ -16,6 +16,7 @@
 
 package com.android.internal.app
 
+import android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -32,6 +33,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
@@ -59,9 +61,10 @@ class MediaRouteChooserContentManagerTest {
 
     @Test
     fun bindViews_showProgressBarWhenEmptyTrue_progressBarVisible() {
-        val delegate = mock<MediaRouteChooserContentManager.Delegate> {
-            on { showProgressBarWhenEmpty() } doReturn true
-        }
+        val delegate =
+            mock<MediaRouteChooserContentManager.Delegate> {
+                on { showProgressBarWhenEmpty() } doReturn true
+            }
         val contentManager = MediaRouteChooserContentManager(context, delegate)
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
@@ -72,9 +75,10 @@ class MediaRouteChooserContentManagerTest {
 
     @Test
     fun bindViews_showProgressBarWhenEmptyFalse_progressBarNotVisible() {
-        val delegate = mock<MediaRouteChooserContentManager.Delegate> {
-            on { showProgressBarWhenEmpty() } doReturn false
-        }
+        val delegate =
+            mock<MediaRouteChooserContentManager.Delegate> {
+                on { showProgressBarWhenEmpty() } doReturn false
+            }
         val contentManager = MediaRouteChooserContentManager(context, delegate)
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
@@ -91,9 +95,8 @@ class MediaRouteChooserContentManagerTest {
     fun onFilterRoute_routeDefault_returnsFalse() {
         val delegate: MediaRouteChooserContentManager.Delegate = mock()
         val contentManager = MediaRouteChooserContentManager(context, delegate)
-        val route: MediaRouter.RouteInfo = mock<MediaRouter.RouteInfo> {
-            on { isDefault } doReturn true
-        }
+        val route: MediaRouter.RouteInfo =
+            mock<MediaRouter.RouteInfo> { on { isDefault } doReturn true }
 
         assertThat(contentManager.onFilterRoute(route)).isEqualTo(false)
     }
@@ -102,9 +105,8 @@ class MediaRouteChooserContentManagerTest {
     fun onFilterRoute_routeNotEnabled_returnsFalse() {
         val delegate: MediaRouteChooserContentManager.Delegate = mock()
         val contentManager = MediaRouteChooserContentManager(context, delegate)
-        val route: MediaRouter.RouteInfo = mock<MediaRouter.RouteInfo> {
-            on { isEnabled } doReturn false
-        }
+        val route: MediaRouter.RouteInfo =
+            mock<MediaRouter.RouteInfo> { on { isEnabled } doReturn false }
 
         assertThat(contentManager.onFilterRoute(route)).isEqualTo(false)
     }
@@ -113,9 +115,8 @@ class MediaRouteChooserContentManagerTest {
     fun onFilterRoute_routeNotMatch_returnsFalse() {
         val delegate: MediaRouteChooserContentManager.Delegate = mock()
         val contentManager = MediaRouteChooserContentManager(context, delegate)
-        val route: MediaRouter.RouteInfo = mock<MediaRouter.RouteInfo> {
-            on { matchesTypes(anyInt()) } doReturn false
-        }
+        val route: MediaRouter.RouteInfo =
+            mock<MediaRouter.RouteInfo> { on { matchesTypes(anyInt()) } doReturn false }
 
         assertThat(contentManager.onFilterRoute(route)).isEqualTo(false)
     }
@@ -124,11 +125,12 @@ class MediaRouteChooserContentManagerTest {
     fun onFilterRoute_returnsTrue() {
         val delegate: MediaRouteChooserContentManager.Delegate = mock()
         val contentManager = MediaRouteChooserContentManager(context, delegate)
-        val route: MediaRouter.RouteInfo = mock<MediaRouter.RouteInfo> {
-            on { isDefault } doReturn false
-            on { isEnabled } doReturn true
-            on { matchesTypes(anyInt()) } doReturn true
-        }
+        val route: MediaRouter.RouteInfo =
+            mock<MediaRouter.RouteInfo> {
+                on { isDefault } doReturn false
+                on { isEnabled } doReturn true
+                on { matchesTypes(anyInt()) } doReturn true
+            }
 
         assertThat(contentManager.onFilterRoute(route)).isEqualTo(true)
     }
@@ -157,8 +159,12 @@ class MediaRouteChooserContentManagerTest {
 
         contentManager.onAttachedToWindow()
 
-        verify(mediaRouter).addCallback(eq(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY), any(),
-            eq(MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN))
+        verify(mediaRouter)
+            .addCallback(
+                eq(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY),
+                any(),
+                eq(MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN),
+            )
     }
 
     @Test
@@ -171,12 +177,14 @@ class MediaRouteChooserContentManagerTest {
                 on { getString(R.string.config_shareCastPackage) } doReturn SHARE_CAST_PACKAGE_NAME
                 on { getString(R.string.config_shareCastRouteId) } doReturn SHARE_CAST_ID
             }
-        val context: Context = mock<Context> {
-            on { getSystemServiceName(MediaRouter::class.java) } doReturn Context.MEDIA_ROUTER_SERVICE
-            on { getSystemService(MediaRouter::class.java) } doReturn mediaRouter
-            on { getSystemService(Context.LAYOUT_INFLATER_SERVICE) } doReturn layoutInflater
-            on { getResources() } doReturn resources
-        }
+        val context: Context =
+            mock<Context> {
+                on { getSystemServiceName(MediaRouter::class.java) } doReturn
+                    Context.MEDIA_ROUTER_SERVICE
+                on { getSystemService(MediaRouter::class.java) } doReturn mediaRouter
+                on { getSystemService(Context.LAYOUT_INFLATER_SERVICE) } doReturn layoutInflater
+                on { getResources() } doReturn resources
+            }
         val contentManager = MediaRouteChooserContentManager(context, delegate)
         contentManager.bindViews(inflateMediaRouteChooserDialog())
 
@@ -210,8 +218,12 @@ class MediaRouteChooserContentManagerTest {
         contentManager.routeTypes = MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY
 
         assertThat(contentManager.routeTypes).isEqualTo(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY)
-        verify(mediaRouter).addCallback(eq(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY), any(),
-            eq(MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN))
+        verify(mediaRouter)
+            .addCallback(
+                eq(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY),
+                any(),
+                eq(MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN),
+            )
     }
 
     @Test
@@ -448,10 +460,28 @@ class MediaRouteChooserContentManagerTest {
     }
 
     private fun inflateMediaRouteChooserDialog(): View {
-        val view =
-            LayoutInflater.from(context).inflate(R.layout.media_route_chooser_dialog, null, false)
+        val layoutId =
+            if (android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring()) {
+                R.layout.media_route_chooser_dialog_with_consent
+            } else {
+                R.layout.media_route_chooser_dialog
+            }
+        val view = LayoutInflater.from(context).inflate(layoutId, null, false)
         view.findViewById<View>(R.id.media_route_cast_to_others_button)?.stateListAnimator = null
         return view
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    fun inflateMediaRouteChooserDialog_withFlagEnabled_inflatesConsentContainerAndText() {
+        val containerView = inflateMediaRouteChooserDialog()
+        val consentContainer = containerView.findViewById<View>(R.id.media_route_consent_container)
+        val consentText = containerView.findViewById<TextView>(R.id.media_route_consent_text)
+
+        assertThat(consentContainer).isNotNull()
+        assertThat(consentText).isNotNull()
+        assertThat(consentText.text.toString())
+            .isEqualTo(context.getString(R.string.media_route_chooser_consent_description))
     }
 
     private fun setupContentManager(

@@ -1877,6 +1877,7 @@
   <java-symbol type="attr" name="mediaRouteButtonStyle" />
   <java-symbol type="attr" name="externalRouteEnabledDrawable" />
   <java-symbol type="layout" name="media_route_chooser_dialog" />
+  <java-symbol type="layout" name="media_route_chooser_dialog_with_consent" />
   <java-symbol type="layout" name="media_route_controller_dialog" />
   <java-symbol type="layout" name="media_route_list_item" />
   <java-symbol type="id" name="media_route_list" />
@@ -1886,8 +1887,13 @@
   <java-symbol type="id" name="media_route_extended_settings_button" />
   <java-symbol type="id" name="media_route_progress_bar" />
   <java-symbol type="id" name="media_route_cast_to_others_button" />
+  <java-symbol type="id" name="media_route_consent_container" />
+  <java-symbol type="id" name="media_route_consent_text" />
+  <java-symbol type="id" name="media_route_bottom_scroll" />
+  <java-symbol type="id" name="media_route_list_container" />
   <java-symbol type="string" name="media_route_chooser_title" />
   <java-symbol type="string" name="media_route_chooser_title_for_remote_display" />
+  <java-symbol type="string" name="media_route_chooser_consent_description" />
   <java-symbol type="string" name="media_route_controller_disconnect" />
   <java-symbol type="string" name="bluetooth_a2dp_audio_route_id" />
   <java-symbol type="string" name="bluetooth_a2dp_audio_route_name" />
