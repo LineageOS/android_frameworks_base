@@ -112,19 +112,21 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
 
         @Override
         public void onSuccess(Bundle result) {
-            merge(result);
+            merge(result, false);
         }
 
         @Override
         public void onFailure() {
-            try {
-                mWrappedCallback.onFailure();
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to forward failure callback.");
-            }
+            Bundle emptyResult = new Bundle();
+            TextClassification emptyClassification =
+                    new TextClassification.Builder()
+                            .setText(mSession.text())
+                            .build();
+            TextClassifierService.putResponse(emptyResult, emptyClassification);
+            merge(emptyResult, true);
         }
 
-        private void merge(Bundle result) {
+        private void merge(Bundle result, boolean isNativeFailure) {
             TextClassification originalResult = TextClassifierService.getResponse(result);
             mReceiver.getAsync(
                     mSession,
@@ -137,6 +139,14 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
                                             originalResult.getActions(),
                                             personalContextResult.getActions(),
                                             mConfig.mMergeStrategy());
+                            if (isNativeFailure && mergedActions.isEmpty()) {
+                                try {
+                                    mWrappedCallback.onFailure();
+                                } catch (RemoteException e) {
+                                    Slog.e(TAG, "Failed to forward failure callback.");
+                                }
+                                return;
+                            }
                             try {
                                 TextClassifierService.putResponse(
                                         result,
@@ -228,11 +238,19 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
                                     TAG,
                                     "Timed out waiting for personal context results.",
                                     exception);
-                            try {
-                                // Pass through original text classification result
-                                mWrappedCallback.onSuccess(result);
-                            } catch (RemoteException e) {
-                                Slog.e(TAG, "Failed to forward success callback.");
+                            if (isNativeFailure) {
+                                try {
+                                    mWrappedCallback.onFailure();
+                                } catch (RemoteException e) {
+                                    Slog.e(TAG, "Failed to forward failure callback.");
+                                }
+                            } else {
+                                try {
+                                    // Pass through original text classification result
+                                    mWrappedCallback.onSuccess(result);
+                                } catch (RemoteException e) {
+                                    Slog.e(TAG, "Failed to forward success callback.");
+                                }
                             }
                         }
                     });
