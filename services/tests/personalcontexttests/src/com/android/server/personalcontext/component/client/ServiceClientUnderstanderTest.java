@@ -47,6 +47,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ContextInsight;
@@ -63,6 +64,7 @@ import androidx.test.filters.SmallTest;
 import com.android.server.LocalServices;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
+import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.privatecompute.EgressValidationHelperInternal;
 
 import org.junit.After;
@@ -81,6 +83,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicReference;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -475,6 +478,128 @@ public class ServiceClientUnderstanderTest {
         final BundleHint hint = new BundleHint.Builder().build();
         assertThat(mServiceClientUnderstander.getInterestedHintClusters(Set.of(hint)))
                 .containsExactly(hint);
+    }
+
+    @Test
+    public void testAllowBackgroundActivityStarts_agentType_returnsFalse() {
+        assertThat(mServiceClientUnderstander.allowBackgroundActivityStarts()).isFalse();
+    }
+
+    @Test
+    public void testAllowBackgroundActivityStarts_oemType_returnsFalse() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "oemService";
+
+        final ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE);
+
+        assertThat(understander.allowBackgroundActivityStarts()).isFalse();
+    }
+
+    @Test
+    public void testAllowBackgroundActivityStarts_unknownType_returnsTrue() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "unknownService";
+
+        final ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
+                        AccessController.ACCESS_SYSTEM_PACKAGE);
+
+        assertThat(understander.allowBackgroundActivityStarts()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testUnderstand_withVisualizerSession_attachesKeepAliveSupplier() throws Exception {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final IInsightVisualizer testVisualizer =
+                new IInsightVisualizer.Stub() {
+                    @Override
+                    public void createRemoteViewsForHints(
+                            List<android.service.personalcontext.hint.ContextHintWrapper> hints,
+                            android.service.personalcontext.embedded.InsightSurfaceClientInfo
+                                    clientInfo,
+                            android.service.personalcontext.embedded.IRemoteViewsReceiver
+                                    receiver) {}
+
+                    @Override
+                    public void onClientDisconnected() {}
+                };
+        final ContextDestination embeddedDestination =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+
+        final AtomicReference<UnderstanderOutputParams> outputParamsRef = new AtomicReference<>();
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(embeddedDestination),
+                outputParamsRef::set);
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mCallback).isNotNull();
+        mIUnderstander.mCallback.onUnderstood(
+                new UnderstandCallbackResponse(new HashMap<>(), null, testVisualizer));
+
+        mFakeExecutor.runAll();
+
+        assertThat(outputParamsRef.get()).isNotNull();
+        assertThat(outputParamsRef.get().getVisualizerBinder()).isEqualTo(testVisualizer);
+        assertThat(outputParamsRef.get().getKeepAliveSupplier()).isNotNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testUnderstand_withoutVisualizerSession_keepAliveSupplierIsNull() throws Exception {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination embeddedDestination =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+
+        final AtomicReference<UnderstanderOutputParams> outputParamsRef = new AtomicReference<>();
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(embeddedDestination),
+                outputParamsRef::set);
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mCallback).isNotNull();
+        mIUnderstander.mCallback.onUnderstood(
+                new UnderstandCallbackResponse(new HashMap<>(), null, null));
+
+        mFakeExecutor.runAll();
+
+        assertThat(outputParamsRef.get()).isNotNull();
+        assertThat(outputParamsRef.get().getVisualizerBinder()).isNull();
+        assertThat(outputParamsRef.get().getKeepAliveSupplier()).isNull();
     }
 
     private static final class FakeExecutor implements Executor {

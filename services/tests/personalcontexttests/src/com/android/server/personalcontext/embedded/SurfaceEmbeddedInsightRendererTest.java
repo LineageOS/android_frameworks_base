@@ -201,9 +201,11 @@ public class SurfaceEmbeddedInsightRendererTest {
         final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
         bindVisualizerViewHost(mockHostService);
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         mRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
+                new InsightRenderParams(
+                        UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
 
         verify(mockHostService)
@@ -217,6 +219,23 @@ public class SurfaceEmbeddedInsightRendererTest {
     }
 
     @Test
+    public void testRender_whenKeepAliveLeaseNull_doesNotCreateSession() throws RemoteException {
+        final InsightSurfaceClientInfo client = createClient();
+        mRenderer.registerInsightSurfaceClient(client);
+        final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+        bindVisualizerViewHost(mockHostService);
+        final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
+
+        mRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
+                new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
+
+        verify(mockHostService, never())
+                .createVisualizerSession(any(), any(), any(), any(), any());
+    }
+
+    @Test
     public void testRouteHintsToVisualizerSession_visualizerIsActive_returnsTrue()
             throws RemoteException {
         final InsightSurfaceClientInfo client = createClient();
@@ -225,8 +244,10 @@ public class SurfaceEmbeddedInsightRendererTest {
         final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
         bindVisualizerViewHost(mockHostService);
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
         mRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
+                new InsightRenderParams(
+                        UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         assertThat(mRenderer.routeHintsToVisualizerSession(clientId, hints)).isTrue();
@@ -251,14 +272,71 @@ public class SurfaceEmbeddedInsightRendererTest {
         final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
         bindVisualizerViewHost(mockHostService);
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
         mRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
+
+        verify(mockLease, never()).close();
 
         mRenderer.unregisterInsightSurfaceClient(clientId);
 
         verify(mockBinder).onClientDisconnected();
         verify(mockHostService).closeSession(eq(new ParcelUuid(clientId)));
+        verify(mockLease).close();
+    }
+
+    @Test
+    public void testOnSessionClosedByHost_closesKeepAliveLease() throws Exception {
+        final InsightSurfaceClientInfo client = createClient();
+        final UUID clientId = client.getId();
+        mRenderer.registerInsightSurfaceClient(client);
+        final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+        bindVisualizerViewHost(mockHostService);
+        final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
+        final UUID understanderComponentId = UUID.randomUUID();
+
+        mRenderer.render(
+                new InsightRenderParams(
+                        understanderComponentId, null, null, mockBinder, () -> mockLease),
+                new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
+
+        final ArgumentCaptor<IVisualizationEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IVisualizationEventCallback.class);
+        verify(mockHostService)
+                .createVisualizerSession(
+                        eq(new ParcelUuid(clientId)),
+                        any(),
+                        eq(client),
+                        eq(mockBinder),
+                        callbackCaptor.capture());
+
+        callbackCaptor.getValue().onSessionClosedByHost(new ParcelUuid(clientId));
+
+        verify(mockBinder).onClientDisconnected();
+        verify(mockLease).close();
+    }
+
+    @Test
+    public void testOnUnregistered_closesKeepAliveLease() throws Exception {
+        final InsightSurfaceClientInfo client = createClient();
+        final UUID clientId = client.getId();
+        mRenderer.registerInsightSurfaceClient(client);
+        final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+        bindVisualizerViewHost(mockHostService);
+        final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
+        final UUID understanderComponentId = UUID.randomUUID();
+
+        mRenderer.render(
+                new InsightRenderParams(
+                        understanderComponentId, null, null, mockBinder, () -> mockLease),
+                new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
+
+        mRenderer.onUnregistered();
+
+        verify(mockLease).close();
     }
 
     @Test
@@ -275,12 +353,14 @@ public class SurfaceEmbeddedInsightRendererTest {
             final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
             bindVisualizerViewHost(mockHostService);
             final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+            final AutoCloseable mockLease = mock(AutoCloseable.class);
             final PendingIntent mockFeedbackActivity = mock(PendingIntent.class);
             final InsightRenderParams params = new InsightRenderParams(
                     UUID.randomUUID(),
                     null,
                     mockFeedbackActivity,
-                    mockBinder);
+                    mockBinder,
+                    () -> mockLease);
 
             mRenderer.render(
                     params,

@@ -257,7 +257,8 @@ public final class HintProcessingWorkflow {
                                     understander.getComponentId(),
                                     insight,
                                     params.getFeedbackActivity(),
-                                    visualizerBinder));
+                                    visualizerBinder,
+                                    params.getKeepAliveSupplier()));
 
                 } else if (insight != null) {
                     // TODO(b/547453189): Move validation.

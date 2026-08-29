@@ -711,6 +711,132 @@ public class BaseServiceClientComponentTest {
         verify(mContext, never()).unbindService(any());
     }
 
+    @Test
+    public void testStart_defaultAllowsBackgroundActivityStarts() {
+        final TestServiceClientComponent component = createComponent();
+
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        verify(mContext)
+                .bindServiceAsUser(
+                        any(),
+                        any(),
+                        eq(
+                                Context.BIND_AUTO_CREATE
+                                        | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS),
+                        any());
+    }
+
+    @Test
+    public void testStart_disallowBackgroundActivityStarts_omitsFlag() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final TestServiceClientComponent component =
+                new TestServiceClientComponent(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        mFakeExecutor,
+                        mTestHandler) {
+                    @Override
+                    protected boolean allowBackgroundActivityStarts() {
+                        return false;
+                    }
+                };
+
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        verify(mContext).bindServiceAsUser(any(), any(), eq(Context.BIND_AUTO_CREATE), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})
+    public void testAcquireKeepAliveLease_keepsServiceBoundUntilClosed() throws Exception {
+        final TestServiceClientComponent component = createComponent();
+
+        final AutoCloseable lease = component.acquireKeepAliveLease();
+        mFakeExecutor.runAll();
+
+        verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+        verify(mContext, never()).unbindService(any());
+
+        // Fast forward past unbind debounce timeout
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS * 2);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Still bound while lease is held
+        verify(mContext, never()).unbindService(any());
+
+        // Close the lease
+        lease.close();
+        mFakeExecutor.runAll();
+
+        // Move past unbind timeout after lease is released
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})
+    public void testAcquireKeepAliveLease_multipleLeases_unbindsOnLastLease() throws Exception {
+        final TestServiceClientComponent component = createComponent();
+
+        final AutoCloseable lease1 = component.acquireKeepAliveLease();
+        final AutoCloseable lease2 = component.acquireKeepAliveLease();
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Close lease1, lease2 still held
+        lease1.close();
+        mFakeExecutor.runAll();
+
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS * 2);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext, never()).unbindService(any());
+
+        // Close lease2 (last lease)
+        lease2.close();
+        mFakeExecutor.runAll();
+
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})
+    public void testAcquireKeepAliveLease_immediateClose_unbindsService() throws Exception {
+        final TestServiceClientComponent component = createComponent();
+
+        final AutoCloseable lease = component.acquireKeepAliveLease();
+        lease.close();
+
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).unbindService(any());
+    }
+
     private ServiceConnection connectToService(TestServiceClientComponent component) {
         component.runOp();
         mFakeExecutor.runAll();

@@ -34,6 +34,8 @@ import android.service.personalcontext.embedded.IVisualizerViewHost;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 import android.util.Slog;
 
@@ -47,12 +49,10 @@ import com.android.server.personalcontext.component.Renderer;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 
@@ -68,8 +68,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
     private final ExecutorService mExecutorService;
     private boolean mIsRegistered;
 
-    private final Map<UUID, InsightSurfaceClientInfo> mRegisteredClients =
-            new ConcurrentHashMap<>();
+    private final Map<UUID, InsightSurfaceClientInfo> mRegisteredClients = new ArrayMap<>();
     /**
      * Component IDs of clients that registered before the visualizer view host service connected.
      *
@@ -77,15 +76,15 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
      * visualizer view host service connects so that clients don't send hints before we're ready to
      * render visualizations.</p>
      */
-    private final Set<UUID> mPendingOnRegisteredClients = new HashSet<>();
-    private final Map<UUID, SessionRecord> mVisualizerSessions = new ConcurrentHashMap<>();
+    private final Set<UUID> mPendingOnRegisteredClients = new ArraySet<>();
+    private final Map<UUID, SessionRecord> mVisualizerSessions = new ArrayMap<>();
     private IVisualizerViewHost mVisualizerViewHost;
     private boolean mVisualizerViewHostBound;
 
     private record SessionRecord(
-            IInsightVisualizer visualizerBinder,
-            UUID understanderComponentId,
-            InsightRenderParams params) {}
+            @NonNull IInsightVisualizer visualizerBinder,
+            @NonNull AutoCloseable keepAliveLease,
+            @NonNull InsightRenderParams params) {}
 
     public SurfaceEmbeddedInsightRenderer(
             @NonNull Context context, @NonNull ExecutorService executorService) {
@@ -143,7 +142,10 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
                         return;
                     }
                     mExecutorService.execute(
-                            () -> mVisualizerSessions.remove(clientIdParcel.getUuid()));
+                            () ->
+                                    removeAndCleanUpSession(
+                                            clientIdParcel.getUuid(),
+                                            /* closeHostSession= */ false));
                 }
 
                 @RequiresNoPermission
@@ -244,6 +246,9 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         unbindVisualizerHostInternal();
         for (UUID id : new ArrayList<>(mRegisteredClients.keySet())) {
             unregisterInsightSurfaceClientInternal(id);
+        }
+        for (UUID id : new ArrayList<>(mVisualizerSessions.keySet())) {
+            removeAndCleanUpSession(id, /* closeHostSession= */ true);
         }
         mIsRegistered = false;
     }
@@ -360,19 +365,28 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             return;
         }
 
-        final SessionRecord record = mVisualizerSessions.remove(id);
-        if (record != null && record.visualizerBinder != null) {
+        removeAndCleanUpSession(id, /* closeHostSession= */ true);
+    }
+
+    private void removeAndCleanUpSession(UUID clientId, boolean closeHostSession) {
+        final SessionRecord record = mVisualizerSessions.remove(clientId);
+        if (record != null) {
             try {
-                record.visualizerBinder.onClientDisconnected();
+                record.visualizerBinder().onClientDisconnected();
             } catch (RemoteException e) {
                 Slog.e(TAG, "Error notifying visualizer session of onClientDisconnected", e);
             }
-        }
-        if (mVisualizerViewHost != null) {
             try {
-                mVisualizerViewHost.closeSession(new ParcelUuid(id));
+                record.keepAliveLease().close();
+            } catch (Exception e) {
+                Slog.e(TAG, "Error closing keep-alive lease for visualizer session", e);
+            }
+        }
+        if (closeHostSession && mVisualizerViewHost != null) {
+            try {
+                mVisualizerViewHost.closeSession(new ParcelUuid(clientId));
             } catch (RemoteException e) {
-                Slog.e(TAG, "Error terminating visualizer session", e);
+                Slog.e(TAG, "Error terminating visualizer session in host", e);
             }
         }
     }
@@ -398,11 +412,11 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         }
 
         final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
-        final UUID understanderComponentId = params.getUnderstanderComponentId();
-        if (visualizerBinder == null || understanderComponentId == null) {
-            Slog.w(TAG, "InsightRenderParams missing required fields.");
+        if (visualizerBinder == null) {
+            Slog.w(TAG, "InsightRenderParams missing visualizerBinder.");
             return;
         }
+        final UUID understanderComponentId = params.getUnderstanderComponentId();
 
         if (mVisualizerViewHost == null) {
             Slog.w(TAG, "Visualizer view host service not connected, cannot create session");
@@ -413,9 +427,16 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             return;
         }
 
+        // Keep the understander alive for the duration of the visualization.
+        final AutoCloseable keepAliveLease = params.acquireKeepAlive();
+        if (keepAliveLease == null) {
+            Slog.w(TAG, "InsightRenderParams missing keep-alive lease for visualizer session.");
+            return;
+        }
+
         mVisualizerSessions.put(
                 client.getId(),
-                new SessionRecord(visualizerBinder, understanderComponentId, params));
+                new SessionRecord(visualizerBinder, keepAliveLease, params));
         try {
             logDebug(
                     "Forwarding session creation to visualizer view host for client "
@@ -433,6 +454,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             }
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to create visualizer session or send initial hints", e);
+            removeAndCleanUpSession(client.getId(), /* closeHostSession= */ true);
         }
     }
 

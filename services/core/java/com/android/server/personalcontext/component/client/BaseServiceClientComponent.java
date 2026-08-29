@@ -181,6 +181,32 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         return callback;
     }
 
+    /**
+     * Acquires a long-lived keep-alive lease on the service client, keeping the service bound
+     * until the lease is closed.
+     */
+    public AutoCloseable acquireKeepAliveLease() {
+        final OpCallback callback = new OpCallback(this);
+        mExecutor.execute(() -> {
+            // If service not already started, start it.
+            start();
+            // Callbacks in mActiveScopedCallbacks keep service from being unbound after calls.
+            mActiveScopedCallbacks.add(callback);
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+                Trace.asyncTraceBegin(
+                        Trace.TRACE_TAG_SYSTEM_SERVER,
+                        TAG + ":" + getComponentName().getShortClassName(),
+                        System.identityHashCode(callback));
+            }
+        });
+        return () -> {
+            try {
+                callback.signalCompletion();
+            } catch (RemoteException ignored) {
+            }
+        };
+    }
+
     private void completeCall(OpCallback callback) {
         mExecutor.execute(() -> {
             if (!mActiveScopedCallbacks.contains(callback)) {
@@ -344,6 +370,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         });
     }
 
+    /**
+     * Returns true if this service client should allow the bound service to launch background
+     * activities. Defaults to true.
+     */
+    protected boolean allowBackgroundActivityStarts() {
+        return true;
+    }
+
     protected final void start() {
         mExecutor.execute(() -> {
             if (mBindingStarted) return;
@@ -358,7 +392,9 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 final boolean bound = mContext.bindServiceAsUser(
                         mServiceIntent,
                         mServiceConnection,
-                        Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
+                        Context.BIND_AUTO_CREATE
+                                | (allowBackgroundActivityStarts()
+                                        ? Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS : 0),
                         mUserHandle);
                 if (bound && Flags.clientMemoryLeakFix()) {
                     // Start a timeout between binding and connection to prevent a service ANR from
