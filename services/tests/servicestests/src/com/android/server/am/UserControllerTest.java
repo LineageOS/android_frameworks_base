@@ -430,6 +430,7 @@ public class UserControllerTest {
                 /* hideUserSwitchingUiDuringSetup= */ false);
 
         assertTrue(mUserController.startUser(TEST_PRE_CREATED_USER_ID, USER_START_MODE_BACKGROUND));
+        waitForUserUnlockingToComplete();
         // Make sure no intents have been fired for pre-created users.
         assertTrue(mInjector.mSentIntents.isEmpty());
 
