@@ -75,6 +75,7 @@ constructor(
 
     private var currentTaskId: Int = ActivityTaskManager.INVALID_TASK_ID
     private var isWhisperActive: Boolean = false
+    private var isAutofillWhisper: Boolean = false
     private var isImeVisible: Boolean = false
     private var currentWhisperId: Int = 0
 
@@ -128,6 +129,9 @@ constructor(
     }
 
     private fun dismissWhisperInternal(reason: String) {
+        if (!isWhisperActive) {
+            return
+        }
         resetWhisperState(currentWhisperId)
         agentIconInteractor.orElse(null)?.dismissWhisper(reason)
     }
@@ -135,6 +139,7 @@ constructor(
     private fun resetWhisperState(whisperId: Int) {
         if (whisperId == currentWhisperId) {
             isWhisperActive = false
+            isAutofillWhisper = false
             currentTaskId = ActivityTaskManager.INVALID_TASK_ID
         }
     }
@@ -184,6 +189,7 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 currentTaskId = taskId
                 isWhisperActive = true
+                isAutofillWhisper = true
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -198,7 +204,14 @@ constructor(
                         Log.e(TAG, "Failed to send remote autofill long click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction, attributionCallback)
+                val dismissCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperDismissed()
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send remote autofill dismiss to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback, dismissCallback)
             }
 
             override fun showWhisper(
@@ -213,6 +226,7 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 currentTaskId = taskId
                 isWhisperActive = true
+                isAutofillWhisper = false
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -227,13 +241,27 @@ constructor(
                         Log.e(TAG, "Failed to send whisper long click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction, attributionCallback)
+                val dismissCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperDismissed()
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send whisper dismiss to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback, dismissCallback)
+            }
+
+            override fun dismissWhisper() {
+                if (isWhisperActive && isAutofillWhisper) {
+                    dismissWhisperInternal("conversationExit")
+                }
             }
 
             private fun publishToAgentIcon(
                 details: ExtractedDetails,
                 clickAction: EventClickAction? = null,
                 attributionCallback: (() -> Unit)? = null,
+                dismissCallback: (() -> Unit)? = null,
             ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
                 val whisperId = ++currentWhisperId
@@ -270,6 +298,7 @@ constructor(
                 serviceScope.launch {
                     interactor.publishContextualEvent(event)
                     resetWhisperState(whisperId)
+                    dismissCallback?.invoke()
                 }
             }
         }
