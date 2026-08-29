@@ -137,7 +137,7 @@ import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.internal.util.FrameworkStatsLog;
+import com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob;
 import com.android.server.AppStateTracker;
 import com.android.server.AppStateTrackerImpl;
 import com.android.server.DeviceIdleInternal;
@@ -3235,11 +3235,12 @@ public class JobSchedulerServiceTest {
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) STATE),
-                        eq((long) FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED));
+                        eq((long) AndroidJobSchedulerJob.JOB_STATE_SCHEDULED));
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) STANDBY_BUCKET),
-                        eq((long) JobSchedulerService.EXEMPTED_INDEX));
+                        eq((long) JobPerfettoTracer.standbyBucketToProto(
+                                JobSchedulerService.EXEMPTED_INDEX)));
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) REQUESTED_PRIORITY),
@@ -3279,7 +3280,8 @@ public class JobSchedulerServiceTest {
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) BACK_OFF_POLICY_TYPE),
-                        eq((long) JobInfo.BACKOFF_POLICY_EXPONENTIAL + 1));
+                        eq((long) JobPerfettoTracer.backoffPolicyToProto(
+                                JobInfo.BACKOFF_POLICY_EXPONENTIAL)));
         verify(mMockPerfettoTracer, never())
                 .addIntArrayField(eq((long) PENDING_REASONS), any());
         verify(mMockPerfettoTracer, never())
@@ -3287,7 +3289,8 @@ public class JobSchedulerServiceTest {
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),
-                        eq((long) JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN));
+                        eq((long) JobPerfettoTracer.internalStopReasonToProto(
+                                JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)));
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) PUBLIC_STOP_REASON),
@@ -3357,11 +3360,12 @@ public class JobSchedulerServiceTest {
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) STATE),
-                        eq((long) FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED));
+                        eq((long) AndroidJobSchedulerJob.JOB_STATE_CANCELLED));
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) STANDBY_BUCKET),
-                        eq((long) JobSchedulerService.EXEMPTED_INDEX));
+                        eq((long) JobPerfettoTracer.standbyBucketToProto(
+                                JobSchedulerService.EXEMPTED_INDEX)));
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) PROC_STATE),
@@ -3382,7 +3386,8 @@ public class JobSchedulerServiceTest {
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),
-                        eq((long) internalStopReason));
+                        eq((long) JobPerfettoTracer.internalStopReasonToProto(
+                                internalStopReason)));
         verify(mMockPerfettoTracer)
                 .addField(eq((long) PUBLIC_STOP_REASON),
                             eq((long) stopReason));

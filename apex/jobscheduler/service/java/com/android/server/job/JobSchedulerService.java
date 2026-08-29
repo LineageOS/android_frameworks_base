@@ -511,6 +511,7 @@ public class JobSchedulerService extends com.android.server.SystemService
      * Named indices into standby bucket arrays, for clarity in referring to
      * specific buckets' bookkeeping.
      */
+    // LINT.IfChange(StandbyBucketIndices)
     public static final int ACTIVE_INDEX = 0;
     public static final int WORKING_INDEX = 1;
     public static final int FREQUENT_INDEX = 2;
@@ -522,6 +523,12 @@ public class JobSchedulerService extends com.android.server.SystemService
     // Putting EXEMPTED_INDEX after RESTRICTED_INDEX to make it easier for proto dumping
     // (ScheduledJobStateChanged and JobStatusDumpProto).
     public static final int EXEMPTED_INDEX = 6;
+    // CHECKSTYLE:OFF LineLength
+    // LINT.ThenChange(
+    //     /apex/jobscheduler/service/java/com/android/server/job/JobPerfettoTracer.java:StandbyBucketMapping,
+    //     /proto/tracing/frameworks_base_track_event.proto:StandbyBucket
+    // )
+    // CHECKSTYLE:ON LineLength
 
     private class ConstantsObserver implements DeviceConfig.OnPropertiesChangedListener {
         @Nullable
@@ -2657,7 +2664,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName);
         jobStatus.addCommonTraceFields(
                 tracer, scheduledState, procState)
-            .addField(STATE, scheduledState)
+            .addField(STATE, JobPerfettoTracer.jobStateToProto(scheduledState))
             .addField(REQUESTED_PRIORITY, jobStatus.getJob().getPriority())
             .addField(EFFECTIVE_PRIORITY, jobStatus.getEffectivePriority())
             .addField(NUM_PREVIOUS_ATTEMPTS, jobStatus.getNumPreviousAttempts())
@@ -2668,8 +2675,10 @@ public class JobSchedulerService extends com.android.server.SystemService
             .addField(PERIODIC_JOB_INTERVAL_MS, jobStatus.getJob().getIntervalMillis())
             .addField(PERIODIC_JOB_FLEX_INTERVAL_MS, jobStatus.getJob().getFlexMillis())
             .addField(NUM_RESCHEDULES_DUE_TO_ABANDONMENT, jobStatus.getNumAbandonedFailures())
-            .addField(BACK_OFF_POLICY_TYPE, jobStatus.getJob().getBackoffPolicy() + 1)
-            .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
+            .addField(BACK_OFF_POLICY_TYPE, JobPerfettoTracer.backoffPolicyToProto(
+                    jobStatus.getJob().getBackoffPolicy()))
+            .addField(INTERNAL_STOP_REASON, JobPerfettoTracer
+                    .internalStopReasonToProto(JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN))
             .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
             .addField(JOB_STATE_FLAGS, scheduledJobStateFlags)
             .emit();
@@ -2761,8 +2770,9 @@ public class JobSchedulerService extends com.android.server.SystemService
 
         cancelled.addCommonTraceFields(
                 tracer, cancelledState, procState)
-            .addField(STATE, cancelledState)
-            .addField(INTERNAL_STOP_REASON, internalReasonCode)
+            .addField(STATE, JobPerfettoTracer.jobStateToProto(cancelledState))
+            .addField(INTERNAL_STOP_REASON, JobPerfettoTracer
+                    .internalStopReasonToProto(internalReasonCode))
             .addField(PUBLIC_STOP_REASON, reason)
             .addField(JOB_STATE_FLAGS, cancelledJobStateFlags)
             .emit();
