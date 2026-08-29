@@ -24,7 +24,6 @@ import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.map
-import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
@@ -164,9 +163,10 @@ class MobileIconInteractorKairosImpl(
         builder.buildState {
             connectivityInteractor.connectedNetworkCapabilities.toState(
                 initialValue = null,
-                name = nameTag {
-                    "MobileIconInteractorKairosImpl(subId=${connectionRepository.subId}).connectedNetworkCapabilities"
-                }
+                name =
+                    nameTag {
+                        "MobileIconInteractorKairosImpl(subId=${connectionRepository.subId}).connectedNetworkCapabilities"
+                    },
             )
         }
 
@@ -185,11 +185,20 @@ class MobileIconInteractorKairosImpl(
         get() = connectionRepository.carrierNetworkChangeActive
 
     override val networkName: State<NetworkNameModel> =
-        combine(connectionRepository.operatorAlphaShort, connectionRepository.networkName) {
-            operatorAlphaShort,
-            networkName ->
-            if (networkName is NetworkNameModel.Default && operatorAlphaShort != null) {
-                NetworkNameModel.IntentDerived(operatorAlphaShort)
+        combine(
+            connectionRepository.operatorAlphaShort,
+            connectionRepository.networkName,
+            connectionRepository.carrierName,
+            connectionRepository.isInService,
+        ) { operatorAlphaShort, networkName, carrierName, isInService ->
+            if (networkName is NetworkNameModel.Default) {
+                if (operatorAlphaShort != null) {
+                    NetworkNameModel.IntentDerived(operatorAlphaShort)
+                } else if (isInService && carrierName is NetworkNameModel.SubscriptionDerived) {
+                    carrierName
+                } else {
+                    networkName
+                }
             } else {
                 networkName
             }
@@ -406,15 +415,14 @@ class MobileIconInteractorKairosImpl(
             )
         }
 
-    private val satelliteIcon: State<SignalIconModel.Satellite> =
-        satelliteShownLevel.map {
-            SignalIconModel.Satellite(
-                level = it,
-                icon =
-                    SatelliteIconModel.fromSignalStrength(it)
-                        ?: SatelliteIconModel.fromSignalStrength(0)!!,
-            )
-        }
+    private val satelliteIcon: State<SignalIconModel.Satellite> = satelliteShownLevel.map {
+        SignalIconModel.Satellite(
+            level = it,
+            icon =
+                SatelliteIconModel.fromSignalStrength(it)
+                    ?: SatelliteIconModel.fromSignalStrength(0)!!,
+        )
+    }
 
     private val satelliteIconV2: State<SignalIconModel.CellularTypeIconModel.SatelliteV2> =
         combine(satelliteShownLevelV2, numberOfLevels, showExclamationMarkForSatellite) {

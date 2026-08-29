@@ -117,8 +117,9 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         }
     }
 
-    private fun runTest(block: suspend KairosTestScope.() -> Unit) =
-        kosmos.run { runKairosTest { block() } }
+    private fun runTest(block: suspend KairosTestScope.() -> Unit) = kosmos.run {
+        runKairosTest { block() }
+    }
 
     @Test
     fun gsm_usesGsmLevel() = runTest {
@@ -428,8 +429,9 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
 
         assertThat(latest).isEqualTo(NetworkNameModel.IntentDerived(testOperatorName))
 
-        // Default network name, operator name is null, uses the default
+        // Default network name, operator name is null, not in service, uses the default
         connectionRepo.operatorAlphaShort.setValue(null)
+        connectionRepo.isInService.setValue(false)
 
         assertThat(latest).isEqualTo(DEFAULT_NAME_MODEL)
 
@@ -438,6 +440,23 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         connectionRepo.operatorAlphaShort.setValue(testOperatorName)
 
         assertThat(latest).isEqualTo(DERIVED_NAME_MODEL)
+    }
+
+    @Test
+    fun networkName_usesCarrierNameWhenDefaultAndOperatorAlphaShortNullAndInService() = runTest {
+        val latest by underTest.networkName.collectLastValue()
+
+        connectionRepo.networkName.setValue(DEFAULT_NAME_MODEL)
+        connectionRepo.operatorAlphaShort.setValue(null)
+        connectionRepo.carrierName.setValue(SUBSCRIPTION_DERIVED_NAME_MODEL)
+        connectionRepo.isInService.setValue(true)
+
+        assertThat(latest).isEqualTo(SUBSCRIPTION_DERIVED_NAME_MODEL)
+
+        // When not in service, falls back to default network name
+        connectionRepo.isInService.setValue(false)
+
+        assertThat(latest).isEqualTo(DEFAULT_NAME_MODEL)
     }
 
     @Test
@@ -731,8 +750,7 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         connectionRepo.satelliteLevel.setValue(4)
 
         assertThat(
-                (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
-                    .showExclamationMark
+                (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark
             )
             .isFalse()
     }
@@ -747,5 +765,7 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         private val DEFAULT_NAME_MODEL = NetworkNameModel.Default(DEFAULT_NAME)
         private const val DERIVED_NAME = "test derived name"
         private val DERIVED_NAME_MODEL = NetworkNameModel.IntentDerived(DERIVED_NAME)
+        private val SUBSCRIPTION_DERIVED_NAME_MODEL =
+            NetworkNameModel.SubscriptionDerived(DERIVED_NAME)
     }
 }

@@ -494,8 +494,9 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
 
             assertThat(latest).isEqualTo(NetworkNameModel.IntentDerived(testOperatorName))
 
-            // Default network name, operator name is null, uses the default
+            // Default network name, operator name is null, isInService is false, uses the default
             connectionRepository.operatorAlphaShort.value = null
+            connectionRepository.isInService.value = false
 
             assertThat(latest).isEqualTo(DEFAULT_NAME_MODEL)
 
@@ -504,6 +505,27 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
             connectionRepository.operatorAlphaShort.value = testOperatorName
 
             assertThat(latest).isEqualTo(DERIVED_NAME_MODEL)
+
+            job.cancel()
+        }
+
+    @Test
+    fun networkName_usesCarrierNameWhenDefaultAndOperatorAlphaShortNullAndInService() =
+        testScope.runTest {
+            var latest: NetworkNameModel? = null
+            val job = underTest.networkName.onEach { latest = it }.launchIn(this)
+
+            connectionRepository.networkName.value = DEFAULT_NAME_MODEL
+            connectionRepository.operatorAlphaShort.value = null
+            connectionRepository.carrierName.value = SUBSCRIPTION_DERIVED_NAME_MODEL
+            connectionRepository.isInService.value = true
+
+            assertThat(latest).isEqualTo(SUBSCRIPTION_DERIVED_NAME_MODEL)
+
+            // When not in service, falls back to default network name
+            connectionRepository.isInService.value = false
+
+            assertThat(latest).isEqualTo(DEFAULT_NAME_MODEL)
 
             job.cancel()
         }
@@ -1012,5 +1034,7 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
         private val DEFAULT_NAME_MODEL = NetworkNameModel.Default(DEFAULT_NAME)
         private const val DERIVED_NAME = "test derived name"
         private val DERIVED_NAME_MODEL = NetworkNameModel.IntentDerived(DERIVED_NAME)
+        private val SUBSCRIPTION_DERIVED_NAME_MODEL =
+            NetworkNameModel.SubscriptionDerived(DERIVED_NAME)
     }
 }
