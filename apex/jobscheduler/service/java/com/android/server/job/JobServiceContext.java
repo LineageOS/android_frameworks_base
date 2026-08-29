@@ -1819,12 +1819,10 @@ public final class JobServiceContext implements ServiceConnection {
                 ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
                 : job.getBatteryName();
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
-                .addField(STATE,
-                        JobPerfettoTracer.jobStateToProto(startedState));
+                .addField(STATE, startedState);
 
         addExecutionTraceFields(tracer, job, startedState, procState, jobStateFlags)
-                .addField(INTERNAL_STOP_REASON, JobPerfettoTracer
-                        .internalStopReasonToProto(JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN))
+                .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
                 .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
                 .emit();
     }
@@ -1860,12 +1858,10 @@ public final class JobServiceContext implements ServiceConnection {
                 : completedJob.getBatteryName();
 
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
-                .addField(STATE,
-                        JobPerfettoTracer.jobStateToProto(finishedState));
+                .addField(STATE, finishedState);
 
         addExecutionTraceFields(tracer, completedJob, finishedState, procState, jobStateFlags)
-                .addField(INTERNAL_STOP_REASON, JobPerfettoTracer
-                        .internalStopReasonToProto(loggingInternalStopReason))
+                .addField(INTERNAL_STOP_REASON, loggingInternalStopReason)
                 .addField(PUBLIC_STOP_REASON, loggingStopReason)
                 .emit();
     }
@@ -1884,8 +1880,7 @@ public final class JobServiceContext implements ServiceConnection {
                 .addField(PERIODIC_JOB_INTERVAL_MS, job.getJob().getIntervalMillis())
                 .addField(PERIODIC_JOB_FLEX_INTERVAL_MS, job.getJob().getFlexMillis())
                 .addField(NUM_RESCHEDULES_DUE_TO_ABANDONMENT, job.getNumAbandonedFailures())
-                .addField(BACK_OFF_POLICY_TYPE, JobPerfettoTracer.backoffPolicyToProto(
-                        job.getJob().getBackoffPolicy()))
+                .addField(BACK_OFF_POLICY_TYPE, job.getJob().getBackoffPolicy() + 1)
                 .addField(JOB_STATE_FLAGS, jobStateFlags);
     }
 

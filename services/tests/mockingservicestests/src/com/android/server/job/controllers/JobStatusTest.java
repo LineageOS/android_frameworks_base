@@ -2487,8 +2487,7 @@ public class JobStatusTest {
         verify(mockTracer).addField(eq((long) PROXY_UID),
                 eq(jobStatus.isProxyJob() ? (long) jobStatus.getUid() : -1L));
         verify(mockTracer).addField(
-                eq((long) STANDBY_BUCKET), eq((long) JobPerfettoTracer.standbyBucketToProto(
-                        jobStatus.getStandbyBucket())));
+                eq((long) STANDBY_BUCKET), eq((long) jobStatus.getStandbyBucket()));
         verify(mockTracer).addField(eq((long) PROC_STATE),
                 eq((long) ActivityManager.processStateAmToProto(procState)));
         ArgumentCaptor<int[]> reasonsCaptor = ArgumentCaptor.forClass(int[].class);
