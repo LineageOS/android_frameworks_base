@@ -436,7 +436,6 @@ public class GnssMetrics {
         private int mCount;
         private double mSum;
         private double mSumSquare;
-        private long mLongSum;
 
         Statistics() {
         }
@@ -446,7 +445,6 @@ public class GnssMetrics {
             mCount = 0;
             mSum = 0.0;
             mSumSquare = 0.0;
-            mLongSum = 0;
         }
 
         /** Adds an item */
@@ -454,7 +452,6 @@ public class GnssMetrics {
             mCount++;
             mSum += item;
             mSumSquare += item * item;
-            mLongSum += item;
         }
 
         /** Returns number of items added */
@@ -480,7 +477,7 @@ public class GnssMetrics {
 
         /** Returns long sum */
         public synchronized long getLongSum() {
-            return mLongSum;
+            return Math.round(mSum);
         }
     }
 
