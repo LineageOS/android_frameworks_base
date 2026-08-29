@@ -3025,10 +3025,21 @@ public final class JobStatus {
                 job.getBackoffPolicy() + 1,
                 aggressiveBackoff,
                 skipStats ? null : stats.getReasons(),
-                skipStats ? null : stats.getDurationsMs());
+                skipStats ? null : stats.getDurationsMs(),
+                getCategoryForLogging(job.getCategory()));
     }
 
-
+    @VisibleForTesting
+    static int getCategoryForLogging(@JobInfo.Category int category) {
+        return switch (category) {
+            case JobInfo.CATEGORY_APP_UPDATES ->
+                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_APP_UPDATES;
+            case JobInfo.CATEGORY_NONE ->
+                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_NONE;
+            default ->
+                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__CATEGORY__CATEGORY_UNSPECIFIED;
+        };
+    }
 
     /** @return whether or not the @param constraint is satisfied */
     public boolean isConstraintSatisfied(int constraint) {
