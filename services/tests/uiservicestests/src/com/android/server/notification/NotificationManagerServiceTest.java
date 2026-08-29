@@ -17579,7 +17579,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         Notification n = new Notification.Builder(mContext, "").build();
         n.flags |= FLAG_COMPUTER_CONTROL;
 
-        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 9, null, mUid, 0,
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 9, "tag", mUid, 0,
                 n, UserHandle.getUserHandleForUid(mUid), null, 0);
         NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
 
@@ -17598,7 +17598,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         Notification n = new Notification.Builder(mContext, "").build();
         n.flags |= FLAG_COMPUTER_CONTROL | FLAG_NO_DISMISS;
 
-        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 9, null, mUid, 0,
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 9, "tag", mUid, 0,
                 n, UserHandle.getUserHandleForUid(mUid), null, 0);
         NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
 
@@ -17620,7 +17620,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     public void testCannotRemoveComputerControlFlagWhenOverLimit_enqueued() {
         for (int i = 0; i < NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS; i++) {
             Notification n = new Notification.Builder(mContext, "").build();
-            StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, i, null, mUid, 0,
+            StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, i, "tag", mUid, 0,
                     n, UserHandle.getUserHandleForUid(mUid), null, 0);
             NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
             mService.addEnqueuedNotification(r);
@@ -17629,7 +17629,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         n.flags |= FLAG_COMPUTER_CONTROL;
 
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg,
-                NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS, null, mUid, 0,
+                NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS, "tag", mUid, 0,
                 n, UserHandle.getUserHandleForUid(mUid), null, 0);
         NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
 
@@ -17648,7 +17648,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     public void testCannotRemoveComputerControlFlagWhenOverLimit_posted() {
         for (int i = 0; i < NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS; i++) {
             Notification n = new Notification.Builder(mContext, "").build();
-            StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, i, null, mUid, 0,
+            StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, i, "tag", mUid, 0,
                     n, UserHandle.getUserHandleForUid(mUid), null, 0);
             NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
             mService.addNotification(r);
@@ -17657,7 +17657,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         n.flags |= FLAG_COMPUTER_CONTROL;
 
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg,
-                NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS, null, mUid, 0,
+                NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS, "tag", mUid, 0,
                 n, UserHandle.getUserHandleForUid(mUid), null, 0);
         NotificationRecord r = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
 
