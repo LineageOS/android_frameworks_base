@@ -17,6 +17,7 @@
 package android.service.personalcontext.embedded;
 
 import android.os.ParcelUuid;
+import android.os.UserHandle;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.IVisualizationEventCallback;
@@ -34,6 +35,7 @@ interface IVisualizerViewHost {
     oneway void createVisualizerSession(
         in ParcelUuid clientId,
         in ParcelUuid understanderComponentId,
+        in UserHandle userHandle,
         in InsightSurfaceClientInfo clientInfo,
         in IInsightVisualizer visualizerBinder,
         in IVisualizationEventCallback visualizationEventCallback);

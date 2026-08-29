@@ -29,6 +29,7 @@ import android.os.IBinder
 import android.os.ParcelUuid
 import android.os.RemoteException
 import android.os.ResultReceiver
+import android.os.UserHandle
 import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.embedded.IInsightSurfaceClient
 import android.service.personalcontext.embedded.IInsightSurfaceSession
@@ -60,9 +61,7 @@ import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.inOrder
@@ -72,7 +71,9 @@ import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -82,6 +83,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
 
     @Mock private lateinit var personalContextManager: PersonalContextManager
     @Mock private lateinit var displayManager: DisplayManager
+    @Mock private lateinit var injector: VisualizerViewHostService.Injector
 
     @Mock private lateinit var mockScvh: SurfaceControlViewHost
 
@@ -102,6 +104,9 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
         whenever(displayManager.getDisplay(anyInt())).thenReturn(mock(Display::class.java))
+        whenever(injector.createSurfaceControlViewHost(any(), any())).thenReturn(mockScvh)
+        whenever(injector.getPersonalContextManager(any(), any()))
+            .thenReturn(personalContextManager)
         clientInfo =
             InsightSurfaceClientInfo(
                 UUID.randomUUID(),
@@ -130,8 +135,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
                 displayManager = displayManager,
                 mainExecutor = executor,
                 layoutEngine = VisualizerLayoutEngine(),
+                injector = injector,
             )
-        service.scvhFactory = { _, _ -> mockScvh }
         whenever(mockScvh.view).thenReturn(FrameLayout(mContext))
         whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(View(mContext))
     }
@@ -145,8 +150,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
                 displayManager = displayManager,
                 mainExecutor = executor,
                 layoutEngine = VisualizerLayoutEngine(),
+                injector = injector,
             )
-        disabledService.scvhFactory = { _, _ -> mockScvh }
         val binder = disabledService.onBind(Intent())
         assertThat(binder).isNull()
     }
@@ -163,11 +168,30 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         binder.createVisualizerSession(
             /* clientId= */ null,
             /* understanderComponentId= */ null,
+            /* userHandle= */ null,
             /* clientInfo= */ null,
             /* visualizerBinder= */ null,
             /* visualizationEventCallback= */ null,
         )
         executor.runAllReady()
+        assertThat(service.activeSessions.isEmpty()).isTrue()
+    }
+
+    @Test
+    fun createVisualizerSession_withNullUserHandle_doesNotCreateSession() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.createVisualizerSession(
+            clientId,
+            understanderId,
+            /* userHandle= */ null,
+            clientInfo,
+            mockVisualizer,
+            mockEventCallback,
+        )
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.isEmpty()).isTrue()
+        verify(injector, never()).createSurfaceControlViewHost(any(), any())
     }
 
     @Test
@@ -202,6 +226,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         binder.createVisualizerSession(
             clientId,
             understanderId,
+            context.user,
             clientInfo,
             mockVisualizer,
             mockEventCallback,
@@ -1087,6 +1112,53 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
             .isSameInstanceAs(fallbackView)
     }
 
+    @Test
+    fun sendHints_withCustomUserHandle_reportsEventToUserSpecificPersonalContextManager() {
+        val targetUser = UserHandle.of(10)
+        val userSpecificPcm = mock(PersonalContextManager::class.java)
+        whenever(injector.getPersonalContextManager(any(), eq(targetUser)))
+            .thenReturn(userSpecificPcm)
+
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.createVisualizerSession(
+            clientId,
+            understanderId,
+            targetUser,
+            clientInfo,
+            mockVisualizer,
+            mockEventCallback,
+        )
+        executor.runAllReady()
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setAttributionInsight(insight).build()
+        val intent = VisualizerViewAction.createIntent(action, null)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+
+        assertThat(handled).isTrue()
+        verify(userSpecificPcm)
+            .reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED))
+        verify(personalContextManager, never()).reportInsightEvent(any(), anyInt())
+    }
+
     private fun createCustomView(
         naturalWidth: Int,
         naturalHeight: Int,
@@ -1109,6 +1181,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         binder.createVisualizerSession(
             clientId,
             understanderId,
+            context.user,
             clientInfo,
             mockVisualizer,
             mockEventCallback,
