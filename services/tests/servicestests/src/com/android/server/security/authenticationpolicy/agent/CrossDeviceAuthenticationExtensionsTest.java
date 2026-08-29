@@ -16,14 +16,19 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.os.Parcel;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -31,7 +36,11 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class CrossDeviceAuthenticationExtensionsTest {
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Test
+    @DisableFlags(FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS)
     public void testDefaultBuilder_requiresComputerControlIsFalse() {
         final CrossDeviceAuthenticationExtensions extensions =
                 new CrossDeviceAuthenticationExtensions.Builder().build();
@@ -40,6 +49,7 @@ public class CrossDeviceAuthenticationExtensionsTest {
     }
 
     @Test
+    @DisableFlags(FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS)
     public void testBuilder_setRequiresComputerControlTrue() {
         final CrossDeviceAuthenticationExtensions extensions =
                 new CrossDeviceAuthenticationExtensions.Builder()
@@ -47,6 +57,17 @@ public class CrossDeviceAuthenticationExtensionsTest {
                         .build();
 
         assertThat(extensions.requiresComputerControl()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_AGENT_AUTH_XDEVICE_TOKEN_NO_CC_CHECKS)
+    public void testBuilder_flagEnabled_requiresComputerControlAlwaysReturnsFalse() {
+        final CrossDeviceAuthenticationExtensions extensions =
+                new CrossDeviceAuthenticationExtensions.Builder()
+                        .setRequiresComputerControl(true)
+                        .build();
+
+        assertThat(extensions.requiresComputerControl()).isFalse();
     }
 
     @Test

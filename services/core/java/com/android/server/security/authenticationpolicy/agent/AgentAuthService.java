@@ -19,6 +19,7 @@ package com.android.server.security.authenticationpolicy.agent;
 import static com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
 
 import static android.Manifest.permission.TEST_BIOMETRIC;
+import static android.hardware.biometrics.Flags.agentAuthXdeviceTokenNoCcChecks;
 
 import android.annotation.Hide;
 import android.annotation.IntRange;
@@ -113,7 +114,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private CrossDeviceAuthenticatedMessageParser mPayloadHelper;
 
     private final List<ProtectedServiceExtensions> mExtensions =
-            List.of(new ComputerControlExtension());
+            agentAuthXdeviceTokenNoCcChecks()
+                    ? List.of()
+                    : List.of(new ComputerControlExtension());
 
     AgentAuthService(@NonNull Context context, @NonNull Clock clock) {
         this(context, /* backgroundHandler= */ null, /* handlerProvider= */ null,
