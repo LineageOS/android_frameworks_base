@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -1639,6 +1640,35 @@ public class PersonalContextManagerServiceTest {
 
         verify(mUnderstanderSettings, never()).setUnderstanderEnabled(
                 any(), anyInt(), any(Boolean.class));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_secondaryUser_usesTargetUserPackageManager()
+            throws Exception {
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+
+        final PackageManager packageManagerUser2 = mock(PackageManager.class);
+        doReturn(serviceInfo).when(packageManagerUser2).getServiceInfo(eq(componentName), anyInt());
+        mContext.addMockUserContext(UserHandle.of(USER_ID_2), packageManagerUser2);
+
+        mService.onUserStarting(mUser2);
+
+        final PersonalContextManagerMetadata metadataUser2 =
+                new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName());
+        mBinderService.setUnderstanderEnabled(
+                metadataUser2, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        verify(packageManagerUser2, atLeastOnce()).getServiceInfo(eq(componentName), anyInt());
+        verify(mPackageManager, never()).getServiceInfo(eq(componentName), anyInt());
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true);
     }
 
     @Test
