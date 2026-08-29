@@ -121,11 +121,8 @@ public class PipDisplayTransferHandler implements
         // during animation to snap to the display's edge.
         mPipBoundsState.setBounds(boundsOnRelease);
 
-        // Snap to movement bounds edge of the target display ID on drag release.
-        // The target display layout needs to be supplied since this happens before the PiP
-        // is released and the display ID and layout are updated.
-        mPipBoundsAlgorithm.snapToMovementBoundsEdge(boundsOnRelease,
-                mDisplayController.getDisplayLayout(targetDisplayId));
+        // Snap to movement bounds edge (if not allowed to free-float) and adjust size according to
+        // the size of the target display.
         snapBoundsWithinMinMaxSize(boundsOnRelease);
 
         Bundle extra = new Bundle();
@@ -145,22 +142,34 @@ public class PipDisplayTransferHandler implements
                 bounds,
                 mPipBoundsAlgorithm.getMovementBounds(bounds),
                 mPipBoundsState.getStashedState());
+        final float boundsScale = mPipBoundsState.getBoundsScale();
+
+        int newWidth = (int) Math.ceil(mPipBoundsState.getMaxSize().x * boundsScale);
+        int newHeight = (int) Math.ceil(mPipBoundsState.getMaxSize().y * boundsScale);
+        if (!mPipBoundsState.hasUserResizedPip()) {
+            Rect normalBounds = mPipBoundsAlgorithm.getNormalBounds();
+            if (normalBounds != null && !normalBounds.isEmpty()) {
+                newWidth = normalBounds.width();
+                newHeight = normalBounds.height();
+            }
+        }
 
         final Point minSize = mPipBoundsState.getMinSize();
         final Point maxSize = mPipBoundsState.getMaxSize();
-        int newWidth = bounds.width();
-        int newHeight = bounds.height();
-
-        if (bounds.width() < minSize.x || bounds.height() < minSize.y) {
+        if (newWidth < minSize.x || newHeight < minSize.y) {
             newWidth = minSize.x;
             newHeight = minSize.y;
-        } else if (bounds.width() > maxSize.x || bounds.height() > maxSize.y) {
+        } else if (newWidth > maxSize.x || newHeight > maxSize.y) {
             newWidth = maxSize.x;
             newHeight = maxSize.y;
         }
 
         if (mPipDesktopState.isFreeFloatingPipEnabled()) {
-            bounds.set(bounds.left, bounds.top, bounds.left + newWidth, bounds.top + newHeight);
+            final int centerX = bounds.centerX();
+            final int centerY = bounds.centerY();
+            bounds.set(centerX - newWidth / 2, centerY - newHeight / 2,
+                    centerX - newWidth / 2 + newWidth, centerY - newHeight / 2 + newHeight);
+            mPipBoundsAlgorithm.snapToMovementBoundsEdge(bounds);
         } else {
             bounds.set(0, 0, newWidth, newHeight);
             mPipBoundsAlgorithm.getSnapAlgorithm().applySnapFraction(bounds,
@@ -209,6 +218,7 @@ public class PipDisplayTransferHandler implements
                 final SurfaceControl pipLeash = mPipTransitionState.getPinnedTaskLeash();
                 final TaskInfo pipTaskInfo = mPipTransitionState.getPipTaskInfo();
                 final TaskInfo pipCandidateTaskInfo = mPipTransitionState.getPipCandidateTaskInfo();
+                final boolean hadUserResized = mPipBoundsState.hasUserResizedPip();
                 final int duration = extra.getInt(ANIMATING_BOUNDS_CHANGE_DURATION,
                         PipTransition.BOUNDS_CHANGE_JUMPCUT_DURATION);
                 final Transaction startTx = extra.getParcelable(
@@ -264,7 +274,7 @@ public class PipDisplayTransferHandler implements
                     mPipScheduler.scheduleFinishPipBoundsChange(pipBounds);
                     // Set state to ENTERED_PIP to register input consumer on the target display
                     mPipTransitionState.setState(PipTransitionState.ENTERED_PIP);
-                    mPipBoundsState.setHasUserResizedPip(true);
+                    mPipBoundsState.setHasUserResizedPip(hadUserResized);
                     mWaitingForDisplayTransfer = false;
                 });
                 animator.start();
