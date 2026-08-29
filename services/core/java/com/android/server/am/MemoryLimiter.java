@@ -30,7 +30,6 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManager.RunningAppProcessInfo;
-import android.app.ActivityManager.RunningAppProcessInfo.Importance;
 import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
@@ -44,6 +43,7 @@ import android.os.Process;
 import android.os.ProfilingServiceHelper;
 import android.os.ProfilingTrigger;
 import android.os.ShellCommand;
+import android.os.SystemClock;
 import android.provider.DeviceConfig;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -52,6 +52,7 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.os.MemcgProcMemoryUtil;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.MemInfoReader;
 import com.android.server.LocalServices;
@@ -143,6 +144,47 @@ class MemoryLimiter implements AutoCloseable {
     static final long LEGACY_MANUAL_LIMIT = 20;
 
     /**
+     * Every limit has a source, which is important when evaluating over-limit events.
+     */
+
+    /**
+     * The source of the limits is unknown.  This value is for error handling.  There is no way it
+     * can occur in normal operation.
+     */
+    private static final int LIMIT_SOURCE_UNKNOWN = 0;
+
+    /**
+     * The source of the limits is the vendor-supplied configuration file.
+     */
+    private static final int LIMIT_SOURCE_SYSTEM = 1;
+
+    /**
+     * The source of the limits is the application manifest;
+     */
+    private static final int LIMIT_SOURCE_MANIFEST = 2;
+
+    /**
+     * The source of the limits is one of setPackageBudget() or setProcessBudget().
+     */
+    private static final int LIMIT_SOURCE_DYNAMIC = 3;
+
+    /**
+     * The source of the limits is a manual override. This should only appear during testing.
+     */
+    private static final int LIMIT_SOURCE_OVERRIDE = 4;
+
+    @IntDef(prefix = "LIMIT_SOURCE_", value = {
+        LIMIT_SOURCE_UNKNOWN,
+        LIMIT_SOURCE_SYSTEM,
+        LIMIT_SOURCE_MANIFEST,
+        LIMIT_SOURCE_DYNAMIC,
+        LIMIT_SOURCE_OVERRIDE,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface LimitSource {
+    }
+
+    /**
      * The exception that is thrown when an outside client attempts to provision dynamic limits
      * that exceed system ceilings or manifest budgets.
      */
@@ -181,6 +223,32 @@ class MemoryLimiter implements AutoCloseable {
                     FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT__TYPE__LIMIT_TYPE_ANON_SWAP;
             default ->
                     FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT__TYPE__UNKNOWN;
+        };
+    }
+
+    /**
+     * Map limit source to the atom enumeration
+     */
+    static int limitSourceToAtom(@LimitSource int source) {
+        return switch (source) {
+            case LIMIT_SOURCE_UNKNOWN ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__SOURCE_UNKNOWN;
+            case LIMIT_SOURCE_SYSTEM ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__MEMORY_LIMITER_CONFIG;
+            case LIMIT_SOURCE_MANIFEST ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__MANIFEST_MEMORY_BUDGET;
+            case LIMIT_SOURCE_DYNAMIC ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__MEMORY_BUDGET_MANAGER;
+            case LIMIT_SOURCE_OVERRIDE ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__MANUAL_OVERRIDE;
+            default ->
+                    FrameworkStatsLog
+                        .MEMORY_LIMITER_OVER_LIMIT_EVENT__SOURCE__SOURCE_UNKNOWN;
         };
     }
 
@@ -349,38 +417,9 @@ class MemoryLimiter implements AutoCloseable {
         };
     }
 
-    /**
-     * Every limit has a source, which is important when evaluating over-limit events.
-     */
-
-    /**
-     * The source of the limits is the vendor-supplied configuration file.
-     */
-    private static final int LIMIT_SOURCE_SYSTEM = 0;
-
-    /**
-     * The source of the limits is the application manifest;
-     */
-    private static final int LIMIT_SOURCE_MANIFEST = 1;
-
-    /**
-     * The source of the limits is one of setPackageBudget() or setProcessBudget().
-     */
-    private static final int LIMIT_SOURCE_DYNAMIC = 2;
-
-    /**
-     * The source of the limits is a manual override. This should only appear during testing.
-     */
-    private static final int LIMIT_SOURCE_OVERRIDE = 3;
-
-    @IntDef(prefix = "LIMIT_SOURCE_", value = {
-        LIMIT_SOURCE_SYSTEM,
-        LIMIT_SOURCE_MANIFEST,
-        LIMIT_SOURCE_DYNAMIC,
-        LIMIT_SOURCE_OVERRIDE,
-    })
-    @Retention(RetentionPolicy.SOURCE)
-    @interface LimitSource {
+    // A convenience wrapper to fetch the current time in milliseconds.
+    private static long now() {
+        return SystemClock.uptimeMillis();
     }
 
     /**
@@ -587,6 +626,13 @@ class MemoryLimiter implements AutoCloseable {
                     foreground.toString(), perceptible.toString(), background.toString());
         }
     }
+
+    /**
+     * A KillRequest: the reason for the kill and whether the limit was breached by the group or
+     * the process.
+     */
+    @VisibleForTesting
+    record KillRequest(String reason, boolean isGroupKill) {}
 
     /**
      * The per-process interface to the MemoryLimiter.
@@ -824,12 +870,14 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         // Kill the process, but only if the runtime disable flag is false.
-        void killProcess(int pid, int uid, String reason) {
+        void killProcess(int pid, int uid, KillRequest request) {
             int exitReason = android.app.Flags.memoryLimiterAppExitinfo()
                               ? ApplicationExitInfo.REASON_MEMORY_LIMITER
                               : ApplicationExitInfo.REASON_OTHER;
-            int subReason = ApplicationExitInfo.SUBREASON_KILL_PID;
-            mInternal.killProcess(pid, exitReason, subReason, reason);
+            int subReason = request.isGroupKill
+                              ? ApplicationExitInfo.SUBREASON_KILL_UID
+                              : ApplicationExitInfo.SUBREASON_KILL_PID;
+            mInternal.killProcess(pid, exitReason, subReason, request.reason);
         }
 
         // Register a UID observer.  This implementation delegates to ActivityManagerService and
@@ -1194,12 +1242,12 @@ class MemoryLimiter implements AutoCloseable {
                             }
 
                             case MESSAGE_KILL -> {
+                                KillRequest request = (KillRequest) msg.obj;
                                 if (mDisableKill) {
                                     Slog.i(TAG, "not killing process " + pid);
                                 } else if (pid != 0) {
                                     Slog.w(TAG, "killing process " + pid);
-                                    String reason = (String) msg.obj;
-                                    mInjector.killProcess(pid, uid, reason);
+                                    mInjector.killProcess(pid, uid, request);
                                 } else {
                                     Slog.w(TAG, "killing application " + uid);
                                     // TODO (b/504140421) implement group kill.
@@ -1401,10 +1449,10 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         // Allow burst of up to MAX_TOKENS reports in any period.
-        static final int MAX_TOKENS = 4;
+        static final int MAX_TOKENS = 8;
 
-        // A period is one hour.
-        static final long TOKEN_PERIOD_MS = Duration.ofHours(1).toMillis();
+        // A period is 15 minutes.
+        static final long TOKEN_PERIOD_MS = Duration.ofMinutes(15).toMillis();
 
         // A lock that ensures the token bucket is updated atomically.
         private final Object mBucketLock = new Object();
@@ -1454,31 +1502,48 @@ class MemoryLimiter implements AutoCloseable {
             final LimiterEnabled limiter = mLimiterMap.get(uid, pid);
             String pkg = null;
             String name = null;
-            @TargetBucket int bucket = BUCKET_IGNORED;
-            @Importance int importance = RunningAppProcessInfo.IMPORTANCE_GONE;
+            @ProcessState int state = ActivityManager.PROCESS_STATE_UNKNOWN;
+            @LimitSource int source = LIMIT_SOURCE_UNKNOWN;
+            long stateDuration = 0;
             if (limiter != null) {
                 synchronized (limiter) {
                     pkg = limiter.mPkg;
                     name = limiter.mName;
-                    bucket = limiter.getBucketLocked(limiter.mProcState);
-                    importance = RunningAppProcessInfo.procStateToImportance(limiter.mProcState);
+                    state = limiter.mProcState;
+                    source = limiter.mSource;
+                    stateDuration = now() - limiter.mProcStateChangedMs;
                 }
             }
 
             Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s limit=%s"
-                            + " bucket=%s importance=%d pkg=%s name=%s",
+                            + " state=%s pkg=%s",
                             pid, uid, limitTypeToString(type), Limits.limStr(limit),
-                            bucketName(bucket), importance, pkg, name));
+                            ActivityManager.procStateToString(state), pkg));
 
-            // TODO (491137082) The limit is no longer a percentage of available memory and a new
-            // definition must be found.  For the moment, the percentage is set to zero.
-            final int percent = 0;
-
-            // statsd logging is throttled to at most 28 events per day.
+            // statsd logging is throttled to at most 104 events per day.
             if (shouldLogAtom()) {
-                // Only one atom is generated even if multiple processes are affected.
+                final boolean isGroup = (pid <= 0);
+                MemcgProcMemoryUtil.MemcgMemoryStatSnapshot mem = isGroup
+                        ? MemcgProcMemoryUtil.readMemcgUidStatSnapshot(uid)
+                        : MemcgProcMemoryUtil.readMemcgProcessStatSnapshot(uid, pid);
+                int atomState = ActivityManager.processStateAmToProto(state);
                 FrameworkStatsLog.write(FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT,
-                        uid, limitTypeToAtom(type), percent, limit);
+                        uid,                            // uid
+                        limitTypeToAtom(type),          // type
+                        0,                              // limit_percent (deprecated)
+                        limit,                          // limit_absolute
+                        pid,                            // pid
+                        limitSourceToAtom(source),      // source
+                        isGroup,                        // is_group_event
+                        atomState,                      // process_state
+                        stateDuration,                  // time_in_state_ms
+                        (mem != null) ? mem.anonInKiloBytes : -1,
+                        (mem != null) ? mem.fileInKiloBytes : -1,
+                        (mem != null) ? mem.totalKernelInKiloBytes : -1,
+                        (mem != null) ? mem.shmemInKiloBytes : -1,
+                        (mem != null) ? mem.fileMappedInKiloBytes : -1,
+                        (mem != null) ? mem.memorySwapInKiloBytes : -1,
+                        (mem != null) ? mem.memoryHighCount : -1);
             }
 
             // Release all limits.  This call is safe because the native layer is not
@@ -1489,13 +1554,13 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             // Forward to the next handler, which may be a test override.
-            onLimitExceeded(pid, uid, type, limit, pkg, bucket);
+            onLimitExceeded(pid, uid, type, limit, pkg, state);
         }
 
         // This method can be overridden by test clients to capture the full over-limit event
         // without profiling or killing the target.
         public void onLimitExceeded(int pid, int uid, int type, long limit, String pkg,
-                @TargetBucket int bucket) {
+                @ProcessState int state) {
             if (type != LIMIT_TYPE_ANON_SWAP) {
                 return;
             }
@@ -1516,20 +1581,21 @@ class MemoryLimiter implements AutoCloseable {
 
             // Request that the target be killed.  The delay allows the profiler, if
             // configured, to complete.
-            final String reason = "MemoryLimiter:AnonSwap";
             if (pid == 0) {
+                KillRequest request = new KillRequest("MemoryLimiter:AnonSwap", true);
                 for (int p : getUidPids(uid)) {
-                    killOnePid(p, uid, reason);
+                    killOnePid(p, uid, request);
                 }
             } else {
-                killOnePid(pid, uid, reason);
+                KillRequest request = new KillRequest("MemoryLimiter:AnonSwap", false);
+                killOnePid(pid, uid, request);
             }
         }
 
         // Send a message to kill a single pid.  The only known reason is
         // "MemoryLimiter:AnonSwap".
-        private void killOnePid(int pid, int uid, String reason) {
-            Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid, reason);
+        private void killOnePid(int pid, int uid, KillRequest request) {
+            Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid, request);
             mQueue.sendMessageDelayed(msg, KILL_DELAY_MS);
         }
 
@@ -1640,6 +1706,10 @@ class MemoryLimiter implements AutoCloseable {
             @GuardedBy("this")
             private @ProcessState int mProcState;
 
+            // The time at which the process state changed to its current value, in millis
+            @GuardedBy("this")
+            private long mProcStateChangedMs;
+
             // No limits are applied until this flag goes true.
             @GuardedBy("this")
             private boolean mIsReady = false;
@@ -1684,8 +1754,12 @@ class MemoryLimiter implements AutoCloseable {
                     // limiter is upgraded with manifest information.  The state must be assigned
                     // before maybeStart() tries to set the first limit.
                     mProcState = orig.mProcState;
+                    mProcStateChangedMs = orig.mProcStateChangedMs;
                     mDynamic = orig.mDynamic;
                     mOverride = orig.mOverride;
+                } else {
+                    mProcState = ActivityManager.PROCESS_STATE_UNKNOWN;
+                    mProcStateChangedMs = now();
                 }
                 computeSource();
                 maybeStart();
@@ -1936,8 +2010,14 @@ class MemoryLimiter implements AutoCloseable {
             @Override
             public void onProcStateUpdated(@ProcessState int newState) {
                 synchronized (this) {
+                    // If there is no change to the proc state, this API does not trigger a change
+                    // in limits.  Just return.
+                    if (newState == mProcState) {
+                        return;
+                    }
                     // Remember the proc state in case this target goes over-limit.
                     mProcState = newState;
+                    mProcStateChangedMs = now();
                     refreshLimitsLocked();
                 }
             }
@@ -2022,18 +2102,18 @@ class MemoryLimiter implements AutoCloseable {
         @Override
         @NonNull
         public Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
-                @Nullable ManifestMemoryBudgets manifest) {
+                @Nullable ManifestMemoryBudgets budgets) {
             if (!Flags.memoryLimiterSetsMemoryBudget()) {
                 // Clear the manifest information if the flag is disabled.  This is more efficient
                 // than flag checks in the various places that check for manifest information.
-                manifest = null;
+                budgets = null;
             }
             // This is constructing a PID limiter.  Forward the manifest information to the UID
             // limiters.
             if (mInjector.limitUids()) {
-                mUidObserver.setManifest(uid, manifest);
+                mUidObserver.setManifest(uid, budgets);
             }
-            return new LimiterEnabled(uid, pkg, name, false, manifest);
+            return new LimiterEnabled(uid, pkg, name, false, budgets);
         }
     }
 
@@ -2235,16 +2315,6 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * Return a new Limiter for the controller.
-     */
-    @VisibleForTesting
-    @NonNull
-    Limiter newLimiter(int uid, @Nullable String pkg, @Nullable String name,
-            @Nullable ManifestMemoryBudgets budgets) {
-        return mController.newLimiter(uid, pkg, name, budgets);
-    }
-
-    /**
      * A record that collects the attributes needed by a Limiter.
      */
     record LimiterArgs(int uid, @Nullable String pkg, @Nullable String name,
@@ -2255,7 +2325,7 @@ class MemoryLimiter implements AutoCloseable {
      */
     @NonNull
     Limiter newLimiter(@NonNull LimiterArgs args) {
-        return newLimiter(args.uid, args.pkg, args.name, args.budgets);
+        return mController.newLimiter(args.uid, args.pkg, args.name, args.budgets);
     }
 
     /**
