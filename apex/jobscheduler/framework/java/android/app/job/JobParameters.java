@@ -57,7 +57,6 @@ import java.lang.ref.Cleaner;
 public class JobParameters implements Parcelable {
     private static final String TAG = "JobParameters";
 
-    // LINT.IfChange(InternalStopReason)
     @Hide
     public static final int INTERNAL_STOP_REASON_UNKNOWN = -1;
 
@@ -150,12 +149,6 @@ public class JobParameters implements Parcelable {
     @Hide
     public static final int INTERNAL_STOP_REASON_DEVICE_STATE_BATTERY_SAVER =
             JobProtoEnums.INTERNAL_STOP_REASON_DEVICE_STATE_BATTERY_SAVER; // 14.
-    // CHECKSTYLE:OFF LineLength
-    // LINT.ThenChange(
-    //     /apex/jobscheduler/service/java/com/android/server/job/JobPerfettoTracer.java:InternalStopReason,
-    //     /proto/tracing/frameworks_base_track_event.proto:InternalStopReason
-    // )
-    // CHECKSTYLE:ON LineLength
 
     /**
      * All the stop reason codes. This should be regarded as an immutable array at runtime.
@@ -214,7 +207,6 @@ public class JobParameters implements Parcelable {
         return JOB_STOP_REASON_CODES;
     }
 
-    // LINT.IfChange(PublicStopReason)
     /**
      * There is no reason the job is stopped. This is the value returned from the JobParameters
      * object passed to {@link JobService#onStartJob(JobParameters)}.
@@ -400,7 +392,6 @@ public class JobParameters implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StopReason {
     }
-    // LINT.ThenChange(/proto/tracing/frameworks_base_track_event.proto:PublicStopReason)
 
     @UnsupportedAppUsage
     private final int jobId;
