@@ -19,6 +19,8 @@ package com.android.systemui.scene.domain.interactor
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.Flags.hideNavigationBarsOnLockscreenIfBouncerHasBackButton
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.supervision.domain.interactor.SupervisionInteractor
+import com.android.systemui.supervision.shared.model.LockMode
 import com.android.systemui.user.data.repository.UserRepository
 import javax.inject.Inject
 
@@ -28,6 +30,7 @@ class NavigationBarVisibilityInteractor
 constructor(
     private val userRepository: UserRepository,
     private val largeScreenSpecificBehaviorInteractor: LargeScreenSpecificBehaviorInteractor,
+    private val supervisionInteractor: SupervisionInteractor,
 ) {
 
     /** Determines if navigationsBars should be visible. */
@@ -48,11 +51,19 @@ constructor(
         val showGestureNavBarForLockscreen =
             isGestureNavigation && sceneKey == Scenes.Lockscreen && !aodOrDozing
 
+        // Show gesture nav bar on supervision screen when lock mode is soft lock.
+        val showGestureNavBarForSupervision =
+            isGestureNavigation &&
+                sceneKey == Scenes.Supervision &&
+                supervisionInteractor.lockMode == LockMode.SOFT_LOCK &&
+                !aodOrDozing
+
         return hasBackAction ||
             hasAnyEnabledBackHandler ||
             sceneKey == Scenes.Gone ||
             sceneKey == Scenes.Communal ||
-            showGestureNavBarForLockscreen
+            showGestureNavBarForLockscreen ||
+            showGestureNavBarForSupervision
     }
 
     /**
