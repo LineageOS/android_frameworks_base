@@ -19,7 +19,13 @@ package com.android.systemui.keyguard.ui.viewmodel
 import com.android.systemui.keyguard.domain.interactor.lightRevealScrimInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.statusbar.notificationShadeWindowController
+import com.android.systemui.statusbar.phone.screenOffAnimationController
 
 val Kosmos.lightRevealScrimViewModel by Fixture {
-    LightRevealScrimViewModel(interactor = lightRevealScrimInteractor)
+    LightRevealScrimViewModel(
+        interactor = lightRevealScrimInteractor,
+        notificationShadeWindowController = notificationShadeWindowController,
+        screenOffAnimationController = screenOffAnimationController,
+    )
 }

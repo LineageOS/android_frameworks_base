@@ -16,8 +16,11 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import android.view.View
 import com.android.systemui.keyguard.domain.interactor.LightRevealScrimInteractor
 import com.android.systemui.statusbar.LightRevealEffect
+import com.android.systemui.statusbar.NotificationShadeWindowController
+import com.android.systemui.statusbar.phone.ScreenOffAnimationController
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,10 +32,31 @@ import kotlinx.coroutines.flow.map
  */
 class LightRevealScrimViewModel
 @Inject
-constructor(private val interactor: LightRevealScrimInteractor) {
+constructor(
+    private val interactor: LightRevealScrimInteractor,
+    notificationShadeWindowController: NotificationShadeWindowController,
+    screenOffAnimationController: ScreenOffAnimationController,
+) {
     val scrimLogger = interactor.scrimLogger
     val lightRevealEffect: Flow<LightRevealEffect> = interactor.lightRevealEffect
     val revealAmount: Flow<Float> = interactor.revealAmount
+
+    /** Delivers opaqueness changes to legacy classes that require them. */
+    val opaquenessChangedListener = { view: View, opaque: Boolean ->
+        val updateOpaqueness = {
+            notificationShadeWindowController.setLightRevealScrimOpaque(opaque)
+            screenOffAnimationController.onScrimOpaqueChanged(opaque)
+        }
+
+        if (opaque) {
+            // Delay making the view opaque for a frame, because it needs some time to
+            // render otherwise this can lead to a flicker where the scrim doesn't cover the
+            // screen
+            view.post(updateOpaqueness)
+        } else {
+            updateOpaqueness()
+        }
+    }
 
     /** Max alpha for the scrim + whether to animate the change */
     val maxAlpha: Flow<Pair<Float, Boolean>> =
