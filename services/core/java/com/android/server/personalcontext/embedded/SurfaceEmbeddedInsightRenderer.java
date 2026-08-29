@@ -34,6 +34,7 @@ import android.service.personalcontext.embedded.IVisualizerViewHost;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -428,7 +429,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         }
 
         // Keep the understander alive for the duration of the visualization.
-        final AutoCloseable keepAliveLease = params.acquireKeepAlive();
+        final AutoCloseable keepAliveLease = params.acquireKeepAlive(clientId);
         if (keepAliveLease == null) {
             Slog.w(TAG, "InsightRenderParams missing keep-alive lease for visualizer session.");
             return;
@@ -477,8 +478,33 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
         fout.write("SurfaceEmbeddedInsightRenderer\n");
         fout.write("==============================\n");
         fout.println(" isRegistered=" + mIsRegistered);
-        fout.println(" registeredClients=" + mRegisteredClients.size());
-        fout.println(" activeSessions=" + mVisualizerSessions.size());
+        fout.println(" hostBound=" + mVisualizerViewHostBound);
+        fout.println(" hostConnected=" + (mVisualizerViewHost != null));
+        fout.write("\n");
+
+        fout.write(" Clients:\n");
+        if (mRegisteredClients.isEmpty()) {
+            fout.write("  (None)\n");
+        } else {
+            for (InsightSurfaceClientInfo client : mRegisteredClients.values()) {
+                fout.write(TextUtils.formatSimple(
+                        "  Client ID: %s, Package: %s, Display: %d\n",
+                        client.getId(), client.getPackageName(), client.getDisplayId()));
+            }
+        }
+
+        fout.write(" Active Sessions:\n");
+        if (mVisualizerSessions.isEmpty()) {
+            fout.write("  (None)\n");
+        } else {
+            for (Map.Entry<UUID, SessionRecord> entry : mVisualizerSessions.entrySet()) {
+                final UUID clientId = entry.getKey();
+                final SessionRecord record = entry.getValue();
+                fout.write(TextUtils.formatSimple(
+                        "  Client ID: %s, Understander: %s\n",
+                        clientId, record.params().getUnderstanderComponentId()));
+            }
+        }
         fout.write("\n");
     }
 

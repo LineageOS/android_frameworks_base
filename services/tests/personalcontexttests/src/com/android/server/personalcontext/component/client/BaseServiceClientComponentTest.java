@@ -760,7 +760,7 @@ public class BaseServiceClientComponentTest {
     public void testAcquireKeepAliveLease_keepsServiceBoundUntilClosed() throws Exception {
         final TestServiceClientComponent component = createComponent();
 
-        final AutoCloseable lease = component.acquireKeepAliveLease();
+        final AutoCloseable lease = component.acquireKeepAliveLease(UUID.randomUUID());
         mFakeExecutor.runAll();
 
         verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
@@ -791,8 +791,8 @@ public class BaseServiceClientComponentTest {
     public void testAcquireKeepAliveLease_multipleLeases_unbindsOnLastLease() throws Exception {
         final TestServiceClientComponent component = createComponent();
 
-        final AutoCloseable lease1 = component.acquireKeepAliveLease();
-        final AutoCloseable lease2 = component.acquireKeepAliveLease();
+        final AutoCloseable lease1 = component.acquireKeepAliveLease(UUID.randomUUID());
+        final AutoCloseable lease2 = component.acquireKeepAliveLease(UUID.randomUUID());
         mFakeExecutor.runAll();
 
         verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
@@ -823,7 +823,7 @@ public class BaseServiceClientComponentTest {
     public void testAcquireKeepAliveLease_immediateClose_unbindsService() throws Exception {
         final TestServiceClientComponent component = createComponent();
 
-        final AutoCloseable lease = component.acquireKeepAliveLease();
+        final AutoCloseable lease = component.acquireKeepAliveLease(UUID.randomUUID());
         lease.close();
 
         mFakeExecutor.runAll();

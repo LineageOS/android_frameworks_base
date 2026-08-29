@@ -62,7 +62,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /**
  * Client for understander services.
@@ -203,7 +203,7 @@ public class ServiceClientUnderstander
                         IInsightVisualizer visualizerBinder = response.getVisualizerBinder();
                         final Map<ContextDestination, ContextInsight> insights =
                                 response.getInsights();
-                        Supplier<AutoCloseable> keepAliveSupplier = null;
+                        Function<UUID, AutoCloseable> keepAliveSupplier = null;
                         if (visualizerBinder != null) {
                             if (!Flags.surfaceBasedWorkflows()) {
                                 Slog.w(

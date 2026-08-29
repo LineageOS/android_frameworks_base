@@ -227,11 +227,14 @@ public final class HintProcessingWorkflow {
             Understander understander,
             ComponentCallback callback) {
         mExecutor.execute(() -> {
+            final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
             // Report this batch to the listener.
             mEventListener.onInsightsReceivedFromUnderstander(
-                    mFlowId, params.getInsights().values(), understander);
+                    mFlowId,
+                    params.getInsights().values(),
+                    visualizerBinder != null,
+                    understander);
 
-            final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
             final Map<ContextDestination, ContextInsight> insights = params.getInsights();
 
             boolean foundInsights = false;
@@ -473,9 +476,12 @@ public final class HintProcessingWorkflow {
         default void onHintsReceivedFromRefiner(
                 long flowId, Collection<ContextHint> hints, Refiner refiner) { }
 
-        /** Called when an understander delvers insights. */
+        /** Called when an understander delivers insights. */
         default void onInsightsReceivedFromUnderstander(
-                long flowId, Collection<ContextInsight> insights, Understander understander) { }
+                long flowId,
+                Collection<ContextInsight> insights,
+                boolean hasVisualizerSession,
+                Understander understander) { }
 
         /** Called when insights are actually published. */
         default void onInsightsPublished(

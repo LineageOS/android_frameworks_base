@@ -63,7 +63,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -402,7 +401,7 @@ public class HintProcessingWorkflowTest {
         final Understander understander = mock(Understander.class);
         final IInsightVisualizer visualizer = mock(IInsightVisualizer.class);
         final AutoCloseable mockLease = mock(AutoCloseable.class);
-        final Supplier<AutoCloseable> keepAliveSupplier = () -> mockLease;
+        final Function<UUID, AutoCloseable> keepAliveSupplier = clientId -> mockLease;
         final PendingIntent feedbackActivity = mock(PendingIntent.class);
         final DestinationSpec destinationSpec = mock(EmbeddedDestinationSpec.class);
         final ContextSurface surface = new ContextSurface(UUID.randomUUID(), destinationSpec);
@@ -455,8 +454,9 @@ public class HintProcessingWorkflowTest {
                                             && params.getInsight() == insight
                                             && params.getFeedbackActivity() == feedbackActivity
                                             && componentId.equals(
-                                            params.getUnderstanderComponentId())
-                                            && params.acquireKeepAlive() == mockLease;
+                                                    params.getUnderstanderComponentId())
+                                            && params.acquireKeepAlive(UUID.randomUUID())
+                                                    == mockLease;
                                 }));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());

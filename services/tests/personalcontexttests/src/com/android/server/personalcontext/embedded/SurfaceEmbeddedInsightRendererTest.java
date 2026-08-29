@@ -205,7 +205,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         mRenderer.render(
                 new InsightRenderParams(
-                        UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
+                        UUID.randomUUID(), null, null, mockBinder, id -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
 
         verify(mockHostService)
@@ -247,7 +247,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         final AutoCloseable mockLease = mock(AutoCloseable.class);
         mRenderer.render(
                 new InsightRenderParams(
-                        UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
+                        UUID.randomUUID(), null, null, mockBinder, id -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
         final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
         assertThat(mRenderer.routeHintsToVisualizerSession(clientId, hints)).isTrue();
@@ -274,7 +274,7 @@ public class SurfaceEmbeddedInsightRendererTest {
         final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
         final AutoCloseable mockLease = mock(AutoCloseable.class);
         mRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder, () -> mockLease),
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder, id -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
 
         verify(mockLease, never()).close();
@@ -299,7 +299,7 @@ public class SurfaceEmbeddedInsightRendererTest {
 
         mRenderer.render(
                 new InsightRenderParams(
-                        understanderComponentId, null, null, mockBinder, () -> mockLease),
+                        understanderComponentId, null, null, mockBinder, id -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
 
         final ArgumentCaptor<IVisualizationEventCallback> callbackCaptor =
@@ -331,7 +331,7 @@ public class SurfaceEmbeddedInsightRendererTest {
 
         mRenderer.render(
                 new InsightRenderParams(
-                        understanderComponentId, null, null, mockBinder, () -> mockLease),
+                        understanderComponentId, null, null, mockBinder, id -> mockLease),
                 new EmbeddedContextSurface(mRenderer.getComponentId(), clientId, Set.of()));
 
         mRenderer.onUnregistered();
@@ -360,7 +360,7 @@ public class SurfaceEmbeddedInsightRendererTest {
                     null,
                     mockFeedbackActivity,
                     mockBinder,
-                    () -> mockLease);
+                    id -> mockLease);
 
             mRenderer.render(
                     params,

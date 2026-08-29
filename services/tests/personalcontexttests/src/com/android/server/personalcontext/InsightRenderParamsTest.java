@@ -52,14 +52,14 @@ public class InsightRenderParamsTest {
                         initialInsight,
                         feedbackActivity,
                         visualizerBinder,
-                        () -> mockLease);
+                        clientId -> mockLease);
         final InsightRenderParams copy = params.withInsight(newInsight);
 
         assertThat(copy.getInsight()).isEqualTo(newInsight);
         assertThat(copy.getFeedbackActivity()).isEqualTo(feedbackActivity);
         assertThat(copy.getVisualizerBinder()).isEqualTo(visualizerBinder);
         assertThat(copy.getUnderstanderComponentId()).isEqualTo(componentId);
-        assertThat(copy.acquireKeepAlive()).isEqualTo(mockLease);
+        assertThat(copy.acquireKeepAlive(UUID.randomUUID())).isEqualTo(mockLease);
     }
 
     @Test
@@ -74,7 +74,7 @@ public class InsightRenderParamsTest {
         assertThat(params.getFeedbackActivity()).isEqualTo(feedbackActivity);
         assertThat(params.getVisualizerBinder()).isNull();
         assertThat(params.getUnderstanderComponentId()).isNotNull();
-        assertThat(params.acquireKeepAlive()).isNull();
+        assertThat(params.acquireKeepAlive(UUID.randomUUID())).isNull();
     }
 
     @Test
@@ -90,7 +90,7 @@ public class InsightRenderParamsTest {
         assertThat(params.getFeedbackActivity()).isEqualTo(feedbackActivity);
         assertThat(params.getVisualizerBinder()).isEqualTo(visualizerBinder);
         assertThat(params.getUnderstanderComponentId()).isEqualTo(componentId);
-        assertThat(params.acquireKeepAlive()).isNull();
+        assertThat(params.acquireKeepAlive(UUID.randomUUID())).isNull();
     }
 
     @Test
@@ -102,9 +102,9 @@ public class InsightRenderParamsTest {
                         null,
                         null,
                         mock(IInsightVisualizer.class),
-                        () -> mockLease);
+                        id -> mockLease);
 
-        assertThat(params.acquireKeepAlive()).isEqualTo(mockLease);
+        assertThat(params.acquireKeepAlive(UUID.randomUUID())).isEqualTo(mockLease);
     }
 
     @Test
@@ -113,6 +113,6 @@ public class InsightRenderParamsTest {
                 new InsightRenderParams(
                         UUID.randomUUID(), null, null, mock(IInsightVisualizer.class));
 
-        assertThat(params.acquireKeepAlive()).isNull();
+        assertThat(params.acquireKeepAlive(UUID.randomUUID())).isNull();
     }
 }

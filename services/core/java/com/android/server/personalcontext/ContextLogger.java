@@ -143,10 +143,13 @@ public class ContextLogger implements
         });
     }
 
-    /** Called when an understander delvers insights. */
+    /** Called when an understander delivers insights. */
     @Override
     public void onInsightsReceivedFromUnderstander(
-            long flowId, Collection<ContextInsight> insights, Understander understander) {
+            long flowId,
+            Collection<ContextInsight> insights,
+            boolean hasVisualizerSession,
+            Understander understander) {
         final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
@@ -156,8 +159,11 @@ public class ContextLogger implements
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(timestamp, "Received %s insights from understander",
-                    insights.size());
+            flowTimeline.addStringDetail(
+                    timestamp,
+                    "Received %s insights from understander%s",
+                    insights.size(),
+                    hasVisualizerSession ? " (with visualizer session)" : "");
 
             flowTimeline.addComponentDetail(understander);
             flowTimeline.addInsightListDetail(insights);
@@ -254,17 +260,23 @@ public class ContextLogger implements
 
     /** Called when an insight is sent to a renderer. */
     @Override
-    public void onInsightSentToRenderer(long flowId, ContextInsight insight, Renderer renderer) {
+    public void onInsightSentToRenderer(
+            long flowId, @Nullable ContextInsight insight, Renderer renderer) {
         final Instant timestamp = Instant.now();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
-                    "Insight Sent -> " + renderer.getClass().getSimpleName());
+                    (insight == null ? "Visualizer Session Sent -> " : "Insight Sent -> ")
+                            + renderer.getClass().getSimpleName());
         }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
 
-            flowTimeline.addStringDetail(timestamp, "Sent insight to renderer");
+            if (insight == null) {
+                flowTimeline.addStringDetail(timestamp, "Sent visualizer session to renderer");
+            } else {
+                flowTimeline.addStringDetail(timestamp, "Sent insight to renderer");
+            }
             flowTimeline.addComponentDetail(renderer);
         });
     }

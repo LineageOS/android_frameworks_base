@@ -23,7 +23,7 @@ import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.insight.ContextInsight;
 
 import java.util.UUID;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /**
  * Container class grouping a {@link ContextInsight} with its optional feedback {@link
@@ -34,7 +34,7 @@ public final class InsightRenderParams {
     private final @NonNull ContextInsight mInsight;
     private final @Nullable PendingIntent mFeedbackActivity;
     private final @Nullable IInsightVisualizer mVisualizerBinder;
-    private final @Nullable Supplier<AutoCloseable> mKeepAliveSupplier;
+    private final @Nullable Function<UUID, AutoCloseable> mKeepAliveSupplier;
 
     // TODO(b/542315666): Revisit design of this class, consider merging into ContextInsight
     public InsightRenderParams(
@@ -42,7 +42,7 @@ public final class InsightRenderParams {
             @Nullable ContextInsight insight,
             @Nullable PendingIntent feedbackActivity,
             @Nullable IInsightVisualizer visualizerBinder,
-            @Nullable Supplier<AutoCloseable> keepAliveSupplier) {
+            @Nullable Function<UUID, AutoCloseable> keepAliveSupplier) {
         mInsight = insight;
         mFeedbackActivity = feedbackActivity;
         mVisualizerBinder = visualizerBinder;
@@ -104,16 +104,17 @@ public final class InsightRenderParams {
     }
 
     /**
-     * Acquires a keep-alive lease to keep the understander service alive during an active
-     * visualizer session.
+     * Acquires a keep-alive lease for a given client ID to keep the understander service alive
+     * during an active visualizer session.
      *
      * <p>Only works for visualizer sessions.
      *
+     * @param clientId the UUID of the client session holding the visualization lease
      * @return an {@link AutoCloseable} lease that must be closed when the session ends, or null if
      *         none is allowed
      */
     @Nullable
-    public AutoCloseable acquireKeepAlive() {
-        return mKeepAliveSupplier != null ? mKeepAliveSupplier.get() : null;
+    public AutoCloseable acquireKeepAlive(@NonNull UUID clientId) {
+        return mKeepAliveSupplier != null ? mKeepAliveSupplier.apply(clientId) : null;
     }
 }
