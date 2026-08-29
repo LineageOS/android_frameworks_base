@@ -49,6 +49,7 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
+import com.android.server.am.ProcessStateInfoMap.ProcessStateInfo;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -393,8 +394,9 @@ public class ActivityManagerInternalTest {
         // Add the process to mPidsSelfLocked and mProcessStateInfoMap
         mAms.mPidsSelfLocked.doAddInternal(pid, app);
         mAms.mProcessStateInfoMap.put(pid,
-                new ActivityManagerService.ProcessStateInfo(app.getSetAdj(), app.getSetProcState(),
-                        app.mServices.hasForegroundServices(), stateChangeTime));
+                new ProcessStateInfo(app.uid, app.getSetAdj(),
+                        app.getSetProcState(), app.mServices.hasForegroundServices(),
+                        stateChangeTime));
 
         // Call the method under test via mAmi
         long now = SystemClock.uptimeMillis();
@@ -462,8 +464,8 @@ public class ActivityManagerInternalTest {
         app.setLastProcStateChangeTime(stateChangeTime);
 
         mAms.mPidsSelfLocked.doAddInternal(pid, app);
-        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
-                adj, procState, hasFgs, stateChangeTime));
+        mAms.mProcessStateInfoMap.put(pid, new ProcessStateInfo(
+                uid, adj, procState, hasFgs, stateChangeTime));
 
         long now = SystemClock.uptimeMillis();
         List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
@@ -516,8 +518,8 @@ public class ActivityManagerInternalTest {
         app.setLastProcStateChangeTime(stateChangeTime);
 
         mAms.mPidsSelfLocked.doAddInternal(pid, app);
-        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
-                adj, procState, hasFgs, stateChangeTime));
+        mAms.mProcessStateInfoMap.put(pid, new ProcessStateInfo(
+                uid, adj, procState, hasFgs, stateChangeTime));
 
         List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
 

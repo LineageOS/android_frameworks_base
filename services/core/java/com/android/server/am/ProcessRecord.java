@@ -2053,7 +2053,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @Override
     public void onHasForegroundServicesChanged(boolean hasForegroundServices) {
         mWindowProcessController.setHasForegroundServices(hasForegroundServices);
-        mService.updateProcessForegroundStateInfoMap(getPid(), hasForegroundServices);
+        mService.mProcessStateInfoMap.updateForegroundService(getPid(), hasForegroundServices);
         if (hasForegroundServices) {
             mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_FOREGROUND_SERVICE);
         } else {

@@ -19,6 +19,7 @@ package com.android.server.am;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 
+import android.app.ActivityManager;
 import android.util.Slog;
 
 import com.android.internal.util.FrameworkStatsLog;
@@ -36,7 +37,7 @@ public final class LmkdStatsReporter {
     /**
      * This needs to be synced with statslog.h, minus MAX_TASKNAME_LEN.
      */
-    public static final int KILL_OCCURRED_MSG_SIZE = 102;
+    public static final int KILL_OCCURRED_MSG_SIZE = 106;
 
     private static final int PRESSURE_AFTER_KILL = 0;
     private static final int NOT_RESPONDING = 1;
@@ -65,7 +66,7 @@ public final class LmkdStatsReporter {
      * Code: LMK_KILL_OCCURRED = 51
      */
     public static void logKillOccurred(DataInputStream inputData, int totalForegroundServices,
-            int procsWithForegroundServices) {
+            int procsWithForegroundServices, ActivityManagerService service) {
         try {
             final long pgFault = inputData.readLong();
             final long pgMajFault = inputData.readLong();
@@ -83,12 +84,18 @@ public final class LmkdStatsReporter {
             final int killReason = inputData.readInt();
             final int thrashing = inputData.readInt();
             final int maxThrashing = inputData.readInt();
+            final int pid = inputData.readInt();
             final String procName = inputData.readUTF();
+            final int procState = service != null
+                    ? service.mProcessStateInfoMap
+                            .getProcessStateForActiveOrRecentlyExitedProcess(pid, uid)
+                    : ActivityManager.PROCESS_STATE_NONEXISTENT;
             FrameworkStatsLog.write(FrameworkStatsLog.LMK_KILL_OCCURRED, uid, procName, oomScore,
                     pgFault, pgMajFault, rssInBytes, cacheInBytes, swapInBytes, processStartTimeNS,
                     minOomScore, freeMemKb, freeSwapKb, mapKillReason(killReason), thrashing,
                     maxThrashing, totalForegroundServices, procsWithForegroundServices,
-                    anonRssInBytes, dmabufRssInBytes);
+                    anonRssInBytes, dmabufRssInBytes,
+                    ActivityManager.processStateAmToProto(procState));
         } catch (IOException e) {
             Slog.e(TAG, "Invalid buffer data. Failed to log LMK_KILL_OCCURRED");
             return;
