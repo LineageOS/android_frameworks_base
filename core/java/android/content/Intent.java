@@ -19,8 +19,6 @@ package android.content;
 import static android.content.ContentProvider.maybeAddUserId;
 import static android.content.flags.Flags.FLAG_STOP_VOICE_COMMAND;
 import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
-import static android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT;
-import static android.security.Flags.preventIntentRedirect;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_USAGE;
 
@@ -974,7 +972,7 @@ public class Intent implements Parcelable, Cloneable {
         boolean isForeign = (intent.mLocalFlags & LOCAL_FLAG_FROM_PARCEL) != 0;
         boolean isWithoutTrustedCreatorToken =
                 (intent.mLocalFlags & Intent.LOCAL_FLAG_TRUSTED_CREATOR_TOKEN_PRESENT) == 0;
-        if (isForeign && isWithoutTrustedCreatorToken && preventIntentRedirect()) {
+        if (isForeign && isWithoutTrustedCreatorToken) {
             intent.addExtendedFlags(EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN);
         }
     }
@@ -12624,9 +12622,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     public final void collectExtraIntentKeys(boolean forceUnparcel) {
-        if (preventIntentRedirect()) {
-            collectNestedIntentKeysRecur(new ArraySet<>(), forceUnparcel);
-        }
+        collectNestedIntentKeysRecur(new ArraySet<>(), forceUnparcel);
     }
 
     private void collectNestedIntentKeysRecur(Set<Intent> visited, boolean forceUnparcel) {
@@ -12857,7 +12853,6 @@ public class Intent implements Parcelable, Cloneable {
      * permission to launch or block it from granting URI access to the tagert it cannot access.
      * This method provides a way to opt out this feature.
      */
-    @FlaggedApi(FLAG_PREVENT_INTENT_REDIRECT)
     public void removeLaunchSecurityProtection() {
         mExtendedFlags &= ~EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN;
         removeCreatorTokenInfo();
@@ -12913,25 +12908,23 @@ public class Intent implements Parcelable, Cloneable {
             out.writeInt(0);
         }
 
-        if (preventIntentRedirect()) {
-            if (mCreatorTokenInfo == null) {
-                out.writeInt(0);
-            } else {
-                out.writeInt(1);
-                out.writeStrongBinder(mCreatorTokenInfo.mCreatorToken);
+        if (mCreatorTokenInfo == null) {
+            out.writeInt(0);
+        } else {
+            out.writeInt(1);
+            out.writeStrongBinder(mCreatorTokenInfo.mCreatorToken);
 
-                if (mCreatorTokenInfo.mNestedIntentKeys != null) {
-                    final int N = mCreatorTokenInfo.mNestedIntentKeys.size();
-                    out.writeInt(N);
-                    for (int i = 0; i < N; i++) {
-                        NestedIntentKey key = mCreatorTokenInfo.mNestedIntentKeys.valueAt(i);
-                        out.writeInt(key.mType);
-                        out.writeString8(key.mKey);
-                        out.writeInt(key.mIndex);
-                    }
-                } else {
-                    out.writeInt(0);
+            if (mCreatorTokenInfo.mNestedIntentKeys != null) {
+                final int N = mCreatorTokenInfo.mNestedIntentKeys.size();
+                out.writeInt(N);
+                for (int i = 0; i < N; i++) {
+                    NestedIntentKey key = mCreatorTokenInfo.mNestedIntentKeys.valueAt(i);
+                    out.writeInt(key.mType);
+                    out.writeString8(key.mKey);
+                    out.writeInt(key.mIndex);
                 }
+            } else {
+                out.writeInt(0);
             }
         }
     }
@@ -12992,21 +12985,19 @@ public class Intent implements Parcelable, Cloneable {
             mOriginalIntent = new Intent(in);
         }
 
-        if (preventIntentRedirect()) {
-            if (in.readInt() != 0) {
-                mCreatorTokenInfo = new CreatorTokenInfo();
-                mCreatorTokenInfo.mCreatorToken = in.readStrongBinder();
+        if (in.readInt() != 0) {
+            mCreatorTokenInfo = new CreatorTokenInfo();
+            mCreatorTokenInfo.mCreatorToken = in.readStrongBinder();
 
-                N = in.readInt();
-                if (N > 0) {
-                    mCreatorTokenInfo.mNestedIntentKeys = new ArraySet<>(N);
-                    for (int i = 0; i < N; i++) {
-                        int type = in.readInt();
-                        String key = in.readString8();
-                        int index = in.readInt();
-                        mCreatorTokenInfo.mNestedIntentKeys.append(
-                                new NestedIntentKey(type, key, index));
-                    }
+            N = in.readInt();
+            if (N > 0) {
+                mCreatorTokenInfo.mNestedIntentKeys = new ArraySet<>(N);
+                for (int i = 0; i < N; i++) {
+                    int type = in.readInt();
+                    String key = in.readString8();
+                    int index = in.readInt();
+                    mCreatorTokenInfo.mNestedIntentKeys.append(
+                            new NestedIntentKey(type, key, index));
                 }
             }
         }

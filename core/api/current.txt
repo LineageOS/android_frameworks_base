@@ -13795,7 +13795,7 @@ package android.content {
     method public void removeCategory(String);
     method public void removeExtra(String);
     method public void removeFlags(int);
-    method @FlaggedApi("android.security.prevent_intent_redirect") public void removeLaunchSecurityProtection();
+    method public void removeLaunchSecurityProtection();
     method @NonNull public android.content.Intent replaceExtras(@NonNull android.content.Intent);
     method @NonNull public android.content.Intent replaceExtras(@Nullable android.os.Bundle);
     method public android.content.ComponentName resolveActivity(@NonNull android.content.pm.PackageManager);

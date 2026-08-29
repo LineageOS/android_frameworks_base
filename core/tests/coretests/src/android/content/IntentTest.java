@@ -36,7 +36,6 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.security.Flags;
 import android.util.ArraySet;
 import android.util.Xml;
 
@@ -75,7 +74,6 @@ public class IntentTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testReadFromParcelWithExtraIntentKeys() {
         Intent intent = new Intent("TEST_ACTION");
         intent.putExtra(TEST_EXTRA_NAME, new Intent(TEST_ACTION));
@@ -111,7 +109,6 @@ public class IntentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testCollectExtraIntentKeys() {
         Intent intent = new Intent(TEST_ACTION);
 
@@ -148,7 +145,6 @@ public class IntentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testCheckCreatorToken() {
         Intent intent = new Intent(TEST_ACTION);
         Intent nestedIntent = new Intent("nested");
@@ -180,7 +176,6 @@ public class IntentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     @AsbSecurityTest(cveBugId = 525099538)
     public void testCheckCreatorToken_nestedAtDepth3_armsContainer() {
         Intent intent = new Intent(TEST_ACTION);
@@ -220,7 +215,6 @@ public class IntentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testFillInCreatorTokenInfo() {
         // case 1: intent does not have creatorTokenInfo; fillinIntent contains creatorTokenInfo
         Intent intent = new Intent();
@@ -488,7 +482,6 @@ public class IntentTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testPrepareToLeaveProcess() {
         Intent intent = new Intent();
         intent.putExtra("nested_intent", new Intent("nested.action"));
@@ -568,7 +561,6 @@ public class IntentTest {
         assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
     }
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testCheckCreatorToken_cyclicIntents_noInfiniteLoop() {
         Intent intent1 = new Intent("action1");
         Intent intent2 = new Intent("action2");
