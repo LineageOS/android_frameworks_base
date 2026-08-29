@@ -276,6 +276,11 @@ public final class AppLockPackageHelper {
 
     private boolean isPackageAppLockEnabled(@NonNull Computer snapshot, String packageName,
             int userId) {
+        final AppLockInternal appLockInternal = getAppLockInternal();
+        // Device support is checked within isAppLockSupportedForUser.
+        if (appLockInternal == null || !appLockInternal.isAppLockSupportedForUser(userId)) {
+            return false;
+        }
         PackageStateInternal packageState = snapshot.getPackageStateInternal(packageName);
         return packageState != null && packageState.getUserStateOrDefault(
                 userId).isAppLockEnabled();
@@ -291,6 +296,11 @@ public final class AppLockPackageHelper {
      *
      */
     public List<String> getAppLockEnabledPackages(@NonNull Computer snapshot, int userId) {
+        final AppLockInternal appLockInternal = getAppLockInternal();
+        // Device support is checked within isAppLockSupportedForUser.
+        if (appLockInternal == null || !appLockInternal.isAppLockSupportedForUser(userId)) {
+            return new ArrayList<>();
+        }
         final ArrayMap<String, ? extends PackageStateInternal> packageStates =
                 snapshot.getPackageStates();
         final List<String> packages = new ArrayList<>();
@@ -396,7 +406,11 @@ public final class AppLockPackageHelper {
         }
         // Resolve package UID using appId from PackageStateInternal
         final int packageUid = UserHandle.getUid(userId, packageState.getAppId());
-        final boolean currentEnabled = isPackageAppLockEnabled(snapshot, packageName, userId);
+        // Read raw persisted state directly from PackageStateInternal rather than
+        // isPackageAppLockEnabled so that apps on unsupported users or devices can be
+        // properly detected and cleaned up if previously enabled.
+        final boolean currentEnabled = packageState.getUserStateOrDefault(userId)
+                .isAppLockEnabled();
         final boolean isDeviceSecure = mInjector.isDeviceSecure(mContext, userId);
         final boolean canSetPackageAppLockEnabledState =
                 isAppLockSupported(packageName, userId, snapshot) && isDeviceSecure;
@@ -493,9 +507,14 @@ public final class AppLockPackageHelper {
         if (userIds == null) {
             return;
         }
+        final AppLockInternal appLockInternal = getAppLockInternal();
         Computer snapshot = mPms.snapshotComputer();
         for (int i = userIds.length - 1; i >= 0; i--) {
             final int userId = userIds[i];
+            // Device support is checked within isAppLockSupportedForUser.
+            if (appLockInternal == null || !appLockInternal.isAppLockSupportedForUser(userId)) {
+                continue;
+            }
             final byte[] digest;
             synchronized (mUninstalledPackagesWithAppLockEnabled) {
                 if (!mUninstalledPackagesWithAppLockEnabled.contains(userId)) {
