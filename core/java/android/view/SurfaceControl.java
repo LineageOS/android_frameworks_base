@@ -214,8 +214,6 @@ public final class SurfaceControl implements Parcelable {
     private static native void nativeSetLayerStack(long transactionObj, long nativeObject,
             int layerStack);
     private static native void nativeSetBlurRegions(long transactionObj, long nativeObj,
-            float[][] regions, int length);
-    private static native void nativeSetBlurRegions(long transactionObj, long nativeObj,
             long[] nativePointers, int length, int offsetX, int offsetY,
             float scaleX, float scaleY);
 
@@ -4495,16 +4493,14 @@ public final class SurfaceControl implements Parcelable {
         /**
          * Specify what regions should be blurred on the {@link SurfaceControl}.
          *
-         * @param sc SurfaceControl.
-         * @param regions List of regions that will have blurs.
-         * @return itself.
-         * @see BlurRegion#toFloatArray()
+         * @param sc SurfaceControl
+         * @param regions ArrayList of {@link BlurRegion} objects to apply
+         * @return itself
          */
         @Hide
-        public Transaction setBlurRegions(SurfaceControl sc, float[][] regions) {
-            checkPreconditions(sc);
-            nativeSetBlurRegions(mNativeObject, sc.mNativeObject, regions, regions.length);
-            return this;
+        public Transaction setBlurRegions(SurfaceControl sc, ArrayList<BlurRegion> regions) {
+            return setBlurRegions(sc, regions, /* offsetX= */ 0, /* offsetY= */ 0,
+                    /* scaleX= */ 1.0f, /* scaleY= */ 1.0f);
         }
 
         /**
