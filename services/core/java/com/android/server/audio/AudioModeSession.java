@@ -655,33 +655,46 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     @GuardedBy("mLock")
     private Optional<IAudioModeSession.Route> getFallbackRoute(
-            IAudioModeSession.Route failedRoute) {
-        IAudioModeSession.Route earpiece = null;
-        IAudioModeSession.Route speaker = null;
+            @NonNull IAudioModeSession.Route failedRoute) {
+        Objects.requireNonNull(failedRoute, "getFallbackRoute: failedRoute must be non-null");
+        IAudioModeSession.Route foundWired = null;
+        IAudioModeSession.Route foundEarpiece = null;
+        IAudioModeSession.Route foundSpeaker = null;
+
         for (IAudioModeSession.Route route : mFilteredRoutes) {
-            if (route != null) {
-                if (route.output.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
-                    earpiece = route;
-                } else if (route.output.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                    speaker = route;
-                }
+            if (route == null) {
+                continue;
+            }
+            switch (route.output.type) {
+                case AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                     AudioDeviceInfo.TYPE_USB_HEADSET -> foundWired = route;
+                case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> foundEarpiece = route;
+                case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> foundSpeaker = route;
+                default -> {}
             }
         }
 
-        IAudioModeSession.Route primary = mIsDisplayActiveUseCase ? speaker : earpiece;
-        IAudioModeSession.Route secondary = mIsDisplayActiveUseCase ? earpiece : speaker;
-        if (primary == null) {
-            primary = secondary;
-            secondary = null;
-        }
+        final Optional<IAudioModeSession.Route> wired = Optional.ofNullable(foundWired);
+        final Optional<IAudioModeSession.Route> earpiece = Optional.ofNullable(foundEarpiece);
+        final Optional<IAudioModeSession.Route> speaker = Optional.ofNullable(foundSpeaker);
 
-        if (Objects.equals(failedRoute, secondary)) {
+        final Optional<IAudioModeSession.Route> primary =
+                wired.or(() -> mIsDisplayActiveUseCase ? speaker : earpiece)
+                     .or(() -> mIsDisplayActiveUseCase ? earpiece : speaker);
+
+        final Optional<IAudioModeSession.Route> secondary = switch (primary) {
+            case Object p when p.equals(wired) -> mIsDisplayActiveUseCase
+                    ? speaker.or(() -> earpiece)
+                    : earpiece.or(() -> speaker);
+            case Object p when p.equals(earpiece) -> speaker;
+            case Object p when p.equals(speaker) -> earpiece;
+            default -> Optional.empty();
+        };
+
+        if (Objects.equals(failedRoute, secondary.orElse(null))) {
             return Optional.empty();
         }
-        if (Objects.equals(failedRoute, primary)) {
-            return Optional.ofNullable(secondary);
-        }
-        return Optional.ofNullable(primary);
+        return primary.filter(r -> !r.equals(failedRoute)).or(() -> secondary);
     }
 
     public void overrideRequestedRoute(Optional<IAudioModeSession.Route> route) {
