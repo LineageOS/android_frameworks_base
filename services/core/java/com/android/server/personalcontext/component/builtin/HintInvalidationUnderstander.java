@@ -109,7 +109,7 @@ public class HintInvalidationUnderstander implements Understander {
         for (ContextDestination destination : destinations) {
             result.put(destination, resultInsight);
         }
-        callback.accept(new UnderstanderOutputParams(mComponentId, result, null, null));
+        callback.accept(new UnderstanderOutputParams(mComponentId, result, null, null, null));
     }
 
     @Override

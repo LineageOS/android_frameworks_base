@@ -23,6 +23,7 @@ import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.insight.ContextInsight;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Container class grouping a {@link ContextInsight} with its optional feedback {@link
@@ -33,31 +34,46 @@ public final class InsightRenderParams {
     private final @NonNull ContextInsight mInsight;
     private final @Nullable PendingIntent mFeedbackActivity;
     private final @Nullable IInsightVisualizer mVisualizerBinder;
+    private final @Nullable Supplier<AutoCloseable> mKeepAliveSupplier;
 
     // TODO(b/542315666): Revisit design of this class, consider merging into ContextInsight
     public InsightRenderParams(
             @NonNull UUID understanderComponentId,
             @Nullable ContextInsight insight,
             @Nullable PendingIntent feedbackActivity,
-            @Nullable IInsightVisualizer visualizerBinder) {
+            @Nullable IInsightVisualizer visualizerBinder,
+            @Nullable Supplier<AutoCloseable> keepAliveSupplier) {
         mInsight = insight;
         mFeedbackActivity = feedbackActivity;
         mVisualizerBinder = visualizerBinder;
         mUnderstanderComponentId = understanderComponentId;
+        mKeepAliveSupplier = keepAliveSupplier;
+    }
+
+    public InsightRenderParams(
+            @NonNull UUID understanderComponentId,
+            @Nullable ContextInsight insight,
+            @Nullable PendingIntent feedbackActivity,
+            @Nullable IInsightVisualizer visualizerBinder) {
+        this(understanderComponentId, insight, feedbackActivity, visualizerBinder, null);
     }
 
     public InsightRenderParams(
             @NonNull UUID understanderComponentId,
             @Nullable ContextInsight insight,
             @Nullable PendingIntent feedbackActivity) {
-        this(understanderComponentId, insight, feedbackActivity, null);
+        this(understanderComponentId, insight, feedbackActivity, null, null);
     }
 
     /** Returns a copy of these parameters with a new {@link ContextInsight}. */
     @NonNull
     public InsightRenderParams withInsight(@NonNull ContextInsight newInsight) {
         return new InsightRenderParams(
-                mUnderstanderComponentId, newInsight, mFeedbackActivity, mVisualizerBinder);
+                mUnderstanderComponentId,
+                newInsight,
+                mFeedbackActivity,
+                mVisualizerBinder,
+                mKeepAliveSupplier);
     }
 
     /** Returns the optional {@link ContextInsight}. */
@@ -81,12 +97,23 @@ public final class InsightRenderParams {
         return mVisualizerBinder;
     }
 
-    /**
-     * Returns the optional understander component ID which is used by the visualization session to
-     * route events back to the understander associated with the visualizer.
-     */
-    @Nullable
+    /** Returns the component ID of the understander that produced this insight. */
+    @NonNull
     public UUID getUnderstanderComponentId() {
         return mUnderstanderComponentId;
+    }
+
+    /**
+     * Acquires a keep-alive lease to keep the understander service alive during an active
+     * visualizer session.
+     *
+     * <p>Only works for visualizer sessions.
+     *
+     * @return an {@link AutoCloseable} lease that must be closed when the session ends, or null if
+     *         none is allowed
+     */
+    @Nullable
+    public AutoCloseable acquireKeepAlive() {
+        return mKeepAliveSupplier != null ? mKeepAliveSupplier.get() : null;
     }
 }

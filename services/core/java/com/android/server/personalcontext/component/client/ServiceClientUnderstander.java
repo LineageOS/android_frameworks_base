@@ -62,6 +62,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 /**
  * Client for understander services.
@@ -202,6 +203,7 @@ public class ServiceClientUnderstander
                         IInsightVisualizer visualizerBinder = response.getVisualizerBinder();
                         final Map<ContextDestination, ContextInsight> insights =
                                 response.getInsights();
+                        Supplier<AutoCloseable> keepAliveSupplier = null;
                         if (visualizerBinder != null) {
                             if (!Flags.surfaceBasedWorkflows()) {
                                 Slog.w(
@@ -214,6 +216,9 @@ public class ServiceClientUnderstander
                                         TAG,
                                         "Understander returned visualizer session for "
                                                 + getComponentName());
+                                // Only allow understander keep-alive for visualizer sessions.
+                                keepAliveSupplier =
+                                        ServiceClientUnderstander.this::acquireKeepAliveLease;
                             }
                         }
                         callback.accept(
@@ -221,7 +226,8 @@ public class ServiceClientUnderstander
                                         getComponentId(),
                                         insights,
                                         response.getFeedbackActivity(),
-                                        visualizerBinder));
+                                        visualizerBinder,
+                                        keepAliveSupplier));
                     }
                 };
 

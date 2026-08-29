@@ -181,6 +181,32 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         return callback;
     }
 
+    /**
+     * Acquires a long-lived keep-alive lease on the service client, keeping the service bound
+     * until the lease is closed.
+     */
+    public AutoCloseable acquireKeepAliveLease() {
+        final OpCallback callback = new OpCallback(this);
+        mExecutor.execute(() -> {
+            // If service not already started, start it.
+            start();
+            // Callbacks in mActiveScopedCallbacks keep service from being unbound after calls.
+            mActiveScopedCallbacks.add(callback);
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+                Trace.asyncTraceBegin(
+                        Trace.TRACE_TAG_SYSTEM_SERVER,
+                        TAG + ":" + getComponentName().getShortClassName(),
+                        System.identityHashCode(callback));
+            }
+        });
+        return () -> {
+            try {
+                callback.signalCompletion();
+            } catch (RemoteException ignored) {
+            }
+        };
+    }
+
     private void completeCall(OpCallback callback) {
         mExecutor.execute(() -> {
             if (!mActiveScopedCallbacks.contains(callback)) {

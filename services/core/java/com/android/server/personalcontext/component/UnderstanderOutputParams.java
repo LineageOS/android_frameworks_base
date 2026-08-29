@@ -27,6 +27,7 @@ import android.service.personalcontext.insight.ContextInsight;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Container class grouping output parameters produced by an {@link Understander}. */
 @Hide
@@ -35,16 +36,19 @@ public final class UnderstanderOutputParams {
     private final @NonNull Map<ContextDestination, ContextInsight> mInsights;
     private final @Nullable PendingIntent mFeedbackActivity;
     private final @Nullable IInsightVisualizer mVisualizerBinder;
+    private final @Nullable Supplier<AutoCloseable> mKeepAliveSupplier;
 
     public UnderstanderOutputParams(
             @NonNull UUID componentId,
             @NonNull Map<ContextDestination, ContextInsight> insights,
             @Nullable PendingIntent feedbackActivity,
-            @Nullable IInsightVisualizer visualizerBinder) {
+            @Nullable IInsightVisualizer visualizerBinder,
+            @Nullable Supplier<AutoCloseable> keepAliveSupplier) {
         mComponentId = Objects.requireNonNull(componentId, "componentId cannot be null");
         mInsights = Objects.requireNonNull(insights, "insights cannot be null");
         mFeedbackActivity = feedbackActivity;
         mVisualizerBinder = visualizerBinder;
+        mKeepAliveSupplier = keepAliveSupplier;
     }
 
     /** Returns the understander's component ID. */
@@ -69,5 +73,15 @@ public final class UnderstanderOutputParams {
     @Nullable
     public IInsightVisualizer getVisualizerBinder() {
         return mVisualizerBinder;
+    }
+
+    /**
+     * Returns the optional supplier for acquiring a keep-alive lease on the understander.
+     *
+     * <p>Only present if the understander returned a visualizer session.
+     */
+    @Nullable
+    public Supplier<AutoCloseable> getKeepAliveSupplier() {
+        return mKeepAliveSupplier;
     }
 }
