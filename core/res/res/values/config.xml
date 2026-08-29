@@ -5248,6 +5248,15 @@
     -->
     <string name="config_defaultAutofillService" translatable="false"></string>
 
+    <!-- The component name, flattened to a string, for the Autofill UI service. This service
+         renders autofill suggestions and Save dialogs out of the system server process. Empty by
+         default; if unset or unavailable the legacy in-process Autofill UI is used. -->
+    <string name="config_autofillUiService" translatable="false"></string>
+
+    <!-- The component name, flattened to a string, for the fallback Autofill UI service used when
+         config_autofillUiService is unset or unavailable. Empty by default. -->
+    <string name="config_fallbackAutofillUiService" translatable="false"></string>
+
     <!-- The component name, flattened to a string, for the default field classification service
          to  enabled for a user. This service must be trusted, as it can be activated
          without explicit consent of the user. If no field classification service with the

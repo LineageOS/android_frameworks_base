@@ -1,4 +1,9 @@
 {
+  "presubmit": [
+    {
+      "name": "FrameworksServicesTests_autofill"
+    }
+  ],
   "presubmit-large": [
     {
       "name": "CtsAutoFillServiceTestCases_android_server_autofill_Presubmit"

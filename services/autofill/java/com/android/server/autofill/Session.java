@@ -207,8 +207,10 @@ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.LocalServices;
 import com.android.server.autofill.ui.AutofillUiPresenter;
+import com.android.server.autofill.ui.AutofillUiPresenterHelper;
 import com.android.server.autofill.ui.InlineFillUi;
 import com.android.server.autofill.ui.PendingUi;
+import com.android.server.autofill.ui.RemoteAutofillUiPresenter;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
@@ -1736,7 +1738,6 @@ final class Session
         this.uid = uid;
         mService = service;
         mLock = lock;
-        mPresenter = presenter;
         mHandler = handler;
         mNoiseInjectionMasterSeed = noiseInjectionMasterSeed;
         WeakReference<Session> sessionReference = new WeakReference<>(this);
@@ -1798,6 +1799,24 @@ final class Session
                 : Helper.getDisplayContext(context, displayId);
         mComponentName = componentName;
         mCompatMode = compatMode;
+
+        final boolean useDecoupledUi =
+                Flags.enableAutofillUiService() && Flags.autofillUiDecoupling();
+        final ComponentName uiServiceName = useDecoupledUi
+                ? AutofillUiPresenterHelper.getAutofillUiServiceNameIfAvailable(mContext)
+                : null;
+        if (useDecoupledUi && uiServiceName != null) {
+            if (sDebug) {
+                Slog.d(TAG, "Use RemoteAutofillUiPresenter: " + uiServiceName);
+            }
+            mPresenter = new RemoteAutofillUiPresenter(
+                    mContext,
+                    uiServiceName,
+                    sessionId,
+                    userId);
+        } else {
+            mPresenter = presenter;
+        }
         mSessionState = STATE_ACTIVE;
         // Initiate all loggers & counters.
         mStartTime = SystemClock.elapsedRealtime();
