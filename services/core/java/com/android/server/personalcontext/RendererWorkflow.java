@@ -174,7 +174,7 @@ public final class RendererWorkflow {
 
         /** Called when an insight is sent to a renderer. */
         default void onInsightSentToRenderer(
-                long flowId, ContextInsight insight, Renderer renderer) { }
+                long flowId, @Nullable ContextInsight insight, Renderer renderer) { }
 
         /** Called when a workflow stops. */
         default void onRendererWorkflowFinished(long flowId) { }

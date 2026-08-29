@@ -14242,19 +14242,19 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     /**
-     * Sends a list of blur regions to SurfaceFlinger, tagged with a frame.
+     * Sends blur regions to SurfaceFlinger, tagged with a frame.
      *
-     * @param regionCopy List of regions
+     * @param regions ArrayList of {@link BlurRegion} objects to apply
      * @param frameNumber Frame where it should be applied (or current when using BLAST)
      */
-    public void dispatchBlurRegions(float[][] regionCopy, long frameNumber) {
+    public void dispatchBlurRegions(ArrayList<BlurRegion> regions, long frameNumber) {
         final SurfaceControl surfaceControl = getSurfaceControl();
         if (!surfaceControl.isValid()) {
             return;
         }
 
         SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
-        transaction.setBlurRegions(surfaceControl, regionCopy);
+        transaction.setBlurRegions(surfaceControl, regions);
 
         transaction.onMergeWithNextTransaction(getTitle());
         // This is only called from RT worker threads so we can assume ThreadedRenderer

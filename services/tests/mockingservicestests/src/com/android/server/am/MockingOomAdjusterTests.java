@@ -42,7 +42,6 @@ import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_NONE;
-import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PREWARMING;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
 
@@ -309,6 +308,8 @@ public class MockingOomAdjusterTests {
                 new ActivityManagerService.Injector(mContext));
         setFieldValue(ActivityManagerService.class, mService, "mProcStatsUpdater",
                 mock(ProcStatsUpdater.class));
+        setFieldValue(ActivityManagerService.class, mService, "mProcessStateInfoMap",
+                new ProcessStateInfoMap());
 
         PhantomProcessList ppl = mock(PhantomProcessList.class);
         doNothing().when(ppl).setProcessGroupForPhantomProcessOfApp(any(ProcessRecord.class),

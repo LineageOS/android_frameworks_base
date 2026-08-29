@@ -32,10 +32,7 @@
             android:id="@+id/consent_dialog_icon"
             android:layout_width="@dimen/personal_context_consent_dialog_logo_size"
             android:layout_height="@dimen/personal_context_consent_dialog_logo_size"
-            android:background="@drawable/circular_background"
-            android:backgroundTint="@color/materialColorSecondary"
-            android:importantForAccessibility="no"
-            android:padding="6dp" />
+            android:importantForAccessibility="no" />
 
         <TextView
             android:id="@+id/consent_dialog_title"

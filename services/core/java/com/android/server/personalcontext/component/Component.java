@@ -17,7 +17,9 @@
 package com.android.server.personalcontext.component;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
 
+import java.io.PrintWriter;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,16 @@ public interface Component {
 
     /** Releases this component and guarantees it will never be used again. */
     default void release() {
+        // By default do nothing.
+    }
+
+    /**
+     * Dumps detailed component state with the given indentation prefix.
+     *
+     * @param fout PrintWriter to write to
+     * @param prefix String prefix for line indentation
+     */
+    default void dump(@NonNull PrintWriter fout, @NonNull String prefix) {
         // By default do nothing.
     }
 }

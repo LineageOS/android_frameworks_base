@@ -320,10 +320,10 @@ class GestureDetectionStateTest : SysuiTestCase() {
         val initialAngle = detector.smoothedAngle
         assertTrue("Initial angle should be ~180", initialAngle > 170f)
 
-        // Advance time by 750ms (timescaleMs for Level 2) with stationary position
-        detector.addSample(CursorPosition(0f, 0f, 0), 780L, density)
+        // Advance time by 770ms (timescaleMs for Level 2) with stationary position
+        detector.addSample(CursorPosition(0f, 0f, 0), 800L, density)
 
-        // After 1 time constant (750ms), score should decay to approximately initialAngle * exp(-1)
+        // After 1 time constant (770ms), score should decay to approximately initialAngle * exp(-1)
         // (~36.8%)
         val expectedDecayedAngle = initialAngle * kotlin.math.exp(-1.0f)
         org.junit.Assert.assertEquals(
@@ -406,5 +406,69 @@ class GestureDetectionStateTest : SysuiTestCase() {
                 GestureDetectionEdgeCaseData.case_moving_3,
             )
         org.junit.Assert.assertTrue("FN case rescued: moving-3", triggered)
+    }
+
+    // --- Linearity and Geometric Tests ---
+
+    @org.junit.Test
+    fun testComputeLinearity_outputRangeAndLogic() {
+        detector.reset()
+        val random = kotlin.random.Random(42) // Fixed seed for deterministic test failures
+
+        // We are interested in checking the range only [0,1] for arbitrary inputs
+        for (i in 0 until 1000) {
+            // Randomly test both full budget and under-budget cases
+            val count = random.nextInt(0, GestureDetectionState.PCA_WINDOW_SIZE + 1)
+            detector.pcaCount = count
+
+            // Fill buffer with random displacements (positive and negative)
+            for (j in 0 until GestureDetectionState.PCA_WINDOW_SIZE) {
+                detector.pcaDisplacementX[j] = random.nextFloat() * 200f - 100f
+                detector.pcaDisplacementY[j] = random.nextFloat() * 200f - 100f
+            }
+
+            val linearity = detector.computeLinearity()
+
+            assertTrue(
+                "Linearity should be >= 0, but was $linearity in iteration $i",
+                linearity >= 0f,
+            )
+            assertTrue(
+                "Linearity should be <= 1, but was $linearity in iteration $i",
+                linearity <= 1f,
+            )
+            assertFalse("Linearity should not be NaN", linearity.isNaN())
+        }
+    }
+
+    @org.junit.Test
+    fun testCircularGesture_isRejected() {
+        detector.reset()
+        // Generate a circular path with large enough steps to trigger waypoints
+        val points = mutableListOf<Pair<Float, Float>>()
+        val radius = 150f
+        val steps = 12 // 30 degree steps -> step length approx 77 DIPs > 25
+
+        // Start at (radius, 0)
+        for (i in 0..steps * 3) { // Do three full laps
+            val angleRad = Math.toRadians((i * 30).toDouble())
+            val x = (radius * kotlin.math.cos(angleRad)).toFloat()
+            val y = (radius * kotlin.math.sin(angleRad)).toFloat()
+            points.add(Pair(x, y))
+        }
+
+        // Use standard time step and density
+        val triggered =
+            GestureDetectionTestUtils.simulateMovementOnDetector(
+                detector,
+                points,
+                timeStepMs = 20L, // Safe time step
+                density = 1.0f,
+            )
+
+        assertFalse(
+            "Expected NEGATIVE: Circular gesture should be rejected by linearity penalty",
+            triggered,
+        )
     }
 }

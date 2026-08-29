@@ -1645,7 +1645,7 @@
          using device credentials (e.g. PIN, pattern, or password) or Class 3 biometrics to access
          them. App Lock provides an extra layer of security for sensitive apps.
      -->
-    <bool name="config_enableAppLock">true</bool>
+    <bool name="config_enableAppLock">false</bool>
 
     <!-- Control the behavior when the user long presses the home button.
             0 - Nothing
@@ -5248,6 +5248,15 @@
     -->
     <string name="config_defaultAutofillService" translatable="false"></string>
 
+    <!-- The component name, flattened to a string, for the Autofill UI service. This service
+         renders autofill suggestions and Save dialogs out of the system server process. Empty by
+         default; if unset or unavailable the legacy in-process Autofill UI is used. -->
+    <string name="config_autofillUiService" translatable="false"></string>
+
+    <!-- The component name, flattened to a string, for the fallback Autofill UI service used when
+         config_autofillUiService is unset or unavailable. Empty by default. -->
+    <string name="config_fallbackAutofillUiService" translatable="false"></string>
+
     <!-- The component name, flattened to a string, for the default field classification service
          to  enabled for a user. This service must be trusted, as it can be activated
          without explicit consent of the user. If no field classification service with the
@@ -5869,6 +5878,21 @@
          This toggle is for the "per-process" zram writeback feature.
          This allows OEMs to enable the feature without relying on server-side phenotype flags. -->
     <bool name="config_zramWritebackPerProcessForceEnabled">false</bool>
+
+    <!-- Wait duration in seconds before writing back zram for a cached process. -->
+    <integer name="config_zramWritebackWaitSeconds">600</integer>
+
+    <!-- OOM adjustment threshold for per-process zram writeback. -->
+    <integer name="config_zramWritebackOomAdj">249</integer>
+
+    <!-- Threshold in KB for per-process zram writeback. -->
+    <integer name="config_zramWritebackThresholdKb">153600</integer>
+
+    <!-- Max GPU memory in KB for a process to be eligible for zram writeback. -->
+    <integer name="config_zramWritebackGpuMemThresholdKb">60</integer>
+
+    <!-- Max DMABUF memory in KB for a process to be eligible for zram writeback. -->
+    <integer name="config_zramWritebackDmabufMemThresholdKb">0</integer>
 
     <!-- Whether cbrs is supported on the device or not -->
     <bool translatable="false" name="config_cbrs_supported">false</bool>

@@ -1554,8 +1554,10 @@ public class PersonalContextManagerService extends SystemService {
                     return;
                 }
                 try {
-                    ServiceInfo serviceInfo = getContext().getPackageManager().getServiceInfo(
-                            componentName, PackageManager.GET_META_DATA);
+                    ServiceInfo serviceInfo = getContext()
+                            .createContextAsUser(UserHandle.of(userId), 0)
+                            .getPackageManager()
+                            .getServiceInfo(componentName, PackageManager.GET_META_DATA);
                     @AccessController.Access int accessFlags =
                             AccessController.getUnderstanderAccessFlags(type);
                     if (!userState.accessController().isServiceAllowed(serviceInfo, accessFlags)) {
@@ -1647,6 +1649,7 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManager.createRequestEnableUnderstanderIntent(
                         componentName,
                         type);
+        intent.putExtra(Intent.EXTRA_USER, UserHandle.of(userId));
         intent.setPackage(systemUiPackage);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivityAsUser(intent, UserHandle.of(userId));

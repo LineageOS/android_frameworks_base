@@ -290,7 +290,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
                         .getBytes());
 
         verify(mNotificationManagerInternal).removeComputerControlFlagFromNotification(
-                eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
+                eq(PACKAGE_NAME), eq(NOTIFICATION_TAG), eq(NOTIFICATION_ID), eq(USER_ID));
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
         verify(mClientToken).unlinkToDeath(any(), eq(0));
@@ -399,7 +399,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
         verify(mNotificationManager, never())
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
         verify(mNotificationManagerInternal, never())
-                .removeComputerControlFlagFromNotification(anyString(), anyInt(), anyInt());
+                .removeComputerControlFlagFromNotification(
+                        anyString(), anyString(), anyInt(), anyInt());
         // Ensure that the key remains untouched.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
@@ -496,7 +497,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
         mController.onAgentConnectionStopped(ASSOCIATION_ID);
 
         verify(mNotificationManagerInternal).removeComputerControlFlagFromNotification(
-                eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
+                eq(PACKAGE_NAME), eq(NOTIFICATION_TAG), eq(NOTIFICATION_ID), eq(USER_ID));
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
         verify(mClientToken).unlinkToDeath(any(), eq(0));
@@ -514,7 +515,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
         mController.onAgentConnectionStopped(ASSOCIATION_ID);
 
         verify(mNotificationManagerInternal, never()).removeComputerControlFlagFromNotification(
-                anyString(), anyInt(), anyInt());
+                anyString(), anyString(), anyInt(), anyInt());
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
         verify(mClientToken).unlinkToDeath(any(), eq(0));
@@ -586,7 +587,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
         verify(mNotificationManager, never())
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
         verify(mNotificationManagerInternal, never())
-                .removeComputerControlFlagFromNotification(anyString(), anyInt(), anyInt());
+                .removeComputerControlFlagFromNotification(
+                        anyString(), anyString(), anyInt(), anyInt());
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
     }

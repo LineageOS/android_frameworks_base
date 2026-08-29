@@ -251,7 +251,6 @@ import android.app.ITransientNotification;
 import android.app.ITransientNotificationCallback;
 import android.app.IUriGrantsManager;
 import android.app.Notification;
-import android.app.Notification.Action;
 import android.app.Notification.MessagingStyle;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
@@ -9329,7 +9328,7 @@ public class NotificationManagerService extends SystemService {
             checkCallerIsSystem();
             mHandler.post(() -> {
                 synchronized (mNotificationLock) {
-                    removeFlagFromNotificationLocked(pkg, notificationId, userId,
+                    removeFlagFromNotificationLocked(pkg, null, notificationId, userId,
                             FLAG_FOREGROUND_SERVICE);
                 }
             });
@@ -9341,27 +9340,27 @@ public class NotificationManagerService extends SystemService {
             checkCallerIsSystem();
             mHandler.post(() -> {
                 synchronized (mNotificationLock) {
-                    removeFlagFromNotificationLocked(pkg, notificationId, userId,
+                    removeFlagFromNotificationLocked(pkg, null, notificationId, userId,
                             FLAG_USER_INITIATED_JOB);
                 }
             });
         }
 
         @Override
-        public void removeComputerControlFlagFromNotification(String pkg, int notificationId,
-                int userId) {
+        public void removeComputerControlFlagFromNotification(String pkg,
+                String notificationTag, int notificationId, int userId) {
             checkCallerIsSystem();
             mHandler.post(() -> {
                 synchronized (mNotificationLock) {
-                    removeFlagFromNotificationLocked(pkg, notificationId, userId,
+                    removeFlagFromNotificationLocked(pkg, notificationTag, notificationId, userId,
                             FLAG_COMPUTER_CONTROL);
                 }
             });
         }
 
         @GuardedBy("mNotificationLock")
-        private void removeFlagFromNotificationLocked(String pkg, int notificationId, int userId,
-                int flag) {
+        private void removeFlagFromNotificationLocked(String pkg, String notificationTag,
+                int notificationId, int userId, int flag) {
             int count = getNotificationCount(pkg, userId);
             boolean removeFlagFromNotification = false;
             if (count > MAX_PACKAGE_NOTIFICATIONS) {
@@ -9369,7 +9368,8 @@ public class NotificationManagerService extends SystemService {
                 removeFlagFromNotification = true;
             }
             if (removeFlagFromNotification) {
-                NotificationRecord r = findNotificationLocked(pkg, null, notificationId, userId);
+                NotificationRecord r = findNotificationLocked(
+                        pkg, notificationTag, notificationId, userId);
                 if (r != null) {
                     if (DBG) {
                         final String type;

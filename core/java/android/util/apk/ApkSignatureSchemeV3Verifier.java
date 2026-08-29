@@ -791,9 +791,18 @@ public class ApkSignatureSchemeV3Verifier {
                         // is not a "REL" platform.
                         if (Build.VERSION.SDK_INT == mSignerMinSdkVersion
                                 && "REL".equals(Build.VERSION.CODENAME)) {
-                            // Set the rotation-min-sdk-version to be verified against the stripping
-                            // attribute in the v3.0 block.
-                            mOptionalRotationMinSdkVersion = OptionalInt.of(mSignerMinSdkVersion);
+                            if (mBlockId == APK_SIGNATURE_SCHEME_V32_BLOCK_ID) {
+                                // Set the minimum and maximum SDK version to be verified against
+                                // the hybrid stripping protection attributes in the v3.0 / v3.1
+                                // blocks.
+                                mOptionalHybridMinSdkVersion = OptionalInt.of(minSdkVersion);
+                                mOptionalHybridMaxSdkVersion = OptionalInt.of(maxSdkVersion);
+                            } else {
+                                // Set the rotation-min-sdk-version to be verified against the
+                                // stripping attribute in the v3.0 block.
+                                mOptionalRotationMinSdkVersion = OptionalInt.of(
+                                        mSignerMinSdkVersion);
+                            }
                             throw new PlatformNotSupportedException(
                                     "The device is running a release version of "
                                             + mSignerMinSdkVersion

@@ -32,6 +32,7 @@
         android:focusable="true"
         android:contentDescription="@string/desktop_mode_header_chip_text"
         android:layout_marginStart="@dimen/desktop_mode_header_open_menu_button_margin_start"
+        android:layout_marginEnd="@dimen/desktop_mode_header_open_menu_button_margin_end"
         android:gravity="center_vertical">
         <ImageView
             android:id="@+id/application_icon"

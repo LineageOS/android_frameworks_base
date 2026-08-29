@@ -661,7 +661,7 @@
         <item name="android:windowElevation">0dp</item>
     </style>
 
-    <style name="Theme.SystemUI.Dialog.Alert.PersonalContextConsent">
+    <style name="Theme.SystemUI.Dialog.Alert.PersonalContextConsent" parent="Theme.SystemUI.Dialog.Alert">
         <item name="android:buttonCornerRadius">28dp</item>
     </style>
 

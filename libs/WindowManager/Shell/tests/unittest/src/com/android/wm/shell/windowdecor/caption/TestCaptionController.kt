@@ -57,7 +57,6 @@ class TestCaptionController(
     override val occludingElements = listOf<OccludingElement>()
     var closed = false
     var updateViewHolderCalled = false
-    var updateViewHolderParamCaptionLayoutResult: CaptionRelayoutResult? = null
     var updateViewHolderParamHasGlobalFocus: Boolean = false
     var updateViewHolderParamAnimatingTaskResizeOrReposition: Boolean = false
     var onAnimatingTaskRepositioningOrResizeCalled = false
@@ -85,13 +84,11 @@ class TestCaptionController(
     }
 
     override fun updateViewHolder(
-        captionLayoutResult: CaptionRelayoutResult?,
-        hasGlobalFocus: Boolean,
+        useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) {
         updateViewHolderCalled = true
-        updateViewHolderParamCaptionLayoutResult = captionLayoutResult
-        updateViewHolderParamHasGlobalFocus = hasGlobalFocus
+        updateViewHolderParamHasGlobalFocus = useFocusedStyle
         updateViewHolderParamAnimatingTaskResizeOrReposition = animatingTaskResizeOrReposition
     }
 

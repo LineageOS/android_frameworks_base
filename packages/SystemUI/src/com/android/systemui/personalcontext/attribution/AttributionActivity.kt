@@ -28,6 +28,7 @@ import android.service.personalcontext.embedded.InsightSurfaceSession
 import android.service.personalcontext.embedded.InsightSurfaceSessionException
 import android.service.personalcontext.hint.HintConversionUtils
 import android.util.Log
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.SurfaceView
 import android.view.View
@@ -38,6 +39,7 @@ import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AlertDialog
 import com.android.systemui.res.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import javax.inject.Inject
 
 class AttributionActivity @Inject internal constructor() : ComponentActivity() {
@@ -76,9 +78,29 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
 
         val container = FrameLayout(this)
 
+        val themedContext = ContextThemeWrapper(this, R.style.Theme_AttributionDialog)
+        val loadingView =
+            CircularProgressIndicator(themedContext).apply {
+                isIndeterminate = true
+                setIndicatorColor(getColor(com.android.internal.R.color.materialColorPrimary))
+                layoutParams =
+                    FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                            Gravity.CENTER,
+                        )
+                        .apply {
+                            val margin =
+                                resources.getDimensionPixelSize(R.dimen.dialog_side_padding)
+                            setMargins(margin, margin, margin, margin)
+                        }
+            }
+        container.addView(loadingView)
+
         val surfaceView =
             SurfaceView(this).apply {
                 setZOrderOnTop(true)
+                visibility = View.GONE
                 layoutParams =
                     FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
@@ -104,7 +126,7 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
                     if (availableWidth > 0 && surfaceClient == null) {
                         Log.d(TAG, "Container laid out with availableWidth=$availableWidth")
                         try {
-                            initSurfaceClient(availableWidth, surfaceView, insight)
+                            initSurfaceClient(availableWidth, surfaceView, loadingView, insight)
                         } catch (e: Exception) {
                             Log.e(TAG, "Failed to initialize surface client", e)
                             finish()
@@ -117,7 +139,12 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
         showDialog(container, targetWidth)
     }
 
-    private fun initSurfaceClient(width: Int, surfaceView: SurfaceView, insight: ContextInsight) {
+    private fun initSurfaceClient(
+        width: Int,
+        surfaceView: SurfaceView,
+        loadingView: View,
+        insight: ContextInsight,
+    ) {
         if (isFinishing || isDestroyed) return
 
         if (ServiceManager.getService(Context.PERSONAL_CONTEXT_SERVICE) == null) {
@@ -157,6 +184,10 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
                     this@AttributionActivity.session = session
                     session.surfacePackage?.let { surfacePackage ->
                         surfaceView.setChildSurfacePackage(surfacePackage)
+                        if (surfaceView.layoutParams.height > 0) {
+                            loadingView.visibility = View.GONE
+                            surfaceView.visibility = View.VISIBLE
+                        }
                     }
                 }
 
@@ -174,6 +205,10 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
                     Log.d(TAG, "onSizeChanged: width=$width, height=$height")
                     surfaceView.layoutParams =
                         FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height)
+                    if (height > 0 && this@AttributionActivity.session?.surfacePackage != null) {
+                        loadingView.visibility = View.GONE
+                        surfaceView.visibility = View.VISIBLE
+                    }
                 }
 
                 override fun onError(exception: InsightSurfaceSessionException) {

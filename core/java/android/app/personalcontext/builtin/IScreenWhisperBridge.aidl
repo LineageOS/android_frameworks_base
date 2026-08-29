@@ -37,4 +37,8 @@ oneway interface IScreenWhisperBridge {
         in ContextInsightWrapper insight,
         in int taskId,
         in IScreenWhisperBridgeCallback callback);
+
+    /** Called to dismiss an active whisper. */
+    @RequiresNoPermission
+    void dismissWhisper();
 }

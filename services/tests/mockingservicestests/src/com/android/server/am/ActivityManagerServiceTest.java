@@ -109,6 +109,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
+import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationThreadConstants;
 import android.app.BackgroundStartPrivileges;
@@ -191,17 +192,17 @@ import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
-import com.android.server.am.psc.OomAdjuster;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
 import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
+import com.android.server.am.ProcessStateInfoMap.ProcessStateInfo;
 import com.android.server.am.UidObserverController.ChangeRecord;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
@@ -2303,7 +2304,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testAddCreatorToken() {
         Intent intent = new Intent();
         Intent extraIntent = new Intent("EXTRA_INTENT_ACTION");
@@ -2327,7 +2327,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testAddCreatorTokenForFillingIntent() {
         Intent intent = new Intent();
         Intent extraIntent = new Intent("EXTRA_INTENT_ACTION");
@@ -2351,7 +2350,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testCheckCreatorToken() {
         Intent intent = new Intent();
         Intent extraIntent = new Intent("EXTRA_INTENT_ACTION");
@@ -3020,10 +3018,12 @@ public class ActivityManagerServiceTest {
         doReturn(nativeZygoteMock).when(mAms.mProcessList).newAppZygote(
                 any(), any(), anyInt(), anyInt(), anyInt(), eq(true), anyString());
 
-        AppZygote managedZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(managedApp);
+        AppZygote managedZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(
+                managedApp, managedHostingRecord);
         assertEquals(managedZygoteMock, managedZygote);
 
-        AppZygote nativeZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(nativeApp);
+        AppZygote nativeZygote = mAms.mProcessList.createAppZygoteForProcessIfNeeded(
+                nativeApp, nativeHostingRecord);
         assertEquals(nativeZygoteMock, nativeZygote);
 
         assertEquals(managedZygote,
@@ -3570,6 +3570,26 @@ public class ActivityManagerServiceTest {
                 eq(ApplicationExitInfo.SUBREASON_UNKNOWN));
     }
 
+    @Test
+    public void testHandleApplicationCrash_checksRegisteredAppStoreInstaller() {
+        final ApplicationErrorReport.CrashInfo crashInfo =
+                new ApplicationErrorReport.CrashInfo();
+        crashInfo.exceptionClassName = "java.lang.RuntimeException";
+        crashInfo.exceptionMessage = "Test exception";
+
+        final int installerUid = 10050;
+        doReturn(installerUid).when(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        doReturn(true).when(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
+
+        mAms.handleApplicationCrashInner("crash", mProcessRecord,
+                mProcessRecord.processName, crashInfo);
+
+        verify(mPackageManagerInternal).getPackageInstallerUid(
+                eq(mProcessRecord.info.packageName), eq(mProcessRecord.userId));
+        verify(mPackageManagerInternal).isUidRegisteredAppStore(eq(installerUid));
+    }
+
     @SuppressWarnings("GuardedBy")
     @Test
     @RequiresFlagsDisabled(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
@@ -4025,7 +4045,7 @@ public class ActivityManagerServiceTest {
 
     @Test
     @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapPopulatedOnAdd() throws Exception {
+    public void testProcessStateInfoMap_PopulatedOnAdd() throws Exception {
         final int pid = 1234;
         final int uid = 10001;
         final String processName = "com.test.app";
@@ -4039,12 +4059,16 @@ public class ActivityManagerServiceTest {
 
         mAms.addPidLocked(app);
 
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(adj);
-        assertThat(info.mProcState).isEqualTo(procState);
-        assertThat(info.mHasForegroundServices).isEqualTo(hasFgs);
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(changeTime);
+        final ProcessStateInfo info = new ProcessStateInfo();
+        final boolean found = mAms.mProcessStateInfoMap.get(pid, info);
+        assertThat(found).isTrue();
+        assertThat(info.getUid()).isEqualTo(uid);
+        assertThat(info.getOomAdj()).isEqualTo(adj);
+        assertThat(info.getProcState()).isEqualTo(procState);
+        assertThat(info.hasForegroundServices()).isEqualTo(hasFgs);
+        assertThat(info.getLastProcStateChangeTime()).isEqualTo(changeTime);
+        assertThat(info.isExited()).isFalse();
+        assertThat(info.getExpiryElapsedRealtime()).isEqualTo(0L);
 
         // Clean up mAms internal structures
         mAms.removePidLocked(pid, app);
@@ -4052,7 +4076,7 @@ public class ActivityManagerServiceTest {
 
     @Test
     @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapDepopulatedOnRemove() throws Exception {
+    public void testProcessStateInfoMap_DepopulatedOnRemove() throws Exception {
         final int pid = 1234;
         final int uid = 10001;
         final String processName = "com.test.app";
@@ -4068,53 +4092,8 @@ public class ActivityManagerServiceTest {
 
         mAms.removePidLocked(pid, app);
 
-        assertThat(mAms.mProcessStateInfoMap.get(pid)).isNull();
-    }
-
-    @Test
-    @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapUpdatedOnProcStateChange() throws Exception {
-        final int pid = 1234;
-        final int oldAdj = 100;
-        final int oldProcState = 2;
-        final long oldChangeTime = 1000L;
-        final int newAdj = 200;
-        final int newProcState = 4;
-        final long newChangeTime = 2000L;
-
-        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
-                oldAdj, oldProcState, false, oldChangeTime));
-
-        mAms.updateProcessStateInfoMap(pid, newAdj, newProcState, newChangeTime);
-
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(newAdj);
-        assertThat(info.mProcState).isEqualTo(newProcState);
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(newChangeTime);
-        assertThat(info.mHasForegroundServices).isFalse(); // Should remain unchanged
-    }
-
-    @Test
-    @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapUpdatedOnFgsChange() throws Exception {
-        final int pid = 1234;
-        final int adj = 100;
-        final int procState = 2;
-        final long changeTime = 1000L;
-        final boolean newFgs = true;
-
-        mAms.mProcessStateInfoMap.put(pid,
-                new ActivityManagerService.ProcessStateInfo(adj, procState, false, changeTime));
-
-        mAms.updateProcessForegroundStateInfoMap(pid, newFgs);
-
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(adj); // Should remain unchanged
-        assertThat(info.mProcState).isEqualTo(procState); // Should remain unchanged
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(changeTime); // Should remain unchanged
-        assertThat(info.mHasForegroundServices).isEqualTo(newFgs);
+        final ProcessStateInfo info = new ProcessStateInfo();
+        assertThat(mAms.mProcessStateInfoMap.get(pid, info)).isFalse();
     }
 
     private void setupPermissions(int componentUid, boolean singletonGranted) throws Exception {
@@ -5202,5 +5181,32 @@ public class ActivityManagerServiceTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .dropShellPermissionIdentity();
         }
+    }
+
+    @Test
+    public void testProcessRecord_setHostingRecord() {
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "com.android.test";
+        info.uid = 12345;
+        ProcessRecord app = new ProcessRecord(mAms, info, info.packageName, info.uid);
+
+        HostingRecord hr = HostingRecord.byAppZygote(
+                "test", new ComponentName("com.android.test", "TestClass"),
+                "com.android.test", 12345, info.packageName, /* isNativeService= */ true,
+                Process.INVALID_UID, /* callerProcessName= */ null);
+        app.setHostingRecord(hr);
+        assertTrue(app.isHostingNativeService());
+
+        app.setHostingRecord(/* hostingRecord= */ null);
+        assertTrue(app.isHostingNativeService());
+
+        AppExitInfoTracker tracker = new AppExitInfoTracker();
+        tracker.addIsolatedUid(99999, 12345);
+        assertEquals(Integer.valueOf(12345),
+                tracker.getUidByIsolatedUid(99999));
+
+        assertEquals(Process.INVALID_UID,
+                ActivityManagerUtils.getDefiningUidOrFallback(/* app= */ null));
+        assertEquals(info.uid, ActivityManagerUtils.getDefiningUidOrFallback(app));
     }
 }

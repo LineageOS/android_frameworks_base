@@ -126,10 +126,7 @@
             </RelativeLayout>
 
             <LinearLayout
-                style="@style/ButtonContainer"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="12dp"
-                android:importantForAccessibility="no">
+                style="@style/ConfirmationButtonContainer">
 
                 <!-- Do NOT change the IDs of the buttons: they are referenced in CTS tests. -->
 

@@ -1959,6 +1959,42 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun setDeskInactive_taskRestorationOnSignInEnabled_userNotRunning_skipsSettingInactive() {
+        repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
+        repo.setActiveDesk(DEFAULT_DISPLAY, deskId = 6)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(false)
+
+        repo.setDeskInactive(deskId = 6)
+
+        assertThat(repo.getActiveDeskId(DEFAULT_DISPLAY)).isEqualTo(6)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun setDeskInactive_taskRestorationOnSignInEnabled_userRunning_setsDeskInactive() {
+        repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
+        repo.setActiveDesk(DEFAULT_DISPLAY, deskId = 6)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(true)
+
+        repo.setDeskInactive(deskId = 6)
+
+        assertThat(repo.getActiveDeskId(DEFAULT_DISPLAY)).isNull()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun setDeskInactive_taskRestorationOnSignInDisabled_userNotRunning_setsDeskInactive() {
+        repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
+        repo.setActiveDesk(DEFAULT_DISPLAY, deskId = 6)
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(false)
+
+        repo.setDeskInactive(deskId = 6)
+
+        assertThat(repo.getActiveDeskId(DEFAULT_DISPLAY)).isNull()
+    }
+
+    @Test
     fun getDeskIdForTask() {
         repo.addDesk(DEFAULT_DISPLAY, deskId = 6)
         repo.addTaskToDesk(
@@ -2272,6 +2308,25 @@ class DesktopRepositoryTest : ShellTestCase() {
         assertThat(lastActivationChange.displayId).isEqualTo(0)
         assertThat(lastActivationChange.oldActive).isEqualTo(1)
         assertThat(lastActivationChange.newActive).isEqualTo(INVALID_DESK_ID)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TASK_RESTORATION_ON_SIGN_IN)
+    fun setDeskInactive_taskRestorationOnSignInEnabled_userNotRunning_doesNotUpdateListener() {
+        val listener = TestDeskChangeListener()
+        val executor = TestShellExecutor()
+        repo.addDeskChangeListener(listener, executor)
+        repo.addDesk(displayId = 0, deskId = 1)
+        repo.setActiveDesk(displayId = 0, deskId = 1)
+        executor.flushAll()
+        assertThat(listener.activationChanges.size).isEqualTo(1)
+
+        whenever(userManager.isUserRunning(DEFAULT_USER_ID)).thenReturn(false)
+        repo.setDeskInactive(deskId = 1)
+        executor.flushAll()
+
+        assertThat(listener.activationChanges.size).isEqualTo(1)
+        assertThat(listener.lastActivationChange?.newActive).isEqualTo(1)
     }
 
     @Test

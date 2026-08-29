@@ -19,12 +19,15 @@ package com.android.systemui.personalcontext
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Process
+import android.os.UserHandle
 import android.service.personalcontext.PersonalContextManager
 import android.text.Html
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -71,7 +74,15 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
             return
         }
 
-        val personalContextManager = getSystemService(PersonalContextManager::class.java)
+        val targetUser = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle::class.java)
+        if (targetUser == null) {
+            Log.e(TAG, "targetUser is null")
+            finish()
+            return
+        }
+        val targetContext = if (targetUser != user) createContextAsUser(targetUser, 0) else this
+        val personalContextManager =
+            targetContext.getSystemService(PersonalContextManager::class.java)
         if (personalContextManager == null) {
             Log.e(TAG, "PersonalContextManager is null")
             finish()
@@ -79,7 +90,7 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
         }
 
         val packageName = componentName.packageName
-        val pm = packageManager
+        val pm = targetContext.packageManager
         val appLabel =
             try {
                 pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0))
@@ -113,8 +124,13 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
         val messageView = dialogView.findViewById<TextView>(R.id.consent_dialog_message)
         messageView.text = messageText
 
-        val dialog =
-            AlertDialog.Builder(this).setView(dialogView).setOnCancelListener { finish() }.create()
+        val alertDialog =
+            AlertDialog.Builder(this, R.style.Theme_SystemUI_Dialog_Alert_PersonalContextConsent)
+                .setView(dialogView)
+                .setOnCancelListener { finish() }
+                .create()
+        alertDialog.window?.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
+        dialog = alertDialog
 
         dialogView.findViewById<Button>(R.id.button_allow_all).setOnClickListener {
             try {
@@ -123,17 +139,19 @@ class RequestEnablePersonalContextUnderstanderActivity : Activity() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to set understander enabled", e)
             }
-            dialog.dismiss()
+            alertDialog.dismiss()
             finish()
         }
 
         dialogView.findViewById<Button>(R.id.button_dont_allow).setOnClickListener {
-            dialog.dismiss()
+            alertDialog.dismiss()
             finish()
         }
 
-        dialog.show()
+        alertDialog.show()
     }
+
+    internal var dialog: AlertDialog? = null
 
     companion object {
         private const val TAG = "RequestPcuActivity"

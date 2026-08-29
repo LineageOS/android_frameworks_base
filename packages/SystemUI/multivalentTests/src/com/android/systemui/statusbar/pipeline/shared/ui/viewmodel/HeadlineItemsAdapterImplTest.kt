@@ -19,8 +19,6 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.app.Notification
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
@@ -28,9 +26,8 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.DisableHeadline
 import com.android.systemui.headline.shared.EnableHeadline
-import com.android.systemui.headline.shared.HeadlineUmo
-import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.kosmos.Kosmos
@@ -45,7 +42,6 @@ import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionR
 import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager.Companion.createTask
 import com.android.systemui.mediarouter.data.repository.fakeMediaRouterRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
@@ -80,7 +76,6 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableSceneContainer
-@EnableFlags(StatusBarHeadline.FLAG_NAME)
 class HeadlineItemsAdapterImplTest : SysuiTestCase() {
 
     private val kosmos =
@@ -99,6 +94,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_hasCallChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -111,6 +107,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_hasCastChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -140,7 +137,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun chips_mediaChipClicked_invokesHeadsUpRepository() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -177,7 +174,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chips_hasMedia_hasChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -209,7 +206,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chips_mediaSessionRemoved_chipRemoved() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -229,7 +226,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    @EnableHeadline
     fun chips_mediaSessionRemoved_cancelsOngoingHeadsUpAlert() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -257,7 +254,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(HeadlineUmo.FLAG_NAME)
+    @DisableHeadline
     fun chips_hasMedia_flagDisabled_empty() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -267,7 +264,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chips_hasMultipleChips() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -289,6 +286,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_hasNotifChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -322,6 +320,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_hasScreenRecordChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -342,6 +341,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_hasShareToAppChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -369,6 +369,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableHeadline
     fun chips_filtersOutHiddenChips() = kosmos.runTest {
         val activeChips =
             listOf(
@@ -485,7 +486,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chips_mediaChipsOrder_matchesSessionOrder() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
@@ -511,7 +512,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    @EnableHeadline
     fun chips_mediaAppInForeground_chipHidden() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 

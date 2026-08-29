@@ -52,7 +52,6 @@ import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
@@ -205,7 +204,7 @@ private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChi
             expandable,
             clickBehavior =
                 ClickBehavior.ExpandAction { expandable ->
-                    if (UmoHeadsUp.isEnabled) {
+                    if (StatusBarHeadline.isEnabled) {
                         interactor.showMediaAlert(expandable)
                     } else {
                         interactor.showApplication(expandable)

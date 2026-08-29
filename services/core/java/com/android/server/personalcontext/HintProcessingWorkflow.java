@@ -32,11 +32,13 @@ import android.util.Slog;
 
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.personalcontext.util.FragileReference;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -159,6 +161,8 @@ public final class HintProcessingWorkflow {
                 mEventListener.onHintProcessingWorkflowStarted(
                         mFlowId, initialHints, mSurfaces.keySet());
 
+                forwardHintsToRenderers(initialHints);
+
                 runPassOnAllComponents(initialHints);
             } catch (Exception e) {
                 Slog.e(TAG, "Error running workflow " + mFlowId, e);
@@ -211,6 +215,8 @@ public final class HintProcessingWorkflow {
                 mEventListener.onHintsReceivedFromRefiner(
                         mFlowId, publishedHints, (Refiner) source);
 
+                forwardHintsToRenderers(publishedHints);
+
                 // Mark this source as having seen these hints. No point in sending them back.
                 markHintsAsSeen(source, newHints);
 
@@ -222,16 +228,29 @@ public final class HintProcessingWorkflow {
         });
     }
 
+    private void forwardHintsToRenderers(@NonNull Set<ContextHint> hints) {
+        if (hints.isEmpty()) {
+            return;
+        }
+        for (Renderer renderer : mProvider.getRenderers()) {
+            mEventListener.onHintsSentToComponent(mFlowId, hints, renderer);
+            renderer.onHints(hints);
+        }
+    }
+
     private void handleInsights(
             UnderstanderOutputParams params,
             Understander understander,
             ComponentCallback callback) {
         mExecutor.execute(() -> {
+            final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
             // Report this batch to the listener.
             mEventListener.onInsightsReceivedFromUnderstander(
-                    mFlowId, params.getInsights().values(), understander);
+                    mFlowId,
+                    params.getInsights().values(),
+                    visualizerBinder != null,
+                    understander);
 
-            final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
             final Map<ContextDestination, ContextInsight> insights = params.getInsights();
 
             boolean foundInsights = false;
@@ -257,7 +276,8 @@ public final class HintProcessingWorkflow {
                                     understander.getComponentId(),
                                     insight,
                                     params.getFeedbackActivity(),
-                                    visualizerBinder));
+                                    visualizerBinder,
+                                    params.getKeepAliveSupplier()));
 
                 } else if (insight != null) {
                     // TODO(b/547453189): Move validation.
@@ -451,6 +471,11 @@ public final class HintProcessingWorkflow {
 
         /** Gets currently-configured understanders. */
         Collection<Understander> getUnderstanders();
+
+        /** Gets currently-configured renderers. */
+        default Collection<Renderer> getRenderers() {
+            return Collections.emptyList();
+        }
     }
 
     /**
@@ -472,9 +497,12 @@ public final class HintProcessingWorkflow {
         default void onHintsReceivedFromRefiner(
                 long flowId, Collection<ContextHint> hints, Refiner refiner) { }
 
-        /** Called when an understander delvers insights. */
+        /** Called when an understander delivers insights. */
         default void onInsightsReceivedFromUnderstander(
-                long flowId, Collection<ContextInsight> insights, Understander understander) { }
+                long flowId,
+                Collection<ContextInsight> insights,
+                boolean hasVisualizerSession,
+                Understander understander) { }
 
         /** Called when insights are actually published. */
         default void onInsightsPublished(

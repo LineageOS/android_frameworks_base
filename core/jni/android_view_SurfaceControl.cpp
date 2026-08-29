@@ -988,51 +988,6 @@ static void nativeSetCachingHint(JNIEnv* env, jclass clazz, jlong transactionObj
 }
 
 static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj,
-                                 jlong nativeObject, jobjectArray regions, jint regionsLength) {
-    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
-    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
-
-    std::vector<BlurRegion> blurRegionVector;
-    const int size = regionsLength;
-    float region[14];
-    for (int i = 0; i < size; i++) {
-        jfloatArray regionArray = (jfloatArray)env->GetObjectArrayElement(regions, i);
-        env->GetFloatArrayRegion(regionArray, 0, 14, region);
-        float blurRadius = region[0];
-        float alpha = region[1];
-        float left = region[2];
-        float top = region[3];
-        float right = region[4];
-        float bottom = region[5];
-        float cornerRadiusTLX = region[6];
-        float cornerRadiusTLY = region[7];
-        float cornerRadiusTRX = region[8];
-        float cornerRadiusTRY = region[9];
-        float cornerRadiusBLX = region[10];
-        float cornerRadiusBLY = region[11];
-        float cornerRadiusBRX = region[12];
-        float cornerRadiusBRY = region[13];
-
-        blurRegionVector.push_back(BlurRegion{.blurRadius = static_cast<uint32_t>(blurRadius),
-                                              .cornerRadiusTLX = cornerRadiusTLX,
-                                              .cornerRadiusTLY = cornerRadiusTLY,
-                                              .cornerRadiusTRX = cornerRadiusTRX,
-                                              .cornerRadiusTRY = cornerRadiusTRY,
-                                              .cornerRadiusBLX = cornerRadiusBLX,
-                                              .cornerRadiusBLY = cornerRadiusBLY,
-                                              .cornerRadiusBRX = cornerRadiusBRX,
-                                              .cornerRadiusBRY = cornerRadiusBRY,
-                                              .alpha = alpha,
-                                              .left = static_cast<int>(left),
-                                              .top = static_cast<int>(top),
-                                              .right = static_cast<int>(right),
-                                              .bottom = static_cast<int>(bottom)});
-    }
-
-    transaction->setBlurRegions(ctrl, blurRegionVector);
-}
-
-static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj,
                                  jlong nativeObject, jlongArray nativePointersArray, jint length,
                                  jint offsetX, jint offsetY, jfloat scaleX, jfloat scaleY) {
     auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
@@ -3108,12 +3063,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetBackgroundBlurScale },
     {"nativeSetLayerStack", "(JJI)V",
             (void*)nativeSetLayerStack },
-    {"nativeSetBlurRegions", "(JJ[[FI)V",
-            (void*)(void (*)(JNIEnv*, jclass, jlong, jlong, jobjectArray,
-                             jint))nativeSetBlurRegions },
     {"nativeSetBlurRegions", "(JJ[JIIIFF)V",
-            (void*)(void (*)(JNIEnv*, jclass, jlong, jlong, jlongArray, jint,
-                             jint, jint, jfloat, jfloat))nativeSetBlurRegions },
+            (void*)nativeSetBlurRegions },
     {"nativeSetStretchEffect", "(JJFFFFFFFFFF)V",
             (void*) nativeSetStretchEffect },
     {"nativeSetEdgeExtensionEffect", "(JJZZZZ)V",

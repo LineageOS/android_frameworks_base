@@ -529,14 +529,14 @@ public class RegisteredAppStoreAllowlistConnector {
                     AllowlistManager.METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED, false);
             PackageInstaller.RegisteredAppStoreInfo info =
                     new PackageInstaller.RegisteredAppStoreInfo(devName, Uri.parse(storeUrl));
-            if (DEBUG) {
-                String certDigestStr = p.hasCertificateDigest()
-                        ? PackageUtils.toHexString(p.getCertificateDigest()) : "none";
-                Slog.i(TAG, "getNewRecordsFromResponse: Valid allowlisted record added for user "
-                        + userId + ": " + p.getPackageName() + " [devName=" + devName
-                        + ", storeUrl=" + storeUrl + ", isRestricted=" + isRestricted
-                        + ", certDigest=" + certDigestStr + "]");
-            }
+
+            String certDigestStr = p.hasCertificateDigest()
+                    ? PackageUtils.toHexString(p.getCertificateDigest()) : "none";
+            Slog.i(TAG, "getNewRecordsFromResponse: Valid allowlisted record added for user "
+                    + userId + ": " + p.getPackageName() + " [devName=" + devName
+                    + ", storeUrl=" + storeUrl + ", isRestricted=" + isRestricted
+                    + ", certDigest=" + certDigestStr + "]");
+
             newRegisteredAppStores.put(
                     p.getPackageName(), new RegisteredAppStoreRecord(p, info, isRestricted));
         }

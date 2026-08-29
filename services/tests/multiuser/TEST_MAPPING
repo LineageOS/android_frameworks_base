@@ -1,4 +1,9 @@
 {
+  "presubmit": [
+    {
+      "name": "MultiuserTests"
+    }
+  ],
   "desktop-presubmit": [
     {
       "name": "InteractiveHsumIntegrationTests"

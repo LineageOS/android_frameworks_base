@@ -16,11 +16,9 @@
 
 package com.android.systemui.media
 
-import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.content.applicationContext
 import android.content.pm.ActivityInfo
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.runtime.mutableStateListOf
@@ -39,8 +37,8 @@ import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.InstanceId
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
-import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
@@ -81,7 +79,7 @@ import platform.test.runner.parameterized.Parameters
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
-@EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
+@EnableHeadline
 @SystemUiIntegrationTest
 class MediaInShadeTest(private val isSplitShade: Boolean, private val orientation: Int) :
     IntegrationTestBase() {

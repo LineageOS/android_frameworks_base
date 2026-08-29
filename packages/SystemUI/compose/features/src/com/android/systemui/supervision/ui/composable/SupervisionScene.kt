@@ -49,26 +49,30 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
+import com.android.systemui.supervision.ui.viewmodel.SupervisionUserActionsViewModel
 import com.android.systemui.supervision.ui.viewmodel.SupervisionViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flowOf
 
 @SysUISingleton
 class SupervisionScene
 @Inject
-constructor(private val viewModelFactory: SupervisionViewModel.Factory) :
-    ExclusiveActivatable(), Scene {
+constructor(
+    private val viewModelFactory: SupervisionViewModel.Factory,
+    private val actionsViewModelFactory: SupervisionUserActionsViewModel.Factory,
+) : ExclusiveActivatable(), Scene {
     override val key = Scenes.Supervision
 
-    override val userActions: Flow<Map<UserAction, UserActionResult>> = flowOf(emptyMap())
-    override val userActionsInitialized: StateFlow<Boolean> = MutableStateFlow(true)
+    private val actionsViewModel: SupervisionUserActionsViewModel = actionsViewModelFactory.create()
+
+    override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
+    override val userActionsInitialized = actionsViewModel.actionsInitialized
 
     override val alwaysCompose: Boolean = false
 
-    override suspend fun onActivated() {}
+    override suspend fun onActivated() {
+        actionsViewModel.activate()
+    }
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {

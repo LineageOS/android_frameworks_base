@@ -161,6 +161,11 @@
         <item name="android:layout_marginBottom">18dp</item>
     </style>
 
+    <style name="ConfirmationButtonContainer" parent="@style/ButtonContainer">
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
 
     <style name="ProfileIcon">
         <item name="android:layout_width">match_parent</item>

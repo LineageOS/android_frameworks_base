@@ -16,7 +16,6 @@
 
 package com.android.systemui.media
 
-import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.TestableLooper
@@ -33,7 +32,6 @@ import androidx.test.filters.SmallTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
-import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.communal.data.repository.fakeCommunalMediaRepository
 import com.android.systemui.communal.data.repository.fakeCommunalTutorialRepository
@@ -42,6 +40,7 @@ import com.android.systemui.communal.data.repository.forceCommunalV2FlagState
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
 import com.android.systemui.communal.ui.compose.communalScene
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
@@ -83,7 +82,8 @@ import org.robolectric.annotation.LooperMode
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
-@EnableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
+@EnableHeadline
+@EnableFlags(FLAG_GLANCEABLE_HUB_V2)
 @SystemUiIntegrationTest
 class MediaOnGlanceableHubTest : IntegrationTestBase() {
 

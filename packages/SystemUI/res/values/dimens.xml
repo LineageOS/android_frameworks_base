@@ -143,7 +143,7 @@
     <dimen name="status_bar_bottom_aligned_margin_rotation_270">-1px</dimen>
 
     <!-- Height for shrink-wrapped battery icon displayed in composables in the status bar -->
-    <dimen name="status_bar_composable_battery_icon_height">13sp</dimen>
+    <dimen name="status_bar_composable_battery_icon_height">15sp</dimen>
 
     <!-- Height for shrink-wrapped icons displayed in composables in the status bar -->
     <dimen name="status_bar_composable_icon_height">13sp</dimen>
@@ -1600,7 +1600,7 @@
     <dimen name="connected_display_dialog_fixed_width">412dp</dimen>
 
     <!-- Personal context consent dialog -->
-    <dimen name="personal_context_consent_dialog_logo_size">48dp</dimen>
+    <dimen name="personal_context_consent_dialog_logo_size">44dp</dimen>
 
     <!-- Keyguard user switcher -->
     <dimen name="kg_user_switcher_text_size">16sp</dimen>

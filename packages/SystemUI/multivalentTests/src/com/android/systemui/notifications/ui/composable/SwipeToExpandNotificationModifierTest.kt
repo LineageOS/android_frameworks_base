@@ -17,7 +17,6 @@
 package com.android.systemui.notifications.ui.composable
 
 import android.animation.AnimatorListenerAdapter
-import android.animation.AnimatorTestRule
 import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -42,6 +43,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.TruthJUnit.assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,7 +53,6 @@ import org.junit.runner.RunWith
 @EnableSceneContainer
 class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
     @get:Rule val rule = createComposeRule()
-    @get:Rule val animatorTestRule = AnimatorTestRule(this)
 
     private var callback = FakeExpandHelperCallback()
 
@@ -206,8 +207,10 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
         rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput { up() }
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Test
-    fun testFlingUpAfterFullyExpanded_staysExpanded() {
+    fun testFlingUpAfterFullyExpanded_collapses() {
+        assume().that(ComposeUiFlags.isVelocityTrackerMinSampleSizeFixEnabled).isTrue()
         val target = FakeExpandableTarget(context, collapsedHeight = 100, expandedHeight = 300)
         callback.childAtPosition = target
 
@@ -216,7 +219,7 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
         rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput {
             down(center)
 
-            // Drag down fully to trigger the `hasFullyExpanded` latch.
+            // Drag down fully to expand.
             moveBy(Offset(0f, 300f), delayMillis = 100)
 
             // Fling upward and release immediately.
@@ -225,11 +228,12 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
             up()
         }
 
-        rule.waitForIdle() // Wait for any any animation to settle.
+        rule.waitForIdle() // Wait for any animation to settle.
 
-        // Verify the target stayed expanded despite the upward fling.
-        assertThat(target.userExpanded).isTrue()
-        assertThat(target.actualHeight).isEqualTo(300)
+        // Verify the target collapsed because of the upward fling.
+        assertThat(target.userExpanded).isFalse()
+        assertThat(target.actualHeight).isEqualTo(100)
+        assertThat(target.userSwipingToExpand).isFalse()
         assertThat(callback.isExpanding).isFalse()
     }
 
@@ -327,24 +331,23 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
         gestureEnabled: () -> Boolean = { true },
         onGestureStarted: () -> Unit = {},
         onGestureFinished: () -> Unit = {},
-    ) =
-        rule.setContent {
-            Box(
-                modifier =
-                    Modifier.testTag(EXPANDABLE_TAG)
-                        .fillMaxSize()
-                        .swipeToExpandNotification(
-                            callback = callback,
-                            onGestureStarted = onGestureStarted,
-                            onGestureFinished = onGestureFinished,
-                            overscrollEffect = rememberOffsetOverscrollEffect(),
-                            layoutCoordinatesProvider = { FakeLayoutCoordinates() },
-                            allowStartGesture = gestureEnabled,
-                            velocityThresholdPx = VELOCITY_THRESHOLD,
-                            distanceThresholdPx = DISTANCE_THRESHOLD,
-                        )
-            )
-        }
+    ) = rule.setContent {
+        Box(
+            modifier =
+                Modifier.testTag(EXPANDABLE_TAG)
+                    .fillMaxSize()
+                    .swipeToExpandNotification(
+                        callback = callback,
+                        onGestureStarted = onGestureStarted,
+                        onGestureFinished = onGestureFinished,
+                        overscrollEffect = rememberOffsetOverscrollEffect(),
+                        layoutCoordinatesProvider = { FakeLayoutCoordinates() },
+                        allowStartGesture = gestureEnabled,
+                        velocityThresholdPx = VELOCITY_THRESHOLD,
+                        distanceThresholdPx = DISTANCE_THRESHOLD,
+                    )
+        )
+    }
 
     companion object {
         const val EXPANDABLE_TAG = "expadable_tag"

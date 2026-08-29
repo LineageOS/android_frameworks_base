@@ -17586,7 +17586,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.addEnqueuedNotification(r);
 
         mInternalService.removeComputerControlFlagFromNotification(
-                mPkg, r.getSbn().getId(), r.getSbn().getUserId());
+                mPkg, r.getSbn().getTag(), r.getSbn().getId(), r.getSbn().getUserId());
 
         waitForPost();
 
@@ -17605,7 +17605,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.addNotification(r);
 
         mInternalService.removeComputerControlFlagFromNotification(
-                mPkg, r.getSbn().getId(), r.getSbn().getUserId());
+                mPkg, r.getSbn().getTag(), r.getSbn().getId(), r.getSbn().getUserId());
 
         waitForPost();
 
@@ -17636,7 +17636,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.addEnqueuedNotification(r);
 
         mInternalService.removeComputerControlFlagFromNotification(
-                mPkg, r.getSbn().getId(), r.getSbn().getUserId());
+                mPkg, r.getSbn().getTag(), r.getSbn().getId(), r.getSbn().getUserId());
 
         waitForPost();
 
@@ -17664,7 +17664,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mService.addNotification(r);
 
         mInternalService.removeComputerControlFlagFromNotification(
-                mPkg, r.getSbn().getId(), r.getSbn().getUserId());
+                mPkg, r.getSbn().getTag(), r.getSbn().getId(), r.getSbn().getUserId());
 
         waitForPost();
 

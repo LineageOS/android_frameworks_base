@@ -58,7 +58,8 @@ public interface NotificationManagerInternal {
 
     void removeUserInitiatedJobFlagFromNotification(String pkg, int notificationId, int userId);
 
-    void removeComputerControlFlagFromNotification(String pkg, int notificationId, int userId);
+    void removeComputerControlFlagFromNotification(String pkg, String notificationTag,
+            int notificationId, int userId);
 
     void onConversationRemoved(String pkg, int uid, Set<String> shortcuts);
 

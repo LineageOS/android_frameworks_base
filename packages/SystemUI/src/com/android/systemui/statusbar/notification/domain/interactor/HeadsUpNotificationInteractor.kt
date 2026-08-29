@@ -27,7 +27,6 @@ import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
-import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
@@ -345,7 +344,7 @@ class HeadsUpMediaAlertInteractor(
     }
 
     fun onSwipeUp() {
-        if (!UmoHeadsUp.isEnabled) return
+        if (!StatusBarHeadline.isEnabled) return
         mediaAlert.wasSwipedAway = true
         headsUpRepository.removeNotification(
             key = mediaAlert.key,
@@ -355,7 +354,7 @@ class HeadsUpMediaAlertInteractor(
     }
 
     fun onSwipeDismiss() {
-        if (!UmoHeadsUp.isEnabled) return
+        if (!StatusBarHeadline.isEnabled) return
         mediaAlert.wasSwipedAway = true
         headsUpRepository.removeNotification(
             key = mediaAlert.key,

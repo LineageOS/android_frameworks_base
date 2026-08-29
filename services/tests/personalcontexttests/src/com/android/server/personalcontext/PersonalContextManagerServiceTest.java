@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -210,6 +211,7 @@ public class PersonalContextManagerServiceTest {
     private SystemService.TargetUser mUser2;
     private SystemService.TargetUser mSystemUser;
     private PersonalContextManagerMetadata mMetadataUser1;
+    private PersonalContextManagerMetadata mMetadataUser2;
 
     @Parameterized.Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
@@ -300,10 +302,10 @@ public class PersonalContextManagerServiceTest {
         mSystemUser = new SystemService.TargetUser(SYSTEM_USER_INFO);
 
         mMetadataUser1 = new PersonalContextManagerMetadata(USER_ID_1, mContext.getPackageName());
+        mMetadataUser2 = new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName());
 
         mBinderService.setEnabled(mMetadataUser1, true);
-        mBinderService.setEnabled(
-                new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName()), true);
+        mBinderService.setEnabled(mMetadataUser2, true);
     }
 
     @Test
@@ -1641,6 +1643,35 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_secondaryUser_usesTargetUserPackageManager()
+            throws Exception {
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+
+        final PackageManager packageManagerUser2 = mock(PackageManager.class);
+        doReturn(serviceInfo).when(packageManagerUser2).getServiceInfo(eq(componentName), anyInt());
+        mContext.addMockUserContext(UserHandle.of(USER_ID_2), packageManagerUser2);
+
+        mService.onUserStarting(mUser2);
+
+        final PersonalContextManagerMetadata metadataUser2 =
+                new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName());
+        mBinderService.setUnderstanderEnabled(
+                metadataUser2, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        verify(packageManagerUser2, atLeastOnce()).getServiceInfo(eq(componentName), anyInt());
+        verify(mPackageManager, never()).getServiceInfo(eq(componentName), anyInt());
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true);
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testGetEnabledUnderstanders_flagDisabled_throwsAndReturnsEmpty() {
         assertThrows(
@@ -1814,6 +1845,8 @@ public class PersonalContextManagerServiceTest {
         assertThat(startedIntent.getIntExtra(
                 PersonalContextManager.EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, -1))
                 .isEqualTo(PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        assertThat(startedIntent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class))
+                .isEqualTo(mUser1.getUserHandle());
     }
 
     @Test
@@ -1873,6 +1906,30 @@ public class PersonalContextManagerServiceTest {
                 PersonalContextManager.ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
         assertThat(startedIntent.getPackage()).isEqualTo(
                 mContext.getString(com.android.internal.R.string.config_systemUi));
+        assertThat(startedIntent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class))
+                .isEqualTo(mUser1.getUserHandle());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRequestUnderstanderEnabled_secondaryUser_passesTargetUserInConsentIntent()
+            throws Exception {
+        mService.onUserStarting(mUser2);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+
+        mBinderService.requestUnderstanderEnabled(
+                mMetadataUser2, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+        Intent startedIntent = startedIntents.get(0);
+        assertThat(startedIntent.getAction()).isEqualTo(
+                PersonalContextManager.ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
+        assertThat(startedIntent.getPackage()).isEqualTo(
+                mContext.getString(R.string.config_systemUi));
+        assertThat(startedIntent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class))
+                .isEqualTo(mUser2.getUserHandle());
     }
 
     @Test

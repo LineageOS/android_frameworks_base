@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
+import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 
@@ -29,6 +30,7 @@ import com.android.server.personalcontext.InsightRenderParams;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Set;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
@@ -83,4 +85,7 @@ public interface Renderer extends Component {
     default RenderToken mintRenderToken(@Nullable String tag) {
         return new RenderToken(getComponentId(), tag);
     }
+
+    /** Called when hints are processed in a workflow. */
+    default void onHints(@NonNull Set<ContextHint> hints) {}
 }

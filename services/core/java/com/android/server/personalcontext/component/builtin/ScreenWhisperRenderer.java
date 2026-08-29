@@ -46,6 +46,11 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.hint.ContentCaptureConversationEvent;
+import android.service.personalcontext.hint.ContentCaptureConversationHint;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ConversationEvent;
+import android.service.personalcontext.hint.ConversationHint;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
@@ -78,6 +83,7 @@ import com.android.server.personalcontext.ScreenWhisperSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -186,6 +192,43 @@ public final class ScreenWhisperRenderer
     }
 
     @Override
+    public void onHints(@NonNull Set<ContextHint> hints) {
+        for (ContextHint hint : hints) {
+            if (isConversationExitEvent(hint)) {
+                dismissWhisper();
+                break;
+            }
+        }
+    }
+
+    /** Dismisses any active whisper. */
+    @VisibleForTesting
+    void dismissWhisper() {
+        runWithScopedBinder(
+                (binder, opCallback) -> {
+                    try {
+                        binder.dismissWhisper();
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to call dismissWhisper", e);
+                    } finally {
+                        signalCompletionQuietly(opCallback);
+                    }
+                });
+    }
+
+    private static boolean isConversationExitEvent(ContextHint hint) {
+        if (hint instanceof ConversationHint convHint) {
+            return convHint.getConversationEvent()
+                    instanceof ConversationEvent.ConversationExitEvent;
+        }
+        if (hint instanceof ContentCaptureConversationHint convHint) {
+            return convHint.getConversationEvent()
+                    instanceof ContentCaptureConversationEvent.ConversationExitEvent;
+        }
+        return false;
+    }
+
+    @Override
     public void render(
             @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
         final ContextInsight insight = params.getInsight();
@@ -266,6 +309,12 @@ public final class ScreenWhisperRenderer
                 reportInsightEvent(
                         insight,
                         InsightEvent.EVENT_USER_LONG_PRESS);
+            }
+
+            @Override
+            @RequiresNoPermission
+            public void onWhisperDismissed() {
+                reportInsightEvent(insight, InsightEvent.EVENT_HIDE);
             }
         };
     }

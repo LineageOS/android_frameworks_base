@@ -244,6 +244,29 @@ class MobileDataTileDataInteractorTest(flags: FlagsParameterization) : SysuiTest
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun tileData_networkNameDefault_inService_showsCarrierName() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+        val mobileConnectionRepo =
+            FakeMobileConnectionRepository(SUB_ID, logcatTableLogBuffer(kosmos))
+        mobileConnectionsRepository.fake.setMobileConnectionRepositoryMap(
+            mapOf(SUB_ID to mobileConnectionRepo)
+        )
+        mobileConnectionsRepository.fake.setDefaultDataSubId(SUB_ID)
+        mobileConnectionRepo.dataEnabled.value = true
+        val carrierName = "Carrier Name"
+        mobileConnectionRepo.networkName.value = NetworkNameModel.Default("No service")
+        mobileConnectionRepo.carrierName.value = NetworkNameModel.SubscriptionDerived(carrierName)
+        mobileConnectionRepo.operatorAlphaShort.value = null
+        mobileConnectionRepo.isInService.value = true
+
+        mobileConnectionRepo.dataConnectionState.value = DataConnectionState.Disconnected
+        runCurrent()
+
+        assertThat(tileData?.secondaryLabel.toString()).isEqualTo(carrierName)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
     fun tileData_secondaryLabel_isSetCorrectly() = kosmos.runTest {
         val tileData by collectLastValue(underTest.tileData())
         val mobileConnectionRepo =

@@ -45,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.UnderstanderOutputParams;
 
@@ -146,7 +147,7 @@ public class HintProcessingWorkflowTest {
                                     id,
                                     impl.apply(new Pair<>(hints, destinations)),
                                     null,
-                                    null));
+                                    null, null));
                     return null;
                 })
                 .when(understander)
@@ -262,7 +263,7 @@ public class HintProcessingWorkflowTest {
                                                     destination,
                                                     new BundleInsight.Builder().build()),
                                             null,
-                                            null));
+                                            null, null));
                     return null;
                 })
                 .when(understander)
@@ -400,6 +401,8 @@ public class HintProcessingWorkflowTest {
     public void testWorkflowWithUnderstanderOutputParamsAndVisualizerBinder() {
         final Understander understander = mock(Understander.class);
         final IInsightVisualizer visualizer = mock(IInsightVisualizer.class);
+        final AutoCloseable mockLease = mock(AutoCloseable.class);
+        final Function<UUID, AutoCloseable> keepAliveSupplier = clientId -> mockLease;
         final PendingIntent feedbackActivity = mock(PendingIntent.class);
         final DestinationSpec destinationSpec = mock(EmbeddedDestinationSpec.class);
         final ContextSurface surface = new ContextSurface(UUID.randomUUID(), destinationSpec);
@@ -424,7 +427,8 @@ public class HintProcessingWorkflowTest {
                                             componentId,
                                             Map.of(destination, insight),
                                             feedbackActivity,
-                                            visualizer));
+                                            visualizer,
+                                            keepAliveSupplier));
                     return null;
                 })
                 .when(understander)
@@ -451,7 +455,9 @@ public class HintProcessingWorkflowTest {
                                             && params.getInsight() == insight
                                             && params.getFeedbackActivity() == feedbackActivity
                                             && componentId.equals(
-                                            params.getUnderstanderComponentId());
+                                                    params.getUnderstanderComponentId())
+                                            && params.acquireKeepAlive(UUID.randomUUID())
+                                                    == mockLease;
                                 }));
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
@@ -483,7 +489,7 @@ public class HintProcessingWorkflowTest {
                                             componentId,
                                             Map.of(destination, insight),
                                             feedbackActivity,
-                                            null));
+                                            null, null));
                     return null;
                 })
                 .when(understander)
@@ -661,7 +667,7 @@ public class HintProcessingWorkflowTest {
         // Slow understander responds after agent already completed the workflow -> ignored.
         capturedUnderstandCallback[0].accept(
                 new UnderstanderOutputParams(
-                        slowId, Map.of(destination, slowInsight), null, null));
+                        slowId, Map.of(destination, slowInsight), null, null, null));
 
         // Insight consumer should not have been called a second time.
         verify(mInsightConsumer, times(1)).accept(any());
@@ -810,7 +816,7 @@ public class HintProcessingWorkflowTest {
                                             agentId,
                                             emptyMap(),
                                             null,
-                                            visualizer));
+                                            visualizer, null));
                     return null;
                 })
                 .when(agentUnderstander)
@@ -1068,7 +1074,7 @@ public class HintProcessingWorkflowTest {
                                             componentId,
                                             Map.of(destination, insight),
                                             feedbackActivity,
-                                            visualizer));
+                                            visualizer, null));
                     return null;
                 })
                 .when(understander)
@@ -1131,7 +1137,7 @@ public class HintProcessingWorkflowTest {
                                             componentId,
                                             Map.of(destination, insight),
                                             null,
-                                            visualizer));
+                                            visualizer, null));
                     return null;
                 })
                 .when(understander)
@@ -1181,7 +1187,7 @@ public class HintProcessingWorkflowTest {
                                             componentId,
                                             emptyMap(),
                                             null,
-                                            visualizer));
+                                            visualizer, null));
                     return null;
                 })
                 .when(understander)
@@ -1233,10 +1239,10 @@ public class HintProcessingWorkflowTest {
                     // Invoke the callback twice with different parameters.
                     callback.accept(
                             new UnderstanderOutputParams(
-                                    componentId1, Map.of(destination, insight1), null, null));
+                                    componentId1, Map.of(destination, insight1), null, null, null));
                     callback.accept(
                             new UnderstanderOutputParams(
-                                    componentId2, Map.of(destination, insight2), null, null));
+                                    componentId2, Map.of(destination, insight2), null, null, null));
                     return null;
                 })
                 .when(understander)
@@ -1363,7 +1369,7 @@ public class HintProcessingWorkflowTest {
                         componentId,
                         Map.of(destination, new BundleInsight.Builder().build()),
                         null,
-                        null));
+                        null, null));
 
         // Insights should be ignored and not forwarded to mInsightConsumer.
         verify(mInsightConsumer, never()).accept(any());
@@ -1413,5 +1419,48 @@ public class HintProcessingWorkflowTest {
 
         // Hints should be ignored and not forwarded to mListener.
         verify(mListener, never()).onHintsReceivedFromRefiner(anyLong(), any(), any());
+    }
+
+    @Test
+    public void testWorkflowForwardsInitialHintsToRenderers() {
+        final ContextHint hint1 = new BundleHint.Builder().build();
+        final ContextHint hint2 = new BundleHint.Builder().build();
+        final Renderer renderer = mock(Renderer.class);
+
+        doReturn(emptySet()).when(mProvider).getRefiners();
+        doReturn(Set.of(renderer)).when(mProvider).getRenderers();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(hint1, hint2),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        verify(renderer).onHints(Set.of(hint1, hint2));
+        verify(mListener).onHintsSentToComponent(anyLong(), eq(Set.of(hint1, hint2)), eq(renderer));
+    }
+
+    @Test
+    public void testWorkflowForwardsRefinerHintsToRenderers() {
+        final ContextHint initialHint = new BundleHint.Builder().build();
+        final ContextHint refinerHint = new BundleHint.Builder().build();
+        final Refiner refiner = buildMockRefiner(hints -> Set.of(refinerHint));
+        final Renderer renderer = mock(Renderer.class);
+
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
+        doReturn(Set.of(renderer)).when(mProvider).getRenderers();
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(initialHint),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        verify(renderer).onHints(Set.of(initialHint));
+        verify(renderer).onHints(argThat(hints -> hints.contains(refinerHint)));
     }
 }

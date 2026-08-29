@@ -30,20 +30,24 @@ import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.RenderNode;
 import android.graphics.Xfermode;
 import android.graphics.drawable.Drawable;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.LongSparseArray;
+import android.view.BlurRegion;
+import android.view.RoundedRectBlurRegion;
 import android.view.ViewRootImpl;
 import android.view.ViewTreeObserver;
-
-import java.util.ArrayList;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+
+import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * A drawable that keeps track of a blur region, pokes a hole under it, and propagates its state
@@ -58,22 +62,13 @@ public final class BackgroundBlurDrawable extends Drawable {
     private final RenderNode mRenderNode;
     private final Paint mPaint = new Paint();
     private final Path mRectPath = new Path();
-    private final float[] mTmpRadii = new float[8];
+    private final float[] mCornerRadii = new float[8];
 
     private boolean mVisible = true;
 
     // Confined to UiThread. The values are copied into a BlurRegion, which lives on
     // RenderThread to avoid interference with UiThread updates.
     private int mBlurRadius;
-    private float mCornerRadiusTLX;
-
-    private float mCornerRadiusTLY;
-    private float mCornerRadiusTRX;
-    private float mCornerRadiusTRY;
-    private float mCornerRadiusBLX;
-    private float mCornerRadiusBLY;
-    private float mCornerRadiusBRX;
-    private float mCornerRadiusBRY;
     private int mAlpha = 255;
 
     // Do not update from UiThread. This holds the latest position for this drawable. It is used
@@ -205,22 +200,22 @@ public final class BackgroundBlurDrawable extends Drawable {
     public void setCornerRadius(float cornerRadiusTLX, float cornerRadiusTLY,
             float cornerRadiusTRX, float cornerRadiusTRY, float cornerRadiusBLX,
             float cornerRadiusBLY, float cornerRadiusBRX, float cornerRadiusBRY) {
-        if (mCornerRadiusTLX != cornerRadiusTLX
-                || mCornerRadiusTLY != cornerRadiusTLY
-                || mCornerRadiusTRX != cornerRadiusTRX
-                || mCornerRadiusTRY != cornerRadiusTRY
-                || mCornerRadiusBLX != cornerRadiusBLX
-                || mCornerRadiusBLY != cornerRadiusBLY
-                || mCornerRadiusBRX != cornerRadiusBRX
-                || mCornerRadiusBRY != cornerRadiusBRY) {
-            mCornerRadiusTLX = cornerRadiusTLX;
-            mCornerRadiusTLY = cornerRadiusTLY;
-            mCornerRadiusTRX = cornerRadiusTRX;
-            mCornerRadiusTRY = cornerRadiusTRY;
-            mCornerRadiusBLX = cornerRadiusBLX;
-            mCornerRadiusBLY = cornerRadiusBLY;
-            mCornerRadiusBRX = cornerRadiusBRX;
-            mCornerRadiusBRY = cornerRadiusBRY;
+        if (mCornerRadii[0] != cornerRadiusTLX
+                || mCornerRadii[1] != cornerRadiusTLY
+                || mCornerRadii[2] != cornerRadiusTRX
+                || mCornerRadii[3] != cornerRadiusTRY
+                || mCornerRadii[4] != cornerRadiusBLX
+                || mCornerRadii[5] != cornerRadiusBLY
+                || mCornerRadii[6] != cornerRadiusBRX
+                || mCornerRadii[7] != cornerRadiusBRY) {
+            mCornerRadii[0] = cornerRadiusTLX;
+            mCornerRadii[1] = cornerRadiusTLY;
+            mCornerRadii[2] = cornerRadiusTRX;
+            mCornerRadii[3] = cornerRadiusTRY;
+            mCornerRadii[4] = cornerRadiusBLX;
+            mCornerRadii[5] = cornerRadiusBLY;
+            mCornerRadii[6] = cornerRadiusBRX;
+            mCornerRadii[7] = cornerRadiusBRY;
             updatePath();
             invalidateSelf();
             mAggregator.onBlurDrawableUpdated(this);
@@ -235,20 +230,12 @@ public final class BackgroundBlurDrawable extends Drawable {
     }
 
     private void updatePath() {
-        mTmpRadii[0] = mCornerRadiusTLX;
-        mTmpRadii[1] = mCornerRadiusTLY;
-        mTmpRadii[2] = mCornerRadiusTRX;
-        mTmpRadii[3] = mCornerRadiusTRY;
-        mTmpRadii[4] = mCornerRadiusBLX;
-        mTmpRadii[5] = mCornerRadiusBLY;
-        mTmpRadii[6] = mCornerRadiusBRX;
-        mTmpRadii[7] = mCornerRadiusBRY;
         mRectPath.reset();
         if (getAlpha() == 0 || !isVisible()) {
             return;
         }
         Rect bounds = getBounds();
-        mRectPath.addRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom, mTmpRadii,
+        mRectPath.addRoundRect(bounds.left, bounds.top, bounds.right, bounds.bottom, mCornerRadii,
                 Path.Direction.CW);
     }
 
@@ -266,15 +253,8 @@ public final class BackgroundBlurDrawable extends Drawable {
     public String toString() {
         return "BackgroundBlurDrawable{"
             + "blurRadius=" + mBlurRadius
-            + ", corners={" + mCornerRadiusTLX
-            + "," + mCornerRadiusTLY
-            + "," + mCornerRadiusTRX
-            + "," + mCornerRadiusTRY
-            + "," + mCornerRadiusBLX
-            + "," + mCornerRadiusBLY
-            + "," + mCornerRadiusBRX
-            + "," + mCornerRadiusBRY
-            + "}, alpha=" + mAlpha
+            + ", corners=" + Arrays.toString(mCornerRadii)
+            + ", alpha=" + mAlpha
             + ", visible=" + mVisible
             + "}";
     }
@@ -289,10 +269,15 @@ public final class BackgroundBlurDrawable extends Drawable {
         private final ArraySet<BackgroundBlurDrawable> mDrawables = new ArraySet();
         @GuardedBy("mRtLock")
         private final LongSparseArray<ArraySet<Runnable>> mFrameRtUpdates = new LongSparseArray();
+        @GuardedBy("mRtLock")
         private long mLastFrameNumber = 0;
+        @GuardedBy("mRtLock")
+        private BackgroundBlurDrawable[] mLastFrameDrawables = new BackgroundBlurDrawable[0];
+        @GuardedBy("mRtLock")
         private BlurRegion[] mLastFrameBlurRegions = new BlurRegion[0];
         private final ViewRootImpl mViewRoot;
-        private BlurRegion[] mTmpBlurRegionsForFrame = new BlurRegion[0];
+        private BackgroundBlurDrawable[] mDrawablesForFrame = new BackgroundBlurDrawable[0];
+        private BlurRegion[] mBlurRegionsForFrame = new BlurRegion[0];
         private boolean mHasUiUpdates;
         private ViewTreeObserver.OnPreDrawListener mOnPreDrawListener;
 
@@ -353,14 +338,19 @@ public final class BackgroundBlurDrawable extends Drawable {
                 final boolean hasUiUpdates = hasUpdates();
 
                 if (hasUiUpdates || hasRegions()) {
+                    updateSnapshotsForRT();
+                    final BackgroundBlurDrawable[] drawablesForNextFrame =
+                            getDrawablesSnapshotForRT();
                     final BlurRegion[] blurRegionsForNextFrame = getBlurRegionsCopyForRT();
 
                     mViewRoot.registerRtFrameCallback(frame -> {
                         synchronized (mRtLock) {
                             mLastFrameNumber = frame;
+                            mLastFrameDrawables = drawablesForNextFrame;
                             mLastFrameBlurRegions = blurRegionsForNextFrame;
                             handleDispatchBlurTransactionLocked(
-                                    frame, blurRegionsForNextFrame, hasUiUpdates);
+                                    frame, drawablesForNextFrame, blurRegionsForNextFrame,
+                                    hasUiUpdates);
                         }
                     });
                 }
@@ -390,7 +380,8 @@ public final class BackgroundBlurDrawable extends Drawable {
                 if (mLastFrameNumber == frameNumber) {
                     // The transaction for this frame has already been sent, so we have to manually
                     // trigger sending a transaction here in order to apply this position update
-                    handleDispatchBlurTransactionLocked(frameNumber, mLastFrameBlurRegions, true);
+                    handleDispatchBlurTransactionLocked(frameNumber, mLastFrameDrawables,
+                            mLastFrameBlurRegions, true);
                 }
             }
 
@@ -413,20 +404,52 @@ public final class BackgroundBlurDrawable extends Drawable {
         }
 
         /**
+         * Updates the drawables snapshot and blur regions copy for RenderThread if there are
+         * UI updates, and clears the UI update flag.
+         */
+        private static final RectF EMPTY_RECT_F = new RectF();
+
+        @UiThread
+        @VisibleForTesting
+        public void updateSnapshotsForRT() {
+            if (mHasUiUpdates) {
+                final int size = mDrawables.size();
+                mDrawablesForFrame = new BackgroundBlurDrawable[size];
+                mBlurRegionsForFrame = new BlurRegion[size];
+                for (int i = 0; i < size; i++) {
+                    BackgroundBlurDrawable drawable = mDrawables.valueAt(i);
+                    mDrawablesForFrame[i] = drawable;
+                    mBlurRegionsForFrame[i] = new RoundedRectBlurRegion(EMPTY_RECT_F,
+                            drawable.mCornerRadii, drawable.mAlpha / 255f, drawable.mBlurRadius);
+                }
+                mHasUiUpdates = false;
+            }
+        }
+
+        /**
+         * Returns a snapshot of all currently visible {@link BackgroundBlurDrawable}s for
+         * RenderThread.
+         *
+         * <p>Note that the drawable instances themselves are not deep-copied. This is thread-safe
+         * because UI-mutable properties (blur radius, alpha) are separately deep-copied into
+         * {@link BlurRegion}s via {@link #getBlurRegionsCopyForRT()}, while RenderThread only
+         * accesses {@code mRect}, which is updated strictly on RenderThread itself.
+         *
+         * @return an array of all currently visible {@link BackgroundBlurDrawable}s for
+         * RenderThread
+         */
+        @UiThread
+        public BackgroundBlurDrawable[] getDrawablesSnapshotForRT() {
+            return mDrawablesForFrame;
+        }
+
+        /**
          * @return an array of BlurRegions, which are holding a copy of the information in
          *         all the currently visible BackgroundBlurDrawables
          */
         @UiThread
         public BlurRegion[] getBlurRegionsCopyForRT() {
-            if (mHasUiUpdates) {
-                mTmpBlurRegionsForFrame = new BlurRegion[mDrawables.size()];
-                for (int i = 0; i < mDrawables.size(); i++) {
-                    mTmpBlurRegionsForFrame[i] = new BlurRegion(mDrawables.valueAt(i));
-                }
-                mHasUiUpdates = false;
-            }
-
-            return mTmpBlurRegionsForFrame;
+            return mBlurRegionsForFrame;
         }
 
         /**
@@ -436,7 +459,8 @@ public final class BackgroundBlurDrawable extends Drawable {
          */
         @GuardedBy("mRtLock")
         @VisibleForTesting
-        public float[][] getBlurRegionsForFrameLocked(long frameNumber,
+        public ArrayList<BlurRegion> getBlurRegionsForFrameLocked(long frameNumber,
+                BackgroundBlurDrawable[] drawablesForFrame,
                 BlurRegion[] blurRegionsForFrame, boolean forceUpdate) {
             if (!forceUpdate && (mFrameRtUpdates.size() == 0
                         || mFrameRtUpdates.keyAt(0) > frameNumber)) {
@@ -456,111 +480,51 @@ public final class BackgroundBlurDrawable extends Drawable {
                 }
             }
 
+            final int size = drawablesForFrame.length;
             if (DEBUG) {
-                Log.d(TAG, "Might dispatch " + blurRegionsForFrame.length + " blur regions:");
+                Log.d(TAG, "Might dispatch blur regions, regions count: "
+                        + blurRegionsForFrame.length + ", drawables count: "
+                        + size);
             }
-            ArrayList<BlurRegion> filteredBlurRegionsForFrame = new ArrayList<>();
-            for (BlurRegion blurRegion : blurRegionsForFrame) {
-                if (!blurRegion.rect.isEmpty()) {
-                    filteredBlurRegionsForFrame.add(blurRegion);
+            ArrayList<BlurRegion> filteredBlurRegions =
+                    new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                BackgroundBlurDrawable drawable = drawablesForFrame[i];
+                BlurRegion blurRegion = blurRegionsForFrame[i];
+                if (!drawable.mRect.isEmpty() && blurRegion != null) {
+                    // UI thread copied the style attributes (radius, alpha) into blurRegion;
+                    // now on RenderThread, update its bounds with the latest mRect position.
+                    RoundedRectBlurRegion roundedRectRegion = (RoundedRectBlurRegion) blurRegion;
+                    roundedRectRegion.setBounds(new RectF(drawable.mRect));
+                    filteredBlurRegions.add(roundedRectRegion);
+                    if (DEBUG) {
+                        Log.d(TAG, "Region: bounds=" + roundedRectRegion.getBounds()
+                                + " radius=" + roundedRectRegion.getBlurRadius()
+                                + " alpha=" + roundedRectRegion.getAlpha()
+                                + " corners=" + java.util.Arrays.toString(
+                                        roundedRectRegion.getCornerRadii()));
+                    }
                 }
             }
             if (DEBUG) {
-                Log.d(TAG, "Dispatching " + filteredBlurRegionsForFrame.size() + " blur regions:");
+                Log.d(TAG, "Dispatching " + filteredBlurRegions.size() + " blur regions:");
             }
 
-            final float[][] blurRegionsArray = new float[filteredBlurRegionsForFrame.size()][];
-            for (int i = 0; i < blurRegionsArray.length; i++) {
-                blurRegionsArray[i] = filteredBlurRegionsForFrame.get(i).toFloatArray();
-                if (DEBUG) {
-                    Log.d(TAG, "Region: " + filteredBlurRegionsForFrame.get(i).toString());
-                }
-            }
-            return blurRegionsArray;
+            return filteredBlurRegions;
         }
 
         /**
          * Dispatch all blur regions if there are any ui or position updates for that frame.
          */
         @GuardedBy("mRtLock")
-        private void handleDispatchBlurTransactionLocked(long frameNumber, BlurRegion[] blurRegions,
+        private void handleDispatchBlurTransactionLocked(long frameNumber,
+                BackgroundBlurDrawable[] drawables, BlurRegion[] blurRegions,
                 boolean forceUpdate) {
-            float[][] blurRegionsArray =
-                    getBlurRegionsForFrameLocked(frameNumber, blurRegions, forceUpdate);
-            if (blurRegionsArray != null) {
-                mViewRoot.dispatchBlurRegions(blurRegionsArray, frameNumber);
+            ArrayList<BlurRegion> filteredBlurRegions =
+                    getBlurRegionsForFrameLocked(frameNumber, drawables, blurRegions, forceUpdate);
+            if (filteredBlurRegions != null) {
+                mViewRoot.dispatchBlurRegions(filteredBlurRegions, frameNumber);
             }
-        }
-    }
-
-    /**
-     * Wrapper for sending blur data to SurfaceFlinger
-     * Confined to RenderThread.
-     */
-    public static final class BlurRegion {
-        public final int blurRadius;
-        public final float cornerRadiusTLX;
-        public final float cornerRadiusTRX;
-        public final float cornerRadiusTRY;
-        public final float cornerRadiusTLY;
-        public final float cornerRadiusBLX;
-        public final float cornerRadiusBLY;
-        public final float cornerRadiusBRX;
-        public final float cornerRadiusBRY;
-        public final float alpha;
-        public final Rect rect;
-
-        BlurRegion(BackgroundBlurDrawable drawable) {
-            alpha = drawable.mAlpha / 255f;
-            blurRadius = drawable.mBlurRadius;
-            cornerRadiusTLX = drawable.mCornerRadiusTLX;
-            cornerRadiusTLY = drawable.mCornerRadiusTLY;
-            cornerRadiusTRX = drawable.mCornerRadiusTRX;
-            cornerRadiusTRY = drawable.mCornerRadiusTRY;
-            cornerRadiusBLX = drawable.mCornerRadiusBLX;
-            cornerRadiusBLY = drawable.mCornerRadiusBLY;
-            cornerRadiusBRX = drawable.mCornerRadiusBRX;
-            cornerRadiusBRY = drawable.mCornerRadiusBRY;
-            rect = drawable.mRect;
-        }
-
-        /**
-         * Serializes this class into a float array that's more JNI friendly.
-         */
-        float[] toFloatArray() {
-            final float[] floatArray = new float[14];
-            floatArray[0] = blurRadius;
-            floatArray[1] = alpha;
-            floatArray[2] = rect.left;
-            floatArray[3] = rect.top;
-            floatArray[4] = rect.right;
-            floatArray[5] = rect.bottom;
-            floatArray[6] = cornerRadiusTLX;
-            floatArray[7] = cornerRadiusTLY;
-            floatArray[8] = cornerRadiusTRX;
-            floatArray[9] = cornerRadiusTRY;
-            floatArray[10] = cornerRadiusBLX;
-            floatArray[11] = cornerRadiusBLY;
-            floatArray[12] = cornerRadiusBRX;
-            floatArray[13] = cornerRadiusBRY;
-            return floatArray;
-        }
-
-        @Override
-        public String toString() {
-            return "BlurRegion{"
-                    + "blurRadius=" + blurRadius
-                    + ", corners={" + cornerRadiusTLX
-                    + "," + cornerRadiusTLY
-                    + "," + cornerRadiusTRX
-                    + "," + cornerRadiusTRY
-                    + "," + cornerRadiusBLX
-                    + "," + cornerRadiusBLY
-                    + "," + cornerRadiusBRX
-                    + "," + cornerRadiusBRY
-                    + "}, alpha=" + alpha
-                    + ", rect=" + rect
-                    + "}";
         }
     }
 }

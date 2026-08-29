@@ -4406,6 +4406,8 @@
   <java-symbol type="string" name="time_zone_offset_change_notification_body_backward_htz_behind" />
   <java-symbol type="string" name="time_zone_offset_change_notification_body_backward_htz_same" />
   <java-symbol type="string" name="config_defaultAutofillService" />
+  <java-symbol type="string" name="config_autofillUiService" />
+  <java-symbol type="string" name="config_fallbackAutofillUiService" />
   <java-symbol type="string" name="config_defaultFieldClassificationService" />
   <java-symbol type="string" name="config_defaultOnDeviceSpeechRecognitionService" />
   <java-symbol type="string" name="config_defaultTextClassifierPackage" />
@@ -4805,6 +4807,11 @@
 
   <java-symbol type="bool" name="config_zramWriteback" />
   <java-symbol type="bool" name="config_zramWritebackPerProcessForceEnabled" />
+  <java-symbol type="integer" name="config_zramWritebackWaitSeconds" />
+  <java-symbol type="integer" name="config_zramWritebackOomAdj" />
+  <java-symbol type="integer" name="config_zramWritebackThresholdKb" />
+  <java-symbol type="integer" name="config_zramWritebackGpuMemThresholdKb" />
+  <java-symbol type="integer" name="config_zramWritebackDmabufMemThresholdKb" />
 
   <!-- For CBRS -->
   <java-symbol type="bool" name="config_cbrs_supported" />

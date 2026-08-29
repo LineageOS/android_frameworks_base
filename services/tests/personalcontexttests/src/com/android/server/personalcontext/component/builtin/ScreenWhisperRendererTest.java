@@ -52,6 +52,12 @@ import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.hint.BundleHint;
+import android.service.personalcontext.hint.ContentCaptureConversationEvent;
+import android.service.personalcontext.hint.ContentCaptureConversationHint;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ConversationEvent;
+import android.service.personalcontext.hint.ConversationHint;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.InsightActionDetails;
 import android.service.personalcontext.insight.InsightDisplayDetails;
@@ -84,6 +90,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @SmallTest
@@ -480,5 +488,59 @@ public class ScreenWhisperRendererTest {
         final InsightDisplayDetails displayDetails =
                 new InsightDisplayDetails.Builder(title).build();
         return new ActionableInsight.Builder(actionDetails, displayDetails).build();
+    }
+
+    @Test
+    public void testOnHints_withConversationExitEvent_callsDismissWhisper()
+            throws Exception {
+        final ContextHint exitHint =
+                new ConversationHint.Builder(
+                                new ConversationEvent.ConversationExitEvent(
+                                        "session-1", Instant.now(), Instant.now()))
+                        .build();
+
+        mScreenWhisperRenderer.onHints(Set.of(exitHint));
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).dismissWhisper();
+    }
+
+    @Test
+    public void testOnHints_withContentCaptureExitEvent_callsDismissWhisper()
+            throws Exception {
+        final ContextHint exitHint =
+                new ContentCaptureConversationHint.Builder(
+                                new ContentCaptureConversationEvent.ConversationExitEvent(
+                                        "session-1", Instant.now(), Instant.now()))
+                        .build();
+
+        mScreenWhisperRenderer.onHints(Set.of(exitHint));
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).dismissWhisper();
+    }
+
+    @Test
+    public void testOnHints_withNonExitHint_doesNotCallDismissWhisper() throws Exception {
+        final ContextHint nonExitHint = new BundleHint.Builder().build();
+
+        mScreenWhisperRenderer.onHints(Set.of(nonExitHint));
+        mFakeExecutor.runAll();
+
+        verify(mContext, never()).bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @Test
+    public void testDismissWhisper_callsBridgeDismissWhisper() throws Exception {
+        mScreenWhisperRenderer.dismissWhisper();
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).dismissWhisper();
     }
 }

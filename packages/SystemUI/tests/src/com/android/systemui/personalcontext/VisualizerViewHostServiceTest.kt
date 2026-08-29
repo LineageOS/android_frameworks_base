@@ -765,6 +765,51 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
+    fun sendHints_whenLongClickActionRemovedOnReapply_clearsLongClickListener() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val action = VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build()
+        val intent = VisualizerViewAction.createIntent(null, action)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val testView =
+            View(mContext).apply {
+                setTagInternal(com.android.internal.R.id.pending_intent_tag, mockPendingIntent)
+            }
+        val initialRemoteViews = mock(RemoteViews::class.java)
+        whenever(initialRemoteViews.apply(any(), any(), any())).thenReturn(testView)
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(initialRemoteViews)
+        executor.runAllReady()
+
+        assertThat(testView.hasOnClickListeners() || testView.isLongClickable).isTrue()
+
+        // Reapply with no long-click action attached (tag removed / regular intent)
+        testView.setTagInternal(com.android.internal.R.id.pending_intent_tag, null)
+        val updatedRemoteViews = mock(RemoteViews::class.java)
+        whenever(updatedRemoteViews.canRecycleView(testView)).thenReturn(true)
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val secondCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), eq(clientInfo), secondCaptor.capture())
+        secondCaptor.allValues.last().onReceiveRemoteViews(updatedRemoteViews)
+        executor.runAllReady()
+
+        assertThat(testView.isLongClickable).isFalse()
+        val handled = testView.performLongClick()
+        assertThat(handled).isFalse()
+        assertThat(service.activeSessions.size).isEqualTo(1)
+    }
+
+    @Test
     fun sendHints_dualClickAndLongClickActions_firesBothCorrectly() {
         val binder = createSession()
         binder.sendHints(clientId, emptyList())
@@ -871,6 +916,127 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         assertThat(scrollLayout.getChildAt(0)).isSameInstanceAs(view)
         assertThat(view.layoutParams.width).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
         assertThat(view.layoutParams.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    @Test
+    fun sendHints_withRecyclableRemoteViews_reappliesView() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        val testView = View(mContext)
+        val initialRemoteViews = mock(RemoteViews::class.java)
+        whenever(initialRemoteViews.apply(any(), any(), any())).thenReturn(testView)
+        captor.value.onReceiveRemoteViews(initialRemoteViews)
+        executor.runAllReady()
+
+        val rootFrame = service.activeSessions[clientId.uuid]?.scvh?.view as ViewGroup
+        val initialContainer = rootFrame.getChildAt(0)
+        assertThat(initialContainer).isNotNull()
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(testView)
+
+        // Second RemoteViews that can recycle the view
+        val updatedRemoteViews = mock(RemoteViews::class.java)
+        whenever(updatedRemoteViews.canRecycleView(testView)).thenReturn(true)
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val secondCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), eq(clientInfo), secondCaptor.capture())
+        secondCaptor.allValues.last().onReceiveRemoteViews(updatedRemoteViews)
+        executor.runAllReady()
+
+        // Verify reapply was called instead of apply
+        verify(updatedRemoteViews).reapply(any(), eq(testView), any())
+        verify(updatedRemoteViews, never()).apply(any(), any(), any())
+
+        // Verify the container instance and inflated view instance were preserved in-place
+        val currentContainer = rootFrame.getChildAt(0)
+        assertThat(currentContainer).isSameInstanceAs(initialContainer)
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(testView)
+    }
+
+    @Test
+    fun sendHints_withNonRecyclableRemoteViews_fallsBackToApply() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        val initialView = View(mContext)
+        val initialRemoteViews = mock(RemoteViews::class.java)
+        whenever(initialRemoteViews.apply(any(), any(), any())).thenReturn(initialView)
+        captor.value.onReceiveRemoteViews(initialRemoteViews)
+        executor.runAllReady()
+
+        // Second RemoteViews that cannot recycle the view
+        val newView = View(mContext)
+        val updatedRemoteViews = mock(RemoteViews::class.java)
+        whenever(updatedRemoteViews.canRecycleView(initialView)).thenReturn(false)
+        whenever(updatedRemoteViews.apply(any(), any(), any())).thenReturn(newView)
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val secondCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), eq(clientInfo), secondCaptor.capture())
+        secondCaptor.allValues.last().onReceiveRemoteViews(updatedRemoteViews)
+        executor.runAllReady()
+
+        // Verify apply was called and reapply was not
+        verify(updatedRemoteViews).apply(any(), any(), any())
+        verify(updatedRemoteViews, never()).reapply(any(), any(), any())
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(newView)
+    }
+
+    @Test
+    fun sendHints_whenReapplyFails_fallsBackToApply() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        val initialView = View(mContext)
+        val initialRemoteViews = mock(RemoteViews::class.java)
+        whenever(initialRemoteViews.apply(any(), any(), any())).thenReturn(initialView)
+        captor.value.onReceiveRemoteViews(initialRemoteViews)
+        executor.runAllReady()
+
+        // Second RemoteViews canRecycle is true, but reapply throws
+        val fallbackView = View(mContext)
+        val updatedRemoteViews = mock(RemoteViews::class.java)
+        whenever(updatedRemoteViews.canRecycleView(initialView)).thenReturn(true)
+        whenever(updatedRemoteViews.reapply(any(), any(), any()))
+            .thenThrow(RuntimeException("Reapply failed"))
+        whenever(updatedRemoteViews.apply(any(), any(), any())).thenReturn(fallbackView)
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val secondCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), eq(clientInfo), secondCaptor.capture())
+        secondCaptor.allValues.last().onReceiveRemoteViews(updatedRemoteViews)
+        executor.runAllReady()
+
+        // Verify fallback to apply succeeded and session is still active
+        verify(updatedRemoteViews).apply(any(), any(), any())
+        assertThat(service.activeSessions.size).isEqualTo(1)
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(fallbackView)
     }
 
     private fun createCustomView(

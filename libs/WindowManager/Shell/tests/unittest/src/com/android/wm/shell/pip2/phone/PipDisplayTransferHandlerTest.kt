@@ -75,6 +75,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.anyFloat
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
@@ -144,9 +146,10 @@ class PipDisplayTransferHandlerTest : ShellTestCase() {
         whenever(mockFactory.transaction).thenReturn(mockTransaction)
         whenever(mockPipBoundsState.bounds).thenReturn(mockBounds)
         whenever(mockPipBoundsAlgorithm.snapAlgorithm).thenReturn(mockPipSnapAlgorithm)
-        whenever(mockPipSnapAlgorithm.getSnapFraction(any(), any(), any())).thenReturn(0.5f)
+        whenever(mockPipSnapAlgorithm.getSnapFraction(any(), anyOrNull(), anyInt())).thenReturn(0.5f)
         whenever(mockPipBoundsState.minSize).thenReturn(MIN_SIZE)
         whenever(mockPipBoundsState.maxSize).thenReturn(MAX_SIZE)
+        whenever(mockPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(false)
         whenever(mockPipTransitionState.pipTaskInfo).thenReturn(PIP_TASK)
         whenever(
                 mockSurfaceTransactionHelper.setPipTransformations(
@@ -219,12 +222,82 @@ class PipDisplayTransferHandlerTest : ShellTestCase() {
         verify(mockPipDisplayLayoutState).displayId = eq(TARGET_DISPLAY_ID)
         verify(mockPipDisplayLayoutState).displayLayout =
             eq(displayLayouts.get(TARGET_DISPLAY_ID))!!
-        verify(mockPipBoundsAlgorithm)
-            .snapToMovementBoundsEdge(
-                eq(DESTINATION_BOUNDS),
-                eq(displayLayouts.get(TARGET_DISPLAY_ID)),
-            )
+        verify(mockPipSnapAlgorithm).applySnapFraction(
+            eq(DESTINATION_BOUNDS),
+            anyOrNull(),
+            eq(0.5f),
+            anyInt(),
+            anyInt(),
+            anyOrNull(),
+            anyOrNull(),
+        )
         verify(mockPipTransitionState).setState(eq(SCHEDULED_BOUNDS_CHANGE), any())
+    }
+
+    @Test
+    fun scheduleMovePipToDisplay_notUserResized_usesNormalBounds() {
+        val normalBounds = Rect(0, 0, 150, 250)
+        whenever(mockPipBoundsState.hasUserResizedPip()).thenReturn(false)
+        whenever(mockPipBoundsAlgorithm.normalBounds).thenReturn(normalBounds)
+
+        pipDisplayTransferHandler.scheduleMovePipToDisplay(
+            ORIGIN_DISPLAY_ID,
+            TARGET_DISPLAY_ID,
+            DESTINATION_BOUNDS,
+        )
+
+        verify(mockPipSnapAlgorithm).applySnapFraction(
+            eq(normalBounds),
+            anyOrNull(),
+            eq(0.5f),
+            anyInt(),
+            anyInt(),
+            anyOrNull(),
+            anyOrNull(),
+        )
+    }
+
+    @Test
+    fun scheduleMovePipToDisplay_userResized_scalesBoundsWithDisplay() {
+        val expectedScaledBounds = Rect(0, 0, 240, 320)
+        whenever(mockPipBoundsState.hasUserResizedPip()).thenReturn(true)
+        whenever(mockPipBoundsState.boundsScale).thenReturn(0.8f)
+
+        pipDisplayTransferHandler.scheduleMovePipToDisplay(
+            ORIGIN_DISPLAY_ID,
+            TARGET_DISPLAY_ID,
+            DESTINATION_BOUNDS,
+        )
+
+        verify(mockPipSnapAlgorithm).applySnapFraction(
+            eq(expectedScaledBounds),
+            anyOrNull(),
+            eq(0.5f),
+            anyInt(),
+            anyInt(),
+            anyOrNull(),
+            anyOrNull(),
+        )
+    }
+
+    @Test
+    fun scheduleMovePipToDisplay_freeFloating_centersAndSnapsBounds() {
+        val dropBounds = Rect(100, 100, 700, 700)
+        val normalBounds = Rect(0, 0, 200, 200)
+        val expectedCenteredBounds = Rect(300, 300, 500, 500)
+        whenever(mockPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(true)
+        whenever(mockPipBoundsState.hasUserResizedPip()).thenReturn(false)
+        whenever(mockPipBoundsAlgorithm.normalBounds).thenReturn(normalBounds)
+
+        pipDisplayTransferHandler.scheduleMovePipToDisplay(
+            ORIGIN_DISPLAY_ID,
+            TARGET_DISPLAY_ID,
+            dropBounds,
+        )
+
+        verify(mockPipBoundsAlgorithm).snapToMovementBoundsEdge(eq(expectedCenteredBounds))
+        verify(mockPipSnapAlgorithm, never())
+            .applySnapFraction(any(), anyOrNull(), anyFloat(), anyInt(), anyInt(), anyOrNull(), anyOrNull())
     }
 
     @Test

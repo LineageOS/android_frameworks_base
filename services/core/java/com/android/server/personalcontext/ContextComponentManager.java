@@ -569,6 +569,7 @@ public class ContextComponentManager
         fout.write("=".repeat(name.length()) + "\n");
         for (Component component : components) {
             fout.write("  " + component.toString() + "\n");
+            component.dump(fout, "    ");
         }
         fout.write(TextUtils.formatSimple("  (%s configured components)\n", components.size()));
         fout.write("\n");

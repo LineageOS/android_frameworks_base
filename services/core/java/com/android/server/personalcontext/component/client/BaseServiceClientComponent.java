@@ -18,6 +18,7 @@ package com.android.server.personalcontext.component.client;
 import static android.service.personalcontext.Flags.debounceComponentServiceUnbind;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.app.personalcontext.IOpCallback;
 import android.content.ComponentName;
@@ -43,12 +44,16 @@ import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Component;
 
+import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+
 /**
  * Base class for component service clients.
  *
@@ -85,6 +90,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     private final Handler mHandler;
 
     private final List<IOpCallback> mActiveScopedCallbacks = new ArrayList<>();
+    private final Map<UUID, OpCallback> mActiveKeepAlives = new ConcurrentHashMap<>();
 
     private final OperatingModeProvider mOperatingModeProvider;
     private final Injector mInjector;
@@ -179,6 +185,43 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         }
 
         return callback;
+    }
+
+    /**
+     * Acquires a long-lived keep-alive lease on the service client for a given client ID, keeping
+     * the service bound until the lease is closed.
+     */
+    public AutoCloseable acquireKeepAliveLease(@NonNull UUID clientId) {
+        final OpCallback callback = new OpCallback(this);
+        mActiveKeepAlives.put(clientId, callback);
+        mExecutor.execute(() -> {
+            // If service not already started, start it.
+            start();
+            // Callbacks in mActiveScopedCallbacks keep service from being unbound after calls.
+            mActiveScopedCallbacks.add(callback);
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+                Trace.asyncTraceBegin(
+                        Trace.TRACE_TAG_SYSTEM_SERVER,
+                        TAG + ":" + getComponentName().getShortClassName(),
+                        System.identityHashCode(callback));
+            }
+        });
+        return () -> {
+            mActiveKeepAlives.remove(clientId, callback);
+            try {
+                callback.signalCompletion();
+            } catch (RemoteException ignored) {
+            }
+        };
+    }
+
+    @Override
+    public void dump(@NonNull PrintWriter fout, @NonNull String prefix) {
+        for (UUID clientId : mActiveKeepAlives.keySet()) {
+            fout.write(
+                    TextUtils.formatSimple(
+                            "%s- Active keep-alive lease (clientId: %s)\n", prefix, clientId));
+        }
     }
 
     private void completeCall(OpCallback callback) {
@@ -344,6 +387,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         });
     }
 
+    /**
+     * Returns true if this service client should allow the bound service to launch background
+     * activities. Defaults to true.
+     */
+    protected boolean allowBackgroundActivityStarts() {
+        return true;
+    }
+
     protected final void start() {
         mExecutor.execute(() -> {
             if (mBindingStarted) return;
@@ -358,7 +409,9 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 final boolean bound = mContext.bindServiceAsUser(
                         mServiceIntent,
                         mServiceConnection,
-                        Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
+                        Context.BIND_AUTO_CREATE
+                                | (allowBackgroundActivityStarts()
+                                        ? Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS : 0),
                         mUserHandle);
                 if (bound && Flags.clientMemoryLeakFix()) {
                     // Start a timeout between binding and connection to prevent a service ANR from
@@ -440,6 +493,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         cancelBindingTimeout();
         if (force) {
             cancelPendingUnbind();
+            mActiveKeepAlives.clear();
 
             for (IOpCallback callback : mActiveScopedCallbacks) {
                 if (callback instanceof OpCallback) {

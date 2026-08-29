@@ -17,7 +17,6 @@
 package com.android.systemui.agenticon.ui.composable
 
 import android.graphics.drawable.AnimationDrawable
-import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -27,6 +26,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.isElement
@@ -36,6 +36,7 @@ import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.createPendingIntent
+import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.FakeImageLoader
@@ -150,49 +151,60 @@ class IconSceneTest : SysuiTestCase() {
         }
         composeTestRule.waitForIdle()
 
-        // For static icon, it is called immediately
+        // For static icon, it is called immediately.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }
 
     @Test
-    fun icon_animatedIcon_onIconAnimatedCalledAfterAnimationFinished() = kosmos.runTest {
-        val fakeAnimatableImageLoader = FakeImageLoader(AnimationDrawable())
-        iconSceneInteractor = fakeIconSceneInteractor
-        fakeIconSceneInteractor.icon = defaultAgentIcon
-        fakeIconSceneInteractor.shouldPlayAnimation = true
+    fun icon_animationDrawable_shouldLoopAnimationFalse_onIconAnimatedCalledAfterAnimationFinished() =
+        kosmos.runTest {
+            val animationDrawable =
+                AnimationDrawable().apply {
+                    addFrame(android.graphics.Color.RED.toDrawable(), 500)
+                    addFrame(android.graphics.Color.BLUE.toDrawable(), 500)
+                    isOneShot = true
+                }
+            val fakeAnimatableImageLoader = FakeImageLoader(animationDrawable)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = false
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            composeTestRule.setContent {
+                Box(Modifier.size(100.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = fakeAnimatableImageLoader,
+                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = agentIconViewModel,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
             }
+
+            composeTestRule.runOnUiThread {
+                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+            }
+            composeTestRule.waitForIdle()
+
+            // Initially, animation is running, so it shouldn't be completed yet.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Advance midway through animation (500 ms) - still not completed.
+            composeTestRule.mainClock.advanceTimeBy(500)
+            composeTestRule.waitForIdle()
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Advance past animation duration (500 + 501ms > 1000ms) - completed.
+            composeTestRule.mainClock.advanceTimeBy(501)
+            composeTestRule.waitForIdle()
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
         }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
-
-        // Initially, animation is running, so it shouldn't be completed yet
-        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
-
-        // Advance past maximum animation duration (3000 ms)
-        composeTestRule.mainClock.advanceTimeBy(4000)
-        composeTestRule.waitForIdle()
-
-        // Now it should be completed
-        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
-    }
 
     @Test
     fun icon_animatedIcon_hasAnimatedOnce_doesNotAnimateAgain() = kosmos.runTest {
@@ -200,7 +212,7 @@ class IconSceneTest : SysuiTestCase() {
         iconSceneInteractor = fakeIconSceneInteractor
         fakeIconSceneInteractor.icon = defaultAgentIcon
         fakeIconSceneInteractor.shouldPlayAnimation = true
-        fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon) // Already animated once
+        fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon) // Already animated once.
 
         composeTestRule.setContent {
             Box(Modifier.size(100.dp, 100.dp)) {
@@ -224,7 +236,7 @@ class IconSceneTest : SysuiTestCase() {
         }
         composeTestRule.waitForIdle()
 
-        // It should remain true
+        // It should remain true.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }
 
@@ -267,8 +279,8 @@ class IconSceneTest : SysuiTestCase() {
     fun icon_animationDrawable_hasAnimatedOnce_selectsLastFrame() = kosmos.runTest {
         val animationDrawable =
             AnimationDrawable().apply {
-                addFrame(ColorDrawable(android.graphics.Color.RED), 100)
-                addFrame(ColorDrawable(android.graphics.Color.BLUE), 100)
+                addFrame(android.graphics.Color.RED.toDrawable(), 100)
+                addFrame(android.graphics.Color.BLUE.toDrawable(), 100)
                 isOneShot = true
             }
         val fakeAnimatableImageLoader = FakeImageLoader(animationDrawable)
@@ -300,5 +312,272 @@ class IconSceneTest : SysuiTestCase() {
         composeTestRule.waitForIdle()
 
         assertThat(animationDrawable.currentIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun icon_loopingIcon_onIconAnimatedCalledAfterLoopingDurationFinished() = kosmos.runTest {
+        val animationDrawable =
+            AnimationDrawable().apply {
+                addFrame(android.graphics.Color.RED.toDrawable(), 500)
+                addFrame(android.graphics.Color.BLUE.toDrawable(), 500)
+            }
+        val fakeAnimatableImageLoader = FakeImageLoader(animationDrawable)
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+
+        composeTestRule.setContent {
+            Box(Modifier.size(100.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = fakeAnimatableImageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+        }
+        composeTestRule.waitForIdle()
+
+        // Initially, animation is running, so it shouldn't be completed yet.
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+        // Advance past single loop duration (4_000 ms), looping icon should still be animating.
+        composeTestRule.mainClock.advanceTimeBy(4_000)
+        composeTestRule.waitForIdle()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+        // Advance past total looping duration (60_000 ms).
+        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
+        composeTestRule.waitForIdle()
+
+        // Now it should be completed.
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
+    @Test
+    fun icon_loopingIcon_hasAnimatedOnce_stillAnimates() = kosmos.runTest {
+        val testDrawable = TestAnimatableDrawable()
+        val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+        fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon)
+
+        composeTestRule.setContent {
+            Box(Modifier.size(100.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = fakeAnimatableImageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+        }
+        composeTestRule.waitForIdle()
+
+        // When looping is true, starting again does not immediately stop/jump to last frame.
+        assertThat(testDrawable.startCalled).isTrue()
+        assertThat(testDrawable.stopCalled).isFalse()
+    }
+
+    @Test
+    fun icon_animatedVectorDrawable_shouldLoopAnimationFalse_onIconAnimatedCalledAfterAnimationFinished() =
+        kosmos.runTest {
+            val fakeAvd = FakeAnimatedVectorDrawable(fakeTotalDuration = 2000L)
+            val fakeAvdImageLoader = FakeImageLoader(fakeAvd)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = false
+
+            composeTestRule.setContent {
+                Box(Modifier.size(100.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = fakeAvdImageLoader,
+                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = agentIconViewModel,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
+            }
+
+            composeTestRule.runOnUiThread {
+                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+            }
+            composeTestRule.waitForIdle()
+
+            // Initially not completed.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // The icon is only marked as having animated once after the minimum animation
+            // duration for icons, which is 3s, irrespective of this icon having an animation
+            // duration of 2s.
+            composeTestRule.mainClock.advanceTimeBy(
+                AgentIconConfig.Icon.maxSingleLoopAnimationDuration.inWholeMilliseconds + 1
+            )
+            composeTestRule.waitForIdle()
+
+            // Completed after animation end.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+        }
+
+    @Test
+    fun icon_animatedVectorDrawable_looping_continuesAnimatingPastCycleDuration() = kosmos.runTest {
+        val fakeAvd = FakeAnimatedVectorDrawable(fakeTotalDuration = 4000L)
+        val fakeAvdImageLoader = FakeImageLoader(fakeAvd)
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+
+        composeTestRule.setContent {
+            Box(Modifier.size(100.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = fakeAvdImageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+        }
+        composeTestRule.waitForIdle()
+
+        // Advance past single loop duration (4000ms).
+        composeTestRule.mainClock.advanceTimeBy(4_000)
+        composeTestRule.waitForIdle()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+        // Advance past total looping duration (60s).
+        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
+        composeTestRule.waitForIdle()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
+    @Test
+    fun icon_animatable_shouldLoopAnimationFalse_onIconAnimatedCalledAfterAnimationFinished() =
+        kosmos.runTest {
+            val testDrawable = TestAnimatableDrawable()
+            val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = false
+
+            composeTestRule.setContent {
+                Box(Modifier.size(100.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = fakeAnimatableImageLoader,
+                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = agentIconViewModel,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
+            }
+
+            composeTestRule.runOnUiThread {
+                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+            }
+            composeTestRule.waitForIdle()
+
+            // Initially not completed.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Advance midway through animation (1500 ms) - still not completed.
+            composeTestRule.mainClock.advanceTimeBy(1_500)
+            composeTestRule.waitForIdle()
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Advance past animation duration (1500 + 2000ms > 3000 ms) - completed.
+            composeTestRule.mainClock.advanceTimeBy(
+                AgentIconConfig.Icon.maxSingleLoopAnimationDuration.inWholeMilliseconds - 1_000
+            )
+            composeTestRule.waitForIdle()
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+        }
+
+    @Test
+    fun icon_animatable_looping_continuesAnimatingPastCycleDuration() = kosmos.runTest {
+        val testDrawable = TestAnimatableDrawable()
+        val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+
+        composeTestRule.setContent {
+            Box(Modifier.size(100.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = fakeAnimatableImageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+        }
+        composeTestRule.waitForIdle()
+
+        // Advance past single loop duration (4000ms).
+        composeTestRule.mainClock.advanceTimeBy(4_000)
+        composeTestRule.waitForIdle()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+        // Advance past total looping duration (60s).
+        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
+        composeTestRule.waitForIdle()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }
 }

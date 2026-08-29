@@ -132,6 +132,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.attributionCallback).isNotNull()
         event.attributionCallback?.invoke()
         verify(bridgeCallback).onWhisperLongClicked()
+
+        // Verify onWhisperDismissed is called when publishContextualEvent finishes
+        verify(bridgeCallback).onWhisperDismissed()
     }
 
     @Test
@@ -485,4 +488,60 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
 
         verify(agentIconInteractor, never()).publishContextualEvent(any())
     }
+
+    @Test
+    fun dismissWhisper_whenAutofillWhisperActive_callsAgentIconInteractorDismissWhisper() =
+        kosmos.runTest {
+            whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+                kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+            }
+
+            val binder = underTest.onBind(null) as IScreenWhisperBridge
+            val title = "Test Remote Autofill Title"
+            val displayDetails = InsightDisplayDetails.Builder(title).build()
+            val displayInsight = DisplayInsight.Builder(displayDetails).build()
+            val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
+            val wrapper = ContextInsightWrapper(autofillInsight)
+
+            binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
+            kosmos.testScope.runCurrent()
+
+            binder.dismissWhisper()
+            kosmos.testScope.runCurrent()
+
+            verify(agentIconInteractor).dismissWhisper("conversationExit")
+        }
+
+    @Test
+    fun dismissWhisper_whenScreenWhisperActive_doesNotCallAgentIconInteractorDismissWhisper() =
+        kosmos.runTest {
+            whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+                kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+            }
+
+            val binder = underTest.onBind(null) as IScreenWhisperBridge
+            val title = "Test Whisper Title"
+            val displayDetails = InsightDisplayDetails.Builder(title).build()
+            val promptInsight = PromptInsight.Builder(displayDetails).build()
+            val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+            val wrapper = ContextInsightWrapper(whisperInsight)
+
+            binder.showWhisper(wrapper, ActivityTaskManager.INVALID_TASK_ID, bridgeCallback)
+            kosmos.testScope.runCurrent()
+
+            binder.dismissWhisper()
+            kosmos.testScope.runCurrent()
+
+            verify(agentIconInteractor, never()).dismissWhisper(any())
+        }
+
+    @Test
+    fun dismissWhisper_whenWhisperNotActive_doesNotCallAgentIconInteractorDismissWhisper() =
+        kosmos.runTest {
+            val binder = underTest.onBind(null) as IScreenWhisperBridge
+            binder.dismissWhisper()
+            kosmos.testScope.runCurrent()
+
+            verify(agentIconInteractor, never()).dismissWhisper(any())
+        }
 }

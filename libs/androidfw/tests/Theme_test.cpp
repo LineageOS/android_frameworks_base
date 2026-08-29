@@ -410,4 +410,85 @@ TEST_F(ThemeTest, CopyNonReferencesWhenPackagesDiffer) {
   EXPECT_EQ(0, value->cookie);
 }
 
+// Calling GetAttribute with a hint should have an identical result as without
+// the hint, even if the hint is bogus or out of order. It is purely an
+// optimization.
+static void ExpectSameWithHint(Theme* theme, uint32_t attr, size_t* hint) {
+  auto with = theme->GetAttribute(attr, hint);
+  auto without = theme->GetAttribute(attr);
+  ASSERT_EQ(without.has_value(), with.has_value()) << "attr " << attr;
+  if (without.has_value()) {
+    EXPECT_EQ(without->type, with->type) << "attr " << attr;
+    EXPECT_EQ(without->data, with->data) << "attr " << attr;
+  }
+}
+
+TEST_F(ThemeTest, GetAttributeCursorAdvancesOnAscendingLookups) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({style_assets_});
+  std::unique_ptr<Theme> theme = assetmanager.NewTheme();
+  ASSERT_TRUE(theme->ApplyStyle(app::R::style::StyleTwo).has_value());
+
+  size_t hint = 0, previous = 0;
+  for (uint32_t attr : {app::R::attr::attr_one, app::R::attr::attr_two, app::R::attr::attr_three,
+                        app::R::attr::attr_five, app::R::attr::attr_indirect}) {
+    ExpectSameWithHint(theme.get(), attr, &hint);
+    EXPECT_GE(hint, previous) << "cursor went backwards at attr " << attr;
+    previous = hint;
+  }
+  EXPECT_GT(hint, 0u) << "cursor never moved";
+}
+
+TEST_F(ThemeTest, GetAttributeCursorAdvances) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({style_assets_});
+  std::unique_ptr<Theme> theme = assetmanager.NewTheme();
+  ASSERT_TRUE(theme->ApplyStyle(app::R::style::StyleTwo).has_value());
+
+  ASSERT_FALSE(theme->GetAttribute(app::R::attr::attr_four));
+  ASSERT_FALSE(theme->GetAttribute(app::R::attr::attr_six));
+
+  // Ascending but with two gaps. The cursor should never go backwards.
+  size_t hint = 0, previous = 0;
+  for (uint32_t attr : {app::R::attr::attr_one, app::R::attr::attr_two, app::R::attr::attr_three,
+                        app::R::attr::attr_four, app::R::attr::attr_five,
+                        app::R::attr::attr_indirect, app::R::attr::attr_six}) {
+    ExpectSameWithHint(theme.get(), attr, &hint);
+    EXPECT_GE(hint, previous) << "cursor went backwards at attr " << attr;
+    previous = hint;
+  }
+  EXPECT_GT(hint, 0u) << "cursor never moved";
+}
+
+TEST_F(ThemeTest, GetAttributeCursorResetsOnDescendingLookups) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({style_assets_});
+  std::unique_ptr<Theme> theme = assetmanager.NewTheme();
+  ASSERT_TRUE(theme->ApplyStyle(app::R::style::StyleTwo).has_value());
+
+  // Check that if the cursor hint is past the res id, it falls back to a
+  // regular binary search.
+  size_t hint = 0;
+  for (uint32_t attr : {app::R::attr::attr_indirect, app::R::attr::attr_five,
+                        app::R::attr::attr_three, app::R::attr::attr_two,
+                        app::R::attr::attr_one}) {
+    ExpectSameWithHint(theme.get(), attr, &hint);
+  }
+}
+
+TEST_F(ThemeTest, GetAttributeIgnoresBadHint) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({style_assets_});
+  std::unique_ptr<Theme> theme = assetmanager.NewTheme();
+  ASSERT_TRUE(theme->ApplyStyle(app::R::style::StyleTwo).has_value());
+
+  // Bogus cursors.
+  for (uint32_t attr : {app::R::attr::attr_one, app::R::attr::attr_indirect}) {
+    for (size_t bad : {size_t{1}, size_t{3}, size_t{99999}, SIZE_MAX}) {
+      size_t hint = bad;
+      ExpectSameWithHint(theme.get(), attr, &hint);
+    }
+  }
+}
+
 }  // namespace android

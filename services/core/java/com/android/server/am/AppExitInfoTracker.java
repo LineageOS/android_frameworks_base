@@ -41,6 +41,7 @@ import static com.android.server.am.ActivityManagerUtils.getDefiningUidOrFallbac
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
@@ -175,6 +176,15 @@ public final class AppExitInfoTracker {
      * Not lock is needed.
      */
     private int mAppExitInfoHistoryListSize;
+
+    void addIsolatedUid(int isolatedUid, int appUid) {
+        mIsolatedUidRecords.addIsolatedUid(isolatedUid, appUid);
+    }
+
+    @VisibleForTesting
+    Integer getUidByIsolatedUid(int isolatedUid) {
+        return mIsolatedUidRecords.getUidByIsolatedUid(isolatedUid);
+    }
 
     /*
      * PackageName/uid -> [pid/info, ...] holder, the uid here is the package uid.
@@ -1103,11 +1113,15 @@ public final class AppExitInfoTracker {
                 .endNested()
                 .endProto()
                 .emit();
+        final int procState = mService != null
+                ? mService.mProcessStateInfoMap.getProcessStateForActiveOrRecentlyExitedProcess(
+                        info.getPid(), info.getRealUid())
+                : ActivityManager.PROCESS_STATE_NONEXISTENT;
         FrameworkStatsLog.write(FrameworkStatsLog.APP_PROCESS_DIED,
                 info.getPackageUid(), info.getProcessName(), info.getReason(),
                 info.getSubReason(), info.getImportance(), (int) info.getPss(),
                 (int) info.getRss(), info.hasForegroundServices(), info.getStatus(),
-                info.getPid());
+                info.getPid(), ActivityManager.processStateAmToProto(procState));
     }
 
     @GuardedBy("mLock")
@@ -1790,7 +1804,6 @@ public final class AppExitInfoTracker {
             }
         }
 
-        @GuardedBy("mLock")
         Integer getUidByIsolatedUid(int isolatedUid) {
             if (UserHandle.isIsolated(isolatedUid)) {
                 synchronized (mLock) {

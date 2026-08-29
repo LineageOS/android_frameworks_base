@@ -447,6 +447,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(desktopAnimationConfiguration.getToDesktopDuration(anyInt()))
             .thenReturn(TO_DESKTOP_ANIM_DURATION.toLong())
         whenever(bubbleFeatureConfig.areAppBubblesSupported()).thenReturn(true)
+        whenever(userManager.isUserRunning(anyInt())).thenReturn(true)
 
         userRepositories =
             DesktopUserRepositories(
