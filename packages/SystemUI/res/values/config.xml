@@ -1334,4 +1334,7 @@
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
          permission for CUSTOMIZE_SYSTEM_UI. This allows access to the keyguard preview. -->
     <string-array name="config_customize_sysui_known_signers" translatable="false" />
+
+    <!-- The package name authorized to publish origin hints for remote app autofill actions. -->
+    <string name="config_autofillRemoteAppOriginPackage" translatable="false">android</string>
 </resources>

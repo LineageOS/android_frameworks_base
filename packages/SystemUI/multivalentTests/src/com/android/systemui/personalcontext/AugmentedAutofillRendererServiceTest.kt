@@ -66,7 +66,14 @@ class AugmentedAutofillRendererServiceTest : SysuiTestCase() {
     private val kosmos = testKosmos()
 
     private val autofillRemoteAppRenderer: AutofillRemoteAppRenderer by lazy {
-        with(kosmos) { AutofillRemoteAppRenderer(autofillManager = autofillManager) }
+        with(kosmos) {
+            AutofillRemoteAppRenderer(
+                context = applicationContext,
+                packageManager = applicationContext.packageManager,
+                autofillManager = autofillManager,
+                voiceInteractionService = null,
+            )
+        }
     }
 
     private val underTest: AutofillRendererService by lazy {

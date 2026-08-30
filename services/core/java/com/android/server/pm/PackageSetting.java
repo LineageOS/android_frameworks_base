@@ -425,7 +425,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      */
     public PackageSetting setFirstInstallTimeFromReplaced(PackageStateInternal replacedPkgSetting,
             int[] userIds) {
-        for (int userId = 0; userId < userIds.length; userId++) {
+        for (int userId : userIds) {
             final long previousFirstInstallTime =
                     replacedPkgSetting.getUserStateOrDefault(userId).getFirstInstallTimeMillis();
             if (previousFirstInstallTime != 0) {
