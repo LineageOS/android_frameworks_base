@@ -16,7 +16,6 @@
 
 package com.android.server.theming;
 
-import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER;
 import static android.content.theming.FieldColorSource.VALUE_PRESET;
 
@@ -474,14 +473,9 @@ public class ThemeSettingsManager {
                 if (!seeds.isEmpty()) {
                     seedColors.addAll(seeds);
                 } else {
-                    if (earlyWallpaperColorsCaching()) {
-                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
-                                + "Wallpaper color missing, leaving empty.");
-                    } else {
-                        legacyPrimary = mConfig.hardcodedFallback().seedColors().getFirst();
-                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
-                                + "Wallpaper color missing, using fallback.");
-                    }
+                    Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
+                            + "Wallpaper color missing, leaving empty.");
+
                 }
             }
 

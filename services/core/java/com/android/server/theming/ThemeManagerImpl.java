@@ -16,7 +16,6 @@
 
 package com.android.server.theming;
 
-import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.content.res.Flags.keepThemeSettingsNullOnBoot;
 
 import android.Manifest;
@@ -406,11 +405,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         ThemeSettings savedSettings = mThemeSettingsManager.getSettings(userId,
                 mContext.getContentResolver());
         if (savedSettings != null) {
-            if (earlyWallpaperColorsCaching()) {
-                return savedSettings.isWallpaperSeed();
-            } else {
-                return false;
-            }
+            return savedSettings.isWallpaperSeed();
         }
 
         ThemeSettings settings = mThemeSettingsManager.createDefaultThemeSettings(userId);
@@ -621,31 +616,21 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         boolean isSetup = android.provider.Settings.Secure.getIntForUser(resolver,
                 android.provider.Settings.Secure.USER_SETUP_COMPLETE, 0, userId) == 1;
 
-        if (earlyWallpaperColorsCaching()) {
-            if (userSettings == null) {
-                if (isSetup) {
-                    userSettings = ThemeSettings.builder()
-                            .tonalSpot()
-                            .buildFromWallpaper();
-                    Slog.d(TAG, "onUserStart: user " + userId
-                            + " is setup, creating default wallpaper settings = " + userSettings);
-                } else {
-                    userSettings = mThemeSettingsManager.createDefaultThemeSettings(userId);
-                    Slog.d(TAG, "onUserStart: user " + userId
-                            + " is not setup, creating device default settings = " + userSettings);
-                }
-                if (!keepThemeSettingsNullOnBoot()) {
-                    mThemeSettingsManager.setSettings(userId, resolver, userSettings);
-                    Slog.d(TAG, "onUserStart: persisted default settings for user " + userId);
-                }
-            }
-        } else {
-            if (userSettings == null) {
+        if (userSettings == null) {
+            if (isSetup) {
+                userSettings = ThemeSettings.builder()
+                        .tonalSpot()
+                        .buildFromWallpaper();
+                Slog.d(TAG, "onUserStart: user " + userId
+                        + " is setup, creating default wallpaper settings = " + userSettings);
+            } else {
                 userSettings = mThemeSettingsManager.createDefaultThemeSettings(userId);
-                if (!keepThemeSettingsNullOnBoot()) {
-                    mThemeSettingsManager.setSettings(userId, resolver, userSettings);
-                    Slog.d(TAG, "onUserStart: persisted default settings for user " + userId);
-                }
+                Slog.d(TAG, "onUserStart: user " + userId
+                        + " is not setup, creating device default settings = " + userSettings);
+            }
+            if (!keepThemeSettingsNullOnBoot()) {
+                mThemeSettingsManager.setSettings(userId, resolver, userSettings);
+                Slog.d(TAG, "onUserStart: persisted default settings for user " + userId);
             }
         }
 
@@ -782,19 +767,14 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         } else {
             int requiredSeeds = ThemeStyle.getRequiredSeedCount(userSettings.themeStyle());
             List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
-            if (earlyWallpaperColorsCaching()) {
-                if (!wallpaperSeeds.isEmpty()) {
-                    return wallpaperSeeds.stream().map(Color::toArgb).toList();
-                } else if (!userSettings.seedColors().isEmpty()) {
-                    return userSettings.seedColors().stream().map(Color::toArgb).toList();
-                } else {
-                    return mThemeSettingsManager.createDefaultThemeSettings(userId)
-                            .seedColors().stream().map(Color::toArgb).toList();
-                }
+
+            if (!wallpaperSeeds.isEmpty()) {
+                return wallpaperSeeds.stream().map(Color::toArgb).toList();
+            } else if (!userSettings.seedColors().isEmpty()) {
+                return userSettings.seedColors().stream().map(Color::toArgb).toList();
             } else {
-                return !wallpaperSeeds.isEmpty()
-                        ? wallpaperSeeds.stream().map(Color::toArgb).toList()
-                        : userSettings.seedColors().stream().map(Color::toArgb).toList();
+                return mThemeSettingsManager.createDefaultThemeSettings(userId)
+                        .seedColors().stream().map(Color::toArgb).toList();
             }
         }
     }
