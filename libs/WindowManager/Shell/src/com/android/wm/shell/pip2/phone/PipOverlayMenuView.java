@@ -28,6 +28,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -41,6 +42,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
@@ -300,6 +302,8 @@ public class PipOverlayMenuView extends FrameLayout {
         final LayoutInflater inflater = LayoutInflater.from(getContext());
         final int actionSize =
                 getResources().getDimensionPixelSize(R.dimen.pip_action_size);
+        final int iconInnerSize =
+                getResources().getDimensionPixelSize(R.dimen.pip_action_inner_size);
 
         // Remove extra views if any
         while (mSecondaryActionsContainer.getChildCount() > secondaryActions.size()) {
@@ -321,11 +325,29 @@ public class PipOverlayMenuView extends FrameLayout {
                     (PipMenuActionView) mSecondaryActionsContainer.getChildAt(i);
 
             actionView.setVisibility(View.VISIBLE);
-            actionView.setCustomCloseBackgroundVisibility(View.VISIBLE);
-            android.widget.ImageView bg = actionView.findViewById(R.id.custom_close_bg);
-            if (bg != null) {
-                bg.setImageTintList(ColorStateList.valueOf(0x33FFFFFF));
+            actionView.setCustomCloseBackgroundVisibility(View.GONE);
+
+            // Clear any elevation or outline provider from actionView itself
+            actionView.setElevation(0f);
+            actionView.setOutlineProvider(null);
+            actionView.setClipToOutline(false);
+
+            // Clear any elevation or outline provider from the inner iconView as well
+            ImageView iconView = actionView.findViewById(R.id.image);
+            if (iconView != null) {
+                iconView.setElevation(0f);
+                iconView.setOutlineProvider(null);
+                iconView.setClipToOutline(false);
+
+                // Set layout params to actionSize to prevent shadow clipping
+                ViewGroup.LayoutParams lpIcon = iconView.getLayoutParams();
+                if (lpIcon != null) {
+                    lpIcon.width = actionSize;
+                    lpIcon.height = actionSize;
+                    iconView.setLayoutParams(lpIcon);
+                }
             }
+
             actionView.setContentDescription(action.getContentDescription());
             actionView.setEnabled(action.isEnabled());
             actionView.setAlpha(action.isEnabled() ? 1f : 0.54f);
@@ -339,14 +361,21 @@ public class PipOverlayMenuView extends FrameLayout {
                         }
                     });
 
-            // Load the icon and tint it with Color.WHITE to ensure static white rendering
+            // Load the icon and tint it with Color.WHITE to ensure static white rendering,
+            // then wrap with a high-contrast outline to meet the GAR accessibility standard
             action.getIcon()
                     .loadDrawableAsync(
                             mContextForUser,
                             d -> {
                                 if (d != null) {
                                     d.setTint(Color.WHITE);
-                                    actionView.setImageDrawable(d);
+                                    int outlineColor = mContextForUser.getColor(
+                                            R.color.pip_overlay_action_outline_color);
+                                    actionView.setImageDrawable(new OutlinedIconDrawable(
+                                            d,
+                                            getResources().getDisplayMetrics().density,
+                                            iconInnerSize,
+                                            outlineColor));
                                 }
                             },
                             mMainHandler);
@@ -447,6 +476,81 @@ public class PipOverlayMenuView extends FrameLayout {
         @Override
         public void setTintList(@Nullable ColorStateList tint) {
             // Overridden to do nothing, preventing Button background tints from flooding the icon
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    private static class OutlinedIconDrawable extends Drawable {
+        private final Drawable mIcon;
+        private final float mDensity;
+        private final int mIconSize;
+        private final int mOutlineColor;
+
+        OutlinedIconDrawable(Drawable icon, float density, int iconSize, int outlineColor) {
+            mIcon = icon.mutate();
+            mDensity = density;
+            mIconSize = iconSize;
+            mOutlineColor = outlineColor;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            float cx = bounds.exactCenterX();
+            float cy = bounds.exactCenterY();
+
+            try {
+                int left = (int) (cx - mIconSize / 2f);
+                int top = (int) (cy - mIconSize / 2f);
+                mIcon.setBounds(left, top, left + mIconSize, top + mIconSize);
+
+                // 1. Draw the 8-directional outline directly to the target canvas
+                int alpha = Color.alpha(mOutlineColor);
+                mIcon.setColorFilter(mOutlineColor | 0xFF000000, PorterDuff.Mode.SRC_IN);
+                mIcon.setAlpha(alpha);
+
+                float d = 0.8f * mDensity;
+                for (float dx = -d; dx <= d; dx += d) {
+                    for (float dy = -d; dy <= d; dy += d) {
+                        if (dx == 0 && dy == 0) continue;
+                        canvas.save();
+                        canvas.translate(dx, dy);
+                        mIcon.draw(canvas);
+                        canvas.restore();
+                    }
+                }
+
+                // 2. Draw the white icon perfectly aligned on top
+                mIcon.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                mIcon.setAlpha(0xFF);
+                mIcon.draw(canvas);
+            } catch (Throwable t) {
+                // Unconditional fail-safe fallback to ensure the system NEVER crashes.
+                try {
+                    int left = (int) (cx - mIconSize / 2f);
+                    int top = (int) (cy - mIconSize / 2f);
+                    mIcon.setBounds(left, top, left + mIconSize, top + mIconSize);
+                    mIcon.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                    mIcon.setAlpha(0xFF);
+                    mIcon.draw(canvas);
+                } catch (Throwable ignore) {
+                    // Ignore completely if drawing fails entirely
+                }
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mIcon.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            // No-op
         }
 
         @Override

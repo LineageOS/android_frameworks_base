@@ -376,6 +376,14 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         assertTrue(
             (child2.layoutParams as android.widget.LinearLayout.LayoutParams).leftMargin == 0
         )
+
+        // Verify that the background is GONE (removed circle background)
+        val bg1 = child1.findViewById<View>(R.id.custom_close_bg)
+        val bg2 = child2.findViewById<View>(R.id.custom_close_bg)
+        assertNotNull(bg1)
+        assertNotNull(bg2)
+        assertTrue(bg1.visibility == View.GONE)
+        assertTrue(bg2.visibility == View.GONE)
     }
 
     @Test

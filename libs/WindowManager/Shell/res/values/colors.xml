@@ -37,6 +37,7 @@
 
     <!-- PiP -->
     <color name="pip_custom_close_bg">#D93025</color>
+    <color name="pip_overlay_action_outline_color">#202124</color>
 
     <!-- Compat controls UI -->
     <color name="compat_controls_background">@android:color/system_neutral1_800</color>
