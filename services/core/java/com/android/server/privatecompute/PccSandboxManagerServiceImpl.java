@@ -933,15 +933,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     String sessionIdsArg = getNextArg();
-                    int userId = mInjector.getCurrentUser();
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
-                        try {
-                            userId = Integer.parseInt(userIdArg);
-                        } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
-                            return -1;
-                        }
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
                     }
                     if (mEgressValidationHelper != null) {
                         String[] sessionIds = sessionIdsArg.split(",");
@@ -955,17 +949,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return -1;
                 }
                 case "clear-egress-reminder-state" -> {
-                    int userId;
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
-                        try {
-                            userId = Integer.parseInt(userIdArg);
-                        } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
-                            return -1;
-                        }
-                    } else {
-                        userId = mInjector.getCurrentUser();
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
                     }
                     if (mEgressReminderHandler != null) {
                         final long token = Binder.clearCallingIdentity();
@@ -986,17 +972,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     final String featureName = getNextArgRequired();
-                    int userId;
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
-                        try {
-                            userId = Integer.parseInt(userIdArg);
-                        } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
-                            return -1;
-                        }
-                    } else {
-                        userId = mInjector.getCurrentUser();
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
                     }
                     if (mEgressReminderHandler != null) {
                         final long token = Binder.clearCallingIdentity();
@@ -1019,17 +997,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
                     final String featureName = getNextArgRequired();
-                    int userId;
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
-                        try {
-                            userId = Integer.parseInt(userIdArg);
-                        } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
-                            return -1;
-                        }
-                    } else {
-                        userId = mInjector.getCurrentUser();
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
                     }
                     if (mEgressReminderHandler != null) {
                         final long token = Binder.clearCallingIdentity();
@@ -1073,17 +1043,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: Invalid timestamp format.");
                         return -1;
                     }
-                    int userId;
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
-                        try {
-                            userId = Integer.parseInt(userIdArg);
-                        } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
-                            return -1;
-                        }
-                    } else {
-                        userId = mInjector.getCurrentUser();
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
                     }
                     if (mEgressReminderHandler != null) {
                         final long token = Binder.clearCallingIdentity();
@@ -1112,6 +1074,24 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             Binder.restoreCallingIdentity(token);
                         }
                         pw.println("Triggered reminder evaluation");
+                        return 0;
+                    }
+                    pw.println("Error: EgressReminderHandler not ready or disabled");
+                    return -1;
+                }
+                case "simulate-user-present" -> {
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
+                    }
+                    if (mEgressReminderHandler != null) {
+                        final long token = Binder.clearCallingIdentity();
+                        try {
+                            mEgressReminderHandler.handleUserUnlocked(userId);
+                        } finally {
+                            Binder.restoreCallingIdentity(token);
+                        }
+                        pw.println("Simulated user present for user " + userId);
                         return 0;
                     }
                     pw.println("Error: EgressReminderHandler not ready or disabled");
@@ -1196,24 +1176,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         pw.println("Error: Egress validation is not enabled");
                         return -1;
                     }
-                    int userId = mInjector.getCurrentUser();
+                    final int userId = parseUserIdOrDefault(pw);
+                    if (userId == UserHandle.USER_NULL) {
+                        return -1;
+                    }
                     int count = 1;
-                    final String userIdArg = getNextArg();
-                    if (userIdArg != null) {
+                    final String countArg = getNextArg();
+                    if (countArg != null) {
                         try {
-                            userId = Integer.parseInt(userIdArg);
+                            count = Integer.parseInt(countArg);
                         } catch (NumberFormatException e) {
-                            pw.println("Error: Invalid userId format: " + userIdArg);
+                            pw.println("Error: Invalid count format: " + countArg);
                             return -1;
-                        }
-                        final String countArg = getNextArg();
-                        if (countArg != null) {
-                            try {
-                                count = Integer.parseInt(countArg);
-                            } catch (NumberFormatException e) {
-                                pw.println("Error: Invalid count format: " + countArg);
-                                return -1;
-                            }
                         }
                     }
                     if (mEgressValidationHelper != null) {
@@ -1235,6 +1209,20 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     return handleDefaultCommands(cmd);
                 }
             }
+        }
+
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
+        private int parseUserIdOrDefault(PrintWriter pw) {
+            final String userIdArg = getNextArg();
+            if (userIdArg != null) {
+                try {
+                    return Integer.parseInt(userIdArg);
+                } catch (NumberFormatException e) {
+                    pw.println("Error: Invalid userId format: " + userIdArg);
+                    return UserHandle.USER_NULL;
+                }
+            }
+            return mInjector.getCurrentUser();
         }
 
         private boolean checkCallerIsRootOrShell(PrintWriter pw) {
@@ -1289,6 +1277,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             pw.println("    Clear the egress reminder state in the database for the user.");
             pw.println("  run-reminder-evaluation");
             pw.println("    Force trigger evaluating the reminder database states.");
+            pw.println("  simulate-user-present [USER_ID]");
+            pw.println(
+                    "    Simulate user unlock / user present event to trigger pending"
+                            + " reminders.");
         }
     }
 
