@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.text.TextUtils
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +85,9 @@ fun ContentScope.ShortWhisperScene(
     var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
     val bounds by rememberUpdatedState(modifiableBounds)
 
+    val shape = MaterialTheme.shapes.extraLarge
+    val (backgroundPainter, textColor, border) = rememberWhisperBackground(viewModel = viewModel)
+
     Box(
         modifier =
             modifier
@@ -98,7 +102,8 @@ fun ContentScope.ShortWhisperScene(
             modifier =
                 Modifier.height(AgentIconDimensions.WhisperHeight)
                     .align(Alignment.Center)
-                    .clip(shape = MaterialTheme.shapes.extraLarge)
+                    .clip(shape = shape)
+                    .thenIf(border != null) { Modifier.border(border!!, shape = shape) }
                     .testTag(ShortWhisperContent)
                     .semantics {
                         if (!TextUtils.isEmpty(viewModel.contentDescription)) {
@@ -131,7 +136,6 @@ fun ContentScope.ShortWhisperScene(
                             }
                     }
         ) {
-            val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
             Image(
                 painter = backgroundPainter,
                 contentDescription = null,

@@ -20,10 +20,12 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
@@ -74,7 +77,11 @@ internal fun WhisperIcons(
 }
 
 /** Represents the background painter and text color for the whisper. */
-internal data class WhisperBackgroundPainter(val painter: Painter, val textColor: Color)
+internal data class WhisperBackgroundPainter(
+    val painter: Painter,
+    val textColor: Color,
+    val border: BorderStroke? = null,
+)
 
 /** Remembers a painter and text color for the whisper background. */
 @Composable
@@ -100,8 +107,9 @@ internal fun rememberWhisperBackground(
     return when (background) {
         is WhisperBackground.Default -> {
             WhisperBackgroundPainter(
-                painter = ColorPainter(color = Color.Black),
-                textColor = Color.White,
+                painter = ColorPainter(color = MaterialTheme.colorScheme.surfaceContainerLowest),
+                textColor = MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             )
         }
 
