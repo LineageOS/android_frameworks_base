@@ -1405,7 +1405,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun contextualEvent_followedByTaskEventAndState_taskEventInterruptsContextual_stateDisplayedAfter() =
+    fun contextualEvent_followedByTaskEventAndStateQuickly_taskEventInterruptsContextual_thenContextualResumes_thenStateDisplayedAfter() =
         kosmos.runTest {
             enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
@@ -1419,7 +1419,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 underTest.publishContextualEvent(contextualEvent)
             }
 
-            val initialTimeStep = AgentIconConfig.Whisper.Task.defaultDuration / 5
+            // Stay on the contextual event for less than its minimum time
+            val initialTimeStep =
+                AgentIconConfig.Whisper.Contextual.minShownDuration - 1.milliseconds
             advanceTimeBy(initialTimeStep)
 
             // WHEN a task event + state is sent while contextual event is active
@@ -1460,6 +1462,62 @@ class AgentIconInteractorTest : SysuiTestCase() {
             contextualDeferred.assertCompletedWithTrue()
 
             // THEN task state shows in Icon scene
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(deleteIcon)
+
+            // WHEN task state finishes animating
+            iconSceneRepository.onStateIconAnimationFinished(taskState.icon)
+
+            taskDeferred.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_followedByTaskEventAndStateLater_taskEventInterruptsContextual_contextualDoesNotResume_stateDisplayedAfter() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val contextualEvent =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual event text"),
+                    clickAction = EventClickAction.Callback({}),
+                )
+            val contextualDeferred = testScope.async {
+                underTest.publishContextualEvent(contextualEvent)
+            }
+
+            // Stay on the contextual event for at least its minimum time
+            val initialTimeStep =
+                AgentIconConfig.Whisper.Contextual.minShownDuration + 1.milliseconds
+            advanceTimeBy(initialTimeStep)
+
+            // WHEN a task event + state is sent while contextual event is active
+            val taskState = AgentTaskStateModel(deleteIcon, clickAction = fakeClickAction)
+            val taskEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Interrupting task event"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val taskDeferred = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = taskState, event = taskEvent))
+            }
+
+            // THEN task event is shown immediately
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Interrupting task event")
+            taskDeferred.assertNotCompleted()
+
+            // THEN contextual event is interrupted and marked as completed because it already
+            // showed for its min duration
+            contextualDeferred.assertCompletedWithTrue()
+
+            // WHEN task event finishes
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.milliseconds)
+
+            // THEN contextual whisper does NOT re-queue because it already showed for its min
+            // duration; instead, the task state shows in Icon scene
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
             assertThat(iconSceneRepository.icon).isEqualTo(deleteIcon)
 
