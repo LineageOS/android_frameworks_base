@@ -187,7 +187,7 @@ fun AgentIconContent(
                         imageLoaderCoroutineContext = imageLoaderCoroutineContext,
                         location = location,
                     ),
-                contentDescription = icon.contentDescription,
+                contentDescription = null,
                 colorFilter = ColorFilter.tint(iconColor),
                 modifier =
                     Modifier.size(sizeDp)

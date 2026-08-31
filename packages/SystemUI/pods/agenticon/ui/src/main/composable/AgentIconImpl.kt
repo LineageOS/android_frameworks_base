@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -94,7 +98,11 @@ constructor(
             insetStart = 0.dp,
             onAgentIconWidthChangedForStatusBar = {},
             onAgentIconBoundsChangedForExternalApp = {},
-            modifier = modifier,
+            modifier =
+                modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    viewModel.iconSceneViewModel.contentDescription?.let { contentDescription = it }
+                },
             imageLoader = imageLoader,
             imageLoaderCoroutineContext = uiBackgroundCoroutineContext,
         )
@@ -168,7 +176,11 @@ private fun AgentUi(
     SceneTransitionLayout(
         state = viewModel.stlState,
         transitions = transitions,
-        modifier = modifier.fillMaxHeight(),
+        modifier =
+            modifier.fillMaxHeight().semantics {
+                liveRegion = LiveRegionMode.Polite
+                viewModel.contentDescription?.let { contentDescription = it }
+            },
         debugName = "AgentIcon",
         implicitTestTags = true,
     ) {

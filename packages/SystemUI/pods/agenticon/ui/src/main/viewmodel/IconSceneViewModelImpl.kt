@@ -44,6 +44,9 @@ constructor(
     override val icon: UntrustedIconModel?
         get() = interactor.icon
 
+    override val contentDescription: String?
+        get() = icon?.contentDescription
+
     override val iconAnimatedAtLeastOnce: Boolean
         get() = interactor.iconAnimatedAtLeastOnce
 

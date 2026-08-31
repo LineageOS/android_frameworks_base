@@ -24,6 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -178,24 +182,7 @@ class AgentIconTest : SysuiTestCase() {
     @Test
     fun whisperScene_swipeStart_transitionsToIconScene() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
-
-        composeTestRule.setContent {
-            Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = imageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = kosmos.agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
+        setAgentIconContent()
 
         composeTestRule.runOnUiThread {
             agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
@@ -221,21 +208,7 @@ class AgentIconTest : SysuiTestCase() {
     @Test
     fun whisperScene_swipeEnd_transitionsToIconScene() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
-
-        composeTestRule.setContent {
-            Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
+        setAgentIconContent()
 
         composeTestRule.runOnUiThread {
             agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
@@ -261,26 +234,7 @@ class AgentIconTest : SysuiTestCase() {
     @Test
     fun whisperScene_swipeStartInRtl_transitionsToIconScene() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
-
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Box(Modifier.size(400.dp, 100.dp)) {
-                    AgentIconImpl(
-                            imageLoader = imageLoader,
-                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                        )
-                        .Content(
-                            viewModel = kosmos.agentIconViewModel,
-                            location = AgentIconLocation.TEST,
-                            iconColor = Color.Black,
-                            insetStart = 0.dp,
-                            onAgentIconWidthChangedForStatusBar = {},
-                            onAgentIconBoundsChangedForExternalApp = {},
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                }
-            }
-        }
+        setAgentIconContent(layoutDirection = LayoutDirection.Rtl)
 
         composeTestRule.runOnUiThread {
             agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
@@ -306,23 +260,7 @@ class AgentIconTest : SysuiTestCase() {
     @Test
     fun whisperScene_swipeEndInRtl_transitionsToIconScene() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
-
-        composeTestRule.setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Box(Modifier.size(400.dp, 100.dp)) {
-                    AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
-                        .Content(
-                            viewModel = kosmos.agentIconViewModel,
-                            location = AgentIconLocation.TEST,
-                            iconColor = Color.Black,
-                            insetStart = 0.dp,
-                            onAgentIconWidthChangedForStatusBar = {},
-                            onAgentIconBoundsChangedForExternalApp = {},
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                }
-            }
-        }
+        setAgentIconContent(layoutDirection = LayoutDirection.Rtl)
 
         composeTestRule.runOnUiThread {
             agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
@@ -344,4 +282,106 @@ class AgentIconTest : SysuiTestCase() {
 
         assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
     }
+
+    @Test
+    fun iconScene_hasPoliteLiveRegionWithIconContentDescription() = kosmos.runTest {
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        setAgentIconContent()
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasLiveRegion(LiveRegionMode.Polite))
+            .assert(hasContentDescription(defaultAgentIcon.contentDescription!!))
+    }
+
+    @Test
+    fun whisperScene_hasPoliteLiveRegionWithWhisperContentDescription() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.contentDescription = "Test Whisper"
+        setAgentIconContent()
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasLiveRegion(LiveRegionMode.Polite))
+            .assert(hasContentDescription("Test Whisper"))
+    }
+
+    @Test
+    fun whisperScene_withTextOnly_hasPoliteLiveRegionWithTextContentDescription() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.contentDescription = null
+        fakeShortWhisperSceneInteractor.mainContent =
+            EventMainContentModel(text = "Test Whisper Text")
+        setAgentIconContent()
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasLiveRegion(LiveRegionMode.Polite))
+            .assert(hasContentDescription("Test Whisper Text"))
+    }
+
+    @Test
+    fun stateIconOnlyContent_setsContentDescriptionFromIconSceneViewModel() = kosmos.runTest {
+        kosmos.fakeIconSceneInteractor.icon = kosmos.defaultAgentIcon
+
+        composeTestRule.setContent {
+            AgentIconImpl(
+                    imageLoader = kosmos.imageLoader,
+                    uiBackgroundCoroutineContext = kosmos.backgroundCoroutineContext,
+                )
+                .StateIconOnlyContent(
+                    viewModel = kosmos.agentIconViewModel,
+                    location = AgentIconLocation.LOCK_SCREEN,
+                    iconColor = Color.Black,
+                    modifier = Modifier.fillMaxSize(),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(hasContentDescription(kosmos.defaultAgentIcon.contentDescription!!))
+            .assertExists()
+            .assert(hasLiveRegion(LiveRegionMode.Polite))
+    }
+
+    private fun setAgentIconContent(
+        location: AgentIconLocation = AgentIconLocation.TEST,
+        layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+    ) {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
+                Box(Modifier.size(400.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = kosmos.imageLoader,
+                            uiBackgroundCoroutineContext = kosmos.backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = kosmos.agentIconViewModel,
+                            location = location,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
+            }
+        }
+    }
+
+    private fun hasLiveRegion(mode: LiveRegionMode) =
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, mode)
+
+    private fun hasContentDescription(description: String) =
+        SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(description))
 }

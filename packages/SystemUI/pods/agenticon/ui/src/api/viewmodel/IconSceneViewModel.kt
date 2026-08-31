@@ -27,6 +27,10 @@ interface IconSceneViewModel {
     /** The icon to display */
     val icon: UntrustedIconModel?
 
+    /** The content description for the icon scene. */
+    val contentDescription: String?
+        get() = null
+
     /** True if the icon should animate at all. */
     val shouldPlayAnimation: Boolean
 
