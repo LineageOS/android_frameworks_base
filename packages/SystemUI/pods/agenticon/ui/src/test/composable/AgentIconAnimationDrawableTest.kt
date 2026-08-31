@@ -26,7 +26,6 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -157,11 +156,10 @@ class AgentIconAnimationDrawableTest : SysuiTestCase() {
         assertThat(drawable.isOneShot).isFalse()
     }
 
-    @Ignore("TODO(b/553906938): Fix offset greater than cycle duration wrap around.")
     @Test
     fun playCycle_withOffsetGreaterThanCycleDuration_wrapsAround() = kosmos.runTest {
-        // cycleDuration is 300ms (3 frames of 100ms). Offset 450ms wraps to 150ms (Frame 1).
-        underTest.playCycle(startOffset = 450.milliseconds)
+        // cycleDuration is 600ms. Offset 750ms wraps to 150ms (Frame 1).
+        underTest.playCycle(startOffset = 750.milliseconds)
 
         assertThat(drawable.currentIndex).isEqualTo(1)
         assertThat(drawable.isRunning).isFalse()
