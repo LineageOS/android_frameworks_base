@@ -196,6 +196,15 @@ public record ThemeState(
         );
     }
 
+    @Override
+    public String toString() {
+        return "{" + "\"userId\":" + userId + "," + "\"isSetup\":" + isSetup + ","
+                + "\"seedColors\":" + seedColors.stream().map(c -> "#" + Integer.toHexString(
+                c).toUpperCase(Locale.ROOT)).toList() + "," + "\"contrast\":" + contrast + ","
+                + "\"style\":" + ThemeStyle.toString(style) + "," + "\"childProfiles\":"
+                + childProfiles + "," + "\"timeStamp\":" + timeStamp + "}";
+    }
+
     /**
      * Dumps the current state of the ThemeState to the provided PrintWriter.
      *
@@ -203,7 +212,6 @@ public record ThemeState(
      * @param prefix A prefix to prepend to each line for indentation.
      */
     void dump(PrintWriter pw, String prefix) {
-        pw.println(prefix + "isSetup: " + isSetup);
         String hexColors = seedColors.stream()
                 .map(c -> "#" + Integer.toHexString(c).toUpperCase(Locale.ROOT))
                 .collect(Collectors.joining(", "));

@@ -1615,19 +1615,19 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 Handler handler) {
             synchronized (mLock) {
                 mColorsChangedListenersInternal.put(listener, handler);
-                    int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
-                            : UserHandle.USER_SYSTEM;
-                    WallpaperData wallpaper = mWallpaperMap.get(userId);
-                    if (wallpaper != null && wallpaper.primaryColors != null) {
-                        final WallpaperColors cachedColors = wallpaper.primaryColors;
-                        final int which = wallpaper.mWhich;
-                        handler.post(() -> {
+                int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
+                        : UserHandle.USER_SYSTEM;
+                WallpaperData wallpaper = mWallpaperMap.get(userId);
+                if (wallpaper != null && wallpaper.primaryColors != null) {
+                    final WallpaperColors cachedColors = wallpaper.primaryColors;
+                    final int which = wallpaper.mWhich;
+                    handler.post(() -> {
                             listener.onColorsChanged(cachedColors, which,
                                     DEFAULT_DISPLAY, userId, false);
-                        });
-                    }
+                    });
                 }
             }
+        }
 
         @Override
         public void removeOnColorsChangedListener(ColorsChangedCallbackInternal listener) {

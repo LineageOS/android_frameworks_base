@@ -68,7 +68,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatcher {
-    private static final String TAG = "ThemeManagerInternal";
+    private static final String TAG = "ThemeManagerImpl";
     private static final String KEY_COLOR_PALETTE_VERSION = "global_color_palette_version";
 
     private final Context mContext;

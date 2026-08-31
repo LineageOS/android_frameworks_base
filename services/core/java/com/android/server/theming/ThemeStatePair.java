@@ -459,6 +459,13 @@ public class ThemeStatePair {
                            ColorScheme darkScheme, boolean contentChanged) {
     }
 
+    @Override
+    public String toString() {
+        synchronized (mLock) {
+            return "{ \"current\":" + mCurrent + ", \"pending\":" + mPending + "}";
+        }
+    }
+
     /**
      * Dumps the current state of the ThemeStatePair to the provided PrintWriter.
      *

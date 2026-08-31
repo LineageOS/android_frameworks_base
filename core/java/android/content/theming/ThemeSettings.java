@@ -78,7 +78,7 @@ public final class ThemeSettings implements Parcelable {
      * home wallpaper colors change.
      *
      * @return {@code true} if the theme follows the home wallpaper, {@code false} if it uses
-     *         fixed preset colors.
+     * fixed preset colors.
      */
     public boolean isWallpaperSeed() {
         return mIsWallpaperSeed;
@@ -148,8 +148,9 @@ public final class ThemeSettings implements Parcelable {
     @Override
     public String toString() {
         return "ThemeSettings{" + "mAppliedTimestamp=" + mAppliedTimestamp + ", mThemeStyle="
-                + mThemeStyle + ", mIsWallpaperSeed=" + mIsWallpaperSeed + ", mSeedColors="
-                + mSeedColors + '}';
+                + ThemeStyle.toString(mThemeStyle) + ", mIsWallpaperSeed=" + mIsWallpaperSeed
+                + ", mSeedColors=" + mSeedColors.stream().map(
+                    c -> String.format("#%08X", c.toArgb())).toList() + '}';
     }
 
     /**

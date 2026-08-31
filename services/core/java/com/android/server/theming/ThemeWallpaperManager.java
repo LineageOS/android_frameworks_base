@@ -23,12 +23,14 @@ import android.app.WallpaperColors;
 import android.app.WallpaperManager;
 import android.graphics.Color;
 import android.os.Handler;
+import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.wallpaper.WallpaperManagerInternal;
 import com.android.systemui.monet.ColorScheme;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -39,6 +41,7 @@ import java.util.List;
  */
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeWallpaperManager {
+    private static final String TAG = "ThemeWallpaperManager";
 
     @Nullable
     private final WallpaperManagerInternal mService;
@@ -132,6 +135,7 @@ public class ThemeWallpaperManager {
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public List<Color> resolveSeedColors(@Nullable WallpaperColors colors, int requiredSeeds) {
+        Slog.d(TAG, "Resolving seeds: " + colors + ", requiredSeeds=" + requiredSeeds);
         if (colors == null) {
             return Collections.emptyList();
         }
@@ -142,14 +146,18 @@ public class ThemeWallpaperManager {
             return Collections.emptyList();
         }
 
-        List<Color> finalSeeds = new java.util.ArrayList<>();
+        List<Color> finalSeeds = new ArrayList<>();
         for (int i = 0; i < requiredSeeds; i++) {
+            // if more seeds are required, we fill the list with the first seed and let Material
+            // Schemes resolve.
             if (i < rawSeeds.size()) {
                 finalSeeds.add(rawSeeds.get(i));
             } else {
-                finalSeeds.add(finalSeeds.get(0));
+                finalSeeds.add(finalSeeds.getFirst());
             }
         }
+        Slog.d(TAG, "Resolved seeds: " + finalSeeds.stream().map(
+                c -> Integer.toHexString(c.toArgb())).toList());
         return finalSeeds;
     }
 
@@ -163,12 +171,23 @@ public class ThemeWallpaperManager {
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public boolean containsSeeds(@Nullable WallpaperColors colors, @NonNull List<Color> seeds) {
-        if (colors == null || seeds.isEmpty()) {
+        if (colors == null) {
+            Slog.d(TAG, "containsSeeds failed: WallpaperColors is null");
+            return false;
+        }
+        if (seeds.isEmpty()) {
+            Slog.d(TAG, "containsSeeds failed: seeds list is empty");
             return false;
         }
         List<Integer> availableSeeds = ColorScheme.getSeedColors(colors);
         List<Integer> targetSeeds = seeds.stream().map(Color::toArgb).toList();
-        return availableSeeds.containsAll(targetSeeds);
+        boolean containsAll = availableSeeds.containsAll(targetSeeds);
+        if (!containsAll) {
+            Slog.d(TAG, "containsSeeds failed: availableSeeds=" + availableSeeds.stream().map(
+                    Integer::toHexString).toList() + ", targetSeeds=" + targetSeeds.stream().map(
+                    Integer::toHexString).toList());
+        }
+        return containsAll;
     }
 
     /**

@@ -136,18 +136,6 @@ public class ThemeStateManager {
      * Called when the wallpaper colors change or user chooses a preset.
      *
      * @param userId            The ID of the user updating the theme.
-     * @param seedColor         Seed color to generate palettes.
-     * @param fromForegroundApp Boolean indicating if the event came from a foreground app.
-     */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void onSeedColorChange(int userId, int seedColor, boolean fromForegroundApp) {
-        onSeedColorChange(userId, List.of(seedColor), fromForegroundApp);
-    }
-
-    /**
-     * Called when the wallpaper colors change or user chooses a preset.
-     *
-     * @param userId            The ID of the user updating the theme.
      * @param seedColors        Seed colors to generate palettes.
      * @param fromForegroundApp Boolean indicating if the event came from a foreground app.
      */
@@ -285,6 +273,7 @@ public class ThemeStateManager {
                 Slog.w(TAG, "ThemeStatePair already exists for user " + userId);
             } else {
                 // CASE 3: userId is a new user
+                Slog.d(TAG, "New user " + userId + " loaded.");
                 ThemeStatePair newState = new ThemeStatePair(userId, isSetup, seedColors, contrast,
                         style, mEnvironment);
                 int[] profiles = mEnvironment.getProfileIds(userId);
@@ -361,6 +350,7 @@ public class ThemeStateManager {
         boolean shouldEvaluate = false;
 
         for (ThemeStatePair statePair : getPairsSnapshot()) {
+            Slog.d(TAG, "Evaluating user state: " + statePair);
             boolean colorsMatch = mThemeOverlayHelper.isColorSchemeApplied(mContext,
                     statePair.userId, statePair.getDarkScheme(), statePair.getLightScheme());
             boolean overlayEnabled = mThemeOverlayHelper.isOverlayEnabled(statePair.userId);

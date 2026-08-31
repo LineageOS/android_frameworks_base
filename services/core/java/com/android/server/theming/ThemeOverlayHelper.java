@@ -137,43 +137,52 @@ public class ThemeOverlayHelper {
         Resources res = context.createContextAsUser(UserHandle.of(userId), 0).getResources();
 
         try {
-            return res.getColor(R.color.system_accent1_500_dark)
-                    == darkScheme.getAccent1().getS500()
-                    && res.getColor(R.color.system_accent1_500_light)
-                    == lightScheme.getAccent1().getS500()
+            boolean result = checkColorMatch(res, R.color.system_accent1_500_dark,
+                    darkScheme.getAccent1().getS500()) && checkColorMatch(res,
+                    R.color.system_accent1_500_light, lightScheme.getAccent1().getS500())
 
-                    && res.getColor(com.android.internal.R.color.system_accent2_500_dark)
-                    == darkScheme.getAccent2().getS500()
-                    && res.getColor(R.color.system_accent2_500_light)
-                    == lightScheme.getAccent2().getS500()
+                    && checkColorMatch(res, R.color.system_accent2_500_dark,
+                    darkScheme.getAccent2().getS500()) && checkColorMatch(res,
+                    R.color.system_accent2_500_light, lightScheme.getAccent2().getS500())
 
-                    && res.getColor(com.android.internal.R.color.system_accent3_500_dark)
-                    == darkScheme.getAccent3().getS500()
-                    && res.getColor(R.color.system_accent3_500_light)
-                    == lightScheme.getAccent3().getS500()
+                    && checkColorMatch(res, R.color.system_accent3_500_dark,
+                    darkScheme.getAccent3().getS500()) && checkColorMatch(res,
+                    R.color.system_accent3_500_light, lightScheme.getAccent3().getS500())
 
-                    && res.getColor(com.android.internal.R.color.system_neutral1_500_dark)
-                    == darkScheme.getNeutral1().getS500()
-                    && res.getColor(R.color.system_neutral1_500_light)
-                    == lightScheme.getNeutral1().getS500()
+                    && checkColorMatch(res, R.color.system_neutral1_500_dark,
+                    darkScheme.getNeutral1().getS500()) && checkColorMatch(res,
+                    R.color.system_neutral1_500_light, lightScheme.getNeutral1().getS500())
 
-                    && res.getColor(com.android.internal.R.color.system_neutral2_500_dark)
-                    == darkScheme.getNeutral2().getS500()
-                    && res.getColor(R.color.system_neutral2_500_light)
-                    == lightScheme.getNeutral2().getS500()
+                    && checkColorMatch(res, R.color.system_neutral2_500_dark,
+                    darkScheme.getNeutral2().getS500()) && checkColorMatch(res,
+                    R.color.system_neutral2_500_light, lightScheme.getNeutral2().getS500())
 
-                    && res.getColor(android.R.color.system_outline_variant_dark)
-                    == darkScheme.getMaterialScheme().getOutlineVariant()
-                    && res.getColor(android.R.color.system_outline_variant_light)
-                    == lightScheme.getMaterialScheme().getOutlineVariant()
+                    && checkColorMatch(res, android.R.color.system_outline_variant_dark,
+                    darkScheme.getMaterialScheme().getOutlineVariant()) && checkColorMatch(res,
+                    android.R.color.system_outline_variant_light,
+                    lightScheme.getMaterialScheme().getOutlineVariant())
 
-                    && res.getColor(android.R.color.system_primary_container_dark)
-                    == darkScheme.getMaterialScheme().getPrimaryContainer()
-                    && res.getColor(android.R.color.system_primary_container_light)
-                    == lightScheme.getMaterialScheme().getPrimaryContainer();
+                    && checkColorMatch(res, android.R.color.system_primary_container_dark,
+                    darkScheme.getMaterialScheme().getPrimaryContainer()) && checkColorMatch(res,
+                    android.R.color.system_primary_container_light,
+                    lightScheme.getMaterialScheme().getPrimaryContainer());
+
+            return result;
         } catch (Resources.NotFoundException e) {
+            Slog.w(TAG, "Resource not found while checking if ColorScheme is applied", e);
             return false;
         }
+    }
+
+    private boolean checkColorMatch(Resources res, int resId, int schemeValue) {
+        int resValue = res.getColor(resId);
+        boolean matches = resValue == schemeValue;
+        if (!matches) {
+            Slog.d(TAG, "Color mismatch for " + res.getResourceName(resId) + ": resValue=0x"
+                    + Integer.toHexString(resValue) + ", schemeValue=0x" + Integer.toHexString(
+                    schemeValue));
+        }
+        return matches;
     }
 
     /**
