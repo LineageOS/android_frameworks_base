@@ -734,7 +734,7 @@ constructor(
         request: GetScreensRequest,
         pageTypeSpecs: Set<TypeSpecState>,
     ): Set<TypeSpecState> {
-        return if (request.includeDynamicData) {
+        return if (request.includeDynamicData || request.includePreconditionsInstanceDataForMetadata) {
             pageTypeSpecs
         } else {
             pageTypeSpecs.map { it.copy(instances = emptySet()) }.toSet()
@@ -2448,6 +2448,7 @@ constructor(
                     screenKey,
                     prefDef.params,
                     targetPreconditions,
+                    isAccessPrecondition = true,
                 )
                 evaluateAndAccumulatePreconditions(
                     metadata.get.preconditions,
@@ -2456,6 +2457,7 @@ constructor(
                     screenKey,
                     prefDef.params,
                     targetPreconditions,
+                    isAccessPrecondition = false,
                 )
                 metadata.set?.preconditions?.let {
                     evaluateAndAccumulatePreconditions(
@@ -2465,6 +2467,7 @@ constructor(
                         screenKey,
                         prefDef.params,
                         targetPreconditions,
+                        isAccessPrecondition = false,
                     )
                 }
                 val valuePreconditions = metadata.set?.valuePreconditions
@@ -2513,6 +2516,7 @@ constructor(
                     screenKey,
                     screenParamsSchema,
                     targetPreconditions,
+                    isAccessPrecondition = true,
                 )
             }
         }
@@ -2524,13 +2528,20 @@ constructor(
             screenKey: String,
             paramsSchema: ParametersSchemaMap?,
             targetPreconditions: MutableMap<String, PreconditionState>,
+            isAccessPrecondition: Boolean = false,
         ) {
             preconditions.forEach { precondition ->
                 val id = precondition.getKey(context)
                 val def = precondition.toPrecondition(context, paramsSchema)
 
+                val shouldEvaluate =
+                    request.includePreconditions &&
+                        (request.includeDynamicData ||
+                            (request.includePreconditionsInstanceDataForMetadata &&
+                                isAccessPrecondition))
+
                 val filteredInstances =
-                    if (request.includeDynamicData && request.includePreconditions) {
+                    if (shouldEvaluate) {
                         val result = preconditionEvaluator.evaluate(precondition, opContext)
                         val evaluated =
                             PreconditionInstance(

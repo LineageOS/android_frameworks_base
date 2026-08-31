@@ -1184,6 +1184,80 @@ class CatalystV2ProviderTest {
     }
 
     @Test
+    fun getScreens_includePreconditionsInstanceDataForMetadata_evaluatesScreenAndAccessPreconditionsOnly() {
+        runBlocking {
+            val screenKey = "metadata_precond_screen"
+            val screenFactory = PreferenceScreenMetadataFactory { _ ->
+                object :
+                    PreferencesApiScreen(
+                        key = screenKey,
+                        topLevelSettingsCategory = Category.SYSTEM,
+                        spaRoutePrefix = "test_route",
+                        purpose = 1,
+                    ) {
+                    init {
+                        precondition("screen_precond") {
+                            Custom("screen_reason", Stability.STABLE_UNTIL_APK_UPDATE)
+                        }
+                        preference(
+                            key = "pref1",
+                            purpose = 1,
+                            type = AnyString,
+                            introducedVersion = IntroducedVersion.API_BAKLAVA,
+                        ) {
+                            sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                            precondition("access_precond") {
+                                Custom("access_reason", Stability.STABLE_UNTIL_APK_UPDATE)
+                            }
+                            get {
+                                precondition("get_precond") {
+                                    Custom("get_reason", Stability.STABLE_UNTIL_APK_UPDATE)
+                                }
+                                execute { "val1" }
+                            }
+                            set {
+                                precondition("set_precond") {
+                                    Custom("set_reason", Stability.STABLE_UNTIL_APK_UPDATE)
+                                }
+                                execute { _ -> }
+                            }
+                        }
+                    }
+                }
+            }
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
+
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = false,
+                    includePreferences = true,
+                    includeTypeSpecs = false,
+                    includePreconditions = true,
+                    includePreconditionsInstanceDataForMetadata = true,
+                )
+
+            val response = service.getScreens(request, 0, 0)
+
+            val precondMap = response.preconditions.associateBy { it.definition.description }
+            assertThat(precondMap["screen_precond"]?.instances).isNotNull()
+            assertThat(precondMap["screen_precond"]?.instances?.first()?.disallowedReason)
+                .isEqualTo("screen_reason")
+
+            assertThat(precondMap["access_precond"]?.instances).isNotNull()
+            assertThat(precondMap["access_precond"]?.instances?.first()?.disallowedReason)
+                .isEqualTo("access_reason")
+
+            assertThat(precondMap["get_precond"]?.instances).isNull()
+            assertThat(precondMap["set_precond"]?.instances).isNull()
+
+            assertThat(response.typeSpecs).isNotEmpty()
+        }
+    }
+
+    @Test
     fun getScreens_ignorePageLimit_returnsAll() {
         runBlocking {
             val screenToPrefCount = mapOf("screen_1" to 600, "screen_2" to 500, "screen_3" to 100)
