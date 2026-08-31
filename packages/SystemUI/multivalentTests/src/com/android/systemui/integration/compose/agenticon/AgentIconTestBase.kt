@@ -18,11 +18,18 @@ package com.android.systemui.integration.compose.agenticon
 
 import android.graphics.drawable.Icon
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.SceneKey
+import com.android.internal.policy.SystemBarUtils
 import com.android.systemui.agenticon.data.repository.setAgentIconClickable
 import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
@@ -37,8 +44,10 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockSource
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.integration.compose.IntegrationTestBase
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runCurrent
@@ -47,6 +56,8 @@ import com.android.systemui.scene.initialSceneKey
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.statusbar.layout.fakeStatusBarContentInsetsProvider
+import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarRoot
 import com.android.systemui.statusbar.policy.fakeSecurityController
 import com.android.systemui.statusbar.policy.securityController
@@ -75,6 +86,9 @@ open class AgentIconTestBase : IntegrationTestBase() {
         kosmos.enableSingleShade()
         // Entering QS scene renders the security footer, which requires a fake SecurityController.
         kosmos.securityController = kosmos.fakeSecurityController
+
+        // Avoid unexpected insets on devices caused by private framework resource ID skew.
+        kosmos.statusBarContentInsetsProvider = kosmos.fakeStatusBarContentInsetsProvider
     }
 
     @After
@@ -119,10 +133,27 @@ open class AgentIconTestBase : IntegrationTestBase() {
      */
     protected fun Kosmos.setupAgentIconOnScenes(initialScene: SceneKey) {
         initAgentIconTest(initialScene)
+        if (initialScene == Scenes.Lockscreen) {
+            fakeKeyguardRepository.setKeyguardShowing(true)
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+        } else {
+            fakeKeyguardRepository.setKeyguardShowing(false)
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(
+                    isUnlocked = true,
+                    deviceUnlockSource = DeviceUnlockSource.BouncerInput,
+                )
+        }
         setContentWithDisplay {
-            Box {
-                StatusBarRoot(agentIconComposer = agentIconComposer)
-                sceneContainerSetup.Content(Modifier)
+            val context = LocalContext.current
+            val statusBarHeight =
+                with(LocalDensity.current) { SystemBarUtils.getStatusBarHeight(context).toDp() }
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().height(statusBarHeight)) {
+                    StatusBarRoot(agentIconComposer = agentIconComposer)
+                }
+                sceneContainerSetup.Content(Modifier.weight(1f))
             }
         }
         runCurrentAndIdle()
