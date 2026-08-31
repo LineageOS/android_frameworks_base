@@ -463,4 +463,47 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         assertThat(outcome.wasStateChanged).isTrue()
         assertThat(outcome.wasEventShown).isFalse()
     }
+
+    @Test
+    fun taskWhisper_timeout_revertsToDefaultIcon() = kosmos.runTest {
+        setupAgentIconComposer(initialScene = Scenes.Gone)
+        composeTestRule.waitForIdle()
+
+        val taskWhisperDefaultDuration = AgentIconConfig.Whisper.Task.defaultDuration
+
+        // Verify default idle icon is shown.
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+
+        // Inject task whisper without setting active state icon.
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                contentDescription = WHISPER_DESCRIPTION,
+            )
+        setAgentTask(event = customTaskEvent, async = true)
+
+        // Verify whisper is displayed.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Advance virtual clock to safety buffer before timeout and verify whisper still persists.
+        val checkpointBeforeExpiry = taskWhisperDefaultDuration - 2.seconds
+        advanceTestTime(checkpointBeforeExpiry)
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Advance virtual clock past default duration timeout threshold.
+        val checkpointAfterExpiry = taskWhisperDefaultDuration + 1.seconds
+        advanceTestTime(checkpointAfterExpiry - checkpointBeforeExpiry)
+
+        // Verify whisper is gone and default icon is restored.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+    }
 }
