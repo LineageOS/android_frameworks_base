@@ -126,6 +126,7 @@ import com.android.server.personalcontext.PersonalContextManagerService.BinderPr
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
+import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
@@ -2524,8 +2525,9 @@ public class PersonalContextManagerServiceTest {
         mService.onUserUnlocked(mUser1);
 
         UUID componentId = UUID.randomUUID();
-        Understander mockUnderstander = mock(Understander.class);
+        ServiceClientUnderstander mockUnderstander = mock(ServiceClientUnderstander.class);
         when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        when(mockUnderstander.getType()).thenReturn(PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
         mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
 
         ContextInsight insight =
@@ -2554,6 +2556,33 @@ public class PersonalContextManagerServiceTest {
                 AttributionRequest.class);
         assertThat(extraRequest).isNotNull();
         assertThat(extraRequest.getSource()).isNotNull();
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
+    }
+
+    @Test
+    public void testReportEvent_legacyUnderstander_doesNotLaunchAttributionActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        UUID componentId = UUID.randomUUID();
+        ServiceClientUnderstander mockUnderstander = mock(ServiceClientUnderstander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        when(mockUnderstander.getType())
+                .thenReturn(PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN);
+        mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
+
+        ContextInsight insight =
+                new BundleInsight.Builder().setDataBundle(new Bundle()).build()
+                        .attachPublisherInfo(componentId);
+        InsightEvent event = new InsightEvent(
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                insight,
+                System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
+
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).isEmpty();
         verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
     }
 
