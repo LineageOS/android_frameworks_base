@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +46,7 @@ import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.LoadedWhisperIcon
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
 import com.android.systemui.util.jank.launchWithJankTrace
@@ -55,6 +57,7 @@ import kotlinx.coroutines.awaitCancellation
 internal fun WhisperIcons(
     iconList: List<UntrustedIconModel>?,
     viewModel: ShortWhisperSceneViewModel,
+    monochromeIconColor: Color,
     modifier: Modifier = Modifier,
 ) {
     if (iconList?.isNotEmpty() == true) {
@@ -65,8 +68,16 @@ internal fun WhisperIcons(
         ) {
             iconList.forEach {
                 key(it) {
+                    val iconPainter = rememberWhisperIconPainter(viewModel = viewModel, icon = it)
+                    val colorFilter =
+                        if (iconPainter.isTintable) {
+                            ColorFilter.tint(monochromeIconColor)
+                        } else {
+                            null
+                        }
                     Image(
-                        painter = rememberWhisperIconPainter(viewModel = viewModel, icon = it),
+                        painter = iconPainter.painter,
+                        colorFilter = colorFilter,
                         contentDescription = null,
                         modifier = Modifier.size(AgentIconDimensions.IconInWhisperSize),
                     )
@@ -152,18 +163,20 @@ internal fun rememberWhisperBackground(
     }
 }
 
+private data class WhisperIconPainter(val painter: Painter, val isTintable: Boolean)
+
 /** Remembers a painter for a whisper icon. */
 @Composable
-internal fun rememberWhisperIconPainter(
+private fun rememberWhisperIconPainter(
     viewModel: ShortWhisperSceneViewModel,
     icon: UntrustedIconModel,
-): Painter {
+): WhisperIconPainter {
     val context = LocalContext.current
     val sizePx =
         (AgentIconDimensions.IconInWhisperSize.value * LocalDensity.current.density).toInt()
 
-    val drawable by
-        produceState<Drawable?>(initialValue = null, icon, context) {
+    val loadedIcon by
+        produceState<LoadedWhisperIcon?>(initialValue = null, icon, context) {
             value =
                 viewModel.loadIconDrawable(
                     context,
@@ -172,8 +185,11 @@ internal fun rememberWhisperIconPainter(
                 )
         }
 
-    val staticDrawable = drawable?.let { StaticDrawableWrapper(it) }
-    return rememberDrawablePainter(staticDrawable)
+    val staticDrawable = loadedIcon?.drawable?.let { StaticDrawableWrapper(it) }
+    return WhisperIconPainter(
+        rememberDrawablePainter(staticDrawable),
+        isTintable = loadedIcon?.isTintable ?: false,
+    )
 }
 
 /**

@@ -18,11 +18,11 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.agenticon.ui.model.LoadedWhisperIcon
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import kotlin.time.Duration
 
@@ -63,7 +63,7 @@ interface ShortWhisperSceneViewModel {
         context: Context,
         icon: UntrustedIconModel,
         dimensions: ImageLoaderDimensions,
-    ): Drawable?
+    ): LoadedWhisperIcon?
 
     /** Dismisses any current whisper. */
     fun dismiss(reason: WhisperDismissReason)

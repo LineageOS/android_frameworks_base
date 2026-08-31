@@ -67,6 +67,7 @@ android_library {
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.common.ui.compose.gestures_api",

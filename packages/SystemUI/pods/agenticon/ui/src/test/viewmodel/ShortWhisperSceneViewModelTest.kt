@@ -14,16 +14,22 @@
  * limitations under the License.
  */
 
+@file:Suppress("FunctionName")
+
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.graphics.drawable.Icon
+import android.hardware.HardwareBuffer
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.graphics.set
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -46,6 +52,7 @@ import com.android.systemui.testKosmosNew
 import com.android.systemui.wallpaper.fakeWallpaperColorsWrapper
 import com.android.systemui.wallpaper.wallpaperColorsWrapper
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -57,6 +64,7 @@ import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@SuppressLint("VisibleForTests")
 class ShortWhisperSceneViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
@@ -408,13 +416,341 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
             .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
     }
 
-    private fun createSolidBitmap(color: Int): Bitmap {
-        val bitmap = createBitmap(100, 100)
+    @Test
+    fun loadIconDrawable_black_isTintableTrue() = kosmos.runTest {
+        val loadedDrawable =
+            underTest.loadIconDrawable(
+                context,
+                createUntrustedIcon(createSolidBitmap(AndroidColor.BLACK)),
+                DIMENSIONS,
+            )
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_transparent_isTintableTrue() = kosmos.runTest {
+        val loadedDrawable =
+            underTest.loadIconDrawable(
+                context,
+                createUntrustedIcon(createSolidBitmap(AndroidColor.TRANSPARENT)),
+                DIMENSIONS,
+            )
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_whiteOrTransparent_isTintableTrue() = kosmos.runTest {
+        val bitmap = createBitmap(DEFAULT_BITMAP_SIZE, DEFAULT_BITMAP_SIZE)
+        for (x in 0 until bitmap.width) {
+            for (y in 0 until bitmap.height) {
+                bitmap[x, y] =
+                    if (y < bitmap.height / 2) AndroidColor.TRANSPARENT else AndroidColor.WHITE
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_gray_isTintableTrue() = kosmos.runTest {
+        val loadedDrawable =
+            underTest.loadIconDrawable(
+                context,
+                createUntrustedIcon(createSolidBitmap(AndroidColor.GRAY)),
+                DIMENSIONS,
+            )
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_hardwareConfig_small_noCrash() = kosmos.runTest {
+        val hardwareBuffer =
+            HardwareBuffer.create(
+                /* width= */ ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 10,
+                /* height= */ ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 10,
+                /* format= */ HardwareBuffer.RGBA_8888,
+                /* layers= */ 1,
+                HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE,
+            )
+        val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, null)
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap!!), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        // No need to assert isTintable, just need to make sure the method didn't crash and
+        // something was returned.
+    }
+
+    @Test
+    fun loadIconDrawable_hardwareConfig_big_noCrash() = kosmos.runTest {
+        val hardwareBuffer =
+            HardwareBuffer.create(
+                /* width= */ ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 10,
+                /* height= */ ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 10,
+                /* format= */ HardwareBuffer.RGBA_8888,
+                /* layers= */ 1,
+                HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE,
+            )
+        val bitmap = Bitmap.wrapHardwareBuffer(hardwareBuffer, null)
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap!!), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        // No need to assert isTintable, just need to make sure the method didn't crash and
+        // something was returned.
+    }
+
+    @Test
+    fun loadIconDrawable_recycledBitmap_small_noCrash() = kosmos.runTest {
+        val bitmap =
+            createSolidBitmap(
+                AndroidColor.BLACK,
+                width = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 10,
+                height = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 10,
+            )
+        val icon = Icon.createWithBitmap(bitmap)
+        val untrustedIcon =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Icon",
+                appPackageName = context.packageName,
+                userId = context.userId,
+            )
+        icon.bitmap.recycle()
+
+        val loadedDrawable = underTest.loadIconDrawable(context, untrustedIcon, DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        // No need to assert isTintable, just need to make sure the method didn't crash and
+        // something was returned.
+    }
+
+    @Test
+    fun loadIconDrawable_recycledBitmap_big_noCrash() = kosmos.runTest {
+        val bitmap =
+            createSolidBitmap(
+                AndroidColor.BLACK,
+                width = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 10,
+                height = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 10,
+            )
+        val icon = Icon.createWithBitmap(bitmap)
+        val untrustedIcon =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Icon",
+                appPackageName = context.packageName,
+                userId = context.userId,
+            )
+        icon.bitmap.recycle()
+
+        val loadedDrawable = underTest.loadIconDrawable(context, untrustedIcon, DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        // No need to assert isTintable, just need to make sure the method didn't crash and
+        // something was returned.
+    }
+
+    @Test
+    fun loadIconDrawable_alpha8Config_isTintableTrue() = kosmos.runTest {
+        val bitmap =
+            createBitmap(DEFAULT_BITMAP_SIZE, DEFAULT_BITMAP_SIZE, config = Bitmap.Config.ALPHA_8)
+        for (x in 0 until bitmap.width) {
+            for (y in 0 until bitmap.height) {
+                // Even if we set color here, the ALPHA_8 config should remove it and leave just
+                // alpha
+                bitmap[x, y] = AndroidColor.argb(x % 255, x % 255, y % 255, y % 255)
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_singleColorNonGrayscale_isTintableFalse() = kosmos.runTest {
+        val loadedDrawable =
+            underTest.loadIconDrawable(
+                context,
+                createUntrustedIcon(createSolidBitmap(AndroidColor.RED)),
+                DIMENSIONS,
+            )
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    // Verifies that non-square bitmaps are correctly scaled down and all pixels are still analyzed
+    @Test
+    fun loadIconDrawable_portraitShape_multiColorInBottomHalf_isTintableFalse() = kosmos.runTest {
+        // Robolectric tests don't correctly implement the scaling of a bitmap to a canvas, which is
+        // required for this test to work.
+        Assume.assumeFalse(isRobolectricTest())
+
+        val width = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 30
+        val height = width * 3
+        val bitmap = createBitmap(width, height)
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                bitmap[x, y] = if (y > height * 2 / 3) AndroidColor.BLACK else AndroidColor.WHITE
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    // Verifies that non-square bitmaps are correctly scaled down and all pixels are still analyzed
+    @Test
+    fun loadIconDrawable_landscapeShape_multiColorInBottomHalf_isTintableFalse() = kosmos.runTest {
+        // Robolectric tests don't correctly implement the scaling of a bitmap to a canvas, which is
+        // required for this test to work.
+        Assume.assumeFalse(isRobolectricTest())
+
+        val height = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 30
+        val width = height * 3
+        val bitmap = createBitmap(width, height)
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                bitmap[x, y] = if (x > width * 2 / 3) AndroidColor.BLACK else AndroidColor.WHITE
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    @Test
+    fun loadIconDrawable_multiColorGrayscale_isTintableFalse() = kosmos.runTest {
+        // Robolectric tests don't correctly implement the scaling of a bitmap to a canvas, which is
+        // required for this test to work.
+        Assume.assumeFalse(isRobolectricTest())
+
+        val bitmap = createBitmap(DEFAULT_BITMAP_SIZE, DEFAULT_BITMAP_SIZE)
+        for (x in 0 until bitmap.width) {
+            for (y in 0 until bitmap.height) {
+                bitmap[x, y] = if (y < bitmap.height / 2) AndroidColor.BLACK else AndroidColor.WHITE
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    @Test
+    fun loadIconDrawable_multiColorNonGrayscale_isTintableFalse() = kosmos.runTest {
+        val bitmap = createBitmap(DEFAULT_BITMAP_SIZE, DEFAULT_BITMAP_SIZE)
+        for (x in 0 until bitmap.width) {
+            for (y in 0 until bitmap.height) {
+                bitmap[x, y] = if (y < bitmap.height / 2) AndroidColor.RED else AndroidColor.BLUE
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    @Test
+    fun loadIconDrawable_smallBitmap_isTintableTrue() = kosmos.runTest {
+        val width = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 1
+        val height = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 2
+        val bitmap = createBitmap(width, height)
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                bitmap[x, y] = if (y < height / 2) AndroidColor.DKGRAY else AndroidColor.TRANSPARENT
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isTrue()
+    }
+
+    @Test
+    fun loadIconDrawable_smallBitmap_isTintableFalse() = kosmos.runTest {
+        val width = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 1
+        val height = ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE - 2
+        val bitmap = createBitmap(width, height)
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                bitmap[x, y] = if (y < height / 2) AndroidColor.DKGRAY else AndroidColor.LTGRAY
+            }
+        }
+
+        val loadedDrawable =
+            underTest.loadIconDrawable(context, createUntrustedIcon(bitmap), DIMENSIONS)
+
+        assertThat(loadedDrawable).isNotNull()
+        assertThat(loadedDrawable?.isTintable).isFalse()
+    }
+
+    @Test
+    fun loadIconDrawable_emptyPackageName_returnsNull() = kosmos.runTest {
+        val icon = Icon.createWithResource(context, R.drawable.ic_lock)
+        val untrustedIcon =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Icon",
+                appPackageName = "",
+                userId = context.userId,
+            )
+
+        val result = underTest.loadIconDrawable(context, untrustedIcon, DIMENSIONS)
+
+        assertThat(result).isNull()
+    }
+
+    private fun createUntrustedIcon(bitmap: Bitmap): UntrustedIconModel {
+        return UntrustedIconModel(
+            icon = Icon.createWithBitmap(bitmap),
+            contentDescription = "Test Icon",
+            appPackageName = context.packageName,
+            userId = context.userId,
+        )
+    }
+
+    private fun createSolidBitmap(
+        color: Int,
+        width: Int = DEFAULT_BITMAP_SIZE,
+        height: Int = DEFAULT_BITMAP_SIZE,
+    ): Bitmap {
+        val bitmap = createBitmap(width, height)
         bitmap.eraseColor(color)
         return bitmap
     }
 
     companion object {
         private val DIMENSIONS = ImageLoaderDimensions()
+        // By default, create bitmaps with size > maximum
+        private const val DEFAULT_BITMAP_SIZE =
+            ShortWhisperSceneViewModelImpl.MAXIMUM_SMALL_BITMAP_SIZE + 20
     }
 }

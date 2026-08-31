@@ -165,7 +165,7 @@ fun ContentScope.ShortWhisperScene(
                         horizontalArrangement =
                             Arrangement.spacedBy(AgentIconDimensions.WhisperSectionSpacing),
                     ) {
-                        WhisperIcons(leadingIcons, viewModel)
+                        WhisperIcons(leadingIcons, viewModel, monochromeIconColor = textColor)
 
                         if (hasText) {
                             val config = LocalConfiguration.current
@@ -194,7 +194,11 @@ fun ContentScope.ShortWhisperScene(
                             )
                         }
 
-                        WhisperIcons(trailingIcons.take(maxTrailingIcons), viewModel)
+                        WhisperIcons(
+                            trailingIcons.take(maxTrailingIcons),
+                            viewModel,
+                            monochromeIconColor = textColor,
+                        )
                     }
                 }
             }
