@@ -49,11 +49,15 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.DisabledByD
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.types.clearCache
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedValue
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedParameterType
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -101,6 +105,7 @@ class CatalystV2ProviderTest {
     @Before
     fun setUp() {
         PreferenceScreenRegistry.clearForTesting()
+        clearCache()
         originalFactories = PreferenceScreenRegistry.apiPreferenceScreenFactories
         PreferenceScreenRegistry.apiContextGenerator = { _ ->
             object : ApiContext {
@@ -119,6 +124,7 @@ class CatalystV2ProviderTest {
     fun tearDown() {
         PreferenceScreenRegistry.apiPreferenceScreenFactories = originalFactories
         PreferenceScreenRegistry.clearForTesting()
+        clearCache()
     }
 
     private fun setupFakeScreens() {
@@ -946,6 +952,211 @@ class CatalystV2ProviderTest {
             val inst = pref.instances!!.first()
             assertThat(inst.value).isEqualTo(BasicValue.ofString("val_val1"))
             assertThat(inst.parametersMap?.toStringMap()).containsExactly("param1", "val1")
+        }
+    }
+
+    @Test
+    fun getScreens_parameterizedScreen_includeDynamicData_resolvesAllParametersAndPreconditions() {
+        runBlocking {
+            val screenKey = "param_precond_screen"
+            val paramType =
+                GeneratedParameterType("param_precond_test_purpose") {
+                    listOf(
+                        GeneratedValue("pkg_allowed".safe(), "desc1".safe()),
+                        GeneratedValue("pkg_disallowed".safe(), "desc2".safe()),
+                    )
+                }
+            val schema = KeyParametersSchema {
+                parameter("package_name", "param_precond_test_purpose", required = true, type = paramType)
+            }
+            val screenFactory =
+                object : PreferenceScreenMetadataParameterizedFactory {
+                    override val parametersSchema: KeyParametersSchema = schema
+
+                    override fun createWithKeyParameters(
+                        context: Context,
+                        keyParameters: ValidatedKeyParameters,
+                    ): PreferenceScreenMetadata {
+                        return object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
+                                purpose = 1,
+                            ) {
+                            init {
+                                this.parametersSchema = schema
+                                initializeParameters(keyParameters)
+                                preference(
+                                    key = "pref_param",
+                                    purpose = 1,
+                                    type = AnyBoolean,
+                                    introducedVersion = IntroducedVersion.API_BAKLAVA,
+                                ) {
+                                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                                    precondition("pref_access_precond") {
+                                        val pkg = parameters["package_name"]
+                                        if (pkg == "pkg_disallowed") {
+                                            Custom("disallowed_for_pkg", Stability.UNSTABLE)
+                                        } else {
+                                            Allowed
+                                        }
+                                    }
+                                    get { execute { true } }
+                                }
+                            }
+                        }
+                    }
+
+                    override fun keyParameters(
+                        context: Context,
+                        apiContext: ApiContext,
+                    ): Flow<ValidatedKeyParameters> {
+                        return flowOf(
+                            schema.prepare("package_name" to "pkg_allowed"),
+                            schema.prepare("package_name" to "pkg_disallowed"),
+                        )
+                    }
+
+                    override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepare(args))
+
+                    override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                    override fun create(context: Context): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepareEmpty())
+                }
+
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
+
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = true,
+                    includePreferences = true,
+                    includeTypeSpecs = true,
+                    includePreconditions = true,
+                    pageToken = null,
+                )
+
+            val response = service.getScreens(request, 0, 0)
+
+            assertThat(response.screens).hasSize(1)
+            val screen = response.screens.first()
+            assertThat(screen.definition.key).isEqualTo(screenKey)
+
+            assertThat(response.preferences).hasSize(1)
+            val pref = response.preferences.first()
+            assertThat(pref.definition.key).isEqualTo("pref_param")
+            assertThat(pref.instances).hasSize(2)
+            assertThat(pref.instances!!.map { it.parametersMap?.toStringMap() })
+                .containsExactly(
+                    mapOf("package_name" to "pkg_allowed"),
+                    mapOf("package_name" to "pkg_disallowed"),
+                )
+
+            assertThat(response.preconditions).isNotEmpty()
+            val precond =
+                response.preconditions.first { it.definition.description == "pref_access_precond" }
+            assertThat(precond.instances).hasSize(2)
+            val allowedInstance =
+                precond.instances!!.find {
+                    it.parametersMap?.toStringMap() == mapOf("package_name" to "pkg_allowed")
+                }
+            assertThat(allowedInstance?.allowed).isTrue()
+            val disallowedInstance =
+                precond.instances!!.find {
+                    it.parametersMap?.toStringMap() == mapOf("package_name" to "pkg_disallowed")
+                }
+            assertThat(disallowedInstance?.allowed).isFalse()
+            assertThat(disallowedInstance?.disallowedReason).isEqualTo("disallowed_for_pkg")
+        }
+    }
+
+    @Test
+    fun getScreens_parameterizedScreen_metadataOnly_evaluatesSingleRepresentativeParameter() {
+        runBlocking {
+            val screenKey = "param_precond_screen"
+            val paramType =
+                GeneratedParameterType("param_precond_test_purpose") {
+                    listOf(
+                        GeneratedValue("pkg_allowed".safe(), "desc1".safe()),
+                        GeneratedValue("pkg_disallowed".safe(), "desc2".safe()),
+                    )
+                }
+            val schema = KeyParametersSchema {
+                parameter("package_name", "param_precond_test_purpose", required = true, type = paramType)
+            }
+            val screenFactory =
+                object : PreferenceScreenMetadataParameterizedFactory {
+                    override val parametersSchema: KeyParametersSchema = schema
+
+                    override fun createWithKeyParameters(
+                        context: Context,
+                        keyParameters: ValidatedKeyParameters,
+                    ): PreferenceScreenMetadata {
+                        return object :
+                            PreferencesApiScreen(
+                                key = screenKey,
+                                topLevelSettingsCategory = Category.SYSTEM,
+                                purpose = 1,
+                            ) {
+                            init {
+                                this.parametersSchema = schema
+                                initializeParameters(keyParameters)
+                                preference(
+                                    key = "pref_param",
+                                    purpose = 1,
+                                    type = AnyBoolean,
+                                    introducedVersion = IntroducedVersion.API_BAKLAVA,
+                                ) {
+                                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                                    get { execute { true } }
+                                }
+                            }
+                        }
+                    }
+
+                    override fun keyParameters(
+                        context: Context,
+                        apiContext: ApiContext,
+                    ): Flow<ValidatedKeyParameters> {
+                        return flowOf(
+                            schema.prepare("package_name" to "pkg_allowed"),
+                            schema.prepare("package_name" to "pkg_disallowed"),
+                        )
+                    }
+
+                    override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepare(args))
+
+                    override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                    override fun create(context: Context): PreferenceScreenMetadata =
+                        createWithKeyParameters(context, schema.prepareEmpty())
+                }
+
+            PreferenceScreenRegistry.apiPreferenceScreenFactories =
+                FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
+
+            val request =
+                GetScreensRequest(
+                    includeFilters = emptySet(),
+                    excludeFilters = emptySet(),
+                    includeDynamicData = false,
+                    includePreferences = false,
+                    includeTypeSpecs = false,
+                    includePreconditions = false,
+                    pageToken = null,
+                )
+
+            val response = service.getScreens(request, 0, 0)
+
+            assertThat(response.screens).hasSize(1)
+            val screen = response.screens.first()
+            assertThat(screen.definition.key).isEqualTo(screenKey)
+            assertThat(response.preferences).isEmpty()
         }
     }
 
@@ -2153,15 +2364,15 @@ class CatalystV2ProviderTest {
     @Test
     fun getScreens_whenOneScreenTimesOut_otherScreensAreProcessed() = runBlocking {
         setupManyFakeScreens(3)
-        var callCount = 0
+        val callCount = AtomicInteger(0)
         val partialTimeoutRunner =
             object : ScreenTimeoutRunner {
                 override suspend fun <T> runWithTimeout(
-                    timeout: kotlin.time.Duration,
-                    block: suspend kotlinx.coroutines.CoroutineScope.() -> T,
+                    timeout: Duration,
+                    block: suspend CoroutineScope.() -> T,
                 ): ScreenTimeoutResult<T> {
-                    callCount++
-                    return if (callCount == 2) {
+                    val count = callCount.incrementAndGet()
+                    return if (count == 2) {
                         ScreenTimeoutResult.TimedOut
                     } else {
                         ScreenTimeoutResult.Success(coroutineScope(block))
@@ -2258,8 +2469,8 @@ class CatalystV2ProviderTest {
         ScreenTimeoutRunner {
         var lastTimeout: kotlin.time.Duration? = null
         override suspend fun <T> runWithTimeout(
-            timeout: kotlin.time.Duration,
-            block: suspend kotlinx.coroutines.CoroutineScope.() -> T,
+            timeout: Duration,
+            block: suspend CoroutineScope.() -> T,
         ): ScreenTimeoutResult<T> {
             lastTimeout = timeout
             @Suppress("UNCHECKED_CAST")

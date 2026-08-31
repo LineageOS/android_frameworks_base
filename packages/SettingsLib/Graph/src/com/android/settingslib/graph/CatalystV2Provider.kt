@@ -47,7 +47,12 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
 import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
+import java.util.Base64
+import java.util.Objects
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.forEach
+import kotlin.text.Charsets
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -63,7 +68,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.preferencesapi.extractSafety
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
@@ -579,8 +583,10 @@ constructor(
                                             try {
                                                 val tempScreens =
                                                     mutableSetOf<ScreenDefinitionResponse>()
-                                                val tempPreferences = mutableSetOf<PreferenceState>()
-                                                val tempTypeSpecs = mutableSetOf<TypeSpecState>()
+                                                val tempPreferences =
+                                                    mutableSetOf<PreferenceState>()
+                                                val tempTypeSpecs =
+                                                    mutableSetOf<TypeSpecState>()
                                                 val tempPreconditions =
                                                     mutableMapOf<String, PreconditionState>()
 
@@ -2043,9 +2049,9 @@ constructor(
         val callingUid: Int,
     ) {
         val screenCache =
-            java.util.concurrent.ConcurrentHashMap<
+            ConcurrentHashMap<
                 Pair<String, ValidatedKeyParameters>,
-                java.util.Optional<PreferenceScreenMetadata>,
+                Optional<PreferenceScreenMetadata>,
             >()
         val screenCacheMutex = Mutex()
 
@@ -2117,6 +2123,11 @@ constructor(
                 return false
             }
 
+            val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+            if (matchingKeyExcludes.any { it.parametersMaps.isEmpty() }) {
+                return false
+            }
+
             val paramsToEvaluate = resolveParamsToEvaluateForScreen(screenKey)
             if (paramsToEvaluate.isEmpty()) {
                 return false
@@ -2134,7 +2145,6 @@ constructor(
                 return false
             }
 
-            val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
             val matchingTagExcludes = excludeTagFilters.filter { tags.contains(it.tag) }
             val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
 
@@ -2144,7 +2154,7 @@ constructor(
 
             val preferenceRefs = mutableSetOf<PreferenceDefinitionReference>()
 
-            if (request.includePreferences || request.includePreconditions) {
+            if (request.includeDynamicData && (request.includePreferences || request.includePreconditions)) {
                 var preferenceRefsAdded = false
                 for (params in paramsToEvaluate) {
                     if (isParamExcludedForScreen(screenKey, tags, params)) {
@@ -2177,6 +2187,9 @@ constructor(
                     }
                 }
             } else {
+                if (isParamExcludedForScreen(screenKey, tags, firstParams)) {
+                    return false
+                }
                 val screenPrefRefs =
                     collectPreferencesForScreenInstance(
                         screenKey,
@@ -2187,6 +2200,16 @@ constructor(
                         targetPreconditions,
                     )
                 preferenceRefs.addAll(screenPrefRefs)
+
+                if (request.includePreconditions) {
+                    evaluateScreenPreconditions(
+                        screenKey,
+                        firstScreenMetadata,
+                        firstParams,
+                        targetTypeSpecs,
+                        targetPreconditions,
+                    )
+                }
             }
 
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
@@ -2196,7 +2219,7 @@ constructor(
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
-                    request.includeTypeSpecs,
+                    request.includeTypeSpecs || request.includePreconditionsInstanceDataForMetadata,
                 )
 
             val screenDefinition =
@@ -2210,6 +2233,21 @@ constructor(
             return true
         }
 
+        private suspend fun getFirstValidParameterFromSchema(
+            screenKey: String,
+            screenExcludes: List<GetFilter>,
+        ): ValidatedKeyParameters {
+            val schema =
+                PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+                    ?: return ValidatedKeyParameters.EMPTY
+
+            return getParametersFromSchema(context, apiContext, screenKey).firstOrNull { validatedParams ->
+                !screenExcludes.any { filter ->
+                    filter.parametersMaps.any { it.toStringMap() == validatedParams.values }
+                }
+            } ?: schema.prepareEmpty()
+        }
+
         private suspend fun resolveParamsToEvaluateForScreen(
             screenKey: String
         ): List<ValidatedKeyParameters> {
@@ -2219,21 +2257,35 @@ constructor(
                 matchingKeyFilters.isEmpty() ||
                     matchingKeyFilters.any { filter -> filter.parametersMaps.isEmpty() }
 
-            val rawParams =
-                if (hasAllowAll) {
-                    resolveAllParamsForScreen(screenKey)
-                } else {
-                    resolveFilteredParams(screenKey, matchingKeyFilters)
-                }
-
             val screenExcludes = excludeKeyFilters.filter { it.key == screenKey }
-            return rawParams.filter { validatedParams ->
-                !screenExcludes.any { filter ->
-                    filter.parametersMaps.any { paramsMap ->
-                        paramsMap.toStringMap() == validatedParams.values
+
+            if (!hasAllowAll) {
+                val filtered = resolveFilteredParams(screenKey, matchingKeyFilters)
+                return filtered.filter { validatedParams ->
+                    !screenExcludes.any { filter ->
+                        filter.parametersMaps.any { paramsMap ->
+                            paramsMap.toStringMap() == validatedParams.values
+                        }
                     }
                 }
             }
+
+            if (!PreferenceScreenRegistry.isParameterized(context, screenKey)) {
+                return listOf(ValidatedKeyParameters.EMPTY)
+            }
+
+            if (request.includeDynamicData) {
+                return resolveAllParamsForScreen(screenKey).filter { validatedParams ->
+                    !screenExcludes.any { filter ->
+                        filter.parametersMaps.any { paramsMap ->
+                            paramsMap.toStringMap() == validatedParams.values
+                        }
+                    }
+                }
+            }
+
+            val firstValid = getFirstValidParameterFromSchema(screenKey, screenExcludes)
+            return listOf(firstValid)
         }
 
         private fun resolveFilteredParams(
@@ -2250,7 +2302,6 @@ constructor(
                 }
                 .toSet()
         }
-
 
         private suspend fun resolveAllParamsForScreen(
             screenKey: String
@@ -2296,7 +2347,7 @@ constructor(
                         } else {
                             null
                         }
-                    screenCache[cacheKey] = java.util.Optional.ofNullable(result)
+                    screenCache[cacheKey] = Optional.ofNullable(result)
                     result
                 }
             }
@@ -2308,16 +2359,13 @@ constructor(
             validatedParams: ValidatedKeyParameters,
         ): Boolean {
             val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+            val matchingTagExcludes = excludeTagFilters.filter { tags.contains(it.tag) }
+            val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
 
-            if (matchingKeyExcludes.isEmpty()) {
-                return false
-            }
-
-            return matchingKeyExcludes.any { filter ->
-                filter.parametersMaps.isEmpty() ||
-                    filter.parametersMaps.any { paramsMap ->
-                        paramsMap.toStringMap() == validatedParams.values
-                    }
+            return matchingExcludes.any { filter ->
+                filter.parametersMaps.any { paramsMap ->
+                    paramsMap.toStringMap() == validatedParams.values
+                }
             }
         }
 
@@ -2362,7 +2410,8 @@ constructor(
                                     targetTypeSpecs,
                                     typeSpecGenerator,
                                     null,
-                                    request.includeTypeSpecs,
+                                    request.includeTypeSpecs ||
+                                        request.includePreconditionsInstanceDataForMetadata,
                                 )
                             } catch (e: Throwable) {
                                 Log.e("CatalystV2Provider", "Error converting pref $prefKey to definition", e)
@@ -2512,7 +2561,8 @@ constructor(
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
-                    request.includeTypeSpecs,
+                    request.includeTypeSpecs ||
+                        request.includePreconditionsInstanceDataForMetadata,
                 )
 
             if (screenMetadata is PreferencesApiScreen) {
@@ -2662,8 +2712,8 @@ constructor(
 private data class PageTokenData(val lastKey: String, val checksum: Int) {
     fun serialize(): String {
         val rawToken = "$lastKey:$checksum"
-        return java.util.Base64.getUrlEncoder()
-            .encodeToString(rawToken.toByteArray(kotlin.text.Charsets.UTF_8))
+        return Base64.getUrlEncoder()
+            .encodeToString(rawToken.toByteArray(Charsets.UTF_8))
     }
 
     companion object {
@@ -2671,8 +2721,8 @@ private data class PageTokenData(val lastKey: String, val checksum: Int) {
             return try {
                 val decoded =
                     String(
-                        java.util.Base64.getUrlDecoder().decode(token),
-                        kotlin.text.Charsets.UTF_8,
+                        Base64.getUrlDecoder().decode(token),
+                        Charsets.UTF_8,
                     )
                 val parts = decoded.split(":")
                 if (parts.size == 2) {
@@ -2691,7 +2741,7 @@ private fun calculateFiltersChecksum(
     includeFilters: Set<GetFilter>,
     excludeFilters: Set<GetFilter>,
 ): Int {
-    return java.util.Objects.hash(includeFilters, excludeFilters)
+    return Objects.hash(includeFilters, excludeFilters)
 }
 
 private fun exceedsBinderLimit(
