@@ -80,6 +80,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
 import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_CLOCK_ID
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_INITIALLY_SELECTED_SLOT_ID
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.KeyguardIndicationController
@@ -554,7 +555,8 @@ constructor(
 
     private suspend fun updateClockAppearance(clock: ClockController, resources: Resources) {
         val colors = previewViewModel.wallpaperColors
-        if (clockRegistry.seedColor == null && colors != null) {
+        val hasClockOverride = previewViewModel.request.getString(KEY_CLOCK_ID) != null
+        if ((hasClockOverride || clockRegistry.seedColor == null) && colors != null) {
             // Seed color null means users do not override any color on the clock. The default
             // color will need to use wallpaper's extracted color and consider if the
             // wallpaper's color is dark or light.
