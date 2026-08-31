@@ -62,6 +62,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.preferencesapi.extractSafety
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
@@ -140,6 +141,8 @@ private const val SETTING_PER_SCREEN_TIMEOUT_MS =
     "com.android.settings.APP_FUNCTION_PER_SCREEN_TIMEOUT_MS"
 private const val SETTING_MAX_EXECUTION_TIME_MS =
     "com.android.settings.APP_FUNCTION_MAX_EXECUTION_TIME_MS"
+private const val DEFAULT_LOG_APPFUNCTION_TIME = 0
+private const val SETTING_LOG_APPFUNCTION_TIME = "com.android.settings.APP_FUNCTION_LOG_TIME"
 
 /**
  * Local implementation of [CatalystV2Provider] that handles preference requests locally within the
@@ -549,10 +552,22 @@ constructor(
             } catch (e: Throwable) {
                 DEFAULT_MAX_EXECUTION_TIME_MS.milliseconds
             }
+        val logAppFunctionTime =
+            try {
+                Settings.Global.getInt(
+                    context.contentResolver,
+                    SETTING_LOG_APPFUNCTION_TIME,
+                    DEFAULT_LOG_APPFUNCTION_TIME,
+                ) == 1
+            } catch (e: Throwable) {
+                DEFAULT_LOG_APPFUNCTION_TIME == 1
+            }
         val remainingKeys = keysToProcess.subList(startIndex, keysToProcess.size)
         val semaphore = Semaphore(maxParallelism)
         var deferredList = emptyList<Pair<String, Deferred<ScreenProcessedResult?>>>()
+        val timeLogs = ConcurrentHashMap<String, Long>()
 
+        val startTimeAll = SystemClock.elapsedRealtime()
         val timedOut =
             withTimeoutOrNull(maxExecutionTime) {
                 supervisorScope {
@@ -560,62 +575,82 @@ constructor(
                         remainingKeys.map { screenKey ->
                             screenKey to
                                 async {
-                                    semaphore.withPermit {
-                                        val tempScreens =
-                                            mutableSetOf<ScreenDefinitionResponse>()
-                                        val tempPreferences = mutableSetOf<PreferenceState>()
-                                        val tempTypeSpecs = mutableSetOf<TypeSpecState>()
-                                        val tempPreconditions =
-                                            mutableMapOf<String, PreconditionState>()
+                                    var executionTime = -1L
+                                    try {
+                                        semaphore.withPermit {
+                                            val startTime = SystemClock.elapsedRealtime()
+                                            try {
+                                                val tempScreens =
+                                                    mutableSetOf<ScreenDefinitionResponse>()
+                                                val tempPreferences = mutableSetOf<PreferenceState>()
+                                                val tempTypeSpecs = mutableSetOf<TypeSpecState>()
+                                                val tempPreconditions =
+                                                    mutableMapOf<String, PreconditionState>()
 
-                                        val result =
-                                            timeoutRunner.runWithTimeout(perScreenTimeout) {
-                                                state.processScreenKey(
-                                                    screenKey,
-                                                    tempScreens,
-                                                    tempPreferences,
-                                                    tempTypeSpecs,
-                                                    tempPreconditions,
-                                                )
-                                            }
+                                                val result =
+                                                    timeoutRunner.runWithTimeout(perScreenTimeout) {
+                                                        state.processScreenKey(
+                                                            screenKey,
+                                                            tempScreens,
+                                                            tempPreferences,
+                                                            tempTypeSpecs,
+                                                            tempPreconditions,
+                                                        )
+                                                    }
 
-                                        when (result) {
-                                            is ScreenTimeoutResult.Success -> {
-                                                if (result.value) {
-                                                    val hasFailedPrecondition =
-                                                        tempPreconditions.values.any { pState ->
-                                                            pState.instances?.any { !it.allowed } == true
-                                                        }
-                                                    screenKeyResults[screenKey] =
-                                                        if (hasFailedPrecondition) {
-                                                            SettingsApiResult.PRECONDITION_FAILED
+                                                when (result) {
+                                                    is ScreenTimeoutResult.Success -> {
+                                                        if (result.value) {
+                                                            val hasFailedPrecondition =
+                                                                tempPreconditions.values.any { pState ->
+                                                                    pState.instances?.any { !it.allowed } == true
+                                                                }
+                                                            screenKeyResults[screenKey] =
+                                                                if (hasFailedPrecondition) {
+                                                                    SettingsApiResult.PRECONDITION_FAILED
+                                                                } else {
+                                                                    SettingsApiResult.SUCCESS
+                                                                }
+                                                            ScreenProcessedResult(
+                                                                screenKey,
+                                                                tempScreens,
+                                                                tempPreferences,
+                                                                tempTypeSpecs,
+                                                                tempPreconditions,
+                                                            )
                                                         } else {
-                                                            SettingsApiResult.SUCCESS
+                                                            screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
+                                                            null
                                                         }
-                                                    ScreenProcessedResult(
-                                                        screenKey,
-                                                        tempScreens,
-                                                        tempPreferences,
-                                                        tempTypeSpecs,
-                                                        tempPreconditions,
-                                                    )
-                                                } else {
-                                                    screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
-                                                    null
+                                                    }
+                                                    is ScreenTimeoutResult.TimedOut -> {
+                                                        Log.e(
+                                                            TAG,
+                                                            "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
+                                                        )
+                                                        if (logAppFunctionTime) {
+                                                            timeLogs[screenKey] = -1L
+                                                        }
+                                                        screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
+                                                        null
+                                                    }
+                                                    is ScreenTimeoutResult.Failure -> {
+                                                        Log.e(TAG, "Failed to process screen $screenKey", result.cause)
+                                                        screenKeyResults[screenKey] = SettingsApiResult.FAILED
+                                                        null
+                                                    }
                                                 }
+                                            } finally {
+                                                executionTime = SystemClock.elapsedRealtime() - startTime
                                             }
-                                            is ScreenTimeoutResult.TimedOut -> {
-                                                Log.e(
-                                                    TAG,
-                                                    "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
-                                                )
-                                                screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
-                                                null
-                                            }
-                                            is ScreenTimeoutResult.Failure -> {
-                                                Log.e(TAG, "Failed to process screen $screenKey", result.cause)
-                                                screenKeyResults[screenKey] = SettingsApiResult.FAILED
-                                                null
+                                        }
+                                    } finally {
+                                        if (logAppFunctionTime && !timeLogs.containsKey(screenKey)) {
+                                            if (executionTime == -1L) {
+                                                Log.e(TAG, "executionTime is -1 for screen: $screenKey")
+                                                timeLogs[screenKey] = -1L
+                                            } else {
+                                                timeLogs[screenKey] = executionTime
                                             }
                                         }
                                     }
@@ -631,6 +666,17 @@ constructor(
 
         if (timedOut) {
             Log.w(TAG, "Max execution time of $maxExecutionTime exceeded.")
+        }
+
+        if (logAppFunctionTime) {
+            val totalTime = SystemClock.elapsedRealtime() - startTimeAll
+            Log.d(TAG, "AppFunction took ${totalTime}ms")
+            timeLogs.entries
+                .sortedByDescending { if (it.value == -1L) Long.MAX_VALUE else it.value }
+                .forEach { entry ->
+                    val timeStr = if (entry.value == -1L) "timed out" else "${entry.value}ms"
+                    Log.d(TAG, "Screen ${entry.key} took $timeStr")
+                }
         }
 
         for ((screenKey, deferred) in deferredList) {
@@ -2054,9 +2100,6 @@ constructor(
             targetTypeSpecs: MutableSet<TypeSpecState>,
             targetPreconditions: MutableMap<String, PreconditionState>,
         ): Boolean {
-
-            Log.d(TAG, "processing screen $screenKey")
-
             val matchingKeyFilters = includeKeyFilters.filter { it.key == screenKey }
             if (
                 matchingKeyFilters.isEmpty() &&
