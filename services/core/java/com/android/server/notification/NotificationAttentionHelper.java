@@ -193,6 +193,8 @@ public final class NotificationAttentionHelper {
     static final int LIGHT_REASON_NOT_FAVORITE = 202;
     static final int LIGHT_REASON_CALL_LIGHT_DISABLED = 203;
     static final int LIGHT_REASON_MESSAGING_LIGHT_DISABLED = 204;
+    static final int LIGHT_REASON_COOLDOWN = 205;
+    static final int LIGHT_REASON_LISTENER_HINTS = 206;
 
     @IntDef(prefix = { "LIGHT_REASON_" }, value = {
             LIGHT_REASON_OK,
@@ -213,13 +215,17 @@ public final class NotificationAttentionHelper {
             LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION,
             LIGHT_REASON_NOT_FAVORITE,
             LIGHT_REASON_CALL_LIGHT_DISABLED,
-            LIGHT_REASON_MESSAGING_LIGHT_DISABLED
+            LIGHT_REASON_MESSAGING_LIGHT_DISABLED,
+            LIGHT_REASON_COOLDOWN,
+            LIGHT_REASON_LISTENER_HINTS
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface LightReason {}
 
     static final int FAVORITE_LIGHT_SETTING_VALUE_ON = 1;
     static final int FAVORITE_LIGHT_SETTING_VALUE_OFF = 0;
+
+    static final int PRIORITY_LIGHT_PULSE_DURATION_MS = 1000;
 
     private final Context mContext;
     //This is NMS.mNotificationLock.
@@ -588,7 +594,7 @@ public final class NotificationAttentionHelper {
                         Settings.Secure.getIntForUser(
                                 mContext.getContentResolver(),
                                 Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                FAVORITE_LIGHT_SETTING_VALUE_ON,
+                                FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                 UserHandle.USER_CURRENT)
                                 != FAVORITE_LIGHT_SETTING_VALUE_OFF;
                 boolean favoritesMessagingLightsForWorkEnabled = false;
@@ -598,7 +604,7 @@ public final class NotificationAttentionHelper {
                             Settings.Secure.getIntForUser(
                                     mContext.getContentResolver(),
                                     Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                    FAVORITE_LIGHT_SETTING_VALUE_ON,
+                                    FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                     mCurrentWorkProfileId)
                                     != FAVORITE_LIGHT_SETTING_VALUE_OFF;
                 } else {
@@ -756,7 +762,8 @@ public final class NotificationAttentionHelper {
         @LightReason int baseLightReason = canShowAnyLightLocked(record, signals, aboveThreshold);
         @LightReason int notificationLightReason = shouldShowNotificationLight(record,
                 baseLightReason);
-        @LightReason int priorityLightReason = shouldShowPriorityLight(record, baseLightReason);
+        @LightReason int priorityLightReason =
+                shouldShowPriorityLight(record, signals, baseLightReason);
 
         boolean wasNotificationLight = key != null && key.equals(mNotificationLightKey);
         boolean wasPriorityNotificationLight =
@@ -890,7 +897,7 @@ public final class NotificationAttentionHelper {
         }
 
         // muted by listener
-        final String disableEffects = disableNotificationEffects(record, signals.listenerHints);
+        final String disableEffects = matchesNotificationEffects(record, signals.listenerHints);
         if (disableEffects != null) {
             ZenLog.traceDisableEffects(record, disableEffects);
             return MUTE_REASON_LISTENER_HINT;
@@ -1218,7 +1225,7 @@ public final class NotificationAttentionHelper {
                         ? record.getImportance() > NotificationManager.IMPORTANCE_DEFAULT
                         : record.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
 
-        @LightReason int priorityLightReason = shouldShowPriorityLight(record,
+        @LightReason int priorityLightReason = shouldShowPriorityLight(record, signals,
                 canShowAnyLightLocked(record, signals, aboveThreshold));
 
         String key = record.getKey();
@@ -1299,10 +1306,14 @@ public final class NotificationAttentionHelper {
         if (android.app.Flags.enableIncomingCallLightColors()) {
             Integer lightColor = contactColorToLightColor(record.getContactColor());
             if (lightColor != null) {
-                startPriorityNotificationLight(lightColor);
+                boolean isInsistent = true;
+                if (messagingLights() && record.isConversation()) {
+                    isInsistent = false;
+                }
+                startPriorityNotificationLight(lightColor, isInsistent);
             }
         } else {
-            startPriorityNotificationLight(Color.WHITE);
+            startPriorityNotificationLight(Color.WHITE, true);
         }
     }
 
@@ -1325,12 +1336,19 @@ public final class NotificationAttentionHelper {
                 mPriorityNotificationDefaultLightColor);
     }
 
-    private void startPriorityNotificationLight(@ColorInt int color) {
+    private void startPriorityNotificationLight(@ColorInt int color, boolean isInsistent) {
         if (mPriorityNotificationLight != null) {
-            mPriorityNotificationLight.setFlashing(
-                    color, LogicalLight.LIGHT_FLASH_TIMED, 500, 2000);
-            if (DEBUG) {
-                Slog.d(TAG, "START. startPriorityNotificationLight");
+            if (isInsistent) {
+                mPriorityNotificationLight.setFlashing(
+                        color, LogicalLight.LIGHT_FLASH_TIMED, 500, 2000);
+                if (DEBUG) {
+                    Slog.d(TAG, "START. startPriorityNotificationLight, insistent");
+                }
+            } else {
+                mPriorityNotificationLight.pulse(color, PRIORITY_LIGHT_PULSE_DURATION_MS);
+                synchronized (mLock) {
+                    mPriorityNotificationLightKey = null;
+                }
             }
         }
     }
@@ -1346,7 +1364,7 @@ public final class NotificationAttentionHelper {
     }
 
     @LightReason
-    private int canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
+    int canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
         if (!mSystemReady) {
             return LIGHT_REASON_SYSTEM_NOT_READY;
@@ -1407,7 +1425,8 @@ public final class NotificationAttentionHelper {
     }
 
     @LightReason
-    private int shouldShowPriorityLight(NotificationRecord record, @LightReason int baseReason) {
+    int shouldShowPriorityLight(NotificationRecord record, Signals signals,
+            @LightReason int baseReason) {
         if (baseReason != LIGHT_REASON_OK) {
             return baseReason; // Already disqualified.
         }
@@ -1426,6 +1445,11 @@ public final class NotificationAttentionHelper {
                 return LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION;
             }
         }
+        if (messagingLights() && record.isConversation()) {
+            if (getPolitenessState(record) == PolitenessStrategy.POLITE_STATE_MUTED) {
+                return LIGHT_REASON_COOLDOWN;
+            }
+        }
         if (record.getContactAffinity() < NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT) {
             return LIGHT_REASON_NOT_FAVORITE;
         }
@@ -1433,9 +1457,18 @@ public final class NotificationAttentionHelper {
                 && !isFavoritesIncomingCallLightsEnabled(record)) {
             return LIGHT_REASON_CALL_LIGHT_DISABLED;
         }
-        if (messagingLights() && record.isConversation()
-                && !isFavoritesMessagingLightsEnabled(record)) {
-            return LIGHT_REASON_MESSAGING_LIGHT_DISABLED;
+        if (messagingLights()) {
+            if (record.isConversation() && !isFavoritesMessagingLightsEnabled(record)) {
+                return LIGHT_REASON_MESSAGING_LIGHT_DISABLED;
+            }
+            if (record.isRealCallIncomingNotification()
+                    && matchesNotificationEffects(signals.listenerHints, true) != null) {
+                return LIGHT_REASON_LISTENER_HINTS;
+            }
+            if (record.isConversation()
+                    && matchesNotificationEffects(signals.listenerHints, false) != null) {
+                return LIGHT_REASON_LISTENER_HINTS;
+            }
         }
         return LIGHT_REASON_OK;
     }
@@ -1458,27 +1491,14 @@ public final class NotificationAttentionHelper {
         return record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0;
     }
 
-    private String disableNotificationEffects(NotificationRecord record, int listenerHints) {
+    private String matchesNotificationEffects(NotificationRecord record, int listenerHints) {
         if (mDisableNotificationEffects) {
             return "booleanState";
         }
 
-        if ((listenerHints & HINT_HOST_DISABLE_EFFECTS) != 0) {
-            return "listenerHints";
-        }
         if (record != null && record.getAudioAttributes() != null) {
-            if ((listenerHints & HINT_HOST_DISABLE_NOTIFICATION_EFFECTS) != 0) {
-                if (record.getAudioAttributes().getUsage()
-                        != AudioAttributes.USAGE_NOTIFICATION_RINGTONE) {
-                    return "listenerNoti";
-                }
-            }
-            if ((listenerHints & HINT_HOST_DISABLE_CALL_EFFECTS) != 0) {
-                if (record.getAudioAttributes().getUsage()
-                        == AudioAttributes.USAGE_NOTIFICATION_RINGTONE) {
-                    return "listenerCall";
-                }
-            }
+            return matchesNotificationEffects(listenerHints, record.getAudioAttributes().getUsage()
+                    == AudioAttributes.USAGE_NOTIFICATION_RINGTONE);
         }
 
         if (mCallState != TelephonyManager.CALL_STATE_IDLE
@@ -1486,6 +1506,22 @@ public final class NotificationAttentionHelper {
             return "callState";
         }
 
+        return null;
+    }
+
+    private String matchesNotificationEffects(int listenerHints, boolean isCall) {
+        if ((listenerHints & HINT_HOST_DISABLE_EFFECTS) != 0) {
+            return "listenerHints";
+        }
+        if (isCall) {
+            if ((listenerHints & HINT_HOST_DISABLE_CALL_EFFECTS) != 0) {
+                return "listenerCall";
+            }
+        } else {
+            if ((listenerHints & HINT_HOST_DISABLE_NOTIFICATION_EFFECTS) != 0) {
+                return "listenerNoti";
+            }
+        }
         return null;
     }
 
@@ -1503,7 +1539,7 @@ public final class NotificationAttentionHelper {
     public void updateDisableNotificationEffectsLocked(int status) {
         mDisableNotificationEffects =
                 (status & StatusBarManager.DISABLE_NOTIFICATION_ALERTS) != 0;
-        //if (disableNotificationEffects(null) != null) {
+        //if (matchesNotificationEffects(null) != null) {
         if (mDisableNotificationEffects) {
             // cancel whatever is going on
             clearAttentionEffects();
@@ -2233,7 +2269,7 @@ public final class NotificationAttentionHelper {
                         Settings.Secure.getIntForUser(
                                 mContext.getContentResolver(),
                                 Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                1,
+                                FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                 UserHandle.USER_CURRENT)
                                 != 0;
 
@@ -2242,7 +2278,7 @@ public final class NotificationAttentionHelper {
                             Settings.Secure.getIntForUser(
                                     mContext.getContentResolver(),
                                     Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                    1,
+                                    FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                     mCurrentWorkProfileId)
                                     != 0;
                 } else {

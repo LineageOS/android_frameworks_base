@@ -15,6 +15,7 @@
  */
 package com.android.server.notification;
 
+import static android.app.Flags.messagingLights;
 import static android.app.Notification.FLAG_AUTOGROUP_SUMMARY;
 import static android.app.Notification.FLAG_BUBBLE;
 import static android.app.Notification.FLAG_GROUP_SUMMARY;
@@ -35,11 +36,14 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
+import static com.android.server.notification.NotificationAttentionHelper.LIGHT_REASON_COOLDOWN;
+import static com.android.server.notification.NotificationAttentionHelper.LIGHT_REASON_OK;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_COOLDOWN;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_FLAG_SILENT;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_GROUP_ALERT;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_NOT_MUTED;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_OTHER_INSISTENT_PLAYING;
+import static com.android.server.notification.NotificationAttentionHelper.PRIORITY_LIGHT_PULSE_DURATION_MS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -2415,8 +2419,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertEquals(-1, r.getLastAudiblyAlertedMs());
     }
 
-    // TODO b/270456865: Only one of the two strategies will be released.
-    //  The other one need to be removed
     @Test
     public void testBeepVolume_politeNotif() throws Exception {
         initAttentionHelper();
@@ -2428,7 +2430,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
         Mockito.reset(mRingtonePlayer);
 
-        // update should beep at 50% volume
+        // update should beep at 30% volume
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         verifyBeepVolume(POLITE_VOLUME);
@@ -3496,17 +3498,44 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
-    public void testBuzzBeepBlinkLocked_messaging_favorite() {
+    public void testBuzzBeepBlinkLocked_calls_favorite_obeysListenerHints_all() {
         setupForFancyLights();
         // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
         // blink & interruptiveness is solely caused by the priority lights.
-        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, false,
-                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
-                "shortcut");
-        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
 
-        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                        NotificationListenerService.HINT_HOST_DISABLE_EFFECTS));
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        assertThat(r.isInterruptive()).isFalse();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_LISTENER_HINTS)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_calls_favorite_obeysListenerHints_notifs() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                        NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS));
 
         assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
         verify(mPriorityNotificationLight)
@@ -3516,6 +3545,162 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
                 eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
                 anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_calls_favorite_obeysListenerHints_calls() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                        NotificationListenerService.HINT_HOST_DISABLE_CALL_EFFECTS));
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        assertThat(r.isInterruptive()).isFalse();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_LISTENER_HINTS)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
+        assertThat(r.isInterruptive()).isTrue();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite_obeysListenerHints_all() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                NotificationListenerService.HINT_HOST_DISABLE_EFFECTS));
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_LISTENER_HINTS)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite_obeysListenerHints_notifs() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                        NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS));
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_LISTENER_HINTS)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite_obeysListenerHints_calls() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r,
+                new NotificationAttentionHelper.Signals(true,
+                        NotificationListenerService.HINT_HOST_DISABLE_CALL_EFFECTS));
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite_obeysCooldown() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, true /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK))
+                .isEqualTo(ALERT_BEEP | ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
+        Mockito.clearInvocations(mPriorityNotificationLight);
+
+        // update should also flash
+        r.isUpdate = true;
+        result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK))
+                .isEqualTo(ALERT_BEEP | ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
+        Mockito.clearInvocations(mPriorityNotificationLight);
+
+        // 2nd update should not flash
+        result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        verifyNeverLights();
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
     }
 
     @Test
@@ -3553,7 +3738,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBuzzBeepBlinkLocked_suppressedLights_messaging_noPriorityLight() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -3591,7 +3776,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -3599,7 +3784,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
-        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
         ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
                 eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
                 anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
@@ -3625,7 +3811,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBuzzBeepBlinkLocked_messaging_favorite_customColor() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactColor(ContactsContract.COLOR_RED);
@@ -3633,8 +3819,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight)
-                .setFlashing(eq(Color.RED), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight).pulse(eq(Color.RED),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -3657,7 +3843,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBuzzBeepBlinkLocked_messaging_favorite_defaultColor() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -3665,8 +3851,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight)
-                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -3689,7 +3875,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBuzzBeepBlinkLocked_messaging_favorite_invalidColorUsesDefault() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactColor("a fake color");
@@ -3697,8 +3883,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight)
-                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -3721,7 +3907,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBuzzBeepBlinkLocked_messaging_favorite_noColor() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactColor(ContactsContract.COLOR_NONE);
@@ -3729,8 +3915,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
     }
 
     @Test
@@ -3770,8 +3955,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         assertThat(result & ALERT_BLINK).isEqualTo(0);
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
         assertThat(r.isInterruptive()).isFalse();
         ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
                 eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
@@ -3796,16 +3980,15 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testEvaluateLatePriorityLightLocked_messaging_favorite_screenOff() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
 
         mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight)
-                .setFlashing(
-                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -3825,14 +4008,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testEvaluateLatePriorityLightLocked_messsaging_notFavorite() {
         setupForFancyLights();
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
 
         mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
     }
 
     @Test
@@ -3870,15 +4052,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.setUserPresent(false);
 
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
 
         mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
     }
 
     @Test
@@ -3916,15 +4097,15 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.setUserPresent(true);
 
         NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
 
         mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight)
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -4045,20 +4226,19 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // First, start lights
         NotificationRecord r1 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r1.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
         mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
-        verify(mPriorityNotificationLight, times(1))
-                .setFlashing(
-                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
 
         Mockito.reset(mPriorityNotificationLight);
 
         // Then, a silent update with same conditions
         NotificationRecord r2 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r2.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -4067,8 +4247,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
 
         // Light should neither flash again nor turn off
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
         verify(mPriorityNotificationLight, never()).turnOff();
     }
 
@@ -4104,21 +4283,18 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // First notification -> starts lights.
         NotificationRecord r1 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r1.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
         mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
-        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
-
-        // Attention effects are cleared (e.g. volume down pressed) -> stops lights.
-        mAttentionHelper.clearAttentionEffects();
-        verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
         Mockito.clearInvocations(mPriorityNotificationLight);
 
         // Then the app updates the notification for whatever reason.
         NotificationRecord r2 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r2.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -4127,7 +4303,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
 
         // Light does not restart.
-        verifyNoMoreInteractions(mPriorityNotificationLight);
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
     }
 
     @Test
@@ -4146,39 +4322,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // Then, a silent update with condition changed (e.g. suppressed visual effects)
         NotificationRecord r2 = getIncomingCallRecord(mId, true);
-        r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
-        r2.isUpdate = true;
-        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
-        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
-
-        // Light should turn off
-        verify(mPriorityNotificationLight, times(1)).turnOff();
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
-    public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_messaging_lightsTurnOff() {
-        setupForFancyLights();
-
-        // First, start lights
-        NotificationRecord r1 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
-                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
-                "shortcut");
-        r1.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
-        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
-        verify(mPriorityNotificationLight, times(1))
-                .setFlashing(
-                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
-
-        Mockito.reset(mPriorityNotificationLight);
-
-        // Then, a silent update with condition changed (e.g. suppressed visual effects)
-        NotificationRecord r2 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
-                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
-                "shortcut");
-        r2.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
         r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
         r2.isUpdate = true;
         r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
@@ -4221,18 +4364,17 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // First, normal notification, not favorite, no lights
         NotificationRecord r1 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
-        verify(mPriorityNotificationLight, never())
-                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
 
         Mockito.reset(mPriorityNotificationLight);
 
         // Then, silent update but contact affinity changed to favorite
         NotificationRecord r2 = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, true /* lights */, true,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
                 true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
                 "shortcut");
         r2.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
@@ -4242,9 +4384,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.evaluateLatePriorityLightLocked(r2, DEFAULT_SIGNALS);
 
         // Light should start
-        verify(mPriorityNotificationLight, times(1))
-                .setFlashing(
-                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -4255,7 +4396,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // First, start lights
         NotificationRecord r1 = getIncomingCallRecord(mId, true);
         mAttentionHelper.evaluateLatePriorityLightLocked(r1, DEFAULT_SIGNALS);
-         verify(mPriorityNotificationLight, times(1))
+        verify(mPriorityNotificationLight, times(1))
                 .setFlashing(
                         eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
 
@@ -4291,6 +4432,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 getContext().getContentResolver(),
                 Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
                 1);
+        if (messagingLights()) {
+            Settings.Secure.putInt(
+                    getContext().getContentResolver(),
+                    Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
+                    1);
+        }
         initAttentionHelper();
         mAttentionHelper.setScreenOn(false);
         mAttentionHelper.setUserPresent(false);
