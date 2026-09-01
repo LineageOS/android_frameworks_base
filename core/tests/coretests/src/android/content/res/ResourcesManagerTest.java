@@ -37,7 +37,6 @@ import android.platform.test.annotations.Postsubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Display;
@@ -63,7 +62,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
@@ -1124,6 +1122,13 @@ public class ResourcesManagerTest {
             assertNotNull(tmpResources);
             assertTrue(tmpResources.getAssets().isUpToDate());
 
+            Resources tmpResources2 = ResourcesManager.getInstance().getResources(null,
+                    tmpName.toString(),
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources2);
+            assertSame(tmpResources.getImpl(), tmpResources2.getImpl());
+
             // Delete the APK file on disk so that isUpToDate() becomes false.
             assertTrue(tmpName.delete());
             assertFalse(tmpResources.getAssets().isUpToDate());
@@ -1131,7 +1136,9 @@ public class ResourcesManagerTest {
             // Registering a library path should NOT attempt to reload the deleted base APK
             // from disk and should NOT throw a FileNotFoundException or crash.
             ResourcesManager.getInstance().registerResourcePaths("test_deleted_lib", appInfo);
+            assertSame(tmpResources.getImpl(), tmpResources2.getImpl());
             assertTrue(containsPath(TEST_LIB, tmpResources.getAssets().getApkAssets()));
+            assertTrue(containsPath(TEST_LIB, tmpResources2.getAssets().getApkAssets()));
         } finally {
             if (tmpName.exists()) {
                 tmpName.delete();
