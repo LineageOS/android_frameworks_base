@@ -347,6 +347,7 @@ class ComputerControlCdmMonitor {
         switch (event.getEvent()) {
             case DevicePresenceEvent.EVENT_BT_CONNECTED -> onConnected(event.getAssociationId());
             case DevicePresenceEvent.EVENT_BT_DISCONNECTED,
+                 DevicePresenceEvent.EVENT_SELF_MANAGED_DISAPPEARED,
                  DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED -> onDisconnected(
                     event.getAssociationId());
         }
