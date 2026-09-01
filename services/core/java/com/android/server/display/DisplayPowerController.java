@@ -189,6 +189,11 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     private static final int MSG_SET_WINDOW_MANAGER_BRIGHTNESS_OVERRIDE = 21;
     private static final int MSG_ADD_FOLLOWER = 22;
     private static final int MSG_REMOVE_FOLLOWER = 23;
+    private static final int MSG_TEMPORARY_BRIGHTNESS_TIMEOUT = 24;
+    private static final int MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT = 25;
+
+    @VisibleForTesting
+    static final long TEMPORARY_BRIGHTNESS_TIMEOUT_MILLIS = 5000L;
 
     private static final int BRIGHTNESS_CHANGE_STATSD_REPORT_INTERVAL_MS = 500;
 
@@ -465,6 +470,10 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     // The time of inactivity after which the stylus can be assumed to be no longer in use.
     private long mIdleStylusTimeoutMillisConfig = 0;
 
+    // The timeout (in milliseconds) after which temporary brightness or auto-brightness adjustment
+    // times out and is cleared.
+    private final long mTemporaryBrightnessTimeoutMillis;
+
     // Whether wear bedtime mode is enabled in the settings.
     private boolean mIsWearBedtimeModeEnabled;
 
@@ -493,6 +502,11 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         mHandler = new DisplayControllerHandler(handler.getLooper());
         mDisplayDeviceConfig = mDisplayDevice.getDisplayDeviceConfig();
         mIdleStylusTimeoutMillisConfig = mDisplayDeviceConfig.getIdleStylusTimeoutMillis();
+        int temporaryBrightnessTimeout = resources.getInteger(
+                R.integer.config_temporaryBrightnessTimeout);
+        mTemporaryBrightnessTimeoutMillis = temporaryBrightnessTimeout > 0
+                ? temporaryBrightnessTimeout
+                : TEMPORARY_BRIGHTNESS_TIMEOUT_MILLIS;
         loadAmbientLightSensor();
         mIsEnabled = logicalDisplay.isEnabledLocked();
         mIsInTransition = logicalDisplay.isInTransitionLocked();
@@ -1358,6 +1372,16 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 mDisplayStateController.shouldPerformScreenOffTransition());
         state = mPowerState.getScreenState();
 
+        // Clear any temporary brightness or adjustment values when the display turns off or dozes.
+        // This ensures that temporary slider interactions do not persist across sleep/wake cycles.
+        if (state == Display.STATE_OFF || Display.isDozeState(state)) {
+            mHandler.removeMessages(MSG_TEMPORARY_BRIGHTNESS_TIMEOUT);
+            mHandler.removeMessages(MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT);
+            mDisplayBrightnessController.setTemporaryBrightness(
+                    PowerManager.BRIGHTNESS_INVALID_FLOAT);
+            mAutomaticBrightnessStrategy.setTemporaryAutoBrightnessAdjustment(Float.NaN);
+        }
+
         // Use doze brightness if one of following is true:
         // 1. The target `state` isDozeState.
         // 2. Doze power request(POLICY_DOZE) if there's no exception(useNormalBrightnessForDoze).
@@ -1839,13 +1863,18 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     public void setTemporaryBrightness(float brightness) {
         Message msg = mHandler.obtainMessage(MSG_SET_TEMPORARY_BRIGHTNESS,
                 Float.floatToIntBits(brightness), 0 /*unused*/);
-        msg.sendToTarget();
+        mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
     }
 
     public void setTemporaryAutoBrightnessAdjustment(float adjustment) {
         Message msg = mHandler.obtainMessage(MSG_SET_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT,
                 Float.floatToIntBits(adjustment), 0 /*unused*/);
-        msg.sendToTarget();
+        mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
+    }
+
+    @VisibleForTesting
+    long getTemporaryBrightnessTimeoutMillis() {
+        return mTemporaryBrightnessTimeoutMillis;
     }
 
     public void setBrightnessFromOffload(float brightness) {
@@ -2365,6 +2394,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     }
 
     private void handleSettingsChange() {
+        mHandler.removeMessages(MSG_TEMPORARY_BRIGHTNESS_TIMEOUT);
+        mHandler.removeMessages(MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT);
         mDisplayBrightnessController.handleSettingsChange();
         mAutomaticBrightnessStrategy.updatePendingAutoBrightnessAdjustments();
         sendUpdatePowerState();
@@ -2909,15 +2940,44 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     break;
 
                 case MSG_SET_TEMPORARY_BRIGHTNESS:
-                    // TODO: Should we have a a timeout for the temporary brightness?
-                    mDisplayBrightnessController
-                            .setTemporaryBrightness(Float.intBitsToFloat(msg.arg1));
+                    mHandler.removeMessages(MSG_TEMPORARY_BRIGHTNESS_TIMEOUT);
+                    float temporaryBrightness = Float.intBitsToFloat(msg.arg1);
+                    mDisplayBrightnessController.setTemporaryBrightness(temporaryBrightness);
+                    if (Flags.temporaryBrightnessTimeout()
+                            && BrightnessUtils.isValidBrightnessValue(temporaryBrightness)) {
+                        Message timeoutMsg = mHandler.obtainMessage(
+                                MSG_TEMPORARY_BRIGHTNESS_TIMEOUT);
+                        mHandler.sendMessageAtTime(timeoutMsg,
+                                mClock.uptimeMillis() + mTemporaryBrightnessTimeoutMillis);
+                    }
+                    updatePowerState();
+                    break;
+
+                case MSG_TEMPORARY_BRIGHTNESS_TIMEOUT:
+                    mDisplayBrightnessController.setTemporaryBrightness(
+                            PowerManager.BRIGHTNESS_INVALID_FLOAT);
                     updatePowerState();
                     break;
 
                 case MSG_SET_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT:
+                    mHandler.removeMessages(
+                            MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT);
+                    float temporaryAdjustment = Float.intBitsToFloat(msg.arg1);
                     mAutomaticBrightnessStrategy
-                            .setTemporaryAutoBrightnessAdjustment(Float.intBitsToFloat(msg.arg1));
+                            .setTemporaryAutoBrightnessAdjustment(temporaryAdjustment);
+                    if (Flags.temporaryBrightnessTimeout()
+                            && !Float.isNaN(temporaryAdjustment)) {
+                        Message timeoutMsg = mHandler.obtainMessage(
+                                MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT);
+                        mHandler.sendMessageAtTime(timeoutMsg,
+                                mClock.uptimeMillis() + mTemporaryBrightnessTimeoutMillis);
+                    }
+                    updatePowerState();
+                    break;
+
+                case MSG_TEMPORARY_AUTO_BRIGHTNESS_ADJUSTMENT_TIMEOUT:
+                    mAutomaticBrightnessStrategy
+                            .setTemporaryAutoBrightnessAdjustment(Float.NaN);
                     updatePowerState();
                     break;
 

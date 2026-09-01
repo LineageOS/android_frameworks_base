@@ -69,6 +69,7 @@ import android.os.PowerManager;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -100,6 +101,7 @@ import com.android.server.display.brightness.strategy.DozeBrightnessStrategy;
 import com.android.server.display.brightness.strategy.FallbackBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
+import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
 import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
@@ -231,6 +233,8 @@ public final class DisplayPowerControllerTest {
         mContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.fraction.config_screenAutoBrightnessDozeScaleFactor,
                 DOZE_SCALE_FACTOR);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.integer.config_temporaryBrightnessTimeout, 5000);
 
         doAnswer((Answer<Void>) invocationOnMock -> null).when(() ->
                 SystemProperties.set(anyString(), any()));
@@ -2609,6 +2613,206 @@ public final class DisplayPowerControllerTest {
 
         // The conditions are met, so prepareColorFade() is invoked.
         verify(mHolder.displayPowerState).prepareColorFade(any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TEMPORARY_BRIGHTNESS_TIMEOUT)
+    public void testTemporaryBrightness_timesOut() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempBrightness = 0.35f;
+        mHolder.dpc.setTemporaryBrightness(tempBrightness);
+        advanceTime(1);
+
+        verify(mHolder.animator).animateTo(eq(tempBrightness), anyFloat(), anyFloat(),
+                eq(false), anyFloat());
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Advance time past the timeout
+        advanceTime(DisplayPowerController.TEMPORARY_BRIGHTNESS_TIMEOUT_MILLIS);
+
+        assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+    }
+
+    @Test
+    public void testTemporaryBrightness_resetsOnScreenOff() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempBrightness = 0.35f;
+        mHolder.dpc.setTemporaryBrightness(tempBrightness);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Turn screen off
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_OFF);
+        DisplayPowerRequest offDpr = new DisplayPowerRequest();
+        offDpr.policy = DisplayPowerRequest.POLICY_OFF;
+        mHolder.dpc.requestPowerState(offDpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        // Turn screen back on
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+    }
+
+    @Test
+    public void testTemporaryBrightness_resetsOnDoze() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempBrightness = 0.35f;
+        mHolder.dpc.setTemporaryBrightness(tempBrightness);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Turn screen to DOZE
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_DOZE);
+        DisplayPowerRequest dozeDpr = new DisplayPowerRequest();
+        dozeDpr.policy = DisplayPowerRequest.POLICY_DOZE;
+        mHolder.dpc.requestPowerState(dozeDpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        // Turn screen back on
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TEMPORARY_BRIGHTNESS_TIMEOUT)
+    public void testTemporaryAutoBrightnessAdjustment_timesOut() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempAdj = 0.5f;
+        mHolder.dpc.setTemporaryAutoBrightnessAdjustment(tempAdj);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.mDisplayBrightnessController.getAutomaticBrightnessStrategy()
+                .isTemporaryAutoBrightnessAdjustmentApplied());
+
+        // Advance time past the timeout
+        advanceTime(DisplayPowerController.TEMPORARY_BRIGHTNESS_TIMEOUT_MILLIS);
+
+        assertFalse(mHolder.dpc.mDisplayBrightnessController.getAutomaticBrightnessStrategy()
+                .isTemporaryAutoBrightnessAdjustmentApplied());
+    }
+
+    @Test
+    public void testTemporaryAutoBrightnessAdjustment_resetsOnScreenOff() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempAdj = 0.5f;
+        mHolder.dpc.setTemporaryAutoBrightnessAdjustment(tempAdj);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.mDisplayBrightnessController.getAutomaticBrightnessStrategy()
+                .isTemporaryAutoBrightnessAdjustmentApplied());
+
+        // Turn screen off
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_OFF);
+        DisplayPowerRequest offDpr = new DisplayPowerRequest();
+        offDpr.policy = DisplayPowerRequest.POLICY_OFF;
+        mHolder.dpc.requestPowerState(offDpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        // Turn screen back on
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        assertFalse(mHolder.dpc.mDisplayBrightnessController.getAutomaticBrightnessStrategy()
+                .isTemporaryAutoBrightnessAdjustmentApplied());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TEMPORARY_BRIGHTNESS_TIMEOUT)
+    public void testTemporaryBrightness_usesConfigurableTimeout() {
+        int customTimeout = 3000;
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.integer.config_temporaryBrightnessTimeout, customTimeout);
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        assertEquals(customTimeout, mHolder.dpc.getTemporaryBrightnessTimeoutMillis());
+
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempBrightness = 0.35f;
+        mHolder.dpc.setTemporaryBrightness(tempBrightness);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Advance time before custom timeout expires
+        advanceTime(customTimeout - 100);
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Advance time past custom timeout
+        advanceTime(200);
+        assertFalse(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TEMPORARY_BRIGHTNESS_TIMEOUT)
+    public void testTemporaryBrightness_flagDisabled_doesNotTimeout() {
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+        when(mHolder.displayPowerState.getScreenState()).thenReturn(Display.STATE_ON);
+
+        DisplayPowerRequest dpr = new DisplayPowerRequest();
+        dpr.policy = DisplayPowerRequest.POLICY_BRIGHT;
+        mHolder.dpc.requestPowerState(dpr, /* waitForNegativeProximity= */ false);
+        advanceTime(1);
+
+        float tempBrightness = 0.35f;
+        mHolder.dpc.setTemporaryBrightness(tempBrightness);
+        advanceTime(1);
+
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
+
+        // Advance time past the default timeout
+        advanceTime(DisplayPowerController.TEMPORARY_BRIGHTNESS_TIMEOUT_MILLIS);
+
+        // Without the flag enabled, temporary brightness should not time out
+        assertTrue(mHolder.dpc.getLastSelectedStrategy() instanceof TemporaryBrightnessStrategy);
     }
 
     /**

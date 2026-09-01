@@ -376,3 +376,13 @@ flag {
     description: "Enable the Multi-Point Short-Term Model for auto-brightness."
     bug: "537258766"
 }
+
+flag {
+    name: "temporary_brightness_timeout"
+    namespace: "display_manager"
+    description: "Enable timeout for temporary brightness and temporary auto-brightness adjustment."
+    bug: "549757034"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
