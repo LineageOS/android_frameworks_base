@@ -196,6 +196,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @VisibleForTesting
     static final long CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS = 100L;
 
+    @VisibleForTesting
+    static final long HANDOVER_FALLBACK_TIMEOUT_MS = 1000L;
+
     // Vendor and Product IDs for Computer Control virtual input devices.
     // These values are likely unique within the VIRTUAL bus type, but they are not
     // guaranteed to be globally unique forever.
@@ -315,6 +318,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @GuardedBy("mScreenshotAllowedTaskIds")
     private int mCurrentTopTaskId = -1;
+
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    @Nullable
+    private ScheduledFuture<?> mHandoverFallbackTimeout = null;
 
     private static final BiConsumer<ComputerControlInteractionPolicy,
             ComputerControlInteractionPolicy.Callback> BYPASS_POLICY_CHECK =
@@ -1063,7 +1070,21 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 result -> () -> {
                     mBinderDelegate.withCleanCallingIdentity(() -> moveAllTasks(
                             mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
-                    close(CLOSE_REASON_CALLER_INITIATED);
+
+                    final boolean isDisplayEmpty;
+                    synchronized (mScreenshotAllowedTaskIds) {
+                        isDisplayEmpty = (mCurrentTopTaskId == -1);
+                        if (!isDisplayEmpty && mHandoverFallbackTimeout == null) {
+                            mHandoverFallbackTimeout = mScheduler.schedule(
+                                    () -> close(CLOSE_REASON_CALLER_INITIATED),
+                                    HANDOVER_FALLBACK_TIMEOUT_MS,
+                                    TimeUnit.MILLISECONDS);
+                        }
+                    }
+
+                    if (isDisplayEmpty) {
+                        close(CLOSE_REASON_CALLER_INITIATED);
+                    }
                     result.send(IInteractionResultReceiver.Result.SUCCESS);
                 });
     }
@@ -1982,6 +2003,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private void releaseResources() {
         cancelOngoingInputInteraction();
+        synchronized (mScreenshotAllowedTaskIds) {
+            if (mHandoverFallbackTimeout != null) {
+                mHandoverFallbackTimeout.cancel(/* mayInterruptIfRunning= */ false);
+                mHandoverFallbackTimeout = null;
+            }
+        }
         mSessionTimeoutTimer.close();
         mPowerSync.close();
         if (mAudioInjector != null) {
@@ -2336,9 +2363,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 config.mSecureWindowPackage = null;
             });
             cancelDisplayEmptyScheduledAction();
+            final boolean isHandingOver;
+            synchronized (mScreenshotAllowedTaskIds) {
+                isHandingOver = (mHandoverFallbackTimeout != null);
+            }
+            final int closeReason = isHandingOver
+                    ? CLOSE_REASON_CALLER_INITIATED
+                    : CLOSE_REASON_SESSION_EMPTY;
             // Close the session if the display remains empty after the timeout.
             mDisplayEmptyScheduledAction = mScheduler.schedule(
-                    () -> close(CLOSE_REASON_SESSION_EMPTY),
+                    () -> close(closeReason),
                     CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS,
                     TimeUnit.MILLISECONDS);
             synchronized (mScreenshotAllowedTaskIds) {
