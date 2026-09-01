@@ -138,9 +138,9 @@ public class TrustPairingInitiatorActivity extends Activity {
         titleView.setText(getString(R.string.trust_pairing_initiator_title));
         summaryView.setText(getHtmlFromResources(this,
                 R.string.trust_pairing_initiator_summary,
-                TextUtils.htmlEncode(appLabel.toString()),
-                TextUtils.htmlEncode(mCompanionDeviceName.toString()),
-                TextUtils.htmlEncode(localDeviceName)));
+                appLabel,
+                mCompanionDeviceName == null ? "" : mCompanionDeviceName,
+                localDeviceName));
         pinCodeView.setText(mPinCode);
 
         RecyclerView trustTypeListRecyclerView = findViewById(R.id.trust_type_list);
