@@ -57,6 +57,7 @@ import com.android.server.appfunctions.ServiceConfigImpl;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -459,7 +460,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         (unused) -> {
                             synchronized (mCacheLock) {
                                 if (mCache != null) {
-                                    AllowlistEntry entry = mCache.get(agentSignedPackage);
+                                    AllowlistEntry entry =
+                                            findAllowlistEntry(mCache, agentSignedPackage);
                                     if (entry != null) {
                                         return AndroidFuture.completedFuture(entry);
                                     }
@@ -476,7 +478,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                             return queryAllowlistFuture(request)
                                     .thenApply(
                                             (parsedEntries) ->
-                                                    parsedEntries.get(agentSignedPackage));
+                                                    findAllowlistEntry(
+                                                            parsedEntries, agentSignedPackage));
                         });
     }
 
@@ -694,6 +697,65 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         return signedPackage.isWildcardPackageName()
                 ? WILDCARD_PACKAGE_NAME
                 : signedPackage.getPackageName();
+    }
+
+    /**
+     * Finds an {@link AllowlistEntry} matching {@code agentSignedPackage}, checking exact
+     * match first and falling back to certificate history matching.
+     */
+    @Nullable
+    private static AllowlistEntry findAllowlistEntry(
+            @Nullable Map<SignedPackage, AllowlistEntry> entries,
+            @NonNull SignedPackage agentSignedPackage) {
+        if (entries == null) {
+            return null;
+        }
+        AllowlistEntry exactMatch = entries.get(agentSignedPackage);
+        if (exactMatch != null) {
+            return exactMatch;
+        }
+        if (!allowlistV2ChangesEnabled()) {
+            return null;
+        }
+        for (Map.Entry<SignedPackage, AllowlistEntry> entry : entries.entrySet()) {
+            if (packageSignatureMatches(agentSignedPackage, entry.getKey())) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks if {@code agentSignedPackage} matches {@code allowlistedPackage}, verifying
+     * package name and ensuring the allowlisted certificate is present in the agent's history.
+     */
+    @VisibleForTesting
+    static boolean packageSignatureMatches(
+            @NonNull SignedPackage agentSignedPackage,
+            @NonNull SignedPackage allowlistedPackage) {
+        // Wildcard package names are not supported for agents.
+        if (allowlistedPackage.isWildcardPackageName()) {
+            return false;
+        }
+        if (!Objects.equals(
+                agentSignedPackage.getPackageName(),
+                allowlistedPackage.getPackageName())) {
+            return false;
+        }
+        if (!allowlistedPackage.hasCertificateDigest()) {
+            return false;
+        }
+        List<byte[]> agentHistory = agentSignedPackage.getCertificateDigestHistory();
+        if (agentHistory == null) {
+            return false;
+        }
+        byte[] allowlistDigest = allowlistedPackage.getCertificateDigest();
+        for (byte[] agentDigest : agentHistory) {
+            if (Arrays.equals(allowlistDigest, agentDigest)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

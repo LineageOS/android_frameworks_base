@@ -1228,6 +1228,60 @@ class SystemAppFunctionAllowlistReaderTest {
 
     @Test
     @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_certificateHistoryMatchesPastSigner_returnsTrue() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
+        val mockSigningInfo = mock(SigningInfo::class.java)
+        `when`(mockSigningInfo.signingCertificateHistory)
+            .thenReturn(arrayOf(SIGNATURE, WRONG_SIGNATURE))
+        packageInfo.signingInfo = mockSigningInfo
+        `when`(packageManager.getPackageInfoAsUser(eq(AGENT_PACKAGE), anyInt(), eq(0)))
+            .thenReturn(packageInfo)
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
+        }
+        // Allowlist contains only the past signer
+        val agentSigned = buildSignedPackageWithMetadata(
+            AGENT_PACKAGE, listOf(SIGNATURE), metadata
+        )
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_certificateHistoryMatchesCurrentSigner_returnsTrue() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
+        val mockSigningInfo = mock(SigningInfo::class.java)
+        `when`(mockSigningInfo.signingCertificateHistory)
+            .thenReturn(arrayOf(SIGNATURE, WRONG_SIGNATURE))
+        packageInfo.signingInfo = mockSigningInfo
+        `when`(packageManager.getPackageInfoAsUser(eq(AGENT_PACKAGE), anyInt(), eq(0)))
+            .thenReturn(packageInfo)
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
+        }
+        // Allowlist contains only the current signer
+        val agentSigned = buildSignedPackageWithMetadata(
+            AGENT_PACKAGE, listOf(WRONG_SIGNATURE), metadata
+        )
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     fun isAllowlisted_v2FlagEnabled_certificateHistoryMismatch_returnsFalse() {
         setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
         val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
@@ -1240,8 +1294,9 @@ class SystemAppFunctionAllowlistReaderTest {
         val metadata = Bundle().apply {
             putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
         }
+        // Allowlist contains an unrelated signature not present in the app's history
         val agentSigned = buildSignedPackageWithMetadata(
-            AGENT_PACKAGE, listOf(WRONG_SIGNATURE), metadata
+            AGENT_PACKAGE, listOf(UNRELATED_SIGNATURE), metadata
         )
         val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
         val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
@@ -1250,6 +1305,123 @@ class SystemAppFunctionAllowlistReaderTest {
         val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
 
         assertThat(result).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_ancestorCertMatches_returnsTrue() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val digestNew = PackageUtils.computeSha256DigestBytes(WRONG_SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld, digestNew)
+        )
+        val allowlistedOld = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld)
+        )
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(agentPackage, allowlistedOld)
+        ).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_currentCertMatches_returnsTrue() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val digestNew = PackageUtils.computeSha256DigestBytes(WRONG_SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld, digestNew)
+        )
+        val allowlistedNew = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestNew)
+        )
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(agentPackage, allowlistedNew)
+        ).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_unrelatedCert_returnsFalse() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val digestNew = PackageUtils.computeSha256DigestBytes(WRONG_SIGNATURE.toByteArray())
+        val digestUnrelated =
+            PackageUtils.computeSha256DigestBytes(UNRELATED_SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld, digestNew)
+        )
+        val allowlistedUnrelated = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestUnrelated)
+        )
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(
+                agentPackage, allowlistedUnrelated
+            )
+        ).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_allowlistNoCert_returnsFalse() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld)
+        )
+        val allowlistedNoCert = SignedPackage(AGENT_PACKAGE, null)
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(
+                agentPackage, allowlistedNoCert
+            )
+        ).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_allowlistRequiresCert_agentHasNoCert_returnsFalse() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val agentPackageNoCert = SignedPackage(AGENT_PACKAGE, null)
+        val allowlistedWithCert = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld)
+        )
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(
+                agentPackageNoCert, allowlistedWithCert
+            )
+        ).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_differentPackageName_returnsFalse() {
+        val digestOld = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digestOld)
+        )
+        val otherPackage = SignedPackage.createWithCertificateDigestHistory(
+            OTHER_AGENT_PACKAGE, listOf(digestOld)
+        )
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(agentPackage, otherPackage)
+        ).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun packageSignatureMatches_allowlistIsWildcard_returnsFalse() {
+        val digest = PackageUtils.computeSha256DigestBytes(SIGNATURE.toByteArray())
+        val agentPackage = SignedPackage.createWithCertificateDigestHistory(
+            AGENT_PACKAGE, listOf(digest)
+        )
+        val wildcardPackage = SignedPackage("*", null)
+
+        assertThat(
+            SystemAppFunctionAllowlistReader.packageSignatureMatches(agentPackage, wildcardPackage)
+        ).isFalse()
     }
 
     private lateinit var context: Context
@@ -1263,5 +1435,6 @@ class SystemAppFunctionAllowlistReaderTest {
         private const val OTHER_TARGET_PACKAGE = "com.example.other"
         private val SIGNATURE = Signature("1234".toByteArray())
         private val WRONG_SIGNATURE = Signature("2345".toByteArray())
+        private val UNRELATED_SIGNATURE = Signature("9999".toByteArray())
     }
 }
