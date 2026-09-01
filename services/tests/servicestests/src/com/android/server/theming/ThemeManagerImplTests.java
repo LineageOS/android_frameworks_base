@@ -66,7 +66,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
@@ -100,7 +99,7 @@ public class ThemeManagerImplTests {
     private ThemeSettingsManager mThemeSettingsManager;
     private ThemeEnvironment mEnvironment;
 
-    private static final int TEST_SEED_COLOR = Color.BLUE;
+    private static final Color TEST_SEED_COLOR = Color.valueOf(Color.BLUE);
     private static final float TEST_CONTRAST = 0.5f;
     private static final int TEST_STYLE = ThemeStyle.VIBRANT;
 
@@ -173,7 +172,7 @@ public class ThemeManagerImplTests {
             int userId = invocation.getArgument(0);
             return ThemeSettings.builder()
                     .tonalSpot()
-                    .buildPreset(Color.valueOf(TEST_SEED_COLOR));
+                    .buildPreset(TEST_SEED_COLOR);
         });
         when(mThemeSettingsManager.getSettings(anyInt(), any())).thenAnswer(invocation -> {
             int userId = invocation.getArgument(0);
@@ -208,10 +207,10 @@ public class ThemeManagerImplTests {
                 mHardwareColorRule.sysPropReader, mUserLifecycle, mEventObserver);
 
         mStateManager.onServicesReady();
-        startUser(mUserId, true, List.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
+        startUser(mUserId, true, ThemeSeeds.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
     }
 
-    private void startUser(int userId, boolean isSetup, List<Integer> seedColors, float contrast,
+    private void startUser(int userId, boolean isSetup, ThemeSeeds seedColors, float contrast,
             int style) {
         mStateManager.onUserStart(UserHandle.of(userId), isSetup, seedColors, contrast, style);
         mUpdateExecutor.fastForwardTime(100L);
@@ -327,7 +326,7 @@ public class ThemeManagerImplTests {
 
     @Test
     public void testThemeChangedCallback_receivesNewValue() {
-        startUser(mUserId, true, List.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
+        startUser(mUserId, true, ThemeSeeds.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
         final ThemeInfo[] returnedValue = {null};
         mUnderTest.registerThemeChangedCallback(mUserId, new IThemeChangedCallback.Stub() {
             @Override
@@ -339,7 +338,7 @@ public class ThemeManagerImplTests {
         mUnderTest.notifyThemeChanged(mUserId);
 
         assertThat(returnedValue[0]).isNotNull();
-        assertThat(returnedValue[0].seedColors.getFirst().toArgb()).isEqualTo(TEST_SEED_COLOR);
+        assertThat(returnedValue[0].seedColors.getFirst()).isEqualTo(TEST_SEED_COLOR);
         assertThat(returnedValue[0].style).isEqualTo(TEST_STYLE);
         assertThat(returnedValue[0].contrast).isEqualTo(TEST_CONTRAST);
         assertThat(returnedValue[0].specVersion).isEqualTo(
@@ -410,12 +409,12 @@ public class ThemeManagerImplTests {
 
     @Test
     public void getUserThemeInfo_returnsCorrectInfo() {
-        startUser(mUserId, true, List.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
+        startUser(mUserId, true, ThemeSeeds.of(TEST_SEED_COLOR), TEST_CONTRAST, TEST_STYLE);
 
         ThemeInfo info = mUnderTest.getUserThemeInfo(mUserId);
 
         assertThat(info).isNotNull();
-        assertThat(info.seedColors.getFirst().toArgb()).isEqualTo(TEST_SEED_COLOR);
+        assertThat(info.seedColors.getFirst()).isEqualTo(TEST_SEED_COLOR);
         assertThat(info.style).isEqualTo(TEST_STYLE);
         assertThat(info.contrast).isEqualTo(TEST_CONTRAST);
         assertThat(info.specVersion).isEqualTo(mEnvironment.getConfig().specVersion().name());
@@ -424,7 +423,8 @@ public class ThemeManagerImplTests {
 
     @Test
     public void generateDynamicColorOverlay_withAllOptions_isNotNull() {
-        startUser(mUserId, true, List.of(Color.RED), 0.0f, ThemeStyle.TONAL_SPOT);
+        startUser(mUserId, true, ThemeSeeds.of(Color.valueOf(Color.RED)), 0.0f,
+                ThemeStyle.TONAL_SPOT);
         ThemeInfo options = new ThemeInfo.Builder()
                 .setSeedColors(Color.valueOf(Color.GREEN))
                 .setStyle(ThemeStyle.VIBRANT)
@@ -447,7 +447,8 @@ public class ThemeManagerImplTests {
 
     @Test
     public void generateDynamicColorOverlay_withNullOptions_isNotNull() {
-        startUser(mUserId, true, List.of(Color.RED), 0.0f, ThemeStyle.TONAL_SPOT);
+        startUser(mUserId, true, ThemeSeeds.of(Color.valueOf(Color.RED)), 0.0f,
+                ThemeStyle.TONAL_SPOT);
         ThemeInfo options = new ThemeInfo.Builder().build();
 
         // Mock the overlay helper to return a dummy overlay
@@ -466,7 +467,8 @@ public class ThemeManagerImplTests {
 
     @Test
     public void generateDynamicColorOverlay_withMixedOptions_isNotNull() {
-        startUser(mUserId, true, List.of(Color.RED), 0.0f, ThemeStyle.TONAL_SPOT);
+        startUser(mUserId, true, ThemeSeeds.of(Color.valueOf(Color.RED)), 0.0f,
+                ThemeStyle.TONAL_SPOT);
         ThemeInfo options = new ThemeInfo.Builder()
                 .setSeedColors(Color.valueOf(Color.GREEN))
                 .setContrast(0.8f)
@@ -578,7 +580,8 @@ public class ThemeManagerImplTests {
     @Test
     public void updateThemeSettings_autoWithSeedHint_skipsExtraction() {
         int userId = 201;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: Picker provides a specific seed from current wallpaper
         Color hintSeed = Color.valueOf(Color.MAGENTA);
@@ -594,8 +597,8 @@ public class ThemeManagerImplTests {
         verify(mWallpaperManagerInternal, never()).getWallpaperColors(anyInt(), eq(userId));
 
         // Verify: State updated to MAGENTA
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.MAGENTA);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(hintSeed));
 
         // Verify: Persisted settings still have isWallpaperSeed=true
         ThemeSettings stored = mFakeSettingsMap.get(userId);
@@ -606,7 +609,8 @@ public class ThemeManagerImplTests {
     @Test
     public void onWallpaperColorsChanged_presetSource_ignored() {
         int userId = 100;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: Preset source
         ThemeSettings settings = ThemeSettings.builder()
@@ -620,14 +624,15 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: State did NOT update to RED (remains BLUE from preset)
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.BLUE);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)));
     }
 
     @Test
     public void onWallpaperColorsChanged_wallpaperSource_updatesState() {
         int userId = 101;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: Wallpaper source
         when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId)))
@@ -648,8 +653,8 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: State UPDATED to GREEN
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.GREEN);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.GREEN)));
 
         // Verify: Settings persisted
         verify(mThemeSettingsManager).setSettings(eq(userId), any(),
@@ -661,7 +666,8 @@ public class ThemeManagerImplTests {
     @Test
     public void onWallpaperColorsChanged_wallpaperContainsCurrentSeed_preservesUserSelection() {
         int userId = 105;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: User selected a non-primary wallpaper seed (BLUE)
         ThemeSettings settings = ThemeSettings.builder()
@@ -678,8 +684,8 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: User's selected BLUE seed is preserved (not reset to RED)
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.BLUE);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)));
         assertThat(mFakeSettingsMap.get(userId).seedColors().getFirst().toArgb()).isEqualTo(
                 Color.BLUE);
         assertThat(mStateManager.getState(userId).areUpdatesDeferredOnLock()).isFalse();
@@ -701,8 +707,8 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.GREEN);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.GREEN)));
     }
 
     @Test
@@ -724,8 +730,8 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: Saved BLUE seed is preserved because it still exists in the wallpaper
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.BLUE);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)));
     }
 
     @Test
@@ -747,9 +753,10 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify: State falls back to GREEN from new wallpaper
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.GREEN);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.GREEN)));
         // Verify: Settings were rewritten on disk with new GREEN seed
+
         verify(mThemeSettingsManager).setSettings(eq(userId), any(),
                 org.mockito.ArgumentMatchers.argThat(
                         s -> s.seedColors().getFirst().toArgb() == Color.GREEN));
@@ -758,7 +765,8 @@ public class ThemeManagerImplTests {
     @Test
     public void onThemeSettingsChanged_reloadsAndUpdates() {
         int userId = 103;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: Initial state
         ThemeSettings initialSettings = ThemeSettings.builder()
@@ -767,8 +775,8 @@ public class ThemeManagerImplTests {
         mUnderTest.updateThemeSettings(userId, initialSettings);
 
         // Verify initial state
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.BLUE);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)));
 
         // Simulate external change to settings provider (e.g. by another process)
         ThemeSettings newSettings = ThemeSettings.builder()
@@ -781,8 +789,8 @@ public class ThemeManagerImplTests {
         mUpdateExecutor.fastForwardTime(100L);
 
         // Verify state updated
-        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
-                Color.RED);
+        assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
+                ThemeSeeds.of(Color.valueOf(Color.RED)));
         assertThat(mStateManager.getState(userId).getCurrentState().style()).isEqualTo(
                 ThemeStyle.EXPRESSIVE);
     }
@@ -790,7 +798,8 @@ public class ThemeManagerImplTests {
     @Test
     public void onThemeSettingsChanged_notifiesListeners() {
         int userId = 108;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         // Setup: Initial state
         ThemeSettings initialSettings = ThemeSettings.builder()
@@ -841,7 +850,8 @@ public class ThemeManagerImplTests {
     public void onThemeSettingsChanged_concurrentBroadcast_doesNotCrash()
             throws InterruptedException {
         int userId = 109;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         ThemeSettings initialSettings = ThemeSettings.builder()
                 .tonalSpot()
@@ -962,7 +972,8 @@ public class ThemeManagerImplTests {
     @Test
     public void onUserStopped_removesListenersAndCleansUp() {
         int userId = 105;
-        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+        startUser(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0f,
+                ThemeStyle.TONAL_SPOT);
 
         mUnderTest.registerThemeSettingsCallback(userId, mSettingsCallback);
         mUnderTest.registerThemeChangedCallback(userId, mThemeChangedCallback);
@@ -982,7 +993,8 @@ public class ThemeManagerImplTests {
     public void resetThemeSettings_callsSettingsManager() {
         int userId = 106;
         // Ensure the state manager has a state for this user to avoid IllegalStateException
-        mStateManager.onUserLoad(userId, true, List.of(Color.BLUE), 0.5f, ThemeStyle.VIBRANT);
+        mStateManager.onUserLoad(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f,
+                ThemeStyle.VIBRANT);
         when(mThemeSettingsManager.resetSettings(eq(userId), any())).thenReturn(true);
 
         mUnderTest.resetThemeSettings(userId);
@@ -1032,7 +1044,7 @@ public class ThemeManagerImplTests {
 
         ThemeStatePair state = mStateManager.getState(userId);
         assertThat(state).isNotNull();
-        assertThat(state.getCurrentState().seedColors()).isNotEmpty();
+        assertThat(state.getCurrentState().seeds().getAllSeeds()).isNotEmpty();
     }
 
     // Condition: onUserStart, wallpaper source, empty saved seeds,
@@ -1054,6 +1066,6 @@ public class ThemeManagerImplTests {
 
         ThemeStatePair state = mStateManager.getState(userId);
         assertThat(state).isNotNull();
-        assertThat(state.getCurrentState().seedColors()).isNotEmpty();
+        assertThat(state.getCurrentState().seeds().getAllSeeds()).isNotEmpty();
     }
 }

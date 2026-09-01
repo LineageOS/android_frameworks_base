@@ -50,7 +50,7 @@ public class ThemeShellCommand extends ShellCommand {
         mService = service;
     }
 
-    private record ParsedArgs(int userId, Integer style, String source, List<Color> seeds,
+    private record ParsedArgs(int userId, Integer style, String source, ThemeSeeds seeds,
                               boolean color) {
     }
 
@@ -84,7 +84,7 @@ public class ThemeShellCommand extends ShellCommand {
         int userId = UserHandle.USER_NULL;
         Integer style = null;
         String source = null;
-        List<Color> seeds = new ArrayList<>();
+        ThemeSeeds seeds = ThemeSeeds.of();
         boolean color = false;
 
         String opt;
@@ -94,9 +94,12 @@ public class ThemeShellCommand extends ShellCommand {
                 case "--style" -> style = ThemeStyle.valueOf(getNextArgRequired().toUpperCase());
                 case "--source" -> source = getNextArgRequired().toLowerCase();
                 case "--seeds" -> {
+                    List<Color> colors = new ArrayList<>();
                     for (String c : getNextArgRequired().split(",")) {
-                        seeds.add(parseColor(c));
+                        String hex = c.startsWith("#") ? c : "#" + c;
+                        colors.add(Color.valueOf(Color.parseColor(hex)));
                     }
+                    seeds = ThemeSeeds.of(colors);
                 }
                 case "--color" -> color = true;
                 default -> throw new IllegalArgumentException("Unknown option: " + opt);
@@ -140,7 +143,7 @@ public class ThemeShellCommand extends ShellCommand {
     }
 
     private static int runUpdateSettings(PrintWriter pw, ThemeManagerInternal service, int userId,
-            Integer style, String source, List<Color> seeds) {
+            Integer style, String source, ThemeSeeds seeds) {
         if (style == null || source == null) {
             pw.println("Error: --style and --source are required.");
             return -1;
@@ -195,9 +198,9 @@ public class ThemeShellCommand extends ShellCommand {
         return 0;
     }
 
-    private static void validateSeedCount(int style, boolean isWallpaper, List<Color> seeds) {
+    private static void validateSeedCount(int style, boolean isWallpaper, ThemeSeeds seeds) {
         int required = ThemeStyle.getRequiredSeedCount(style);
-        if (!isWallpaper && seeds.size() < required) {
+        if (!isWallpaper && seeds.getAllSeeds().size() < required) {
             throw new IllegalArgumentException(ThemeStyle.name(style) + " requires " + required
                     + " seed color(s) for preset.");
         }
@@ -212,16 +215,17 @@ public class ThemeShellCommand extends ShellCommand {
     }
 
     private static ThemeSettings buildThemeSettings(@ThemeStyle.Type int style, boolean isWallpaper,
-            List<Color> seeds) {
+            ThemeSeeds seeds) {
+        List<Color> seedList = seeds.getAllSeeds();
         ThemeSettingsBuilder.StyleSelector selector = ThemeSettings.builder();
 
         if (style == ThemeStyle.CMF) {
             ThemeSettingsBuilder.DualSeedConfiguration dualConfig = selector.cmf();
             if (isWallpaper) {
-                return (seeds.size() >= 2) ? dualConfig.buildFromWallpaper(seeds.get(0),
-                        seeds.get(1)) : dualConfig.buildFromWallpaper();
+                return (seedList.size() >= 2) ? dualConfig.buildFromWallpaper(seedList.get(0),
+                        seedList.get(1)) : dualConfig.buildFromWallpaper();
             } else {
-                return dualConfig.buildPreset(seeds.get(0), seeds.get(1));
+                return dualConfig.buildPreset(seedList.get(0), seedList.get(1));
             }
         }
 
@@ -237,11 +241,10 @@ public class ThemeShellCommand extends ShellCommand {
         };
 
         if (isWallpaper) {
-            return (!seeds.isEmpty())
-                    ? seedConfig.buildFromWallpaper(seeds.get(0))
+            return (!seedList.isEmpty()) ? seedConfig.buildFromWallpaper(seedList.get(0))
                     : seedConfig.buildFromWallpaper();
         } else {
-            return seedConfig.buildPreset(seeds.get(0));
+            return seedConfig.buildPreset(seedList.get(0));
         }
     }
 
@@ -271,11 +274,6 @@ public class ThemeShellCommand extends ShellCommand {
                 Color.blue(argb));
 
         return String.format("%s%s #%06X %s", bg, fg, (0xFFFFFF & argb), ansiReset);
-    }
-
-    private static Color parseColor(String hex) {
-        if (!hex.startsWith("#")) hex = "#" + hex;
-        return Color.valueOf(Color.parseColor(hex));
     }
 
     @Override

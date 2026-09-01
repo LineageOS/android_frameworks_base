@@ -32,6 +32,7 @@ import android.annotation.SuppressLint;
 import android.app.ActivityManagerInternal;
 import android.content.pm.UserInfo;
 import android.content.theming.ThemeStyle;
+import android.graphics.Color;
 import android.os.UserHandle;
 import android.testing.TestableContext;
 import android.testing.TestableResources;
@@ -57,7 +58,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -71,7 +71,7 @@ public class ThemeManagerServiceTests {
 
     private static final int DEFAULT_USER_ID = 11;
     private static final int TEST_USER_ID = 10;
-    private static final int DEFAULT_SEED_COLOR = 0xFFFF0000; // RED
+    private static final Color DEFAULT_SEED_COLOR = Color.valueOf(0xFFFF0000); // RED
     private static final float DEFAULT_CONTRAST = 0.0f;
     private static final int DEFAULT_STYLE = ThemeStyle.TONAL_SPOT;
 
@@ -335,7 +335,7 @@ public class ThemeManagerServiceTests {
 
     private ThemeStatePair startProvisionedUser() {
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
-                List.of(DEFAULT_SEED_COLOR), DEFAULT_CONTRAST, DEFAULT_STYLE);
+                ThemeSeeds.of(DEFAULT_SEED_COLOR), DEFAULT_CONTRAST, DEFAULT_STYLE);
         return mThemeStateManager.getState(DEFAULT_USER_ID);
     }
 

@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.theming.ThemeStyle;
+import android.graphics.Color;
 import android.os.Trace;
 import android.util.Slog;
 
@@ -93,7 +94,7 @@ public class ThemeStatePair {
     ThemeStatePair(
             int userId,
             boolean isSetup,
-            List<Integer> seedColors,
+            ThemeSeeds seedColors,
             float contrast,
             @ThemeStyle.Type Integer style,
             ThemeEnvironment environment) {
@@ -104,9 +105,10 @@ public class ThemeStatePair {
         ThemeState initialState = new ThemeState(userId, isSetup, seedColors, contrast, style,
                 Collections.unmodifiableSet(new HashSet<>()), 0);
 
-        mDarkScheme = new ColorScheme(seedColors, true, style, contrast,
+        List<Integer> seedArgb = toArgbList(seedColors.getAllSeeds());
+        mDarkScheme = new ColorScheme(seedArgb, true, style, contrast,
                 environment.getConfig().specVersion(), environment.getConfig().platform());
-        mLightScheme = new ColorScheme(seedColors, false, style, contrast,
+        mLightScheme = new ColorScheme(seedArgb, false, style, contrast,
                 environment.getConfig().specVersion(), environment.getConfig().platform());
 
         mPending = initialState;
@@ -118,21 +120,14 @@ public class ThemeStatePair {
      *
      * @param newSeedColors The new seed colors to apply.
      */
-    void applySeedColors(List<Integer> newSeedColors) {
+    void applySeedColors(ThemeSeeds newSeedColors) {
         synchronized (mLock) {
             mPending = mPending.withSeedColors(newSeedColors);
         }
     }
 
-    /**
-     * Applies a new seed color to the pending theme state.
-     *
-     * @param newSeedColor The new seed color to apply.
-     */
-    void applySeedColor(int newSeedColor) {
-        synchronized (mLock) {
-            mPending = mPending.withSeedColor(newSeedColor);
-        }
+    private static List<Integer> toArgbList(List<Color> colors) {
+        return colors.stream().map(Color::toArgb).toList();
     }
 
     /**
@@ -340,11 +335,12 @@ public class ThemeStatePair {
         }
 
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: Monet Calculation");
-        ColorScheme newDarkScheme = new ColorScheme(stateToCommit.seedColors(), true,
+        List<Integer> seedArgb = toArgbList(stateToCommit.seeds().getAllSeeds());
+        ColorScheme newDarkScheme = new ColorScheme(seedArgb, true,
                 stateToCommit.style(), stateToCommit.contrast(),
                 mEnvironment.getConfig().specVersion(),
                 mEnvironment.getConfig().platform());
-        ColorScheme newLightScheme = new ColorScheme(stateToCommit.seedColors(), false,
+        ColorScheme newLightScheme = new ColorScheme(seedArgb, false,
                 stateToCommit.style(), stateToCommit.contrast(),
                 mEnvironment.getConfig().specVersion(),
                 mEnvironment.getConfig().platform());
@@ -395,7 +391,7 @@ public class ThemeStatePair {
 
         // Checks if ColorScheme related state attributes (contrast, seedColor and Style) are
         // different. Only in this case we must regenerate a new Overlay
-        if (Objects.equals(mCurrent.seedColors(), mPending.seedColors())
+        if (Objects.equals(mCurrent.seeds(), mPending.seeds())
                 && mCurrent.contrast() == mPending.contrast()
                 && mCurrent.style() == mPending.style()) {
             Slog.d(TAG, "User " + userId + " state updated, but new overlay was not necessary");

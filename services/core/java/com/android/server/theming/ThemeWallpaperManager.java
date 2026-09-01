@@ -21,18 +21,11 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
-import android.graphics.Color;
 import android.os.Handler;
-import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.wallpaper.WallpaperManagerInternal;
-import com.android.systemui.monet.ColorScheme;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * A safe wrapper for WallpaperManagerInternal.
@@ -41,7 +34,6 @@ import java.util.List;
  */
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ThemeWallpaperManager {
-    private static final String TAG = "ThemeWallpaperManager";
 
     @Nullable
     private final WallpaperManagerInternal mService;
@@ -85,7 +77,7 @@ public class ThemeWallpaperManager {
      */
     @Nullable
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    public WallpaperColors getWallpaperColors(
+    public WallpaperColors getColors(
             @WallpaperManager.SetWallpaperFlags int whichWallpaper, @UserIdInt int userId) {
         if (mService == null) {
             return null;
@@ -94,81 +86,13 @@ public class ThemeWallpaperManager {
     }
 
     /**
-     * Retrieves prioritized seed colors from the system wallpaper, truncated or padded to match
-     * the requested amount.
-     *
-     * @param userId        The user ID.
-     * @param requiredSeeds The exact number of seeds required.
-     * @return A list of exactly `requiredSeeds` size, or an empty list if no wallpaper
-     * colors exist.
+     * Retrieves prioritized seed colors from the system wallpaper as {@link ThemeSeeds.Wallpaper}.
      */
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public List<Color> getSeedColors(int userId, int requiredSeeds) {
-        WallpaperColors colors = getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId);
-        return resolveSeedColors(colors, requiredSeeds);
-    }
-
-    /**
-     * Retrieves prioritized seed colors from the provided WallpaperColors, truncated or padded
-     * to match the requested amount.
-     */
-    @NonNull
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public List<Color> resolveSeedColors(@Nullable WallpaperColors colors, int requiredSeeds) {
-        Slog.d(TAG, "Resolving seeds: " + colors + ", requiredSeeds=" + requiredSeeds);
-        if (colors == null) {
-            return Collections.emptyList();
-        }
-
-        List<Color> rawSeeds = ColorScheme.getSeedColors(colors).stream().map(
-                Color::valueOf).toList();
-        if (rawSeeds.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        List<Color> finalSeeds = new ArrayList<>();
-        for (int i = 0; i < requiredSeeds; i++) {
-            // if more seeds are required, we fill the list with the first seed and let Material
-            // Schemes resolve.
-            if (i < rawSeeds.size()) {
-                finalSeeds.add(rawSeeds.get(i));
-            } else {
-                finalSeeds.add(finalSeeds.getFirst());
-            }
-        }
-        Slog.d(TAG, "Resolved seeds: " + finalSeeds.stream().map(
-                c -> Integer.toHexString(c.toArgb())).toList());
-        return finalSeeds;
-    }
-
-    /**
-     * Checks if the given seed colors are all contained in the wallpaper's candidate seed colors.
-     *
-     * @param colors The WallpaperColors to check against.
-     * @param seeds  The seed colors to check.
-     * @return {@code true} if all seeds are present in the wallpaper candidates;
-     * {@code false} otherwise.
-     */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public boolean containsSeeds(@Nullable WallpaperColors colors, @NonNull List<Color> seeds) {
-        if (colors == null) {
-            Slog.d(TAG, "containsSeeds failed: WallpaperColors is null");
-            return false;
-        }
-        if (seeds.isEmpty()) {
-            Slog.d(TAG, "containsSeeds failed: seeds list is empty");
-            return false;
-        }
-        List<Integer> availableSeeds = ColorScheme.getSeedColors(colors);
-        List<Integer> targetSeeds = seeds.stream().map(Color::toArgb).toList();
-        boolean containsAll = availableSeeds.containsAll(targetSeeds);
-        if (!containsAll) {
-            Slog.d(TAG, "containsSeeds failed: availableSeeds=" + availableSeeds.stream().map(
-                    Integer::toHexString).toList() + ", targetSeeds=" + targetSeeds.stream().map(
-                    Integer::toHexString).toList());
-        }
-        return containsAll;
+    public ThemeSeeds.Wallpaper getSeeds(int userId) {
+        WallpaperColors colors = getColors(WallpaperManager.FLAG_SYSTEM, userId);
+        return new ThemeSeeds.Wallpaper(colors);
     }
 
     /**

@@ -25,7 +25,6 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.WallpaperColors;
-import android.app.WallpaperManager;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.theming.IThemeChangedCallback;
@@ -190,8 +189,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
             if (mEnvironment.shouldIgnoreEventForUser(userId, "getUserThemeInfo")) return null;
 
             ThemeState state = mStateManager.getState(userId).getCurrentState();
-            List<Color> colors = state.seedColors().stream().map(Color::valueOf).toList();
-            return new ThemeInfo(colors, state.style(), state.contrast(),
+            return new ThemeInfo(state.seeds().getAllSeeds(), state.style(), state.contrast(),
                     mEnvironment.getConfig().specVersion().name(),
                     mEnvironment.getConfig().platform().name());
         } finally {
@@ -317,29 +315,25 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
 
             // If the client requested Auto, we must resolve the wallpaper seeds before saving.
             if (newSettings.isWallpaperSeed()) {
-                int requiredSeeds = newSettings.themeStyle() == ThemeStyle.CMF ? 2 : 1;
-
-                List<Color> wallpaperSeeds;
+                List<Color> seeds;
                 if (newSettings.seedColors().isEmpty()) {
                     // Client wants system to extract seeds (True Auto).
-                    wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
-                    if (wallpaperSeeds.isEmpty()) {
+                    ThemeSeeds.Wallpaper wallpaperSeeds = mWallpaperManager.getSeeds(userId);
+                    seeds = wallpaperSeeds.getSeedsForStyle(newSettings.themeStyle());
+                    if (seeds.isEmpty()) {
                         Slog.w(TAG,
                                 "Wallpaper colors not suitable, falling back to device defaults.");
-                        wallpaperSeeds = mThemeSettingsManager.createDefaultThemeSettings(userId)
-                                .seedColors();
+                        seeds = mThemeSettingsManager.createDefaultThemeSettings(
+                                userId).seedColors();
                     }
                 } else {
                     // Client provided specific seeds from current wallpaper (Seed Hint).
                     // Builder already enforced requiredSeeds bounds.
-                    wallpaperSeeds = newSettings.seedColors();
+                    seeds = newSettings.seedColors();
                 }
 
-                newSettings = ThemeSettings.createSettingsForService(
-                        java.time.Instant.now(),
-                        newSettings.themeStyle(),
-                        true,
-                        wallpaperSeeds);
+                newSettings = ThemeSettings.createSettingsForService(java.time.Instant.now(),
+                        newSettings.themeStyle(), true, seeds);
             }
 
             ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
@@ -347,9 +341,8 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
             ThemeSettings oldSettings = mThemeSettingsManager.getSettings(userId, resolver);
             boolean success = mThemeSettingsManager.setSettings(userId, resolver, newSettings);
             if (success) {
-                List<Integer> newSeedsArbg = newSettings.seedColors().stream()
-                        .map(Color::toArgb).toList();
-                mStateManager.onSeedColorChange(userId, newSeedsArbg, true);
+                mStateManager.onSeedColorChange(userId, ThemeSeeds.of(newSettings.seedColors()),
+                        true);
                 mStateManager.onStyleChange(userId, newSettings.themeStyle());
                 notifySettingsChange(userId, oldSettings, newSettings);
             }
@@ -630,13 +623,11 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
             userSettings = validateAndSyncWallpaperSeeds(userId, resolver, userSettings, null);
         }
 
-        List<Integer> seedColors = userSettings.seedColors().stream().map(Color::toArgb).toList();
-
         UiModeManagerInternal uiModeManager = LocalServices.getService(UiModeManagerInternal.class);
         float contrast = uiModeManager != null ? uiModeManager.getContrast(userId) : 0f;
 
-        mStateManager.onUserStart(UserHandle.of(userId), isSetup, seedColors, contrast,
-                userSettings.themeStyle());
+        mStateManager.onUserStart(UserHandle.of(userId), isSetup,
+                ThemeSeeds.of(userSettings.seedColors()), contrast, userSettings.themeStyle());
     }
 
     /**
@@ -659,8 +650,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         mThemeSettingsManager.invalidateCache(userId);
         ThemeSettings userSettings = mThemeSettingsManager.getSettingsOrDefault(userId, resolver);
 
-        List<Integer> newSeeds = userSettings.seedColors().stream().map(Color::toArgb).toList();
-        mStateManager.onSeedColorChange(userId, newSeeds, true);
+        mStateManager.onSeedColorChange(userId, ThemeSeeds.of(userSettings.seedColors()), true);
         mStateManager.onStyleChange(userId, userSettings.themeStyle());
         notifySettingsChange(userId, oldSettings, userSettings);
     }
@@ -675,14 +665,14 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                 Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
         ThemeSettings settings = mThemeSettingsManager.getSettingsOrDefault(userId, resolver);
         if (settings.isWallpaperSeed()) {
-            if (mWallpaperManager.containsSeeds(colors, settings.seedColors())) {
+            ThemeSeeds.Wallpaper wallpaperSeeds = new ThemeSeeds.Wallpaper(colors);
+            if (wallpaperSeeds.containsAll(ThemeSeeds.of(settings.seedColors()))) {
                 return;
             }
             ThemeSettings effectiveSettings = validateAndSyncWallpaperSeeds(userId, resolver,
-                    settings, colors);
-            List<Integer> truncatedSeeds = effectiveSettings.seedColors().stream().map(
-                    Color::toArgb).toList();
-            mStateManager.onSeedColorChange(userId, truncatedSeeds, fromForegroundApp);
+                    settings, wallpaperSeeds);
+            mStateManager.onSeedColorChange(userId, ThemeSeeds.of(effectiveSettings.seedColors()),
+                    fromForegroundApp);
         }
     }
 
@@ -744,24 +734,20 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
      * and persists the updated settings to disk.
      */
     private ThemeSettings validateAndSyncWallpaperSeeds(int userId, ContentResolver resolver,
-            ThemeSettings settings, @Nullable WallpaperColors colors) {
+            ThemeSettings settings, @Nullable ThemeSeeds.Wallpaper wallpaperSeeds) {
         // 1. Gather facts & assumptions
         boolean isPreset = !settings.isWallpaperSeed();
         List<Color> savedSeeds = settings.seedColors();
-        boolean hasSavedSeeds = !savedSeeds.isEmpty();
 
-        WallpaperColors wallpaperColors = colors != null ? colors
-                : mWallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId);
-        boolean hasWallpaperColors = wallpaperColors != null;
+        ThemeSeeds.Wallpaper seeds =
+                wallpaperSeeds != null ? wallpaperSeeds : mWallpaperManager.getSeeds(userId);
 
-        boolean savedSeedsMatchWallpaper = hasSavedSeeds && hasWallpaperColors
-                && mWallpaperManager.containsSeeds(wallpaperColors, savedSeeds);
+        boolean savedSeedsMatchWallpaper = !isPreset && seeds.containsAll(
+                ThemeSeeds.of(savedSeeds));
 
-        int requiredSeeds = ThemeStyle.getRequiredSeedCount(settings.themeStyle());
-        List<Color> extractedSeeds = hasWallpaperColors
-                ? mWallpaperManager.resolveSeedColors(wallpaperColors, requiredSeeds)
-                : List.of();
+        List<Color> extractedSeeds = seeds.getSeedsForStyle(settings.themeStyle());
         boolean hasExtractedSeeds = !extractedSeeds.isEmpty();
+        boolean hasSavedSeeds = !savedSeeds.isEmpty();
 
         // 2. Single fallback chain
         ThemeSettings effectiveSettings;
@@ -797,9 +783,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
     }
 
     private void logEffectiveSeeds(List<Color> seedColors, String reason) {
-        List<String> hexColors = seedColors.stream().map(
-                c -> String.format("#%08X", c.toArgb())).toList();
-        Slog.d(TAG, "getEffectiveSeedColors: " + reason + " " + hexColors);
+        Slog.d(TAG, "getEffectiveSeedColors: " + reason + " " + ThemeSeeds.of(seedColors));
     }
 
     private boolean hasPaletteOutdated() {

@@ -23,14 +23,10 @@ import android.content.theming.ThemeStyle;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Represents the immutable theme state for a specific user.
@@ -45,7 +41,7 @@ import java.util.stream.Collectors;
  *
  * @param userId        The ID of the user.
  * @param isSetup       {@code true} if the user has completed the setup wizard.
- * @param seedColors    The list of seed colors used for theme generation.
+ * @param seeds    The seed colors used for theme generation.
  * @param contrast      The user-selected contrast level.
  * @param style         The theme style, e.g., TONAL_SPOT, VIBRANT.
  * @param childProfiles A set of user IDs for associated profiles.
@@ -56,33 +52,22 @@ import java.util.stream.Collectors;
 public record ThemeState(
         int userId,
         boolean isSetup,
-        List<Integer> seedColors,
+        ThemeSeeds seeds,
         float contrast,
         int style,
         Set<Integer> childProfiles,
         long timeStamp
 ) {
-    ThemeState(int userId, boolean isSetup, List<Integer> seedColors, float contrast,
+    ThemeState(int userId, boolean isSetup, ThemeSeeds seeds, float contrast,
             @ThemeStyle.Type Integer style, Set<Integer> childProfiles, long timeStamp) {
-        this(userId, isSetup, Collections.unmodifiableList(new ArrayList<>(seedColors)),
+        this(userId, isSetup, seeds == null ? ThemeSeeds.of() : seeds,
                 contrast, style == null ? 0 : style,
                 Collections.unmodifiableSet(new HashSet<>(childProfiles)),
                 timeStamp); // Delegates to canonical
     }
 
-    /**
-     * Returns the primary seed color.
-     */
-    int seedColor() {
-        return seedColors.get(0);
-    }
-
-    ThemeState withSeedColor(int newSeedColor) {
-        return withSeedColors(List.of(newSeedColor));
-    }
-
-    ThemeState withSeedColors(List<Integer> newSeedColors) {
-        if (Objects.equals(seedColors, newSeedColors)) {
+    ThemeState withSeedColors(ThemeSeeds newSeedColors) {
+        if (Objects.equals(seeds, newSeedColors)) {
             return this;
         }
 
@@ -105,7 +90,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 isSetup,
-                seedColors,
+                seeds,
                 contrast,
                 newStyle,
                 childProfiles,
@@ -121,7 +106,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 isSetup,
-                seedColors,
+                seeds,
                 newContrast,
                 style,
                 childProfiles,
@@ -140,7 +125,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 isSetup,
-                seedColors,
+                seeds,
                 contrast,
                 style,
                 newChildProfiles,
@@ -156,7 +141,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 true,
-                seedColors,
+                seeds,
                 contrast,
                 style,
                 childProfiles,
@@ -175,7 +160,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 isSetup,
-                seedColors,
+                seeds,
                 contrast,
                 style,
                 Collections.unmodifiableSet(newChildProfiles),
@@ -188,7 +173,7 @@ public record ThemeState(
         return new ThemeState(
                 userId,
                 true,
-                seedColors,
+                seeds,
                 contrast,
                 style,
                 childProfiles,
@@ -198,10 +183,9 @@ public record ThemeState(
 
     @Override
     public String toString() {
-        return "{" + "\"userId\":" + userId + "," + "\"isSetup\":" + isSetup + ","
-                + "\"seedColors\":" + seedColors.stream().map(c -> "#" + Integer.toHexString(
-                c).toUpperCase(Locale.ROOT)).toList() + "," + "\"contrast\":" + contrast + ","
-                + "\"style\":" + ThemeStyle.toString(style) + "," + "\"childProfiles\":"
+        return "{" + "\"userId\":" + userId + "," + "\"isSetup\":" + isSetup + "," + "\"seeds\":"
+                + seeds + "," + "\"contrast\":" + contrast + "," + "\"style\":\""
+                + ThemeStyle.toString(style) + "\"," + "\"childProfiles\":"
                 + childProfiles + "," + "\"timeStamp\":" + timeStamp + "}";
     }
 
@@ -212,10 +196,7 @@ public record ThemeState(
      * @param prefix A prefix to prepend to each line for indentation.
      */
     void dump(PrintWriter pw, String prefix) {
-        String hexColors = seedColors.stream()
-                .map(c -> "#" + Integer.toHexString(c).toUpperCase(Locale.ROOT))
-                .collect(Collectors.joining(", "));
-        pw.println(prefix + "seedColors: [" + hexColors + "]");
+        pw.println(prefix + "seeds: " + seeds);
         pw.println(prefix + "contrast: " + contrast);
         pw.println(prefix + "style: " + ThemeStyle.toString(style));
         pw.println(prefix + "childProfiles: " + childProfiles);
