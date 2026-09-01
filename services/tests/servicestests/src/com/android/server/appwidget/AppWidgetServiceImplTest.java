@@ -71,6 +71,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ShortcutServiceInternal;
+import android.content.pm.UserInfo;
 import android.graphics.Bitmap;
 import android.graphics.Point;
 import android.graphics.drawable.Icon;
@@ -87,8 +88,6 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
-import android.os.Process;
-import android.platform.test.annotations.DisableFlags;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -104,8 +103,6 @@ import android.widget.RemoteViews;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-
-import java.io.FileDescriptor;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.frameworks.servicestests.R;
@@ -2231,6 +2228,84 @@ public class AppWidgetServiceImplTest {
                 new String[]{"help"},
                 shellCallback,
                 resultReceiver);
+    }
+
+    @Test
+    public void testGetInstalledProvidersForProfile_whenProfileIsLocked_doesNotThrow() {
+        int callingUserId = mTestContext.getUserId();
+        int profileId = 10;
+
+        UserInfo profileInfo = new UserInfo(profileId, "Work Profile", UserInfo.FLAG_PROFILE);
+        UserInfo parentInfo = new UserInfo(callingUserId, "Primary", UserInfo.FLAG_PRIMARY);
+        doReturn(profileInfo).when(mTestContext.getSpiedUserManager()).getUserInfo(profileId);
+        doReturn(parentInfo).when(mTestContext.getSpiedUserManager()).getUserInfo(callingUserId);
+        doReturn(parentInfo).when(mTestContext.getSpiedUserManager()).getProfileParent(profileId);
+        doReturn(new int[]{callingUserId, profileId})
+                .when(mTestContext.getSpiedUserManager())
+                .getEnabledProfileIds(callingUserId);
+
+        doReturn(true)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(callingUserId);
+        doReturn(false)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(profileId);
+
+        ParceledListSlice<AppWidgetProviderInfo> providers =
+                mService.getInstalledProvidersForProfile(
+                        AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, profileId, null);
+
+        assertThat(providers).isNotNull();
+    }
+
+    @Test
+    public void testGetInstalledProvidersForProfile_whenSecondaryUserLocked_doesNotThrow() {
+        int secondaryUserId = 10;
+
+        UserInfo secondaryUserInfo =
+                new UserInfo(secondaryUserId, "Secondary", UserInfo.FLAG_FULL);
+        doReturn(secondaryUserInfo)
+                .when(mTestContext.getSpiedUserManager())
+                .getUserInfo(secondaryUserId);
+        doReturn(null).when(mTestContext.getSpiedUserManager()).getProfileParent(secondaryUserId);
+        doReturn(new int[]{secondaryUserId})
+                .when(mTestContext.getSpiedUserManager())
+                .getEnabledProfileIds(secondaryUserId);
+
+        doReturn(false)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(secondaryUserId);
+
+        ParceledListSlice<AppWidgetProviderInfo> providers =
+                mService.getInstalledProvidersForProfile(
+                        AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, secondaryUserId, null);
+
+        assertThat(providers).isNotNull();
+    }
+
+    @Test
+    public void testGetInstalledProvidersForProfile_whenSecondaryUserUnlocked_succeeds() {
+        int secondaryUserId = 10;
+
+        UserInfo secondaryUserInfo =
+                new UserInfo(secondaryUserId, "Secondary", UserInfo.FLAG_FULL);
+        doReturn(secondaryUserInfo)
+                .when(mTestContext.getSpiedUserManager())
+                .getUserInfo(secondaryUserId);
+        doReturn(null).when(mTestContext.getSpiedUserManager()).getProfileParent(secondaryUserId);
+        doReturn(new int[]{secondaryUserId})
+                .when(mTestContext.getSpiedUserManager())
+                .getEnabledProfileIds(secondaryUserId);
+
+        doReturn(true)
+                .when(mTestContext.getSpiedUserManager())
+                .isUserUnlockingOrUnlocked(secondaryUserId);
+
+        ParceledListSlice<AppWidgetProviderInfo> providers =
+                mService.getInstalledProvidersForProfile(
+                        AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, secondaryUserId, null);
+
+        assertThat(providers).isNotNull();
     }
 
     private class TestContext extends ContextWrapper {
