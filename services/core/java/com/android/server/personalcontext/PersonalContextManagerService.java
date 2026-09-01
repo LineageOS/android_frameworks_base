@@ -3075,7 +3075,7 @@ public class PersonalContextManagerService extends SystemService {
 
             final ActivityOptions options = ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
-                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
             try {
                 promptIntent.send(
                         getContext(),

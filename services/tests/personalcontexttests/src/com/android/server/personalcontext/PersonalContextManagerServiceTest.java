@@ -46,6 +46,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.IUnderstanderCallback;
@@ -2676,6 +2677,7 @@ public class PersonalContextManagerServiceTest {
                         .build();
 
         final Intent[] capturedIntent = new Intent[1];
+        final Bundle[] capturedOptions = new Bundle[1];
         final PendingIntent pendingIntent = mock(PendingIntent.class);
         try {
             doAnswer(invocation -> {
@@ -2683,6 +2685,7 @@ public class PersonalContextManagerServiceTest {
                 int code = invocation.getArgument(1);
                 Intent fillInIntent = invocation.getArgument(2);
                 capturedIntent[0] = fillInIntent;
+                capturedOptions[0] = invocation.getArgument(6);
                 return null;
             }).when(pendingIntent).send(
                     any(Context.class),
@@ -2707,6 +2710,11 @@ public class PersonalContextManagerServiceTest {
                 USER_ID_1);
 
         assertThat(capturedIntent[0]).isNotNull();
+        assertThat(capturedOptions[0]).isNotNull();
+        final ActivityOptions activityOptions = ActivityOptions.fromBundle(capturedOptions[0]);
+        assertThat(activityOptions.getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+
         final PromptRequest promptRequest =
                 capturedIntent[0].getParcelableExtra(
                         android.app.personalcontext.PersonalContextManager.EXTRA_PROMPT_REQUEST,
@@ -2736,6 +2744,41 @@ public class PersonalContextManagerServiceTest {
                 .isEqualTo(chosenInsight.getInsightId());
         assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
                 .isEqualTo(displayDetails);
+    }
+
+    @Test
+    public void testTriggerPromptDisambiguation_promptIntentCanceled_invokesCallbackWithNull() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = mock(PendingIntent.class);
+        try {
+            doThrow(new PendingIntent.CanceledException())
+                    .when(pendingIntent).send(
+                            any(Context.class),
+                            anyInt(),
+                            any(Intent.class),
+                            any(),
+                            any(),
+                            any(),
+                            any());
+        } catch (PendingIntent.CanceledException ignored) {
+        }
+
+        final PromptInsight promptInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(5)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        final List<ContextInsight> receivedInsights = new ArrayList<>();
+        mLocalService.triggerPromptDisambiguation(
+                promptInsight,
+                receivedInsights::add,
+                USER_ID_1);
+
+        assertThat(receivedInsights).containsExactly((ContextInsight) null);
     }
 
     @Test
