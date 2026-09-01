@@ -87,4 +87,7 @@ constructor(
 
     val wallpaperColors: WallpaperColors?
         get() = repository.wallpaperColors
+
+    val seedColor: Int?
+        get() = repository.seedColor
 }

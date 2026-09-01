@@ -31,6 +31,7 @@ object KeyguardPreviewConstants {
     const val KEY_VIEW_HEIGHT = "height"
     const val KEY_DISPLAY_ID = "display_id"
     const val KEY_COLORS = "wallpaper_colors"
+    const val KEY_SEED_COLOR = "seed_color"
 
     // Message IDs
     const val MESSAGE_ID_DEFAULT_PREVIEW = 707
