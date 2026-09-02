@@ -76,6 +76,7 @@ public class PipUmoMenuView extends PipMenuView {
     private PipMenuActionView mPrimaryActionView;
     private MediaScrubberView mScrubberView;
 
+    @Nullable
     private List<RemoteAction> mActions;
     private RemoteAction mPrimaryAction;
     @Nullable
@@ -146,7 +147,7 @@ public class PipUmoMenuView extends PipMenuView {
             boolean resizeMenuOnShow, boolean withDelay) {
         mAllowMenuTimeout = allowMenuTimeout;
         mBounds = bounds;
-        updateBottomRowLayout();
+        updateBottomRowLayout(/* rebuildViews= */ false);
         mMenuContainer.setVisibility(View.VISIBLE);
         mDismissButton.setVisibility(View.VISIBLE);
         mSettingsButton.setVisibility(View.VISIBLE);
@@ -310,8 +311,13 @@ public class PipUmoMenuView extends PipMenuView {
     @Override
     public void setActions(Rect bounds, List<RemoteAction> actions,
             RemoteAction closeAction, RemoteAction primaryAction) {
+        if (Objects.equals(mActions, actions)
+                && Objects.equals(mPrimaryAction, primaryAction)
+                && Objects.equals(mBounds, bounds)) {
+            return;
+        }
         mBounds = bounds;
-        mActions = actions;
+        mActions = actions != null ? new ArrayList<>(actions) : null;
         mPrimaryAction = primaryAction;
 
         mSecondaryActionViews.clear();
@@ -336,7 +342,7 @@ public class PipUmoMenuView extends PipMenuView {
             mPrimaryActionView.setVisibility(View.GONE);
         }
 
-        updateBottomRowLayout();
+        updateBottomRowLayout(/* rebuildViews= */ true);
     }
 
     private void updateMenuLayout(int width, int height) {
@@ -400,13 +406,12 @@ public class PipUmoMenuView extends PipMenuView {
         }
     }
 
-    private void updateBottomRowLayout() {
+    private void updateBottomRowLayout(boolean rebuildViews) {
         if (hasOverlayActions()) {
             mBottomActionsContainer.setVisibility(View.GONE);
             return;
         }
         mBottomActionsContainer.setVisibility(View.VISIBLE);
-        mExtraActionsGroup.removeAllViews();
 
         if (mBounds != null) {
             float density = mContext.getResources().getDisplayMetrics().density;
@@ -414,36 +419,44 @@ public class PipUmoMenuView extends PipMenuView {
         }
 
         boolean isScrubberVisible = calculateIsScrubberVisible();
-
-        int maxRegularActions = mMenuSpec.getMaxRegularActionsCount();
-        List<PipMenuActionView> visibleSecondaryViews = mSecondaryActionViews.stream()
-                .limit(maxRegularActions)
-                .collect(Collectors.toList());
+        boolean scrubberVisibilityChanged = mScrubberView != null
+                && (mScrubberView.getVisibility() == View.VISIBLE) != isScrubberVisible;
 
         if (isScrubberVisible) {
             mScrubberView.setDuration(mMetadata != null
                     ? mMetadata.getLong(MediaMetadata.METADATA_KEY_DURATION) : 0);
             mScrubberView.setPlaybackState(mPlaybackState);
+        }
 
-            LinearLayout.LayoutParams scrubberLp = new LinearLayout.LayoutParams(0,
-                    getResources().getDimensionPixelSize(R.dimen.pip_umo_seekbar_height), 1f);
+        if (rebuildViews || scrubberVisibilityChanged) {
+            mExtraActionsGroup.removeAllViews();
 
-            if (visibleSecondaryViews.isEmpty()) {
-                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
-            } else if (visibleSecondaryViews.size() == 1) {
-                mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
-                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
-            } else {
-                // For 2+ extra actions: [First] [Scrubber] [Rest...]
-                mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
-                mExtraActionsGroup.addView(mScrubberView, scrubberLp);
-                for (int i = 1; i < visibleSecondaryViews.size(); i++) {
-                    mExtraActionsGroup.addView(visibleSecondaryViews.get(i));
+            int maxRegularActions = mMenuSpec.getMaxRegularActionsCount();
+            List<PipMenuActionView> visibleSecondaryViews = mSecondaryActionViews.stream()
+                    .limit(maxRegularActions)
+                    .collect(Collectors.toList());
+
+            if (isScrubberVisible) {
+                LinearLayout.LayoutParams scrubberLp = new LinearLayout.LayoutParams(0,
+                        getResources().getDimensionPixelSize(R.dimen.pip_umo_seekbar_height), 1f);
+
+                if (visibleSecondaryViews.isEmpty()) {
+                    mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+                } else if (visibleSecondaryViews.size() == 1) {
+                    mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
+                    mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+                } else {
+                    // For 2+ extra actions: [First] [Scrubber] [Rest...]
+                    mExtraActionsGroup.addView(visibleSecondaryViews.get(0));
+                    mExtraActionsGroup.addView(mScrubberView, scrubberLp);
+                    for (int i = 1; i < visibleSecondaryViews.size(); i++) {
+                        mExtraActionsGroup.addView(visibleSecondaryViews.get(i));
+                    }
                 }
-            }
-        } else {
-            for (PipMenuActionView actionView : visibleSecondaryViews) {
-                mExtraActionsGroup.addView(actionView);
+            } else {
+                for (PipMenuActionView actionView : visibleSecondaryViews) {
+                    mExtraActionsGroup.addView(actionView);
+                }
             }
         }
 
@@ -468,13 +481,13 @@ public class PipUmoMenuView extends PipMenuView {
     @Override
     public void onMediaMetadataChanged(@Nullable MediaMetadata metadata) {
         mMetadata = metadata;
-        updateBottomRowLayout();
+        updateBottomRowLayout(/* rebuildViews= */ false);
     }
 
     @Override
     public void onPlaybackStateChanged(@Nullable PlaybackState state) {
         mPlaybackState = state;
-        updateBottomRowLayout();
+        updateBottomRowLayout(/* rebuildViews= */ false);
     }
 
     private void bindAction(PipMenuActionView actionView, RemoteAction action) {
