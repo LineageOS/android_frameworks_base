@@ -36,6 +36,7 @@ package com.android.settingslib.graph
  * @property ignorePageLimit if true, the page limit will be ignored and all results will be returned in a single page.
  * @property includePreconditionsInstanceDataForMetadata if true, precondition instances for screen definitions
  *   and preference access preconditions will be evaluated for metadata even when [includeDynamicData] is false.
+ * @property overwritePerScreenTimeout optional timeout in milliseconds to overwrite the default per-screen timeout.
  */
 data class GetScreensRequest(
     val includeFilters: Set<GetFilter> = emptySet(),
@@ -48,4 +49,5 @@ data class GetScreensRequest(
     val pageToken: String? = null,
     val ignorePageLimit: Boolean = false,
     val includePreconditionsInstanceDataForMetadata: Boolean = false,
+    val overwritePerScreenTimeout: Int? = null,
 )

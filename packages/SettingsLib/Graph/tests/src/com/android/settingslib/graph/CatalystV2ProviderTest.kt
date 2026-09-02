@@ -52,6 +52,8 @@ import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedValue
 import com.android.settingslib.metadata.preferencesapi.types.GeneratedParameterType
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -2193,12 +2195,73 @@ class CatalystV2ProviderTest {
         assertThat(response.screens).hasSize(2)
     }
 
+    @Test
+    fun getScreens_withOverwritePerScreenTimeout_usesOverwrittenTimeout() = runBlocking {
+        setupFakeScreens()
+        val fakeRunner = FakeScreenTimeoutRunner(ScreenTimeoutResult.TimedOut)
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = fakeRunner,
+            )
+
+        provider.getScreens(
+            GetScreensRequest(
+                includeFilters = setOf(GetFilter(key = "test_screen")),
+                excludeFilters = emptySet(),
+                includeDynamicData = true,
+                includePreferences = true,
+                includeTypeSpecs = true,
+                includePreconditions = true,
+                pageToken = null,
+                overwritePerScreenTimeout = 3000,
+            ),
+            0,
+            0,
+        )
+
+        assertThat(fakeRunner.lastTimeout).isEqualTo(3000.milliseconds)
+    }
+
+    @Test
+    fun getScreens_withoutOverwritePerScreenTimeout_usesDefaultTimeout() = runBlocking {
+        setupFakeScreens()
+        val fakeRunner = FakeScreenTimeoutRunner(ScreenTimeoutResult.TimedOut)
+        val provider =
+            LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                setPreferencesPermissionChecker,
+                timeoutRunner = fakeRunner,
+            )
+
+        provider.getScreens(
+            GetScreensRequest(
+                includeFilters = setOf(GetFilter(key = "test_screen")),
+                excludeFilters = emptySet(),
+                includeDynamicData = true,
+                includePreferences = true,
+                includeTypeSpecs = true,
+                includePreconditions = true,
+                pageToken = null,
+            ),
+            0,
+            0,
+        )
+
+        assertThat(fakeRunner.lastTimeout).isEqualTo(1000.milliseconds)
+    }
+
     private class FakeScreenTimeoutRunner(private val resultToReturn: ScreenTimeoutResult<*>) :
         ScreenTimeoutRunner {
+        var lastTimeout: kotlin.time.Duration? = null
         override suspend fun <T> runWithTimeout(
             timeout: kotlin.time.Duration,
             block: suspend kotlinx.coroutines.CoroutineScope.() -> T,
         ): ScreenTimeoutResult<T> {
+            lastTimeout = timeout
             @Suppress("UNCHECKED_CAST")
             return resultToReturn as ScreenTimeoutResult<T>
         }

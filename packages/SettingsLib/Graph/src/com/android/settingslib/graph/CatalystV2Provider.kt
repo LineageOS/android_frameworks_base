@@ -48,6 +48,7 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Preconditio
 import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
 import kotlin.collections.forEach
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -533,14 +534,10 @@ constructor(
                 DEFAULT_MAX_PARALLELISM
             }
         val perScreenTimeout =
-            try {
-                Settings.Global.getLong(
-                    context.contentResolver,
-                    SETTING_PER_SCREEN_TIMEOUT_MS,
-                    DEFAULT_PER_SCREEN_TIMEOUT_MS,
-                ).milliseconds
-            } catch (e: Throwable) {
-                DEFAULT_PER_SCREEN_TIMEOUT_MS.milliseconds
+            if (state.request.overwritePerScreenTimeout != null) {
+                state.request.overwritePerScreenTimeout.milliseconds
+            } else {
+                getDefaultPerScreenTimeout()
             }
         val maxExecutionTime =
             try {
@@ -719,6 +716,17 @@ constructor(
 
         return ProcessResult(nextIndex, lastProcessedKey)
     }
+
+    private fun getDefaultPerScreenTimeout(): Duration =
+        try {
+            Settings.Global.getLong(
+                context.contentResolver,
+                SETTING_PER_SCREEN_TIMEOUT_MS,
+                DEFAULT_PER_SCREEN_TIMEOUT_MS,
+            ).milliseconds
+        } catch (e: Throwable) {
+            DEFAULT_PER_SCREEN_TIMEOUT_MS.milliseconds
+        }
 
     private fun exceedsBinderLimitForScreens(
         screens: Set<ScreenDefinitionResponse>,
