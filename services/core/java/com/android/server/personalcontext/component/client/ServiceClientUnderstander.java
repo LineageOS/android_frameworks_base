@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.app.personalcontext.PersonalContextManager;
 import android.app.personalcontext.PersonalContextManager.UnderstanderType;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.DestinationSpec;
 import android.app.personalcontext.destination.EmbeddedDestinationSpec;
@@ -266,6 +267,9 @@ public class ServiceClientUnderstander
         if (spec instanceof EmbeddedDestinationSpec) {
             return mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT
                     || mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+        }
+        if (spec instanceof CatchAllDestinationSpec) {
+            return mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM;
         }
         if (spec instanceof LegacyCatchAllDestinationSpec) {
             return mType == PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;

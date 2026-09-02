@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.app.personalcontext.destination.LegacyCatchAllDestinationSpec;
@@ -338,6 +339,29 @@ public class ServiceClientUnderstanderTest {
     }
 
     @Test
+    public void testUnderstand_agentUnderstander_filtersCatchAllDestination() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination, whisperDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(whisperDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(catchAllDestination);
+    }
+
+    @Test
     public void testUnderstand_oemUnderstander_filtersDestinations() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = TEST_PACKAGE_NAME;
@@ -391,6 +415,45 @@ public class ServiceClientUnderstanderTest {
         assertThat(mIUnderstander.mDestinations).doesNotContain(whisperDestination);
         assertThat(mIUnderstander.mDestinations).doesNotContain(autofillDestination);
         assertThat(mIUnderstander.mDestinations).doesNotContain(legacyCatchAllDestination);
+    }
+
+    @Test
+    public void testUnderstand_oemUnderstander_allowsCatchAllDestination() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+        mFakeExecutor.runAll();
+
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(catchAllDestination);
     }
 
     @Test
