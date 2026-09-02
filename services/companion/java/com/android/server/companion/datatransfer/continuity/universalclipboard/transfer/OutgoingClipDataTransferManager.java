@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -105,7 +106,9 @@ public class OutgoingClipDataTransferManager {
 
         String label = description.getLabel() != null ? description.getLabel().toString() : null;
         if (description.getTimestamp() != encodedDescription.timestampMs()
-                || !Objects.equals(label, encodedDescription.label())) {
+                || !Objects.equals(
+                        TextUtils.emptyIfNull(label),
+                        TextUtils.emptyIfNull(encodedDescription.label()))) {
             sendClipItemRequestResponse(
                     associationId,
                     encodedDescription,

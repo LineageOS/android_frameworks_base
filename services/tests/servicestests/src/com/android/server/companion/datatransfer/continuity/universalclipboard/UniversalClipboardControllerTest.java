@@ -131,6 +131,28 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     }
 
     @Test
+    public void testSendClip_emptyLabel_normalizedToNull() throws Exception {
+        mUniversalClipboardController.enable();
+        AssociationInfo association =
+                createAssociationInfo(USER_ID, 1, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD);
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
+                .thenReturn(List.of(association));
+        when(mMockSystemDataTransportMessenger.sendMessage(any(TaskContinuityMessage.class)))
+                .thenReturn(SystemDataTransportMessenger.SendMessageResult.SUCCESS);
+
+        ClipData clipData = ClipData.newPlainText("", "text content");
+
+        mUniversalClipboardController.sendClip(clipData);
+
+        ArgumentCaptor<TaskContinuityMessage> messageCaptor =
+                ArgumentCaptor.forClass(TaskContinuityMessage.class);
+        verify(mMockSystemDataTransportMessenger).sendMessage(messageCaptor.capture());
+        UniversalClipboardClipChangedMessage changedMessage =
+                (UniversalClipboardClipChangedMessage) messageCaptor.getValue().data();
+        assertThat(changedMessage.description().label()).isNull();
+    }
+
+    @Test
     public void testSendClip_noConnectedAssociations() {
         mUniversalClipboardController.enable();
         when(mMockSystemDataTransportMessenger.getConnectedAssociations()).thenReturn(List.of());
