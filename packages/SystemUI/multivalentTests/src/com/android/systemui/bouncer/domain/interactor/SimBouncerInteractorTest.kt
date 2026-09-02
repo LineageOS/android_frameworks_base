@@ -150,6 +150,14 @@ class SimBouncerInteractorTest : SysuiTestCase() {
 
         assertThat(underTest.getDefaultMessage())
             .isEqualTo(resources.getString(R.string.kg_puk_enter_puk_hint_multi, "sim"))
+
+        bouncerSimRepository.setSimPukUserInput("puk entered", "")
+        assertThat(underTest.getDefaultMessage())
+            .isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
+
+        bouncerSimRepository.setSimPukUserInput("puk entered", "pin entered")
+        assertThat(underTest.getDefaultMessage())
+            .isEqualTo(resources.getString(R.string.kg_enter_confirm_pin_hint))
     }
 
     @Test
@@ -171,6 +179,14 @@ class SimBouncerInteractorTest : SysuiTestCase() {
 
         assertThat(underTest.getDefaultMessage())
             .isEqualTo(resources.getString(R.string.kg_puk_enter_puk_hint))
+
+        bouncerSimRepository.setSimPukUserInput("puk entered", "")
+        assertThat(underTest.getDefaultMessage())
+            .isEqualTo(resources.getString(R.string.kg_puk_enter_pin_hint))
+
+        bouncerSimRepository.setSimPukUserInput("puk entered", "pin entered")
+        assertThat(underTest.getDefaultMessage())
+            .isEqualTo(resources.getString(R.string.kg_enter_confirm_pin_hint))
     }
 
     @Test
