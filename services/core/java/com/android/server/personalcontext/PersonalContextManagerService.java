@@ -1397,7 +1397,7 @@ public class PersonalContextManagerService extends SystemService {
 
         // Ensures that the current identity has the permissions expected.
         userState.accessController.enforcePermissions(
-                invocation.getCallingUid(), invocation.getCallingPid(), filteredFlags);
+                invocation.getCallingPid(), invocation.getCallingUid(), filteredFlags);
 
         // Remove permissions from consideration as they were considered already above.
         if (!userState.accessController.isPackageAllowed(
