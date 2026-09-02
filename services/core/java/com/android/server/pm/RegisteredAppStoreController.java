@@ -904,7 +904,14 @@ public class RegisteredAppStoreController {
             return;
         }
 
-        final CachedDigests cached = getCachedDigests(installRequest.getScannedPackageSetting());
+        final PackageStateInternal ps;
+        if (installRequest.isInstallExistingForUser() || installRequest.isInstallForUsers()) {
+            final Computer snapshot = mSnapshotSupplier.get();
+            ps = snapshot != null ? snapshot.getPackageStateInternal(packageName) : null;
+        } else {
+            ps = installRequest.getScannedPackageSetting();
+        }
+        final CachedDigests cached = getCachedDigests(ps);
         final List<Consumer<Runnable>> actions = new ArrayList<>();
 
         for (int i = 0; i < userIds.length; i++) {

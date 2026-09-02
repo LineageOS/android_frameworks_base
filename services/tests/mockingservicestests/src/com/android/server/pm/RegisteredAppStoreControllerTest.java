@@ -63,6 +63,7 @@ import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
 import android.util.PackageUtils;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
@@ -569,6 +570,53 @@ public class RegisteredAppStoreControllerTest {
         // Fresh install should NOT record gained status
         assertThat(controller.getRegisteredAppStoreTransitionState(
                 ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    @Test
+    public void testMaybeUpdateRole_installExistingApp_obtainsPackageSettingFromComputer()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(false);
+        when(request.isInstallExistingForUser()).thenReturn(true);
+        when(request.isInstallForUsers()).thenReturn(true);
+        when(request.getScannedPackageSetting()).thenThrow(
+                new IllegalStateException("ScanResult cannot be null."));
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        doReturn(new SparseArray<>()).when(packageState).getUserStates();
+        when(mComputer.getPackageStateInternal(eq(ALLOWED_PACKAGE_NAME))).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{10});
+        doReturn(true).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(10));
+
+        ArgumentCaptor<Consumer<Boolean>> consumerCaptor = ArgumentCaptor.forClass(Consumer.class);
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager).addRoleHolderAsUser(eq(RoleManager.ROLE_REGISTERED_APP_STORE),
+                eq(ALLOWED_PACKAGE_NAME), eq(0), eq(UserHandle.of(10)), any(),
+                consumerCaptor.capture());
+
+        consumerCaptor.getValue().accept(true);
+        assertThat(callbackRun.get()).isTrue();
+        // Fresh install (e.g. install-existing for user) should NOT record gained status
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, 10))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
