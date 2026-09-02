@@ -41,6 +41,7 @@ import android.util.Slog;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
@@ -51,6 +52,7 @@ import com.android.server.personalcontext.component.client.ServiceClientRefinerL
 import com.android.server.personalcontext.component.client.ServiceClientRenderer;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstanderLegacy;
+import com.android.server.statusbar.StatusBarManagerInternal;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -434,6 +436,30 @@ public class ContextComponentManager
             }
         }
         return componentNames;
+    }
+
+    /**
+     * Returns true if there is at least one registered agent understander whose package
+     * can set an agent task via {@link StatusBarManagerInternal}.
+     */
+    public boolean canSetAgentTask() {
+        final StatusBarManagerInternal statusBar =
+                LocalServices.getService(StatusBarManagerInternal.class);
+        if (statusBar == null) {
+            return false;
+        }
+        for (Understander understander : mUnderstanders.values()) {
+            if (understander.isAgentUnderstander()) {
+                final ComponentName componentName = understander.getComponentName();
+                if (componentName != null
+                        && statusBar.canSetAgentTask(
+                                componentName.getPackageName(),
+                                mUserHandle.getIdentifier())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public Collection<Renderer> getRenderersWithProperties(

@@ -856,7 +856,8 @@ public class PersonalContextManagerService extends SystemService {
         if (allSurfaces.isEmpty()) {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
             allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
-            if (userState.screenWhisperRenderer() != null) {
+            if (userState.screenWhisperRenderer() != null
+                    && userState.componentManager.canSetAgentTask()) {
                 // If this is a conversation update event containing an input box autofill ID and
                 // activity ID (e.g. from the legacy ContentCapture triggering pipeline), mint
                 // a remote autofill surface for the input-anchored remote autofill UI instead
