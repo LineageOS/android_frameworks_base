@@ -1380,6 +1380,12 @@ public class BubbleTransitions {
             final WindowContainerTransaction wct = new WindowContainerTransaction();
             final Rect bounds = new Rect();
             mPositioner.getTaskViewRestBounds(bounds);
+            final WindowContainerToken bubbleRootTask =
+                    Objects.requireNonNull(mBubbleHelper.getAppBubbleRootTaskToken());
+            wct.setBounds(bubbleRootTask, bounds);
+            wct.setAlwaysOnTop(bubbleRootTask, true);
+
+            BubbleLog.d("LaunchOrConvertToBubble.handleRequest(), set root bounds %s", bounds);
             return new Transitions.RequestResult(wct, this);
         }
 
