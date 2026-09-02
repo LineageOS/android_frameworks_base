@@ -25,6 +25,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.content.res.Resources;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -175,17 +176,25 @@ public class ContextComponentManager
                 break;
             }
         }
+        final Resources resources = mContext.getResources();
+        final boolean allowCatchallFallback = resources != null
+                && resources.getBoolean(
+                        com.android.internal.R.bool
+                                .config_personalContextAllowAgentCatchallFallback);
         return registerComponent(
                 serviceInfo,
                 accessFlags,
                 new ServiceClientUnderstander(
-                        mContext, mAccessController, UUID.randomUUID(),
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
                         serviceInfo,
                         mUserHandle,
                         allowLegacyUnderstand,
                         mOperatingModeProvider,
                         type,
-                        accessFlags),
+                        accessFlags,
+                        allowCatchallFallback),
                 mUnderstanders,
                 serviceInfo.packageName,
                 mUnderstandersByPackage);

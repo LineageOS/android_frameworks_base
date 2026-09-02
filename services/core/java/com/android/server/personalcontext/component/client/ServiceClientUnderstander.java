@@ -77,6 +77,7 @@ public class ServiceClientUnderstander
     private final @UnderstanderType int mType;
     private final UserHandle mUserHandle;
     private final @AccessController.Access int mAccessFlags;
+    private final boolean mAllowCatchallFallback;
 
     public ServiceClientUnderstander(
             Context context,
@@ -87,7 +88,8 @@ public class ServiceClientUnderstander
             boolean allowLegacyUnderstand,
             OperatingModeProvider operatingModeProvider,
             @UnderstanderType int type,
-            @AccessController.Access int accessFlags) {
+            @AccessController.Access int accessFlags,
+            boolean allowCatchallFallback) {
         this(
                 context,
                 accessController,
@@ -99,7 +101,8 @@ public class ServiceClientUnderstander
                 new Handler(Looper.getMainLooper()),
                 operatingModeProvider,
                 type,
-                accessFlags);
+                accessFlags,
+                allowCatchallFallback);
     }
 
     protected ServiceClientUnderstander(
@@ -113,12 +116,14 @@ public class ServiceClientUnderstander
             Handler handler,
             OperatingModeProvider operatingModeProvider,
             @UnderstanderType int type,
-            @AccessController.Access int accessFlags) {
+            @AccessController.Access int accessFlags,
+            boolean allowCatchallFallback) {
         super(context, accessController, componentId, serviceInfo, userHandle, executor, handler,
                 operatingModeProvider);
         mType = type;
         mUserHandle = userHandle;
         mAccessFlags = accessFlags;
+        mAllowCatchallFallback = allowCatchallFallback;
         mFilter =
                 type != PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN
                         ? HintConversionUtils.toService(
@@ -234,7 +239,7 @@ public class ServiceClientUnderstander
 
         final List<ContextDestination> filteredDestinations = new ArrayList<>();
         for (ContextDestination destination : destinations) {
-            if (isDestinationAllowed(destination)) {
+            if (isDestinationAllowed(destination, destinations)) {
                 filteredDestinations.add(destination);
             }
         }
@@ -258,7 +263,21 @@ public class ServiceClientUnderstander
         });
     }
 
-    private boolean isDestinationAllowed(@NonNull ContextDestination destination) {
+    private static boolean hasScreenWhisperOrRemoteAutofill(
+            @NonNull Set<ContextDestination> destinations) {
+        for (ContextDestination destination : destinations) {
+            final DestinationSpec spec = destination.getDestinationSpec();
+            if (spec instanceof ScreenWhisperDestinationSpec
+                    || spec instanceof RemoteAutofillDestinationSpec) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isDestinationAllowed(
+            @NonNull ContextDestination destination,
+            @NonNull Set<ContextDestination> destinations) {
         final DestinationSpec spec = destination.getDestinationSpec();
         if (spec instanceof ScreenWhisperDestinationSpec
                 || spec instanceof RemoteAutofillDestinationSpec) {
@@ -269,7 +288,13 @@ public class ServiceClientUnderstander
                     || mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM;
         }
         if (spec instanceof CatchAllDestinationSpec) {
-            return mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+            if (mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
+                return true;
+            }
+            if (mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
+                return mAllowCatchallFallback && !hasScreenWhisperOrRemoteAutofill(destinations);
+            }
+            return false;
         }
         if (spec instanceof LegacyCatchAllDestinationSpec) {
             return mType == PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
