@@ -31,7 +31,6 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
 import com.android.server.wallpaper.WallpaperManagerInternal;
-import com.android.systemui.monet.ColorScheme;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -93,29 +92,6 @@ public class ThemeWallpaperManagerTests {
         ThemeWallpaperManager manager = new ThemeWallpaperManager();
 
         WallpaperColors result = manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, USER_ID);
-
-        assertThat(result).isNull();
-    }
-
-    @Test
-    public void getSeedColor_withService_returnsCorrectSeed() {
-        LocalServices.addService(WallpaperManagerInternal.class, mWallpaperManagerInternal);
-        ThemeWallpaperManager manager = new ThemeWallpaperManager();
-        WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.BLUE), null, null);
-
-        when(mWallpaperManagerInternal.getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM),
-                eq(USER_ID))).thenReturn(colors);
-
-        Integer result = manager.getSeedColor(USER_ID);
-
-        assertThat(result).isEqualTo(ColorScheme.getSeedColor(colors));
-    }
-
-    @Test
-    public void getSeedColor_nullService_returnsNull() {
-        ThemeWallpaperManager manager = new ThemeWallpaperManager();
-
-        Integer result = manager.getSeedColor(USER_ID);
 
         assertThat(result).isNull();
     }

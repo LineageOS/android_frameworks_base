@@ -94,25 +94,6 @@ public class ThemeWallpaperManager {
     }
 
     /**
-     * Retrieves the seed color from the current system wallpaper.
-     * <p>
-     * This method uses {@link ColorScheme#getSeedColor(WallpaperColors)} to ensure consistency
-     * with the rest of the theming system.
-     *
-     * @param userId The user ID to get the wallpaper color for.
-     * @return The seed color, or null if no wallpaper color is available.
-     */
-    @Nullable
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public Integer getSeedColor(int userId) {
-        WallpaperColors colors = getWallpaperColors(WallpaperManager.FLAG_SYSTEM, userId);
-        if (colors == null) {
-            return null;
-        }
-        return ColorScheme.getSeedColor(colors);
-    }
-
-    /**
      * Retrieves prioritized seed colors from the system wallpaper, truncated or padded to match
      * the requested amount.
      *

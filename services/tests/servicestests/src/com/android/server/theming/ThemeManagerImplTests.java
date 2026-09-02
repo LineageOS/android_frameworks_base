@@ -682,6 +682,7 @@ public class ThemeManagerImplTests {
                 Color.BLUE);
         assertThat(mFakeSettingsMap.get(userId).seedColors().getFirst().toArgb()).isEqualTo(
                 Color.BLUE);
+        assertThat(mStateManager.getState(userId).areUpdatesDeferredOnLock()).isFalse();
     }
 
     @Test
@@ -702,6 +703,56 @@ public class ThemeManagerImplTests {
         // Verify
         assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
                 Color.GREEN);
+    }
+
+    @Test
+    public void onUserStart_wallpaperSource_withSavedSeeds_preservesSavedSeeds() {
+        int userId = 110;
+        // Do NOT start user in advance.
+
+        // Setup: Wallpaper has RED as primary and BLUE as secondary
+        when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId))).thenReturn(
+                new WallpaperColors(Color.valueOf(Color.RED), Color.valueOf(Color.BLUE), null));
+
+        // Setup: User had previously selected a non-primary seed (BLUE)
+        ThemeSettings settings = ThemeSettings.builder().tonalSpot().buildFromWallpaper(
+                Color.valueOf(Color.BLUE));
+        mFakeSettingsMap.put(userId, settings);
+
+        // Action: User starts (e.g. at boot)
+        mUnderTest.onUserStart(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        // Verify: Saved BLUE seed is preserved because it still exists in the wallpaper
+        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
+                Color.BLUE);
+    }
+
+    @Test
+    public void onUserStart_wallpaperSource_seedsNotInWallpaper_rewritesSettingsWithFallback() {
+        int userId = 111;
+        // Do NOT start user in advance.
+
+        // Setup: Wallpaper changed and now only has GREEN
+        when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId))).thenReturn(
+                new WallpaperColors(Color.valueOf(Color.GREEN), null, null));
+
+        // Setup: User previously had BLUE from an older wallpaper
+        ThemeSettings settings = ThemeSettings.builder().tonalSpot().buildFromWallpaper(
+                Color.valueOf(Color.BLUE));
+        mFakeSettingsMap.put(userId, settings);
+
+        // Action: User starts (e.g. at boot)
+        mUnderTest.onUserStart(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        // Verify: State falls back to GREEN from new wallpaper
+        assertThat(mStateManager.getState(userId).getCurrentState().seedColor()).isEqualTo(
+                Color.GREEN);
+        // Verify: Settings were rewritten on disk with new GREEN seed
+        verify(mThemeSettingsManager).setSettings(eq(userId), any(),
+                org.mockito.ArgumentMatchers.argThat(
+                        s -> s.seedColors().getFirst().toArgb() == Color.GREEN));
     }
 
     @Test
@@ -961,5 +1012,48 @@ public class ThemeManagerImplTests {
         // Verify that it correctly requires wallpaper initialization, protecting the upgrade
         boolean requires = mUnderTest.requiresWallpaperForInitialization(userId);
         assertThat(requires).isTrue();
+    }
+
+    // Condition: onUserStart, user setup, no saved settings,
+    // wallpaper colors unavailable -> falls back to defaults
+    @Test
+    public void onUserStart_noSettings_noWallpaperColors_fallsBack() {
+        int userId = 108;
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.USER_SETUP_COMPLETE, 1, userId);
+        mFakeSettingsMap.remove(userId);
+
+        when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId))).thenReturn(null);
+
+        // Action: onUserStart should gracefully fall back to defaults without throwing
+        // ArrayIndexOutOfBoundsException
+        mUnderTest.onUserStart(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        ThemeStatePair state = mStateManager.getState(userId);
+        assertThat(state).isNotNull();
+        assertThat(state.getCurrentState().seedColors()).isNotEmpty();
+    }
+
+    // Condition: onUserStart, wallpaper source, empty saved seeds,
+    // wallpaper colors unavailable -> falls back to defaults
+    @Test
+    public void onUserStart_emptySeeds_noWallpaperColors_fallsBack() {
+        int userId = 109;
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.USER_SETUP_COMPLETE, 1, userId);
+        ThemeSettings emptyWallpaperSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildFromWallpaper();
+        mFakeSettingsMap.put(userId, emptyWallpaperSettings);
+
+        when(mWallpaperManagerInternal.getWallpaperColors(anyInt(), eq(userId))).thenReturn(null);
+
+        mUnderTest.onUserStart(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        ThemeStatePair state = mStateManager.getState(userId);
+        assertThat(state).isNotNull();
+        assertThat(state.getCurrentState().seedColors()).isNotEmpty();
     }
 }
