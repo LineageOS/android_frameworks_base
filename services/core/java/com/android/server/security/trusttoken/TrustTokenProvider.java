@@ -161,7 +161,12 @@ final class TrustTokenProvider {
         }
 
         private void close() {
-            mContext.unbindService(this);
+            try {
+                mContext.unbindService(this);
+            } catch (IllegalArgumentException e) {
+                Slog.d(TAG, "Service already unbonud");
+                // The service is already unbound.
+            }
         }
 
         @Override

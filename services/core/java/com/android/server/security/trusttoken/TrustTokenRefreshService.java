@@ -24,6 +24,7 @@ import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.os.Build;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.util.Slog;
@@ -44,6 +45,7 @@ import java.util.concurrent.atomic.AtomicReference;
 // nor does it actually executes the job.
 public class TrustTokenRefreshService extends JobService {
     private static final String TAG = "TrustTokenRefreshService";
+    private static final boolean DEBUG = Build.isDebuggable();
 
     private static final String NAMESPACE = "trust_token";
     static final ComponentName REFRESH_SERVICE_COMPONENT =
@@ -177,7 +179,16 @@ public class TrustTokenRefreshService extends JobService {
                         + params.getStopReason());
         synchronized (mCancellations) {
             for (CancellationSignal cancellation : mCancellations.values()) {
-                cancellation.cancel();
+                try {
+                    cancellation.cancel();
+                } catch (Exception e) {
+                    if (DEBUG) {
+                        throw e;
+                    }
+                    Slog.e(TAG, "Error while cancelling requests: ", e);
+                    // The exception is logged and swallowed here to
+                    // avoid the system server crashing.
+                }
             }
             mCancellations.clear();
         }

@@ -1026,11 +1026,12 @@ public class ResourcesImpl {
                 }
             }
         }
-        try (AssetFileDescriptor afd = new AssetFileDescriptor(pfd, offset, size);
-                FileInputStream is = afd.createInputStream()) {
-            ImageDecoder.Source src = ImageDecoder.createSource(wrapper, is);
-            return decodeImageDrawable(src, isCapped);
-        }
+
+        // input stream ownership transferred to ImageDecoder, do not close
+        AssetFileDescriptor afd = new AssetFileDescriptor(pfd, offset, size);
+        FileInputStream is = afd.createInputStream();
+        ImageDecoder.Source src = ImageDecoder.createSource(wrapper, is);
+        return decodeImageDrawable(src, isCapped);
     }
 
     @Nullable
@@ -1049,12 +1050,13 @@ public class ResourcesImpl {
                 // fallback to try via stream
             }
         }
-        try (InputStream is = mAssets.openNonAsset(value.assetCookie, file,
-                    AssetManager.ACCESS_STREAMING)) {
-            final AssetInputStream ais = (AssetInputStream) is;
-            ImageDecoder.Source src = new ImageDecoder.AssetInputStreamSource(ais, wrapper, value);
-            return decodeImageDrawable(src, isCapped);
-        }
+
+        // input stream ownership transferred to ImageDecoder, do not close
+        InputStream is = mAssets.openNonAsset(value.assetCookie, file,
+                AssetManager.ACCESS_STREAMING);
+        final AssetInputStream ais = (AssetInputStream) is;
+        ImageDecoder.Source src = new ImageDecoder.AssetInputStreamSource(ais, wrapper, value);
+        return decodeImageDrawable(src, isCapped);
     }
 
     private void capImageSize(@NonNull ImageDecoder decoder, @NonNull ImageDecoder.ImageInfo info) {
