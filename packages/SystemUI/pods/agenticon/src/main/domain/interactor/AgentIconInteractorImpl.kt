@@ -308,6 +308,7 @@ constructor(
 
     private suspend fun transitionToRestingScene() {
         if (!isAgentIconSettingEnabled || defaultState == null) {
+            iconSceneRepository.clearIcon()
             transitionToScene(AgentIconStl.Scenes.Gone)
         } else {
             transitionToScene(AgentIconStl.Scenes.Icon)

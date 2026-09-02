@@ -139,4 +139,16 @@ constructor(@AgentIconLog logBuffer: LogBuffer, private val timeSource: TimeSour
         onCurrentAnimationFinished = null
         animationStartedAt = null
     }
+
+    fun clearIcon() {
+        logger.d("Icon cleared")
+        icon = null
+        clickIntent = null
+        shouldLoopAnimation = null
+        shouldPlayAnimation = null
+        isShowingDefaultState = false
+        iconAnimatedAtLeastOnce = false
+        onCurrentAnimationFinished = null
+        animationStartedAt = null
+    }
 }

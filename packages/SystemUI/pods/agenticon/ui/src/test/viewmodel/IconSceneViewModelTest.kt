@@ -28,6 +28,7 @@ import com.android.systemui.agenticon.domain.interactor.agentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
+import com.android.systemui.agenticon.domain.interactor.disableAgentIconSetting
 import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
 import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
@@ -183,6 +184,30 @@ class IconSceneViewModelTest : SysuiTestCase() {
 
         verify(activityStarter, never())
             .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun settingDisabled_iconIsNull() = kosmos.runTest {
+        enableAgentIconSetting()
+        agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+        assertThat(underTest.icon).isEqualTo(defaultAgentIcon)
+
+        disableAgentIconSetting()
+
+        assertThat(underTest.icon).isNull()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun defaultStateBecomesNull_iconIsNull() = kosmos.runTest {
+        enableAgentIconSetting()
+        agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+        assertThat(underTest.icon).isEqualTo(defaultAgentIcon)
+
+        agentIconInteractor.setDefaultAgentState(null)
+
+        assertThat(underTest.icon).isNull()
     }
 
     private companion object {

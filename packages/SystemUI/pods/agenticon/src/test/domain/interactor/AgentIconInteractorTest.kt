@@ -188,6 +188,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN nothing is shown yet
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the default state is received
         underTest.setDefaultAgentState(package1DefaultState)
@@ -209,6 +212,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN nothing is shown yet
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the setting gets enabled
         enableAgentIconSetting()
@@ -227,12 +233,18 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setDefaultAgentState(package1DefaultState)
         disableAgentIconSetting()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN default icon changes
         underTest.setDefaultAgentState(package1DefaultStateModified)
 
         // THEN we're still in Gone because the setting is still off
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the setting is re-enabled
         enableAgentIconSetting()
@@ -254,12 +266,18 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
             disableAgentIconSetting()
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN current assistant changes
             underTest.setDefaultAgentState(package2DefaultState)
 
             // THEN we're still in Gone because the setting is still off
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN the setting is re-enabled
             enableAgentIconSetting()
@@ -281,18 +299,27 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
             disableAgentIconSetting()
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN current assistant changes and doesn't support agent icon
             underTest.setDefaultAgentState(null)
 
             // THEN we're still in Gone because the setting is still off
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN the setting is re-enabled
             enableAgentIconSetting()
 
             // THEN we're still in Gone
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -1003,6 +1030,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
         enableAgentIconSetting()
         assertThat(agentIconRepository.defaultState).isNull()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         underTest.setDefaultAgentState(package1DefaultState)
 
@@ -1023,6 +1053,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         assertThat(agentIconRepository.defaultState).isNull()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
     @Test
@@ -1047,6 +1080,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // THEN we no longer show the on-demand icon OR the old default icon
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
             assertThat(agentIconRepository.defaultState).isNull()
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -1075,6 +1111,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // THEN we no longer show the on-demand whisper or icon
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
             assertThat(agentIconRepository.defaultState).isNull()
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -1224,6 +1263,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.clickAction).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingDefaultState_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1234,8 +1274,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingTask_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1250,8 +1294,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingEvent_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1270,6 +1318,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
     @Test
@@ -2031,6 +2082,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN the UI immediately transitions to Gone
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // THEN both callbacks are completed with no state changes and no event shown
         deferredA.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
@@ -2238,7 +2292,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 )
 
-            val deferredResult = testScope.async {
+            testScope.launch {
                 underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
             }
 
@@ -2246,6 +2300,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             disableAgentIconSetting()
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
