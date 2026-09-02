@@ -98,6 +98,9 @@ public final class InsightVisualizerClientConfig {
     /**
      * Returns a bundle of extra data provided by the client app. This may contain client
      * configuration that is specific to this particular client.
+     *
+     * <p>This {@link Bundle} is meant only for theming information and can safely be ignored in
+     * terms of semantics.
      */
     @NonNull
     public Bundle getExtras() {
