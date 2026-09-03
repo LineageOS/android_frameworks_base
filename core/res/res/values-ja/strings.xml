@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"付近のデバイス間の相対位置の特定をアプリに許可します"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"優先される NFC お支払いサービスの情報"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"登録されている支援やルートの目的地など、優先される NFC お支払いサービスの情報を取得することをアプリに許可します。"</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC 支払いカード エミュレーション"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"カード エミュレーション サービスを登録することをアプリに許可します。登録された AID のいずれかが保護された支払い AID である場合、アプリがこの権限を保持していない限り、登録全体が拒否されます。"</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC 支払いカードの読み取り"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"外部 NFC カードの読み取りをアプリに許可します。保護された支払い AID に一致する SELECT コマンドはブロックされ、SecurityException がスローされます。"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"NFCの管理"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"NFCタグ、カード、リーダーとの通信をアプリに許可します。"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"セキュア エレメントのトランザクション イベント"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"時刻をテキストで入力するモードに切り替えます。"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"時刻を時計で入力するモードに切り替えます。"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"自動入力のオプション"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"保存して自動入力で使用"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"コンテンツを自動入力できません"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"自動入力の候補なし"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"サイレント モードの同期"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"サイレント モード"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"付近のデバイスから同期しました"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> との接続が解除されました。タスクはまだ進行中です。"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"同期されたデバイスにコピーしました"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> のクリップボードから貼り付けました"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> のクリップボードから <xliff:g id="APP_NAME">%1$s</xliff:g> に貼り付けました"</string>

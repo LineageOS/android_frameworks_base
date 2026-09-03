@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite que a aplicación determine a posición relativa entre os dispositivos próximos"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Información do servizo de pagos de NFC preferido"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite que a aplicación obteña información do servizo de pagos de NFC preferido, como as axudas rexistradas e o destino da ruta."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulación de tarxeta de pago mediante NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Permite que as aplicacións rexistren servizos de emulación de tarxetas. Se algún AID rexistrado é de pago protexido, rexeitarase o rexistro completo a menos que a aplicación teña este permiso."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lectura de tarxetas de pago mediante NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Permite que as aplicacións lean tarxetas NFC externas. Os comandos SELECT que coincidan cos AID de pago protexidos bloquearanse e xerarán unha SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"controlar Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permite á aplicación comunicarse con etiquetas, tarxetas e lectores Near Field Communication (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Evento de transacción no elemento seguro"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Cambia ao modo de introdución de texto para introducir a hora."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Cambiar ao modo de reloxo para introducir a hora."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcións de autocompletar"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Garda a información no servizo Autocompletar"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Os contidos non se poden autocompletar"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Non hai ningunha suxestión de autocompletar"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronización do modo Non molestar"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Modo Non molestar"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizouse desde o teu dispositivo próximo"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Perdeuse a conexión co dispositivo <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. A túa tarefa aínda está en curso."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiouse un clip nos teus dispositivos sincronizados"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Pegouse contido do portapapeis no dispositivo <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> pegou contido do teu portapapeis no dispositivo <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2813,7 +2810,7 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Pechar"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Esta aplicación agora é unha tenda de aplicacións rexistrada"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Esta tenda de aplicacións está rexistrada en Android e pode instalar e xestionar aplicacións no teu dispositivo"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Quen programou a aplicación (%1$s) é quen xestiona as recensións, descargas e actualizacións."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Quen programou a aplicación, %1$s, é quen xestiona as recensións, descargas e actualizacións"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Quen programou a aplicación é quen xestiona as recensións, descargas e actualizacións."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Máis información&lt;/a&gt; sobre as tendas de aplicacións rexistradas"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Consulta as condicións, políticas e asistencia da tenda"</string>

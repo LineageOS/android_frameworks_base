@@ -2323,6 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Switch to text input mode for the time input."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Switch to clock mode for the time input."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Autofill options"</string>
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Autofill suggestion"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Save for Autofill"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Contents can’t be autofilled"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"No autofill suggestions"</string>
@@ -2796,8 +2797,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do not disturb sync"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do not disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synced from your nearby device"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Lost connection to <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Your task is still in progress."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Pasted from your clipboard on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

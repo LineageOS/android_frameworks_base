@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Tillat at appen avgjør den relative posisjonen mellom enheter i nærheten"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informasjon om prioritert NFC-betalingstjeneste"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Gir appen tilgang til informasjon om prioritert NFC-betalingstjeneste, for eksempel registrerte hjelpemidler og destinasjon."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulering av NFC-betalingskort"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Lar apper registrere tjenester for kortemulering. Hvis en registrert appidentifikator (AID) er en beskyttet AID for betaling, blir hele registreringen avvist, med mindre appen har denne tillatelsen."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lesing av NFC-betalingskort"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Lar apper lese eksterne NFC-kort. SELECT-kommandoer som samsvarer med beskyttede AID-er for betaling, blir blokkert, og det blir avbrutt med en SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"kontroller overføring av data med NFC-teknologi"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Lar appen kommunisere med etiketter, kort og lesere som benytter NFC-teknologi."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Transaksjonshendelse på sikkert element"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Bytt til tekstinndatamodus for tidsinndata."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Bytt til klokkemodus for tidsinndata."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Alternativer for autofyll"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Lagre for autofyll"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Innhold kan ikke fylles ut automatisk"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ingen forslag til autofyll"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synkronisering av Ikke forstyrr"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ikke forstyrr"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synkronisert fra enheten i nærheten"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Tilkoblingen til <xliff:g id="DEVICE_NAME">%1$s</xliff:g> er brutt. Oppgaven pågår fortsatt."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopiert til de synkroniserte enhetene dine"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Limt inn fra utklippstavlen på <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> har limt inn fra utklippstavlen på <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2812,7 +2809,7 @@
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Denne appen har tillatelse til å installere og administrere apper på enheten din. Du kan oppdatere dette i "<annotation id="settings_link">"innstillingene"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Lukk"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Denne appen er nå en registrert appbutikk"</string>
-    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Denne appbutikken er registrert med Android og kan installere og administrere apper på enheten din"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Denne appbutikken er registrert for Android og kan installere og administrere apper på enheten din"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Eventuelle appanmeldelser, nedlastinger og oppdateringer administreres av utvikleren, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Eventuelle appanmeldelser, nedlastinger og oppdateringer administreres av utvikleren."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Finn ut mer&lt;/a&gt; om registrerte appbutikker"</string>

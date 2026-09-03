@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"අවට උපාංග අතර සාපේක්ෂ පිහිටීම තීරණය කිරීමට යෙදුමට ඉඩ දෙන්න"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"කැමති NFC ගෙවීම් සේවා තොරතුරු"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"ලියාපදිංචි කළ ආධාර සහ ගමන් මාර්ග ගමනාන්ත වැනි කැමති nfc ගෙවීම් සේවා තොරතුරු ලබා ගැනීමට යෙදුමට ඉඩ දෙයි."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC ගෙවීම් කාඩ්පත් අනුකරණය"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"කාඩ්පත් අනුකරණ සේවා ලියාපදිංචි කිරීමට යෙදුම්වලට ඉඩ දෙයි. ලියාපදිංචි AID එකක් ආරක්ෂිත ගෙවීම් AID එකක් නම්, යෙදුමට මෙම අවසරය නොමැති නම් සම්පූර්ණ ලියාපදිංචිය ප්‍රතික්ෂේප කරනු ලැබේ."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC ගෙවීම් කාඩ්පත් කියවීම"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"බාහිර NFC කාඩ්පත් කියවීමට යෙදුම්වලට ඉඩ දෙයි. ආරක්ෂිත ගෙවීම් ආධාරකවලට ගැළපෙන SELECT විධාන අවහිර කරනු ලැබේ, SecurityException එකක් විසි කරයි."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"ආසන්න ක්ෂේත්‍ර සන්නිවේදනය පාලනය කරන්න"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ආසන්න ක්ෂේත්‍ර සන්නිවේදන (NFC) ටැග්, පත්, සහ කියවන්නන් සමඟ සන්නිවේදනය කිරීමට යෙදුමට අවසර දෙන්න."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"සුරක්ෂිත මූලද්‍රව්‍ය ගනුදෙනු සිදුවීම"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"වේලා ආදානය සඳහා ආදාන ප්‍රකාරය වෙත මාරු වෙන්න."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"වේලා ආදානය සඳහා ඔරලෝසු ප්‍රකාරය වෙත මාරු වෙන්න."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ස්වයංක්‍රිය පිරවුම් විකල්ප"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ස්වයං පිරවුම සඳහා සුරකින්න"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"අන්තර්ගතය ස්වයං පිරවුම් කළ නොහැකිය"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ස්වයං පිරවුම් යෝජනා නැත"</string>
@@ -2801,8 +2799,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"බාධා නොකරන්න සමමුහුර්ත කරන්න"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"බාධා නොකරන්න"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"ඔබේ අවට උපාංගයෙන් සමමුහුර්ත කර ඇත"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> වෙත සම්බන්ධතාවය අහිමි විය. ඔබේ කාර්යය තවමත් සිදු වෙමින් පවතී."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ඔබේ සමමුහුර්ත උපාංග වෙත පිටපත් කර ඇත"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> හි ඔබේ පසුරු පුවරුවෙන් අලවන ලදි"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> හි ඔබේ පසුරු පුවරුවෙන් <xliff:g id="APP_NAME">%1$s</xliff:g> අලවන ලදි"</string>

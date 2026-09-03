@@ -688,14 +688,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Приложение сможет определять относительное местоположение устройств поблизости."</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Сведения о предпочтительном платежном сервисе NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Приложение сможет получать сведения о предпочтительном платежном сервисе NFC (например, зарегистрированные идентификаторы AID и конечный пункт маршрута)."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Эмуляция платежной карты NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Разрешает приложениям регистрировать сервисы эмуляции карт. В случае, когда хотя бы один зарегистрированный AID является защищенным платежным AID, вся регистрация будет отклонена, если у приложения нет этого разрешения."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Считывание платежной карты NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Приложения смогут считывать внешние NFC-карты. Команды SELECT, соответствующие защищенным платежным AID, будут заблокированы. При этом возникнет исключение SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"управление NFC"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Приложение сможет обмениваться данными с NFC-метками, картами и устройствами считывания, используя NFC."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"событие транзакции в защитном элементе"</string>
@@ -2329,6 +2325,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Чтобы ввести время, перейдите в режим ввода текста."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Чтобы ввести время, перейдите в режим часов."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Параметры автозаполнения"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Сохраните данные для автозаполнения"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Ошибка автозаполнения"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Нет вариантов автозаполнения"</string>
@@ -2802,8 +2800,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Синхронизировать режим \"Не беспокоить\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не беспокоить"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Синхронизировано с устройством поблизости."</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Соединение с устройством <xliff:g id="DEVICE_NAME">%1$s</xliff:g> потеряно. Задача ещё не выполнена."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопировано на синхронизированные устройства."</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Вставлено из буфера обмена на устройстве \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\"."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" вставило данные из буфера обмена на устройстве \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\"."</string>
@@ -2815,8 +2812,8 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрыть"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Это приложение теперь зарегистрировано как магазин приложений"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Этот магазин приложений зарегистрирован в Android и может устанавливать приложения на ваше устройство и управлять ими."</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Отзывами о приложении, его скачиванием и обновлением управляет разработчик, %1$s."</string>
-    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Отзывами о приложении, его скачиванием и обновлением управляет разработчик."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Отзывами, скачиванием и обновлением приложений управляет разработчик, %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Отзывами, скачиванием и обновлением приложений управляет разработчик магазина."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"Подробнее &lt;a href=%1$s&gt;о зарегистрированных магазинах приложений&lt;/a&gt;…"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Условия использования, правила и служба поддержки магазина"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ОК"</string>

@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Sallii sovelluksen määrittää lähellä olevien laitteiden sijainnin suhteessa toisiinsa"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Ensisijaiset NFC-maksupalvelutiedot"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Sallii sovelluksen noutaa tietoja rekisteröidyistä sovellustunnuksista, maksureitin kohteesta ja muita ensisijaisia NFC-maksupalvelutietoja."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC-maksukortin emulointi"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Sallii sovellusten rekisteröidä kortin emulointipalveluita. Jos jokin rekisteröity AID on suojattu maksu-AID, koko rekisteröinti hylätään, ellei sovelluksella ole tätä lupaa."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC-maksukortin lukeminen"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Sallii sovellusten lukea ulkoisia NFC-kortteja. Suojattuja maksu-AID-tunnuksia vastaavat SELECT-komennot estetään, mikä aiheuttaa SecurityException-virheen."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"hallitse Near Field Communication -tunnistusta"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Antaa sovelluksen kommunikoida NFC (Near Field Communication) -tagien, -korttien ja -lukijoiden kanssa."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Secure Element ‑maksutapahtuma"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Vaihda ajan syöttämiseen tekstitilassa."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Vaihda ajan syöttämiseen kellotilassa."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Automaattisen täytön asetukset"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Tallenna automaattista täyttöä varten"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Sisältöä ei voi täyttää automaattisesti."</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ei automaattisen täytön ehdotuksia"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Älä häiritse ‑tilan synkronointi"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Älä häiritse"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synkronoitu lähellä olevasta laitteesta"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Yhteys katkesi: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Tehtävä on vielä kesken."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopioitu synkronoiduille laitteille"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Liitetty leikepöydältä laitteella <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> liitti leikepöydältäsi täällä: <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

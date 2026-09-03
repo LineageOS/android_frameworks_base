@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"ऐप्लिकेशन को, आस-पास मौजूद डिवाइसों के बीच की दूरी का पता लगाने की अनुमति दें"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"NFC का इस्तेमाल करने वाली पैसे चुकाने की पसंदीदा सेवा की जानकारी"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"अगर ऐप्लिकेशन को अनुमति दी जाती है, तो वह पैसे चुकाने की आपकी उस पसंदीदा सेवा के बारे में जानकारी पा सकता है जो NFC का इस्तेमाल करती है. इसमें रजिस्टर किए गए डिवाइस और उनके आउटपुट के रूट जैसी जानकारी शामिल होती है."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"एनएफ़सी पेमेंट कार्ड एम्युलेशन"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"इससे ऐप्लिकेशन को कार्ड एम्युलेशन सेवाएं रजिस्टर करने की अनुमति मिलती है. अगर रजिस्टर किया गया कोई भी एआईडी (ऐप्लिकेशन आइडेंटिफ़ायर) सुरक्षित पेमेंट एआईडी है, तो पूरा रजिस्ट्रेशन अस्वीकार कर दिया जाएगा. हालांकि, अगर ऐप्लिकेशन के पास यह अनुमति है, तो ऐसा नहीं किया जाएगा."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"एनएफ़सी पेमेंट कार्ड की जानकारी पढ़ना"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"इससे ऐप्लिकेशन को बाहरी एनएफ़सी कार्ड का डेटा पढ़ने की अनुमति मिलती है. सुरक्षित पेमेंट के लिए इस्तेमाल किए जाने वाले एआईडी से मेल खाने वाले SELECT कमांड ब्लॉक कर दिए जाएंगे. इससे SecurityException दिखेगा."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"नियर फ़ील्‍ड कम्‍यूनिकेशन नियंत्रित करें"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ऐप्स  को नियर फ़ील्ड कम्यूनिकेशन (NFC) टैग, कार्ड, और रीडर के साथ संचार करने देता है."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"सुरक्षा चिप में होने वाला लेन-देन की जानकारी"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"समय इनपुट के लिए लेख इनपुट मोड पर जाएं."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"समय इनपुट के लिए घड़ी मोड पर जाएं."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ऑटोमैटिक भरने के विकल्प"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"अपने आप भरने के लिए सेव करें"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"सामग्रियां ऑटोमैटिक रूप से भरी जा सकती हैं"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ऑटोमैटिक भरने का कोई सुझाव नहीं"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'परेशान न करें\' मोड को सिंक करने की सुविधा"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"परेशान न करें"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"आस-पास मौजूद डिवाइस के साथ सिंक किया गया"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> से कनेक्शन टूट गया है. आपका टास्क अब भी जारी है."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"आपके सिंक किए गए डिवाइस पर कॉपी किया गया"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> के आपके क्लिपबोर्ड में कॉपी किया गया डेटा चिपकाया गया"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ने, <xliff:g id="DEVICE_NAME">%2$s</xliff:g> के आपके क्लिपबोर्ड में कॉपी किया गया डेटा चिपकाया"</string>
