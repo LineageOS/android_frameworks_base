@@ -437,7 +437,15 @@ public class PackageUtil {
         if (!isVersionTwoEnabled(context)) {
             return false;
         }
-        return android.permission.flags.Flags.registeredAppStore();
+        // Only enable registered app store UI on the version that is at least 17.2
+        if (Build.VERSION.SDK_INT_FULL <= Build.VERSION_CODES_FULL.CINNAMON_BUN_1) {
+            Log.d(LOG_TAG, "The OS version doesn't support registered app store UI");
+            return false;
+        }
+        final boolean registeredAppStoreFlagEnabled =
+                android.permission.flags.Flags.registeredAppStore();
+        Log.d(LOG_TAG, "Registered app store UI is supported? " + registeredAppStoreFlagEnabled);
+        return registeredAppStoreFlagEnabled;
     }
 
     /**
@@ -447,7 +455,16 @@ public class PackageUtil {
         if (!isVersionTwoEnabled(context)) {
             return false;
         }
-        return android.content.pm.Flags.useThreeButtonSideloadingAppScreen();
+        // Only enable three button install screen on the version that is at least 17.2
+        if (Build.VERSION.SDK_INT_FULL <= Build.VERSION_CODES_FULL.CINNAMON_BUN_1) {
+            Log.d(LOG_TAG, "The OS version doesn't support three button install screen");
+            return false;
+        }
+        final boolean threeButtonSideloadingAppScreenFlagEnabled =
+                android.content.pm.Flags.useThreeButtonSideloadingAppScreen();
+        Log.d(LOG_TAG, "Three button sideloading app screen is enabled? "
+                + threeButtonSideloadingAppScreenFlagEnabled);
+        return threeButtonSideloadingAppScreenFlagEnabled;
     }
 
     private static boolean hasSystemFeature(@NonNull Context context, @NonNull String featureName) {

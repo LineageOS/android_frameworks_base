@@ -43,6 +43,7 @@ import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.service.autofill.Dataset;
 import android.service.autofill.FillEventHistory;
 import android.service.autofill.augmented.AugmentedAutofillService;
@@ -641,7 +642,7 @@ final class RemoteAugmentedAutofillService {
         mAutofillHint = hint;
         if (surfaceBasedWorkflows() && enableAugmentedAutofillDestination()) {
             InlineAutofillData inlineAutofillData = new InlineAutofillData(
-                    inlineSuggestionsRequest, sessionId, focusedId);
+                    inlineSuggestionsRequest, sessionId, focusedId, UserHandle.of(mUserId));
             mPersonalContextManagerInternal.publishAugmentedAutofillHint(
                     hint, inlineAutofillData, mUserId);
         } else {

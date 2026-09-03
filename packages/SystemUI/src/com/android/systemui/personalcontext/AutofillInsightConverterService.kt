@@ -76,7 +76,15 @@ constructor(
     }
 
     private fun convert(contextInsight: ContextInsight, inlineAutofillData: InlineAutofillData) {
-        if (autofillManager == null) {
+        val targetUser = inlineAutofillData.userHandle
+        val (targetContext, targetAutofillManager) =
+            if (targetUser != context.user) {
+                val userContext = context.createContextAsUser(targetUser, 0)
+                userContext to userContext.getSystemService(AutofillManager::class.java)
+            } else {
+                context to autofillManager
+            }
+        if (targetAutofillManager == null) {
             return
         }
 
@@ -109,17 +117,19 @@ constructor(
         val sessionId = inlineAutofillData.sessionId
         if (inlineSuggestionDetails.isEmpty()) {
             Log.d(TAG, "No autofill insights found, notifying empty suggestions")
-            autofillManager.notifySystemInlineSuggestions(sessionId, emptyList<Dataset>())
+            targetAutofillManager.notifySystemInlineSuggestions(sessionId, emptyList<Dataset>())
             return
         }
 
-        val inlineSuggestions = createInlineSuggestions(inlineSuggestionDetails, inlineAutofillData)
-        autofillManager.notifySystemInlineSuggestions(sessionId, inlineSuggestions)
+        val inlineSuggestions =
+            createInlineSuggestions(inlineSuggestionDetails, inlineAutofillData, targetContext)
+        targetAutofillManager.notifySystemInlineSuggestions(sessionId, inlineSuggestions)
     }
 
     fun createInlineSuggestions(
         inlineSuggestionDetails: List<InlineSuggestionDetails>,
         inlineAutofillData: InlineAutofillData,
+        context: Context = this.context,
     ): List<Dataset> {
         val datasets = mutableListOf<Dataset>()
         val inlineSuggestionsRequest: InlineSuggestionsRequest =
@@ -139,7 +149,8 @@ constructor(
                 continue
             }
 
-            val suggestionSlice: Slice = createInlineSuggestionSlice(suggestionDetails) ?: continue
+            val suggestionSlice: Slice =
+                createInlineSuggestionSlice(suggestionDetails, context) ?: continue
             val inlinePresentation = InlinePresentation(suggestionSlice, spec, /* pinned= */ false)
 
             datasets.add(createDataset(suggestionDetails, inlinePresentation))
@@ -149,7 +160,10 @@ constructor(
     }
 
     /** Creates the UI [Slice] to be displayed in the inline autofill results. */
-    fun createInlineSuggestionSlice(suggestionDetails: InlineSuggestionDetails): Slice? {
+    fun createInlineSuggestionSlice(
+        suggestionDetails: InlineSuggestionDetails,
+        context: Context = this.context,
+    ): Slice? {
         val attributionAction =
             PendingIntent.getBroadcast(
                 context,

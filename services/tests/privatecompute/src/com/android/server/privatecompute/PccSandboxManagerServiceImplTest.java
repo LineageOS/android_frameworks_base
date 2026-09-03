@@ -23,7 +23,6 @@ import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorS
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -39,8 +38,8 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -614,6 +613,69 @@ public class PccSandboxManagerServiceImplTest {
         mService.onShellCommand(FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
                 new String[]{"run-reminder-evaluation"}, null, null);
         verify(mEgressReminderHandler).evaluateReminders();
+    }
+
+    @Test
+    public void testSimulateUserPresent_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        when(mInjector.getCurrentUser()).thenReturn(0);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"simulate-user-present"},
+                null,
+                null);
+        verify(mEgressReminderHandler).handleUserUnlocked(eq(0));
+    }
+
+    @Test
+    public void testSimulateUserPresent_withUserId_shellCommand() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"simulate-user-present", "10"},
+                null,
+                null);
+        verify(mEgressReminderHandler).handleUserUnlocked(eq(10));
+    }
+
+    @Test
+    public void testSimulateUserPresent_invalidUserId_returnsError() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"simulate-user-present", "invalid_id"},
+                null,
+                null);
+        verify(mEgressReminderHandler, never()).handleUserUnlocked(anyInt());
+    }
+
+    @Test
+    public void testSimulateUserPresent_nullHandler_failsGracefully() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        PccSandboxManagerServiceImpl serviceWithoutHandler =
+                new PccSandboxManagerServiceImpl(
+                        mContext,
+                        mEgressValidationHelperInternal,
+                        /* egressReminderHandler= */ null,
+                        mInjector);
+        serviceWithoutHandler.setPccSandboxManagerInternal(mInternal);
+
+        serviceWithoutHandler.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[] {"simulate-user-present"},
+                null,
+                null);
     }
 
     @Test

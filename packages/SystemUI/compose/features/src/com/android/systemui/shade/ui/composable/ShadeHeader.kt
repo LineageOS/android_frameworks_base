@@ -405,9 +405,7 @@ fun ContentScope.ExpandedShadeHeader(
                                 ) {
                                     ShadeCarrierGroup(
                                         viewModel = viewModel,
-                                        modifier =
-                                            Modifier.align(Alignment.CenterEnd)
-                                                .widthIn(max = 180.dp),
+                                        modifier = Modifier.align(Alignment.CenterEnd),
                                     )
                                 }
                             },

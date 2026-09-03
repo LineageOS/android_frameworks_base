@@ -54,7 +54,7 @@ import java.util.concurrent.TimeUnit;
 public final class EgressReminderHandler {
     private static final String TAG = "EgressReminderHandler";
 
-    public static final String FEATURE_PROACTIVE_ASSISTANCE = "Proactive Assistance";
+    public static final String FEATURE_PROACTIVE_ASSISTANCE = "Proactive_Assistance";
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static final long REMINDER_INTERVAL_MILLIS = TimeUnit.DAYS.toMillis(180);

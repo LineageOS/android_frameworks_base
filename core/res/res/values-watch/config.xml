@@ -121,4 +121,7 @@
 
     <!-- Disable wallpaper local color extraction for WearOS -->
     <bool name="config_enableWallpaperLocalColorExtraction">false</bool>
+
+    <!-- Whether the agent task status icon feature is supported by this device configuration. -->
+    <bool name="config_isAgentTaskFeatureSupported">false</bool>
 </resources>

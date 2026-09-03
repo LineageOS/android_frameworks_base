@@ -114,6 +114,7 @@ import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.component.builtin.ScreenWhisperRenderer;
+import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
 import com.android.server.personalcontext.embedded.EmbeddedContextSurface;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
@@ -1383,7 +1384,8 @@ public class PersonalContextManagerService extends SystemService {
                                 + " when reporting insight event");
                 return;
             }
-            if (event.getEventType() == InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED) {
+            if (event.getEventType() == InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED
+                    && !isLegacyUnderstander(understander)) {
                 launchAttributionActivity(event.getContextInsight(), userId);
             }
             understander.handleEvent(originatingPackageName, event);
@@ -1663,6 +1665,13 @@ public class PersonalContextManagerService extends SystemService {
                                 com.android.internal.R.string.config_systemUi))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivityAsUser(intent, UserHandle.of(userId));
+    }
+
+    private static boolean isLegacyUnderstander(@Nullable Understander understander) {
+        if (understander instanceof ServiceClientUnderstander client) {
+            return client.getType() == PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
+        }
+        return false;
     }
 
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -3066,7 +3075,7 @@ public class PersonalContextManagerService extends SystemService {
 
             final ActivityOptions options = ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
-                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
             try {
                 promptIntent.send(
                         getContext(),

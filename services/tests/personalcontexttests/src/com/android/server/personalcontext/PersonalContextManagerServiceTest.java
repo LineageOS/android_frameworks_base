@@ -46,6 +46,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.IUnderstanderCallback;
@@ -126,6 +127,7 @@ import com.android.server.personalcontext.PersonalContextManagerService.BinderPr
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
+import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
@@ -2089,6 +2091,33 @@ public class PersonalContextManagerServiceTest {
                         any());
     }
 
+    @EnableFlags({
+            Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+            Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION
+    })
+    @Test
+    public void testLocalService_publishAugmentedAutofillHint_secondaryUser_destinationEnabled() {
+        mockAutofillDestinationService();
+
+        mService.onUserStarting(mUser2);
+        mService.onUserUnlocked(mUser2);
+
+        AutofillInlineRequestHint mockHint = mock(AutofillInlineRequestHint.class);
+        InlineAutofillData mockData = mock(InlineAutofillData.class);
+
+        mLocalService.publishAugmentedAutofillHint(mockHint, mockData, USER_ID_2);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_2),
+                        anyInt(),
+                        eq("android"),
+                        eq(Set.of(mockHint)),
+                        any(),
+                        any(),
+                        any());
+    }
+
     @EnableFlags(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     @DisableFlags(Flags.FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION)
     @Test
@@ -2392,19 +2421,22 @@ public class PersonalContextManagerServiceTest {
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = componentName.getPackageName();
         serviceInfo.name = componentName.getClassName();
-        ResolveInfo resolveInfo = new ResolveInfo();
-        resolveInfo.serviceInfo = serviceInfo;
+        serviceInfo.applicationInfo = new ApplicationInfo();
 
-        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
-        when(context.getString(
-                        R.string.config_autofillInsightConverterComponent))
-                .thenReturn(componentName.flattenToString());
+        for (UserHandle user : List.of(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2))) {
+            Context context = mContext.getMockUserContext(user);
+            if (context != null) {
+                when(context.getString(
+                                R.string.config_autofillInsightConverterComponent))
+                        .thenReturn(componentName.flattenToString());
+            }
+        }
 
-        ArgumentMatcher<Intent> intentMatcher =
-                intent -> componentName.equals(intent.getComponent());
-
-        when(mPackageManager.queryIntentServicesAsUser(argThat(intentMatcher), anyInt(), anyInt()))
-                .thenReturn(List.of(resolveInfo));
+        try {
+            doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+        } catch (PackageManager.NameNotFoundException e) {
+            // Unreachable with Mockito doReturn
+        }
     }
 
     /** Mocks package manager returning a service for IScreenWhisperBridge. */
@@ -2417,10 +2449,14 @@ public class PersonalContextManagerServiceTest {
         serviceInfo.name = componentName.getClassName();
         serviceInfo.applicationInfo = new ApplicationInfo();
 
-        Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
-        when(context.getString(
-                        R.string.config_screenWhisperBridgeComponent))
-                .thenReturn(componentName.flattenToString());
+        for (UserHandle user : List.of(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2))) {
+            Context context = mContext.getMockUserContext(user);
+            if (context != null) {
+                when(context.getString(
+                                R.string.config_screenWhisperBridgeComponent))
+                        .thenReturn(componentName.flattenToString());
+            }
+        }
 
         doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
     }
@@ -2490,8 +2526,9 @@ public class PersonalContextManagerServiceTest {
         mService.onUserUnlocked(mUser1);
 
         UUID componentId = UUID.randomUUID();
-        Understander mockUnderstander = mock(Understander.class);
+        ServiceClientUnderstander mockUnderstander = mock(ServiceClientUnderstander.class);
         when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        when(mockUnderstander.getType()).thenReturn(PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
         mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
 
         ContextInsight insight =
@@ -2520,6 +2557,33 @@ public class PersonalContextManagerServiceTest {
                 AttributionRequest.class);
         assertThat(extraRequest).isNotNull();
         assertThat(extraRequest.getSource()).isNotNull();
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
+    }
+
+    @Test
+    public void testReportEvent_legacyUnderstander_doesNotLaunchAttributionActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        UUID componentId = UUID.randomUUID();
+        ServiceClientUnderstander mockUnderstander = mock(ServiceClientUnderstander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        when(mockUnderstander.getType())
+                .thenReturn(PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN);
+        mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
+
+        ContextInsight insight =
+                new BundleInsight.Builder().setDataBundle(new Bundle()).build()
+                        .attachPublisherInfo(componentId);
+        InsightEvent event = new InsightEvent(
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                insight,
+                System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
+
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).isEmpty();
         verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
     }
 
@@ -2613,6 +2677,7 @@ public class PersonalContextManagerServiceTest {
                         .build();
 
         final Intent[] capturedIntent = new Intent[1];
+        final Bundle[] capturedOptions = new Bundle[1];
         final PendingIntent pendingIntent = mock(PendingIntent.class);
         try {
             doAnswer(invocation -> {
@@ -2620,6 +2685,7 @@ public class PersonalContextManagerServiceTest {
                 int code = invocation.getArgument(1);
                 Intent fillInIntent = invocation.getArgument(2);
                 capturedIntent[0] = fillInIntent;
+                capturedOptions[0] = invocation.getArgument(6);
                 return null;
             }).when(pendingIntent).send(
                     any(Context.class),
@@ -2644,6 +2710,11 @@ public class PersonalContextManagerServiceTest {
                 USER_ID_1);
 
         assertThat(capturedIntent[0]).isNotNull();
+        assertThat(capturedOptions[0]).isNotNull();
+        final ActivityOptions activityOptions = ActivityOptions.fromBundle(capturedOptions[0]);
+        assertThat(activityOptions.getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+
         final PromptRequest promptRequest =
                 capturedIntent[0].getParcelableExtra(
                         android.app.personalcontext.PersonalContextManager.EXTRA_PROMPT_REQUEST,
@@ -2673,6 +2744,41 @@ public class PersonalContextManagerServiceTest {
                 .isEqualTo(chosenInsight.getInsightId());
         assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
                 .isEqualTo(displayDetails);
+    }
+
+    @Test
+    public void testTriggerPromptDisambiguation_promptIntentCanceled_invokesCallbackWithNull() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = mock(PendingIntent.class);
+        try {
+            doThrow(new PendingIntent.CanceledException())
+                    .when(pendingIntent).send(
+                            any(Context.class),
+                            anyInt(),
+                            any(Intent.class),
+                            any(),
+                            any(),
+                            any(),
+                            any());
+        } catch (PendingIntent.CanceledException ignored) {
+        }
+
+        final PromptInsight promptInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(5)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        final List<ContextInsight> receivedInsights = new ArrayList<>();
+        mLocalService.triggerPromptDisambiguation(
+                promptInsight,
+                receivedInsights::add,
+                USER_ID_1);
+
+        assertThat(receivedInsights).containsExactly((ContextInsight) null);
     }
 
     @Test

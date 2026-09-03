@@ -37,8 +37,7 @@
         android:visibility="gone"
         android:textDirection="locale"
         android:marqueeRepeatLimit="marquee_forever"
-        android:singleLine="true"
-        android:maxEms="7"/>
+        android:singleLine="true"/>
 
     <include layout="@layout/status_bar_mobile_signal_group_new" />
 

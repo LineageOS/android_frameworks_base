@@ -344,7 +344,14 @@ public abstract class PipMenuView extends FrameLayout {
             setActions(null, null, null, null);
         } else {
             if (mMenuState == MENU_STATE_NONE) {
-                setVisibility(View.GONE);
+                // Post the GONE visibility to the next frame loop. This allows the layout pass
+                // to draw and submit a clean, empty frame to the GPU, updating the cached
+                // window buffer to be completely empty before it is hidden.
+                post(() -> {
+                    if (mMenuState == MENU_STATE_NONE) {
+                        setVisibility(View.GONE);
+                    }
+                });
             }
         }
     }

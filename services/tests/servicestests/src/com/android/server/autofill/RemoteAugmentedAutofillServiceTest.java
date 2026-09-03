@@ -48,6 +48,7 @@ import android.os.Bundle;
 import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -932,6 +933,83 @@ public class RemoteAugmentedAutofillServiceTest {
         assertThat(inlineAutofillData.getFocusedId()).isEqualTo(FOCUSED_ID);
         assertThat(inlineAutofillData.getInlineSuggestionsRequest())
                 .isEqualTo(INLINE_SUGGESTIONS_REQUEST);
+        assertThat(inlineAutofillData.getUserHandle()).isEqualTo(UserHandle.of(USER_ID));
+    }
+
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onRequestAutofillLocked_secondaryUser_passesTargetUserHandleInInlineAutofillData()
+            throws Exception {
+        final int secondaryUserId = 10;
+        RemoteAugmentedAutofillService secondaryService =
+                new RemoteAugmentedAutofillService(
+                        new RemoteAugmentedAutofillService.Injector() {
+                            @Override
+                            public Executor getExecutor() {
+                                return mTestExecutor;
+                            }
+
+                            @Override
+                            public ServiceConnector.Impl<IAugmentedAutofillService>
+                                    getServiceConnector() {
+                                return mServiceConnector;
+                            }
+
+                            @Override
+                            public <T> CompletableFuture<T> orTimeout(
+                                    CompletableFuture<T> future, long timeout, TimeUnit unit) {
+                                mAutofillResponseFutures.add(future);
+                                return future;
+                            }
+                        },
+                        0, // serviceUid
+                        SERVICE_COMPONENT_NAME,
+                        secondaryUserId,
+                        mAutofillServiceCallbacks,
+                        REQUEST_TIMEOUT_MS);
+
+        final int sessionId = 5678;
+        secondaryService.onRequestAutofillLocked(
+                sessionId,
+                mClient,
+                TASK_ID,
+                ACTIVITY_COMPONENT_NAME,
+                mActivityToken,
+                FOCUSED_ID,
+                AUTOFILL_VALUE,
+                INLINE_SUGGESTIONS_REQUEST,
+                mInlineSuggestionsCallback,
+                () -> {},
+                mRemoteInlineSuggestionRenderService,
+                secondaryUserId);
+
+        ArgumentCaptor<IResultReceiver.Stub> resultReceiverCaptor =
+                ArgumentCaptor.forClass(IResultReceiver.Stub.class);
+        verify(mClient).getAugmentedAutofillClient(resultReceiverCaptor.capture());
+
+        Bundle resultData = new Bundle();
+        Binder augmentedAutofillBinder = new Binder();
+        resultData.putBinder(
+                AutofillManager.EXTRA_AUGMENTED_AUTOFILL_CLIENT, augmentedAutofillBinder);
+        resultReceiverCaptor.getValue().send(0, resultData);
+
+        mTestExecutor.runAll();
+
+        ArgumentCaptor<InlineAutofillData> inlineDataCaptor =
+                ArgumentCaptor.forClass(InlineAutofillData.class);
+        verify(mContextManagerInternal)
+                .publishAugmentedAutofillHint(
+                        any(AutofillInlineRequestHint.class),
+                        inlineDataCaptor.capture(),
+                        eq(secondaryUserId));
+
+        InlineAutofillData inlineAutofillData = inlineDataCaptor.getValue();
+        assertThat(inlineAutofillData.getSessionId()).isEqualTo(sessionId);
+        assertThat(inlineAutofillData.getUserHandle()).isEqualTo(UserHandle.of(secondaryUserId));
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
