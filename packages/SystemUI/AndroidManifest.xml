@@ -1397,6 +1397,7 @@
         </service>
 
         <service android:name=".selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2"
+            android:singleUser="true"
             android:exported="true"
             android:visibleToInstantApps="true"
             />
