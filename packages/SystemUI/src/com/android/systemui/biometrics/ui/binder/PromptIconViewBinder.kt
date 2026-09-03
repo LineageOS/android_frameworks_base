@@ -18,7 +18,9 @@
 package com.android.systemui.biometrics.ui.binder
 
 import android.content.res.Resources
+import android.hardware.biometrics.Flags.embeddedBpApi
 import android.util.Log
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import com.airbnb.lottie.LottieAnimationView
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -29,6 +31,7 @@ import com.android.systemui.biometrics.ui.viewmodel.PromptIconViewModel
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.awaitCancellation
 
 private const val TAG = "PromptIconViewBinder"
 
@@ -40,29 +43,60 @@ object PromptIconViewBinder {
         val viewModel = promptViewModel.iconViewModel
         iconView.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var currentTargetRotation = 0f
+                val updateRotation = {
+                    if (embeddedBpApi() && promptViewModel.isEmbeddedPrompt.value) {
+                        val display =
+                            iconView.display
+                                ?: iconView.rootView.display
+                                ?: (iconView.parent as? View)?.display
+                                ?: iconView.context.display
+                        display?.let { viewModel.onDisplayRotationChanged(it.rotation) }
+                    }
+                }
+                updateRotation()
+                val layoutListener = View.OnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
+                    val w = r - l
+                    val h = b - t
+                    if (w > 0 && h > 0) {
+                        v.pivotX = w / 2f
+                        v.pivotY = h / 2f
+                        if (v.rotation != currentTargetRotation) {
+                            v.rotation = currentTargetRotation
+                        }
+                    }
+                    updateRotation()
+                }
+                iconView.addOnLayoutChangeListener(layoutListener)
                 viewModel.onConfigurationChanged(iconView.context.resources.configuration)
 
-                launch {
-                    viewModel.iconState.collect { state ->
-                        if (state.asset != -1) {
-                            iconView.updateAsset(
-                                "iconAsset",
-                                state.asset,
-                                state.shouldAnimate,
-                                state.shouldLoop,
-                                state.activeBiometricAuthType,
-                            )
+                try {
+                    launch {
+                        viewModel.iconState.collect { state ->
+                            currentTargetRotation = state.rotation
+                            if (state.asset != -1) {
+                                iconView.updateAsset(
+                                    "iconAsset",
+                                    state.asset,
+                                    state.shouldAnimate,
+                                    state.shouldLoop,
+                                    state.activeBiometricAuthType,
+                                )
+                            }
+
+                            if (state.contentDescriptionId != -1) {
+                                iconView.contentDescription =
+                                    iconView.context.getString(state.contentDescriptionId)
+                            }
+
+                            iconView.rotation = state.rotation
+
+                            viewModel.setPreviousIconWasError(state.showingError)
                         }
-
-                        if (state.contentDescriptionId != -1) {
-                            iconView.contentDescription =
-                                iconView.context.getString(state.contentDescriptionId)
-                        }
-
-                        iconView.rotation = state.rotation
-
-                        viewModel.setPreviousIconWasError(state.showingError)
                     }
+                    awaitCancellation()
+                } finally {
+                    iconView.removeOnLayoutChangeListener(layoutListener)
                 }
             }
         }

@@ -168,6 +168,11 @@ constructor(
         internal.onConfigurationChanged(newConfig)
     }
 
+    /** Called when the display rotation is resolved or changed. */
+    fun onDisplayRotationChanged(rotation: Int) {
+        internal.onDisplayRotationChanged(rotation)
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(

@@ -190,7 +190,7 @@ fun CredentialScreen(
                 Modifier.wrapContentHeight().sysUiResTagContainer().pointerInput(Unit) {
                     detectTapGestures(onTap = { _ -> focusRequester.requestFocus() })
                 },
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (isTwoPane) Alignment.Center else Alignment.BottomCenter,
         ) {
             val credentialInput =
                 @Composable {
@@ -291,7 +291,7 @@ private fun PortraitCredentialLayout(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val maxContentHeight = maxHeight * 0.6f
         Column(
-            modifier = Modifier.fillMaxWidth().imePadding().padding(vertical = 32.dp),
+            modifier = Modifier.fillMaxWidth().imePadding().padding(top = 24.dp, bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

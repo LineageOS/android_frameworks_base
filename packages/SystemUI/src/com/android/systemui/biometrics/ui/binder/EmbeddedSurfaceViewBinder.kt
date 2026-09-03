@@ -16,20 +16,30 @@
 
 package com.android.systemui.biometrics.ui.binder
 
+import android.app.ActivityTaskManager
+import android.app.WindowConfiguration
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Outline
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.IBinder
 import android.util.Log
+import android.util.TypedValue
 import android.view.Surface
+import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.view.WindowInsets
 import android.view.accessibility.AccessibilityEvent
-import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.constraintlayout.widget.ConstraintSet
+import androidx.annotation.VisibleForTesting
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
@@ -37,7 +47,10 @@ import com.android.systemui.biometrics.ui.PromptPosition
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
+import com.android.systemui.utils.windowmanager.WindowManagerUtils
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -49,6 +62,185 @@ private const val RETRY_HOST_TOKEN_CHECK_DELAY_MS = 15L
 private const val TAG = "EmbeddedSurfaceViewBinder"
 
 object EmbeddedSurfaceViewBinder {
+    internal const val FALLBACK_BUTTON_BAR_WIDTH_DP = 120
+    internal const val FALLBACK_BUTTON_BAR_HEIGHT_DP = 56
+    internal const val INDICATOR_MESSAGE_HEIGHT_DP = 24
+    internal const val BIOMETRIC_FLOW_TOTAL_VERTICAL_SPACING = 3
+    internal const val PANEL_BOTTOM_SAFETY_MARGIN_DP = 16
+    internal const val DESKTOP_WINDOW_HORIZONTAL_PADDING_DP = 24
+    internal const val DEFAULT_LARGE_SCREEN_PROMPT_HEIGHT_DP = 340
+    internal const val DEFAULT_PROMPT_HEIGHT_DP = 260
+    private const val MAX_TASKS_TO_QUERY = 10
+
+    var currentSurfacePackage: SurfaceControlViewHost.SurfacePackage? = null
+
+    /** Returns the bounds of the launching window in desktop mode for the requesting package. */
+    @JvmStatic
+    @JvmOverloads
+    fun getDesktopLaunchingWindowBounds(
+        context: Context,
+        opPackageName: String? = null,
+        activityTaskManager: ActivityTaskManager = ActivityTaskManager.getInstance(),
+    ): Rect? {
+        if (opPackageName.isNullOrEmpty()) {
+            return null
+        }
+        return try {
+            val tasks = activityTaskManager.getTasks(MAX_TASKS_TO_QUERY)
+            val task =
+                tasks?.firstOrNull {
+                    it.topActivity?.packageName == opPackageName &&
+                        it.configuration.windowConfiguration.windowingMode ==
+                            WindowConfiguration.WINDOWING_MODE_FREEFORM
+                } ?: tasks?.firstOrNull { it.topActivity?.packageName == opPackageName }
+            val appBounds = task?.configuration?.windowConfiguration?.appBounds
+            if (appBounds != null && !appBounds.isEmpty) {
+                appBounds
+            } else {
+                val bounds = task?.configuration?.windowConfiguration?.bounds
+                if (bounds != null && !bounds.isEmpty) bounds else null
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting desktop launching window bounds", e)
+            null
+        }
+    }
+
+    /** For use in screenshot tests to setup the ViewOutlineProvider on [surfaceView]. */
+    @VisibleForTesting
+    fun setupOutlineProvider(
+        biometricView: View,
+        surfaceView: SurfaceView,
+        viewModel: PromptViewModel,
+        coroutineScope: CoroutineScope,
+    ) {
+        var currentIsDelayed = false
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            viewModel.isAuthenticationDelayed.collect {
+                currentIsDelayed = it
+                surfaceView.invalidateOutline()
+            }
+        }
+        coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            viewModel.position.collect { surfaceView.invalidateOutline() }
+        }
+        setupOutlineProvider(
+            biometricView,
+            surfaceView,
+            positionProvider = { viewModel.position.value },
+            isDelayedProvider = { currentIsDelayed },
+        )
+    }
+
+    private fun setupOutlineProvider(
+        biometricView: View,
+        surfaceView: SurfaceView,
+        positionProvider: () -> PromptPosition = { PromptPosition.Center },
+        isDelayedProvider: () -> Boolean = { false },
+    ) {
+        val cornerRadiusPx =
+            surfaceView.resources.getDimensionPixelSize(R.dimen.biometric_dialog_corner_size)
+
+        val panel = biometricView.findViewById<View>(R.id.panel)
+        surfaceView.outlineProvider =
+            object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    val currentPosition = positionProvider()
+                    val currentIsDelayed = isDelayedProvider()
+                    val panelBounds = computeRelativePanelBounds(panel, view)
+                    val isLargeScreen = view.resources.configuration.smallestScreenWidthDp >= 600
+                    val clipRect =
+                        if (
+                            !isLargeScreen &&
+                                currentPosition == PromptPosition.Left &&
+                                view is SurfaceView
+                        ) {
+                            updateSurfaceClipping(
+                                biometricView,
+                                view,
+                                currentPosition,
+                                currentIsDelayed,
+                            )
+                        } else {
+                            null
+                        }
+                    val isTwoPaneLandscape =
+                        currentPosition == PromptPosition.Right ||
+                            currentPosition == PromptPosition.Left
+                    val (localLeft, localRight) =
+                        if (clipRect != null) {
+                            Pair(clipRect.left, clipRect.right)
+                        } else if (isTwoPaneLandscape) {
+                            Pair(0, view.width)
+                        } else {
+                            Pair(panelBounds.localLeft, panelBounds.localRight)
+                        }
+                    val localTop = if (isTwoPaneLandscape) 0 else panelBounds.localTop
+                    val localBottom =
+                        if (isTwoPaneLandscape) view.height else panelBounds.localBottom
+
+                    if (
+                        view.width <= 0 ||
+                            view.height <= 0 ||
+                            localRight <= localLeft ||
+                            localBottom <= localTop
+                    ) {
+                        outline.setEmpty()
+                        if (!isLargeScreen && currentPosition == PromptPosition.Left) {
+                            (view as? SurfaceView)?.clipBounds = null
+                        }
+                        return
+                    }
+
+                    when (currentPosition) {
+                        PromptPosition.Center -> {
+                            val isDesktop =
+                                biometricView.context.packageManager.hasSystemFeature(
+                                    PackageManager.FEATURE_PC
+                                )
+                            outline.setRoundRect(
+                                localLeft,
+                                localTop,
+                                localRight,
+                                if (isDesktop) localBottom + cornerRadiusPx else localBottom,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                        PromptPosition.Right -> {
+                            outline.setRoundRect(
+                                localLeft,
+                                localTop,
+                                localRight + cornerRadiusPx,
+                                localBottom,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                        PromptPosition.Left -> {
+                            outline.setRoundRect(
+                                localLeft - cornerRadiusPx,
+                                localTop,
+                                localRight,
+                                localBottom,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                        PromptPosition.Bottom,
+                        PromptPosition.Top -> {
+                            // Top-left and top-right corners are rounded
+                            outline.setRoundRect(
+                                localLeft,
+                                localTop,
+                                localRight,
+                                localBottom + cornerRadiusPx,
+                                cornerRadiusPx.toFloat(),
+                            )
+                        }
+                    }
+                }
+            }
+        surfaceView.clipToOutline = true
+    }
+
     /** Binds state for the new Embedded SurfaceView container. */
     @JvmStatic
     fun bind(
@@ -59,63 +251,26 @@ object EmbeddedSurfaceViewBinder {
     ) {
         var activeSurfacePackage: SurfaceControlViewHost.SurfacePackage? = null
         var attachedPackage: SurfaceControlViewHost.SurfacePackage? = null
-        var currentPosition = PromptPosition.Bottom
         var currentPromptView = BiometricPromptView.BIOMETRIC
+        var currentIsDelayed = false
 
         surfaceView.setZOrderOnTop(true)
         surfaceView.holder.setFormat(PixelFormat.TRANSLUCENT)
         surfaceView.setEnableSurfaceClipping(true)
-        val cornerRadiusPx =
-            surfaceView.resources.getDimensionPixelSize(R.dimen.biometric_dialog_corner_size)
-
-        surfaceView.outlineProvider =
-            object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    val rotation = view.context.display.rotation
-                    when (rotation) {
-                        Surface.ROTATION_90 -> {
-                            outline.setRoundRect(
-                                0,
-                                0,
-                                view.width + cornerRadiusPx,
-                                view.height,
-                                cornerRadiusPx.toFloat(),
-                            )
-                        }
-                        Surface.ROTATION_270 -> {
-                            outline.setRoundRect(
-                                -cornerRadiusPx,
-                                0,
-                                view.width,
-                                view.height,
-                                cornerRadiusPx.toFloat(),
-                            )
-                        }
-                        else -> {
-                            outline.setRoundRect(
-                                0,
-                                0,
-                                view.width,
-                                view.height + cornerRadiusPx,
-                                cornerRadiusPx.toFloat(),
-                            )
-                        }
-                    }
-                }
-            }
-        surfaceView.clipToOutline = true
+        setupOutlineProvider(
+            biometricView,
+            surfaceView,
+            positionProvider = { viewModel.position.value },
+            isDelayedProvider = { currentIsDelayed },
+        )
         surfaceView.isFocusable = false
         surfaceView.isFocusableInTouchMode = false
         surfaceView.isClickable = false
         surfaceView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         surfaceView.isAccessibilityHierarchyEmbeddingEnabled = true
 
-        fun tryAttachChildSurfacePackage(
-            surfacePackage: SurfaceControlViewHost.SurfacePackage?,
-            resolvedWidth: Int = 0,
-            resolvedHeight: Int = 0,
-        ) {
-            if (surfacePackage == null || currentPromptView != BiometricPromptView.BIOMETRIC) {
+        fun tryAttachChildSurfacePackage(surfacePackage: SurfaceControlViewHost.SurfacePackage?) {
+            if (surfacePackage == null) {
                 if (attachedPackage != null) {
                     surfaceView.clearChildSurfacePackage()
                     attachedPackage = null
@@ -123,16 +278,39 @@ object EmbeddedSurfaceViewBinder {
                 return
             }
 
-            if (attachedPackage === surfacePackage) {
+            if (currentPromptView != BiometricPromptView.BIOMETRIC) {
+                return
+            }
+
+            val isScValid =
+                try {
+                    (surfacePackage.surfaceControl as SurfaceControl?)?.isValid == true
+                } catch (e: Throwable) {
+                    false
+                }
+            if (!isScValid) {
+                return
+            }
+
+            if (
+                attachedPackage === surfacePackage ||
+                    surfaceView.childSurfacePackage === surfacePackage
+            ) {
+                attachedPackage = surfacePackage
                 return
             }
 
             val isSurfaceValid = surfaceView.holder.surface.isValid
             if (isSurfaceValid) {
-                surfaceView.setChildSurfacePackage(surfacePackage)
-                attachedPackage = surfacePackage
-                surfaceView.requestLayout()
-                surfaceView.invalidate()
+                try {
+                    surfaceView.setChildSurfacePackage(surfacePackage)
+                    attachedPackage = surfacePackage
+                    surfaceView.requestLayout()
+                    surfaceView.invalidate()
+                    surfaceView.invalidateOutline()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to setChildSurfacePackage", e)
+                }
             }
         }
 
@@ -150,55 +328,63 @@ object EmbeddedSurfaceViewBinder {
                 tryAttachChildSurfacePackage(activeSurfacePackage)
             }
             if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+                surfaceView.invalidateOutline()
                 surfaceView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
             }
         }
 
-        surfaceView.holder.addCallback(
-            object : SurfaceHolder.Callback {
-                override fun surfaceCreated(holder: SurfaceHolder) {
-                    Log.d(TAG, "surfaceCreated: surface is valid, currentPosition=$currentPosition")
-                    updateSurfaceViewLayout(biometricView, surfaceView, currentPosition, viewModel)
-
-                    val (width, height) = viewModel.surfaceViewLayoutParams.value
-                    val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
-                    val resolvedWidth =
-                        if (maxWidth > 0 && width > 0) minOf(width, maxWidth) else width
-                    val resolvedHeight =
-                        if (maxHeight > 0 && height > 0) minOf(height, maxHeight) else height
-                    tryAttachChildSurfacePackage(
-                        activeSurfacePackage,
-                        resolvedWidth,
-                        resolvedHeight,
-                    )
-                }
-
-                override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {
-                    Log.d(TAG, "surfaceChanged: format=$format, w=$w, h=$h")
-                    val (width, height) = viewModel.surfaceViewLayoutParams.value
-                    val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
-                    val resolvedWidth =
-                        if (maxWidth > 0 && width > 0) minOf(width, maxWidth) else width
-                    val resolvedHeight =
-                        if (maxHeight > 0 && height > 0) minOf(height, maxHeight) else height
-                    tryAttachChildSurfacePackage(
-                        activeSurfacePackage,
-                        resolvedWidth,
-                        resolvedHeight,
-                    )
-                }
-
-                override fun surfaceDestroyed(holder: SurfaceHolder) {
-                    Log.d(TAG, "surfaceDestroyed")
-                    attachedPackage = null
-                }
+        biometricView.addOnLayoutChangeListener {
+            _,
+            left,
+            top,
+            right,
+            bottom,
+            oldLeft,
+            oldTop,
+            oldRight,
+            oldBottom ->
+            if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+                surfaceView.invalidateOutline()
             }
-        )
+        }
 
         surfaceView.repeatWhenAttached {
             var lastSentWidth = -1
             var lastSentHeight = -1
             var lastSentRotation = -1
+            var lastSentIsDelayed: Boolean? = null
+            fun resetTracking() {
+                lastSentWidth = -1
+                lastSentHeight = -1
+                lastSentRotation = -1
+                lastSentIsDelayed = null
+            }
+
+            fun attachActivePackage() {
+                tryAttachChildSurfacePackage(activeSurfacePackage)
+            }
+
+            surfaceView.holder.addCallback(
+                object : SurfaceHolder.Callback {
+                    override fun surfaceCreated(holder: SurfaceHolder) {
+                        resetTracking()
+                        attachActivePackage()
+                    }
+
+                    override fun surfaceChanged(
+                        holder: SurfaceHolder,
+                        format: Int,
+                        w: Int,
+                        h: Int,
+                    ) {
+                        attachActivePackage()
+                    }
+
+                    override fun surfaceDestroyed(holder: SurfaceHolder) {
+                        resetTracking()
+                    }
+                }
+            )
 
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
@@ -207,105 +393,69 @@ object EmbeddedSurfaceViewBinder {
                             viewModel.currentView,
                             viewModel.surfaceViewLayoutParams,
                             viewModel.surfacePackage,
+                            viewModel.isAuthenticationDelayed,
                             ::EmbeddedLayoutInfo,
                         )
                         .collectLatest { layoutInfo ->
-                            val (position, currentView, layoutParams, surfacePackage) = layoutInfo
-                            currentPosition = position
+                            val (_, currentView, _, surfacePackage, isDelayed) = layoutInfo
                             currentPromptView = currentView
+                            currentIsDelayed = isDelayed
                             activeSurfacePackage = surfacePackage
-
-                            val (width, height) = layoutParams
-                            var resolvedWidth = 0
-                            var resolvedHeight = 0
-                            Log.d(
-                                TAG,
-                                "position=$position, currentView=$currentView, layoutParams=($width, $height), hasPackage=${surfacePackage != null}",
-                            )
-                            if (width > 0 && height > 0) {
-                                val (maxWidth, maxHeight) =
-                                    calculateAvailableDimensions(biometricView)
-                                resolvedWidth = if (maxWidth > 0) minOf(width, maxWidth) else 0
-                                resolvedHeight = if (maxHeight > 0) minOf(height, maxHeight) else 0
-
-                                if (resolvedWidth > 0 && resolvedHeight > 0) {
-                                    val lp = surfaceView.layoutParams
-                                    if (lp.width != resolvedWidth || lp.height != resolvedHeight) {
-                                        lp.width = resolvedWidth
-                                        lp.height = resolvedHeight
-                                        surfaceView.layoutParams = lp
-                                    }
-                                }
-                            }
+                            currentSurfacePackage = surfacePackage
+                            surfaceView.invalidateOutline()
 
                             if (
                                 currentView == BiometricPromptView.BIOMETRIC &&
                                     surfacePackage != null
                             ) {
                                 surfaceView.visibility = View.VISIBLE
-                                surfaceView.alpha = 1.0f
-                                tryAttachChildSurfacePackage(
-                                    surfacePackage,
-                                    resolvedWidth,
-                                    resolvedHeight,
-                                )
+                                surfaceView.alpha =
+                                    (biometricView.parent as? View)?.alpha ?: biometricView.alpha
+                                tryAttachChildSurfacePackage(surfacePackage)
                             } else {
                                 surfaceView.visibility = View.INVISIBLE
-                                tryAttachChildSurfacePackage(null, 0, 0)
+                                if (surfacePackage == null) {
+                                    currentSurfacePackage = null
+                                    tryAttachChildSurfacePackage(null)
+                                }
                             }
                         }
                 }
 
                 val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
-                    val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
-                    Log.d(
-                        TAG,
-                        "globalLayoutListener: calculated (maxWidth, maxHeight)=($maxWidth, $maxHeight)",
-                    )
+                    val (maxWidth, maxHeight) =
+                        calculateAvailableDimensions(
+                            biometricView,
+                            currentIsDelayed,
+                            viewModel.opPackageName.value,
+                        )
 
                     if (maxWidth <= 0 || maxHeight <= 0) {
                         return@OnGlobalLayoutListener
                     }
 
-                    // Securely update the SurfaceView layout params once layout dimensions are
-                    // resolved
-                    val (width, height) = viewModel.surfaceViewLayoutParams.value
-                    var resolvedWidth = 0
-                    var resolvedHeight = 0
-                    if (width > 0 && height > 0) {
-                        resolvedWidth = minOf(width, maxWidth)
-                        resolvedHeight = minOf(height, maxHeight)
-                        val lp = surfaceView.layoutParams
-                        if (lp.width != resolvedWidth || lp.height != resolvedHeight) {
-                            Log.d(
-                                TAG,
-                                "globalLayoutListener: updating surfaceView layoutParams from (${lp.width}, ${lp.height}) to ($resolvedWidth, $resolvedHeight)",
-                            )
-                            lp.width = resolvedWidth
-                            lp.height = resolvedHeight
-                            surfaceView.layoutParams = lp
-                        }
-                        if (currentPromptView == BiometricPromptView.BIOMETRIC) {
-                            surfaceView.visibility = View.VISIBLE
-                            surfaceView.alpha = 1.0f
-                            tryAttachChildSurfacePackage(
-                                activeSurfacePackage,
-                                resolvedWidth,
-                                resolvedHeight,
-                            )
-                        }
+                    if (
+                        currentPromptView == BiometricPromptView.BIOMETRIC &&
+                            activeSurfacePackage != null
+                    ) {
+                        surfaceView.visibility = View.VISIBLE
+                        surfaceView.alpha =
+                            (biometricView.parent as? View)?.alpha ?: biometricView.alpha
+                        tryAttachChildSurfacePackage(activeSurfacePackage)
                     }
 
-                    val rotation = surfaceView.context.display.rotation
-                    // Report to SystemServer only if the available bounds changed
+                    val rotation = surfaceView.context.display?.rotation ?: Surface.ROTATION_0
+                    // Report to SystemServer only if the available bounds or delayed state changed
                     if (
                         maxWidth != lastSentWidth ||
                             maxHeight != lastSentHeight ||
-                            rotation != lastSentRotation
+                            rotation != lastSentRotation ||
+                            currentIsDelayed != lastSentIsDelayed
                     ) {
                         lastSentWidth = maxWidth
                         lastSentHeight = maxHeight
                         lastSentRotation = rotation
+                        lastSentIsDelayed = currentIsDelayed
 
                         launch {
                             val hostToken = surfaceView.awaitHostToken()
@@ -329,163 +479,483 @@ object EmbeddedSurfaceViewBinder {
         }
     }
 
-    private fun updateSurfaceViewLayout(
-        biometricView: View,
-        surfaceView: SurfaceView,
-        position: PromptPosition,
-        viewModel: PromptViewModel,
-    ) {
-        val set = ConstraintSet()
-        set.clone(biometricView as ConstraintLayout)
+    private fun measureButtonWithSpacing(button: View, buttonBar: View?): Int {
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        button.measure(widthSpec, heightSpec)
+        val padding = (buttonBar?.paddingStart ?: 0) + (buttonBar?.paddingEnd ?: 0)
+        val margin =
+            (button.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                it.marginStart + it.marginEnd
+            } ?: 0
+        return button.measuredWidth + padding + margin
+    }
 
-        set.clear(R.id.surface_view, ConstraintSet.START)
-        set.clear(R.id.surface_view, ConstraintSet.END)
-        set.clear(R.id.surface_view, ConstraintSet.TOP)
-        set.clear(R.id.surface_view, ConstraintSet.BOTTOM)
-
-        val (customWidth, customHeight) = viewModel.surfaceViewLayoutParams.value
-        val (maxWidth, maxHeight) = calculateAvailableDimensions(biometricView)
-        val resolvedWidth = if (maxWidth > 0 && customWidth > 0) minOf(customWidth, maxWidth) else 0
-        val resolvedHeight =
-            if (maxHeight > 0 && customHeight > 0) minOf(customHeight, maxHeight) else 0
-
-        if (position == PromptPosition.Right || position == PromptPosition.Left) {
-            set.connect(
-                R.id.surface_view,
-                ConstraintSet.TOP,
-                ConstraintSet.PARENT_ID,
-                ConstraintSet.TOP,
-            )
-            set.connect(
-                R.id.surface_view,
-                ConstraintSet.BOTTOM,
-                ConstraintSet.PARENT_ID,
-                ConstraintSet.BOTTOM,
-            )
-
-            if (position == PromptPosition.Right) {
-                // Put surface_view in the left column
-                set.connect(
-                    R.id.surface_view,
-                    ConstraintSet.START,
-                    R.id.leftGuideline,
-                    ConstraintSet.START,
-                )
-                set.connect(
-                    R.id.surface_view,
-                    ConstraintSet.END,
-                    R.id.midGuideline,
-                    ConstraintSet.START,
-                )
-                set.setHorizontalBias(R.id.surface_view, 0f)
-            } else {
-                // Put surface_view in the right column
-                set.connect(
-                    R.id.surface_view,
-                    ConstraintSet.START,
-                    R.id.midGuideline,
-                    ConstraintSet.START,
-                )
-                set.connect(
-                    R.id.surface_view,
-                    ConstraintSet.END,
-                    R.id.rightGuideline,
-                    ConstraintSet.START,
-                )
-                set.setHorizontalBias(R.id.surface_view, 1f)
-            }
-
-            if (resolvedWidth > 0 && resolvedHeight > 0) {
-                set.constrainWidth(R.id.surface_view, resolvedWidth)
-                set.constrainHeight(R.id.surface_view, resolvedHeight)
-            } else {
-                set.constrainHeight(R.id.surface_view, ConstraintSet.MATCH_CONSTRAINT)
-                set.constrainWidth(R.id.surface_view, ConstraintSet.WRAP_CONTENT)
-            }
-        } else {
-            val topHeaderView =
-                biometricView.findViewById<View>(R.id.topHeaderGuideline)
-                    ?: biometricView.findViewById<View>(R.id.topGuideline)
-            val topTargetId = topHeaderView?.id ?: ConstraintSet.PARENT_ID
-
-            set.connect(R.id.surface_view, ConstraintSet.START, R.id.panel, ConstraintSet.START)
-            set.connect(R.id.surface_view, ConstraintSet.END, R.id.panel, ConstraintSet.END)
-            set.connect(R.id.surface_view, ConstraintSet.TOP, topTargetId, ConstraintSet.TOP)
-            set.connect(R.id.surface_view, ConstraintSet.BOTTOM, R.id.topBarrier, ConstraintSet.TOP)
-            set.setVerticalBias(R.id.surface_view, 1.0f)
-
-            if (resolvedWidth > 0 && resolvedHeight > 0) {
-                set.constrainWidth(R.id.surface_view, resolvedWidth)
-                set.constrainHeight(R.id.surface_view, resolvedHeight)
-            } else {
-                set.constrainHeight(R.id.surface_view, ConstraintSet.WRAP_CONTENT)
-                set.constrainWidth(R.id.surface_view, ConstraintSet.MATCH_CONSTRAINT)
+    fun getDelayedButtonBarWidth(buttonBar: View?, pxToDp: Float): Int {
+        val delayedAuthButton = buttonBar?.findViewById<View>(R.id.button_delayed_auth)
+        if (delayedAuthButton != null) {
+            val measured = measureButtonWithSpacing(delayedAuthButton, buttonBar)
+            if (measured > 0) {
+                return measured
             }
         }
+        val negativeButton =
+            buttonBar?.findViewById<View>(R.id.button_negative)
+                ?: buttonBar?.findViewById<View>(R.id.button_cancel)
+        return if (negativeButton != null) {
+            measureButtonWithSpacing(negativeButton, buttonBar)
+        } else {
+            (FALLBACK_BUTTON_BAR_WIDTH_DP * pxToDp).toInt()
+        }
+    }
 
-        set.applyTo(surfaceView.parent as ConstraintLayout)
-        biometricView.requestLayout()
+    fun getButtonBarWidth(buttonBar: View?, pxToDp: Float, isDelayed: Boolean): Int =
+        if (isDelayed) {
+            getDelayedButtonBarWidth(buttonBar, pxToDp)
+        } else {
+            buttonBar?.width?.takeIf { it > 0 } ?: (FALLBACK_BUTTON_BAR_WIDTH_DP * pxToDp).toInt()
+        }
+
+    fun getDesktopPromptViewsHeight(
+        biometricView: View,
+        pxToDp: Float,
+        isDelayed: Boolean = false,
+    ): Int {
+        val buttonBar = biometricView.findViewById<View>(R.id.button_bar)
+        val unconstrainedSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+
+        val buttonBarHeight =
+            buttonBar?.height?.takeIf { it > 0 }
+                ?: run {
+                    buttonBar?.measure(unconstrainedSpec, unconstrainedSpec)
+                    buttonBar?.measuredHeight?.takeIf { it > 0 }
+                }
+                ?: (FALLBACK_BUTTON_BAR_HEIGHT_DP * pxToDp).toInt()
+
+        val bottomMargin = (PANEL_BOTTOM_SAFETY_MARGIN_DP * pxToDp).toInt()
+
+        if (isDelayed) {
+            return buttonBarHeight + bottomMargin
+        }
+
+        val iconView = biometricView.findViewById<View>(R.id.biometric_icon)
+        val indicatorView = biometricView.findViewById<View>(R.id.indicator)
+
+        val iconHeight =
+            iconView?.height?.takeIf { it > 0 }
+                ?: run {
+                    iconView?.measure(unconstrainedSpec, unconstrainedSpec)
+                    iconView?.measuredHeight?.takeIf { it > 0 }
+                }
+                ?: biometricView.resources.getDimensionPixelSize(
+                    R.dimen.biometric_dialog_fingerprint_icon_height
+                )
+
+        val indicatorHeight =
+            indicatorView?.height?.takeIf { it > 0 }
+                ?: run {
+                    indicatorView?.measure(unconstrainedSpec, unconstrainedSpec)
+                    indicatorView?.measuredHeight?.takeIf { it > 0 }
+                }
+                ?: (INDICATOR_MESSAGE_HEIGHT_DP * pxToDp).toInt()
+
+        val flowGap =
+            biometricView.resources.getDimensionPixelSize(
+                R.dimen.biometric_prompt_center_vertical_spacing
+            )
+
+        return iconHeight +
+            indicatorHeight +
+            buttonBarHeight +
+            (BIOMETRIC_FLOW_TOTAL_VERTICAL_SPACING * flowGap) +
+            bottomMargin
+    }
+
+    private data class RelativePanelBounds(
+        val hasPanel: Boolean,
+        val visualPanelLeft: Float,
+        val visualPanelRight: Float,
+        val visualViewLeft: Float,
+        val localLeft: Int,
+        val localRight: Int,
+        val localTop: Int,
+        val localBottom: Int,
+    )
+
+    private fun computeRelativePanelBounds(panel: View?, targetView: View): RelativePanelBounds {
+        val hasPanel = panel != null && panel.isVisible && panel.width > 0 && panel.height > 0
+        val panelLeft = if (hasPanel) panel.left else 0
+        val panelTop = if (hasPanel) panel.top else 0
+        val panelRight = if (hasPanel) panel.right else targetView.width
+        val panelBottom = if (hasPanel) panel.bottom else targetView.height
+        val panelTranslationX = if (hasPanel) panel.translationX else 0f
+        val panelTranslationY = if (hasPanel) panel.translationY else 0f
+        val visualPanelLeft = panelLeft + panelTranslationX
+        val visualPanelTop = panelTop + panelTranslationY
+        val visualPanelRight = panelRight + panelTranslationX
+        val visualPanelBottom = panelBottom + panelTranslationY
+
+        val visualViewLeft = targetView.left + targetView.translationX
+        val visualViewTop = targetView.top + targetView.translationY
+
+        val localTop =
+            if (hasPanel) {
+                maxOf(0, (visualPanelTop - visualViewTop).toInt())
+            } else {
+                0
+            }
+
+        val localLeft =
+            if (hasPanel) {
+                maxOf(0, (visualPanelLeft - visualViewLeft).toInt())
+            } else {
+                0
+            }
+        val localRight =
+            if (hasPanel) {
+                maxOf(
+                    localLeft,
+                    minOf(targetView.width, (visualPanelRight - visualViewLeft).toInt()),
+                )
+            } else {
+                targetView.width
+            }
+
+        val localBottom =
+            if (hasPanel) {
+                maxOf(
+                    localTop,
+                    minOf(targetView.height, (visualPanelBottom - visualViewTop).toInt()),
+                )
+            } else {
+                targetView.height
+            }
+
+        return RelativePanelBounds(
+            hasPanel = hasPanel,
+            visualPanelLeft = visualPanelLeft,
+            visualPanelRight = visualPanelRight,
+            visualViewLeft = visualViewLeft,
+            localLeft = localLeft,
+            localRight = localRight,
+            localTop = localTop,
+            localBottom = localBottom,
+        )
+    }
+
+    fun updateSurfaceClipping(
+        biometricView: View,
+        surfaceView: SurfaceView,
+        currentPosition: PromptPosition,
+        currentIsDelayed: Boolean,
+    ): Rect? {
+        val isLargeScreen = biometricView.resources.configuration.smallestScreenWidthDp >= 600
+        if (isLargeScreen || currentPosition != PromptPosition.Left) {
+            return null
+        }
+        val panel = biometricView.findViewById<View>(R.id.panel)
+        val panelBounds = computeRelativePanelBounds(panel, surfaceView)
+
+        val containerWidth =
+            biometricView.width.takeIf { it > 0 }
+                ?: biometricView.resources.displayMetrics.widthPixels
+        val (availableMaxWidth, _) = calculateAvailableDimensions(biometricView, currentIsDelayed)
+        val promptLimitRight =
+            if (panelBounds.hasPanel) {
+                val buttonBar = biometricView.findViewById<View>(R.id.button_bar)
+                val dpToPx =
+                    TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP,
+                        1f,
+                        biometricView.resources.displayMetrics,
+                    )
+                val resumeButtonPadding = (RESUME_BUTTON_SIDE_PADDING_DP * dpToPx).toInt()
+                val buttonBarWidth = getDelayedButtonBarWidth(buttonBar, dpToPx).toFloat()
+                if (currentIsDelayed) {
+                    panelBounds.visualPanelLeft + resumeButtonPadding + buttonBarWidth
+                } else {
+                    if (surfaceView.left == 0) {
+                        (containerWidth - availableMaxWidth).toFloat()
+                    } else {
+                        panelBounds.visualViewLeft
+                    }
+                }
+            } else {
+                (containerWidth - availableMaxWidth).toFloat()
+            }
+        val panelLimitRight =
+            if (panelBounds.hasPanel) panelBounds.visualPanelRight else containerWidth.toFloat()
+
+        val expectedLeft = (promptLimitRight - panelBounds.visualViewLeft).toInt()
+        val computedLeft = maxOf(0, expectedLeft)
+
+        val expectedRight = (panelLimitRight - panelBounds.visualViewLeft).toInt()
+        val computedRight = maxOf(computedLeft, minOf(surfaceView.width, expectedRight))
+
+        val localTop = panelBounds.localTop
+        val localBottom = panelBounds.localBottom
+
+        if (
+            surfaceView.width <= 0 ||
+                surfaceView.height <= 0 ||
+                computedRight <= computedLeft ||
+                localBottom <= localTop
+        ) {
+            surfaceView.clipBounds = null
+            applySurfaceControlCrop(surfaceView, null)
+            return null
+        }
+
+        val needsCrop =
+            computedLeft > 0 ||
+                computedRight < surfaceView.width ||
+                localTop > 0 ||
+                localBottom < surfaceView.height
+        val clipRect =
+            if (needsCrop) {
+                Rect(computedLeft, localTop, computedRight, localBottom)
+            } else {
+                null
+            }
+
+        if (surfaceView.clipBounds != clipRect) {
+            surfaceView.clipBounds = clipRect
+        }
+        applySurfaceControlCrop(surfaceView, clipRect)
+        return clipRect
+    }
+
+    private fun applySurfaceControlCrop(surfaceView: SurfaceView, cropRect: Rect?) {
+        try {
+            val transaction = SurfaceControl.Transaction()
+            val isPkgScValid =
+                try {
+                    (currentSurfacePackage?.surfaceControl as SurfaceControl?)?.isValid == true
+                } catch (e: Throwable) {
+                    false
+                }
+            if (isPkgScValid) {
+                currentSurfacePackage?.surfaceControl?.let { transaction.setCrop(it, cropRect) }
+            }
+            val scView = surfaceView.surfaceControl
+            if (scView != null && scView.isValid) {
+                transaction.setCrop(scView, cropRect)
+            }
+            transaction.apply()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to apply SurfaceControl crop", e)
+        }
     }
 
     /**
-     * Calculates the maximum available width and height based on the guidelines. Calculated
-     * synchronously as it relies on dimensions guaranteed to exist during a layout pass.
+     * Calculates the maximum available width and height based on the guidelines and insets.
+     * Calculated synchronously as it relies on dimensions guaranteed to exist during a layout pass.
      */
-    fun calculateAvailableDimensions(biometricView: View): Pair<Int, Int> {
+    fun calculateAvailableDimensions(
+        biometricView: View,
+        isDelayed: Boolean = false,
+        opPackageName: String? = null,
+    ): Pair<Int, Int> {
         val rotation = biometricView.context.display?.rotation ?: Surface.ROTATION_0
+        val isLandscape =
+            biometricView.context.resources.configuration.orientation ==
+                Configuration.ORIENTATION_LANDSCAPE
+        val maxPanelWidth =
+            biometricView.resources.getDimensionPixelSize(
+                if (isLandscape) {
+                    R.dimen.embedded_biometric_prompt_panel_max_size
+                } else {
+                    R.dimen.biometric_prompt_panel_max_width
+                }
+            )
+        val windowManager = WindowManagerUtils.getWindowManager(biometricView.context)
+        val windowMetrics = windowManager.maximumWindowMetrics
+        val insets = windowMetrics.windowInsets
+        val topInset = insets.getInsets(WindowInsets.Type.statusBars()).top
+        val bottomInset = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+        val containerWidth = biometricView.width.takeIf { it > 0 } ?: windowMetrics.bounds.width()
+        val containerHeight =
+            biometricView.height.takeIf { it > 0 } ?: windowMetrics.bounds.height()
 
-        val topHeaderGuideline =
-            biometricView.findViewById<View>(R.id.topHeaderGuideline)
-                ?: biometricView.findViewById<View>(R.id.topGuideline)
+        val topGuideline = biometricView.findViewById<View>(R.id.topGuideline)
         val topBarrier = biometricView.findViewById<View>(R.id.topBarrier)
-        val leftGuideline = biometricView.findViewById<View>(R.id.leftGuideline)
-        val rightGuideline = biometricView.findViewById<View>(R.id.rightGuideline)
         val midGuideline = biometricView.findViewById<View>(R.id.midGuideline)
-        val panel = biometricView.findViewById<View>(R.id.panel)
+        val buttonBar = biometricView.findViewById<View>(R.id.button_bar)
+        val pxToDp =
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                1f,
+                biometricView.resources.displayMetrics,
+            )
 
         var maxWidth = -1
         var maxHeight = -1
 
-        if (midGuideline != null) {
+        val isTwoPane =
+            midGuideline != null &&
+                (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270)
+        if (isTwoPane) {
+            maxHeight = containerHeight
+            val actualButtonBarWidth = getButtonBarWidth(buttonBar, pxToDp, isDelayed)
+            val rightGuideline = biometricView.findViewById<View>(R.id.rightGuideline)
+            val leftGuideline = biometricView.findViewById<View>(R.id.leftGuideline)
+            val resumeButtonPadding = (RESUME_BUTTON_SIDE_PADDING_DP * pxToDp).toInt()
+            val mid =
+                if (isDelayed) {
+                    if (rotation == Surface.ROTATION_90) {
+                        val right = rightGuideline?.left?.takeIf { it > 0 } ?: containerWidth
+                        (right - resumeButtonPadding - actualButtonBarWidth).coerceAtLeast(0)
+                    } else {
+                        val left = leftGuideline?.left?.takeIf { it > 0 } ?: 0
+                        (left + resumeButtonPadding + actualButtonBarWidth).coerceAtLeast(0)
+                    }
+                } else {
+                    midGuideline?.left?.takeIf { it > 0 } ?: (containerWidth / 2)
+                }
             when (rotation) {
                 Surface.ROTATION_90 -> { // PromptPosition.Right, surface_view is in left column
-                    if (leftGuideline != null) {
-                        maxWidth = midGuideline.left - leftGuideline.left
-                        maxHeight = biometricView.height
-                    }
+                    val panelWidth = (containerWidth - mid).coerceAtLeast(0)
+                    val maxAllowedSurfaceWidth = (maxPanelWidth - panelWidth).coerceAtLeast(0)
+                    maxWidth = minOf(mid, maxAllowedSurfaceWidth)
                 }
                 Surface.ROTATION_270 -> { // PromptPosition.Left, surface_view is in right column
-                    if (rightGuideline != null) {
-                        maxWidth = rightGuideline.left - midGuideline.left
-                        maxHeight = biometricView.height
-                    }
+                    val panelWidth = mid.coerceAtLeast(0)
+                    val maxAllowedSurfaceWidth = (maxPanelWidth - panelWidth).coerceAtLeast(0)
+                    maxWidth = minOf(containerWidth - mid, maxAllowedSurfaceWidth)
                 }
             }
         }
 
         if (maxWidth == -1 || maxHeight == -1) {
-            if (topBarrier != null && topHeaderGuideline != null) {
-                maxHeight = topBarrier.top - topHeaderGuideline.top
-                val maxPanelWidth =
+            val isDesktop =
+                biometricView.context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+            if (isDesktop) {
+                val maxPanelSize =
                     biometricView.resources.getDimensionPixelSize(
-                        R.dimen.biometric_prompt_panel_max_width
+                        R.dimen.embedded_biometric_prompt_panel_max_size
                     )
-                val availableWidth =
-                    if (
-                        leftGuideline != null &&
-                            rightGuideline != null &&
-                            rightGuideline.left > leftGuideline.left
-                    ) {
-                        rightGuideline.left - leftGuideline.left
-                    } else if (panel != null && panel.width > 0) {
-                        panel.width
-                    } else if (biometricView.width > 0) {
-                        biometricView.width
-                    } else {
-                        maxPanelWidth
-                    }
-                maxWidth = minOf(availableWidth, maxPanelWidth)
+                val verticalPaddingPx =
+                    biometricView.resources.getDimensionPixelSize(
+                        R.dimen.biometric_prompt_center_vertical_padding
+                    )
+                val windowBounds =
+                    getDesktopLaunchingWindowBounds(biometricView.context, opPackageName)
+                val targetWindowWidth = windowBounds?.width()?.takeIf { it > 0 } ?: containerWidth
+                val targetWindowHeight =
+                    windowBounds?.height()?.takeIf { it > 0 } ?: containerHeight
+
+                val promptViewsHeight =
+                    getDesktopPromptViewsHeight(biometricView, pxToDp, isDelayed)
+                val horizontalPaddingPx = (DESKTOP_WINDOW_HORIZONTAL_PADDING_DP * pxToDp).toInt()
+                val maxAllowedPanelWidth =
+                    minOf(targetWindowWidth - (horizontalPaddingPx * 2), maxPanelSize)
+                        .coerceAtLeast(0)
+                val maxAllowedPanelHeight =
+                    minOf(targetWindowHeight - (verticalPaddingPx * 2), maxPanelSize)
+                        .coerceAtLeast(0)
+
+                maxWidth = maxAllowedPanelWidth
+                maxHeight = (maxAllowedPanelHeight - promptViewsHeight).coerceAtLeast(0)
+                return Pair(maxWidth, maxHeight)
             }
+
+            val maxPanelHeight =
+                biometricView.resources.getDimensionPixelSize(
+                    R.dimen.embedded_biometric_prompt_panel_max_size
+                )
+            val buttonBar = biometricView.findViewById<View>(R.id.button_bar)
+            val buttonBarHeight =
+                buttonBar?.height?.takeIf { it > 0 }
+                    ?: (FALLBACK_BUTTON_BAR_HEIGHT_DP * pxToDp).toInt()
+            val isLargeScreen =
+                biometricView.context.resources.configuration.smallestScreenWidthDp >= 600
+            val defaultPromptHeight =
+                if (isLargeScreen) {
+                    (DEFAULT_LARGE_SCREEN_PROMPT_HEIGHT_DP * pxToDp).toInt()
+                } else {
+                    (DEFAULT_PROMPT_HEIGHT_DP * pxToDp).toInt()
+                }
+
+            val topBound =
+                if (isLargeScreen) {
+                    topGuideline?.top?.takeIf { it > 0 } ?: topInset
+                } else {
+                    topInset
+                }
+
+            val bottomGuideline = biometricView.findViewById<View>(R.id.bottomGuideline)
+            val restingButtonBarTop =
+                (bottomGuideline?.top?.takeIf { it > 0 } ?: (containerHeight - bottomInset)) -
+                    buttonBarHeight
+
+            if (isDelayed) {
+                val availableHeight =
+                    if (isLargeScreen) {
+                        (restingButtonBarTop - topBound).coerceAtLeast(0)
+                    } else if (buttonBar != null && buttonBar.top > 0) {
+                        (buttonBar.top - topBound).coerceAtLeast(0)
+                    } else {
+                        (containerHeight - topInset - bottomInset - buttonBarHeight).coerceAtLeast(
+                            0
+                        )
+                    }
+                maxHeight =
+                    if (isLargeScreen) {
+                        availableHeight
+                    } else {
+                        minOf(availableHeight, maxPanelHeight).coerceAtLeast(0)
+                    }
+            } else {
+                val promptTop =
+                    listOfNotNull(
+                            biometricView
+                                .findViewById<View>(R.id.biometric_icon)
+                                ?.takeIf { it.top > 0 && it.isVisible }
+                                ?.top,
+                            biometricView
+                                .findViewById<View>(R.id.indicator)
+                                ?.takeIf { it.top > 0 && it.isVisible }
+                                ?.top,
+                            biometricView
+                                .findViewById<View>(R.id.scrollBarrier)
+                                ?.takeIf { it.top > 0 && it.isVisible }
+                                ?.top,
+                            topBarrier?.takeIf { it.top > 0 }?.top,
+                        )
+                        .minOrNull()
+
+                val availableHeight =
+                    if (promptTop != null && promptTop > topBound) {
+                        (promptTop - topBound).coerceAtLeast(0)
+                    } else {
+                        val top = if (isLargeScreen) topBound else topInset
+                        (containerHeight - top - bottomInset - defaultPromptHeight).coerceAtLeast(0)
+                    }
+                maxHeight =
+                    if (isLargeScreen) {
+                        availableHeight
+                    } else {
+                        minOf(availableHeight, maxPanelHeight).coerceAtLeast(0)
+                    }
+            }
+            val panel = biometricView.findViewById<View>(R.id.panel)
+            val leftGuideline = biometricView.findViewById<View>(R.id.leftGuideline)
+            val rightGuideline = biometricView.findViewById<View>(R.id.rightGuideline)
+            val availableWidth =
+                if (
+                    leftGuideline != null &&
+                        rightGuideline != null &&
+                        rightGuideline.left > leftGuideline.left
+                ) {
+                    rightGuideline.left - leftGuideline.left
+                } else if (panel != null && panel.width > 0) {
+                    panel.width
+                } else if (biometricView.width > 0) {
+                    biometricView.width
+                } else {
+                    maxPanelWidth
+                }
+            maxWidth = minOf(availableWidth, maxPanelWidth).coerceAtLeast(0)
         }
         return Pair(maxWidth.coerceAtLeast(0), maxHeight.coerceAtLeast(0))
     }
@@ -544,4 +1014,5 @@ private data class EmbeddedLayoutInfo(
     val currentView: BiometricPromptView,
     val layoutParams: Pair<Int, Int>,
     val surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+    val isDelayed: Boolean,
 )

@@ -148,6 +148,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
     // TODO(b/197265902): merge into state
     private boolean mCancelled;
     private boolean mDelayedAuthResumed = false;
+    private boolean mIsAuthenticationDelayed = false;
+    private boolean mStartFingerprintNow = false;
+    private boolean mFaceErrorOccurred = false;
     private int mAuthenticatedSensorId = -1;
     // For explicit confirmation, do not send to keystore until the user has confirmed
     // the authentication.
@@ -253,6 +256,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
         mDebugEnabled = debugEnabled;
         mFingerprintSensorProperties = fingerprintSensorProperties;
         mCancelled = false;
+        mIsAuthenticationDelayed = mPromptInfo.isDelayedAuthEnabled();
         mBiometricFrameworkStatsLogger = logger;
         mOperationContext = new OperationContextExt(true /* isBP */,
                 preAuthInfo.getIsMandatoryBiometricsAuthentication() /* isMandatoryBiometrics */);
@@ -434,7 +438,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
                 }
             } else {
                 // The UI was already showing :)
-                startAllPreparedFingerprintSensors();
+                if (mStartFingerprintNow) {
+                    startAllPreparedFingerprintSensors();
+                }
                 mState = STATE_AUTH_STARTED_UI_SHOWING;
             }
         } else {
@@ -442,10 +448,49 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
     }
 
+    private boolean isCoex() {
+        boolean hasFace = false;
+        boolean hasFingerprint = false;
+        for (BiometricSensor sensor : mPreAuthInfo.eligibleSensors) {
+            if ((sensor.modality & TYPE_FACE) != 0) {
+                hasFace = true;
+            }
+            if ((sensor.modality & TYPE_FINGERPRINT) != 0) {
+                hasFingerprint = true;
+            }
+        }
+        return hasFace && hasFingerprint;
+    }
+
+    private boolean isFaceOnly() {
+        boolean hasFace = false;
+        boolean hasFingerprint = false;
+        for (BiometricSensor sensor : mPreAuthInfo.eligibleSensors) {
+            if (sensor.modality == TYPE_FACE) {
+                hasFace = true;
+            }
+            if (sensor.modality == TYPE_FINGERPRINT) {
+                hasFingerprint = true;
+            }
+        }
+        return hasFace && !hasFingerprint;
+    }
+
     private boolean isConfirmationRequired(BiometricSensor sensor) {
         return sensor.confirmationSupported()
                 && (sensor.confirmationAlwaysRequired(mUserId)
-                || mPreAuthInfo.confirmationRequested);
+                || mPreAuthInfo.confirmationRequested
+                || (isCoex() && mStartFingerprintNow)
+                || (isFaceOnly() && mFaceErrorOccurred));
+    }
+
+    private boolean isConfirmationRequired(int sensorId) {
+        for (BiometricSensor sensor : mPreAuthInfo.eligibleSensors) {
+            if (sensor.id == sensorId) {
+                return isConfirmationRequired(sensor);
+            }
+        }
+        return false;
     }
 
     private boolean isConfirmationRequiredByAnyEligibleSensor() {
@@ -466,7 +511,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
     }
 
     private void startAllPreparedSensors(Function<BiometricSensor, Boolean> filter) {
-        if (embeddedBpApi() && mPromptInfo.isDelayedAuthEnabled() && !mDelayedAuthResumed) {
+        if (embeddedBpApi() && mPromptInfo.isEmbeddedPrompt()
+                && mIsAuthenticationDelayed
+                && !mDelayedAuthResumed) {
             Slog.d(TAG, "startAllPreparedSensors: Bypassing sensor start because "
                     + "authentication is delayed.");
             return;
@@ -551,6 +598,11 @@ public final class AuthSession implements IBinder.DeathRecipient {
         mVendorCodeEscrow = vendorCode;
 
         @Modality final int modality = sensorIdToModality(sensorId);
+        if (modality == TYPE_FACE
+                && error != BiometricConstants.BIOMETRIC_ERROR_CANCELED
+                && error != BiometricConstants.BIOMETRIC_ERROR_USER_CANCELED) {
+            mFaceErrorOccurred = true;
+        }
 
         switch (mState) {
             case STATE_AUTH_CALLED: {
@@ -689,11 +741,15 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return;
         }
 
-        if (mState != STATE_AUTH_PENDING_CONFIRM) {
+        final boolean isEmbeddedPaused = embeddedBpApi() && mPromptInfo.isEmbeddedPrompt()
+                && (mIsAuthenticationDelayed || mState == STATE_AUTH_PAUSED_RESUMING);
+
+        if (mState != STATE_AUTH_PENDING_CONFIRM && !isEmbeddedPaused) {
             mState = STATE_AUTH_STARTED_UI_SHOWING;
         }
 
-        if (startFingerprintNow) {
+        mStartFingerprintNow = startFingerprintNow;
+        if (startFingerprintNow && !isEmbeddedPaused) {
             startAllPreparedFingerprintSensors();
         } else {
             Slog.d(TAG, "delaying fingerprint sensor start");
@@ -713,6 +769,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
             Slog.w(TAG, "onStartFingerprint, started from unexpected state: " + mState);
         }
 
+        mStartFingerprintNow = true;
+        mState = STATE_AUTH_STARTED_UI_SHOWING;
         startAllPreparedFingerprintSensors();
     }
 
@@ -721,6 +779,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
             Slog.d(TAG, "onTryAgainPressed after successful auth");
             return;
         }
+
+        mFaceErrorOccurred = true;
 
         if (mState != STATE_AUTH_PAUSED) {
             Slog.w(TAG, "onTryAgainPressed, state: " + mState);
@@ -739,17 +799,30 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return;
         }
 
-        if (mState != STATE_AUTH_STARTED && mState != STATE_AUTH_STARTED_UI_SHOWING) {
-            Slog.w(TAG, "onPauseAuthentication, state: " + mState);
-            return;
+        if (mState != STATE_AUTH_STARTED && mState != STATE_AUTH_STARTED_UI_SHOWING
+                && mState != STATE_AUTH_CALLED) {
+            if (!(embeddedBpApi() && mPromptInfo.isEmbeddedPrompt()
+                    && (mState == STATE_AUTH_PAUSED || mState == STATE_AUTH_PENDING_CONFIRM))) {
+                Slog.w(TAG, "onPauseAuthentication, state: " + mState);
+                return;
+            }
         }
 
         mState = STATE_AUTH_PAUSED;
+        mDelayedAuthResumed = false;
+        mIsAuthenticationDelayed = true;
+        mAuthenticatedSensorId = -1;
+        mTokenEscrow = null;
+        mAuthenticatedTimeMs = 0;
         cancelAllSensors();
     }
 
-    private void resumeAuthenticationInternal(boolean isFromSystemUi) {
+    private void resumeAuthenticationInternal() {
         mDelayedAuthResumed = true;
+        mIsAuthenticationDelayed = false;
+        mAuthenticatedSensorId = -1;
+        mTokenEscrow = null;
+        mAuthenticatedTimeMs = 0;
 
         boolean needsPrepare = false;
         for (BiometricSensor sensor : mPreAuthInfo.eligibleSensors) {
@@ -768,7 +841,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
             }
         } else {
             startAllPreparedSensorsExceptFingerprint();
-            startAllPreparedFingerprintSensors();
+            if (mStartFingerprintNow) {
+                startAllPreparedFingerprintSensors();
+            }
             mState = STATE_AUTH_STARTED_UI_SHOWING;
         }
 
@@ -776,12 +851,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
         setIsAuthenticationDelayed(false);
 
         try {
-            if (isFromSystemUi) {
-                onSystemEvent(BiometricConstants.BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED);
-            } else {
-                mBiometricSysui.resumeAuthentication(mRequestId);
-                onSystemEvent(BiometricConstants.BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED);
-            }
+            mBiometricSysui.resumeAuthentication(mRequestId);
+            onSystemEvent(BiometricConstants.BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException: " + e);
         }
@@ -793,10 +864,11 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return;
         }
 
-        if (embeddedBpApi() && (mPromptInfo.isDelayedAuthEnabled()|| mState == STATE_AUTH_PAUSED)
+        if (embeddedBpApi() && mPromptInfo.isEmbeddedPrompt()
+                && mIsAuthenticationDelayed
                 && !mDelayedAuthResumed) {
             Slog.d(TAG, "Resuming delayed/paused authentication.");
-            resumeAuthenticationInternal(true /* isFromSystemUi */);
+            resumeAuthenticationInternal();
             return;
         }
 
@@ -807,6 +879,9 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
 
         try {
+            mAuthenticatedSensorId = -1;
+            mTokenEscrow = null;
+            mAuthenticatedTimeMs = 0;
             setSensorsToStateWaitingForCookie(true /* isTryAgain */);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException: " + e);
@@ -816,6 +891,10 @@ public final class AuthSession implements IBinder.DeathRecipient {
     void onAuthenticationSucceeded(int sensorId, boolean strong, byte[] token) {
         if (hasAuthenticatedAndConfirmed()) {
             Slog.d(TAG, "onAuthenticationSucceeded after successful auth");
+            return;
+        }
+        if (mState == STATE_AUTH_PAUSED) {
+            Slog.d(TAG, "onAuthenticationSucceeded in STATE_AUTH_PAUSED, ignoring");
             return;
         }
 
@@ -833,7 +912,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
             // the implicit/explicit state and will react accordingly.
             mBiometricSysui.onBiometricAuthenticated(sensorIdToModality(sensorId));
 
-            final boolean requireConfirmation = isConfirmationRequiredByAnyEligibleSensor();
+            final boolean requireConfirmation = isConfirmationRequired(sensorId);
 
             if (!requireConfirmation) {
                 mState = STATE_AUTHENTICATED_PENDING_SYSUI;
@@ -858,6 +937,14 @@ public final class AuthSession implements IBinder.DeathRecipient {
         if (hasAuthenticatedAndConfirmed()) {
             Slog.d(TAG, "onAuthenticationRejected after successful auth");
             return;
+        }
+        if (mState == STATE_AUTH_PAUSED) {
+            Slog.d(TAG, "onAuthenticationRejected in STATE_AUTH_PAUSED, ignoring");
+            return;
+        }
+
+        if (sensorIdToModality(sensorId) == TYPE_FACE) {
+            mFaceErrorOccurred = true;
         }
 
         try {
@@ -903,6 +990,10 @@ public final class AuthSession implements IBinder.DeathRecipient {
         if (hasAuthenticatedAndConfirmed()) {
             Slog.d(TAG, "onAuthenticationTimedOut after successful auth");
             return;
+        }
+
+        if (sensorIdToModality(sensorId) == TYPE_FACE) {
+            mFaceErrorOccurred = true;
         }
 
         try {
@@ -957,11 +1048,13 @@ public final class AuthSession implements IBinder.DeathRecipient {
         }
     }
 
-    private boolean hasAuthenticated() {
+    @VisibleForTesting
+    boolean hasAuthenticated() {
         return mAuthenticatedSensorId != -1;
     }
 
-    private boolean hasAuthenticatedAndConfirmed() {
+    @VisibleForTesting
+    boolean hasAuthenticatedAndConfirmed() {
         return mAuthenticatedSensorId != -1 && mState == STATE_AUTHENTICATED_PENDING_SYSUI;
     }
 
@@ -1306,6 +1399,10 @@ public final class AuthSession implements IBinder.DeathRecipient {
 
     void setIsAuthenticationDelayed(boolean isDelayed) {
         Slog.d(TAG, "setIsAuthenticationDelayed: " + isDelayed);
+        mIsAuthenticationDelayed = isDelayed;
+        if (!isDelayed) {
+            mDelayedAuthResumed = true;
+        }
         try {
             mBiometricSysui.setIsAuthenticationDelayed(mRequestId, isDelayed);
         } catch (RemoteException e) {
@@ -1315,19 +1412,25 @@ public final class AuthSession implements IBinder.DeathRecipient {
 
     void resumeAuthentication() {
         Slog.d(TAG, "resumeAuthentication");
-        resumeAuthenticationInternal(false /* isFromSystemUi */);
+        resumeAuthenticationInternal();
     }
 
     void pauseAuthentication() {
         Slog.d(TAG, "pauseAuthentication");
-        if (mState == STATE_AUTHENTICATED_PENDING_SYSUI || mState == STATE_AUTH_PENDING_CONFIRM) {
+        final boolean isEmbedded = embeddedBpApi() && mPromptInfo.isEmbeddedPrompt();
+        if (mState == STATE_AUTHENTICATED_PENDING_SYSUI
+                || (!isEmbedded && mState == STATE_AUTH_PENDING_CONFIRM)) {
             Slog.w(TAG, "pauseAuthentication: already authenticated or pending confirm, ignoring");
             return;
         }
 
         try {
             mDelayedAuthResumed = false;
+            mIsAuthenticationDelayed = true;
             mState = STATE_AUTH_PAUSED;
+            mAuthenticatedSensorId = -1;
+            mTokenEscrow = null;
+            mAuthenticatedTimeMs = 0;
             cancelAllSensors();
 
             setIsAuthenticationDelayed(true);

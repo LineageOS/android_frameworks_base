@@ -128,6 +128,8 @@ public class AuthContainerView extends LinearLayout
     private static final int ANIMATION_DURATION_SHOW_MS = 250;
     private static final int ANIMATION_DURATION_AWAY_MS = 350;
     private static final int ANIMATION_DURATION_EMBEDDED_AWAY_MS = 150;
+    private static final long SURFACE_PACKAGE_WAIT_TIMEOUT_MS = 150L;
+    private static final long SURFACE_PACKAGE_WAIT_TIMEOUT_DESKTOP_MS = 500L;
 
     private static final int STATE_UNKNOWN = 0;
     private static final int STATE_ANIMATING_IN = 1;
@@ -533,12 +535,19 @@ public class AuthContainerView extends LinearLayout
      */
     public void pauseAuthentication() {
         mContext.getMainExecutor().execute(() -> {
-            mPromptViewModel.setIsAuthenticationDelayed(true);
-            mSurfaceView.setAlpha(1.0f);
+            mPromptViewModel.pauseAuthentication();
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
                     scrollView.setVisibility(View.GONE);
+                }
+            }
+            if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                final boolean isDesktop = mContext.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_PC);
+                if (isDesktop && mContainerState == STATE_ANIMATING_IN && !mEnterAnimationStarted) {
+                    startEnterAnimation();
                 }
             }
         });
@@ -550,8 +559,8 @@ public class AuthContainerView extends LinearLayout
      */
     public void resumeAuthentication() {
         mContext.getMainExecutor().execute(() -> {
-            mPromptViewModel.setIsAuthenticationDelayed(false);
-            mSurfaceView.setAlpha(1.0f);
+            mPromptViewModel.resumeAuthentication();
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
@@ -568,7 +577,7 @@ public class AuthContainerView extends LinearLayout
     public void setIsAuthenticationDelayed(boolean isDelayed) {
         mContext.getMainExecutor().execute(() -> {
             mPromptViewModel.setIsAuthenticationDelayed(isDelayed);
-            mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && isDelayed && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
@@ -613,7 +622,7 @@ public class AuthContainerView extends LinearLayout
             // Reserve layout bounds for the SurfaceView, but keep invisible until the
             // SurfacePackage arrives
             mSurfaceView.setVisibility(View.INVISIBLE);
-            mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setAlpha(0f);
             EmbeddedSurfaceViewBinder.bind(
                     mLayout,
                     mSurfaceView,
@@ -656,11 +665,16 @@ public class AuthContainerView extends LinearLayout
             if (embeddedBpApi() && isEmbedded) {
                 // Wait for onSurfacePackageAvailable before starting entrance animation,
                 // or fallback after a timeout if the package is not available.
+                final boolean isDesktop = mContext.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_PC);
+                final long timeout = isDesktop
+                        ? SURFACE_PACKAGE_WAIT_TIMEOUT_DESKTOP_MS
+                        : SURFACE_PACKAGE_WAIT_TIMEOUT_MS;
                 postDelayed(() -> {
                     if (mContainerState == STATE_ANIMATING_IN && !mEnterAnimationStarted) {
                         startEnterAnimation();
                     }
-                }, 150);
+                }, timeout);
             } else {
                 startEnterAnimation();
             }
@@ -931,8 +945,11 @@ public class AuthContainerView extends LinearLayout
             final ViewPropertyAnimator animator = animate().alpha(0f);
             final boolean isLandscape = mContext.getResources().getConfiguration().orientation
                     == Configuration.ORIENTATION_LANDSCAPE;
+            final boolean isLargeScreen = mContext.getResources().getConfiguration()
+                    .smallestScreenWidthDp >= 600;
+            final boolean isTwoPaneLandscape = !isLargeScreen && isLandscape;
             if (embeddedBpApi() && isEmbeddedPrompt && nextTranslationOffset != -1) {
-                if (isLandscape) {
+                if (isTwoPaneLandscape) {
                     float promptWidth = mSurfaceView.getWidth();
                     if (promptWidth > nextTranslationOffset) {
                         int screenWidthPx = mContext.getResources().getDisplayMetrics().widthPixels;

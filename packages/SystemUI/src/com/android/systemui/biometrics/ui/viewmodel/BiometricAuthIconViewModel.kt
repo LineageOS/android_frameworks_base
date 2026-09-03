@@ -24,24 +24,24 @@ import android.content.res.Resources.NotFoundException
 import android.graphics.Rect
 import android.security.Flags.secureLockDevice
 import android.util.RotationUtils
+import android.view.Surface
 import androidx.compose.runtime.getValue
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.PeripheralFingerprintSensorLocation
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.PromptIconState
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.shared.model.DisplayRotation
+import com.android.systemui.display.shared.model.toDisplayRotation
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiometricAuthContentViewModel
-import com.android.systemui.util.kotlin.Quad
-import com.android.systemui.util.kotlin.Quint
-import com.android.systemui.util.kotlin.Sextuple
-import com.android.systemui.util.kotlin.Septuple
 import com.android.systemui.util.kotlin.Octuple
+import com.android.systemui.util.kotlin.Quad
+import com.android.systemui.util.kotlin.Septuple
 import com.android.systemui.util.kotlin.combine
 import com.android.systemui.util.kotlin.sample
 import dagger.assisted.Assisted
@@ -59,7 +59,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 
 /** Base ViewModel class for modeling UI of icon in biometric authentication dialogs. */
 class BiometricAuthIconViewModel
@@ -172,10 +171,9 @@ constructor(
             ?: secureLockDeviceViewModel?.isAuthenticated
             ?: emptyFlow()
 
-    private val isPendingConfirmation: Flow<Boolean> =
-        isAuthenticated.map { authState ->
-            authState.isAuthenticated && authState.needsUserConfirmation
-        }
+    private val isPendingConfirmation: Flow<Boolean> = isAuthenticated.map { authState ->
+        authState.isAuthenticated && authState.needsUserConfirmation
+    }
     /** If the auth is pending confirmation. */
     val isPendingConfirmationState: Boolean by
         isPendingConfirmation.hydratedStateOf(
@@ -183,161 +181,167 @@ constructor(
             initialValue = false,
         )
 
+    private val currentRotationOverride = MutableStateFlow<DisplayRotation?>(null)
+
+    private val currentRotation: Flow<DisplayRotation> =
+        combine(displayStateInteractor.currentRotation, currentRotationOverride) {
+                repoRotation,
+                overrideRotation ->
+                overrideRotation ?: repoRotation
+            }
+            .distinctUntilChanged()
+
     /** Current biometric icon asset. */
-    val iconAsset: Flow<Int> =
-        activeBiometricAuthType.flatMapLatest { modalities ->
-            when (modalities) {
-                BiometricAuthModalities.Sfps ->
-                    combine(
-                            displayStateInteractor.currentRotation,
-                            displayStateInteractor.isInRearDisplayMode,
-                            isAuthenticated,
-                            isAuthenticating,
-                            showingError,
-                            fingerprintPropertyInteractor.isPeripheralFps,
-                            fingerprintPropertyInteractor.peripheralSensorLocation,
-                            ::Septuple,
-                        )
-                        .sample(previousIconWasError) {
-                            (
-                                rotation: DisplayRotation,
-                                isInRearDisplayMode: Boolean,
-                                authState: PromptAuthState,
-                                isAuthenticating: Boolean,
-                                showingError: Boolean,
-                                isPeripheralFps: Boolean,
-                                location: PeripheralFingerprintSensorLocation),
-                            previousIconWasError: Boolean ->
-                            getSfpsIconViewAsset(
-                                previousIconWasError,
-                                rotation,
-                                isInRearDisplayMode,
-                                authState.isAuthenticated,
-                                isAuthenticating,
-                                showingError,
-                                isPeripheralFps,
-                                location,
-                            )
-                        }
-                BiometricAuthModalities.NonSfps ->
-                    combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
-                        previousIconWasError
-                    ) {
+    val iconAsset: Flow<Int> = activeBiometricAuthType.flatMapLatest { modalities ->
+        when (modalities) {
+            BiometricAuthModalities.Sfps ->
+                combine(
+                        currentRotation,
+                        displayStateInteractor.isInRearDisplayMode,
+                        isAuthenticated,
+                        isAuthenticating,
+                        showingError,
+                        fingerprintPropertyInteractor.isPeripheralFps,
+                        fingerprintPropertyInteractor.peripheralSensorLocation,
+                        ::Septuple,
+                    )
+                    .sample(previousIconWasError) {
                         (
+                            rotation: DisplayRotation,
+                            isInRearDisplayMode: Boolean,
                             authState: PromptAuthState,
                             isAuthenticating: Boolean,
-                            showingError: Boolean),
+                            showingError: Boolean,
+                            isPeripheralFps: Boolean,
+                            location: PeripheralFingerprintSensorLocation),
                         previousIconWasError: Boolean ->
-                        getFingerprintIconViewAsset(
+                        getSfpsIconViewAsset(
                             previousIconWasError,
+                            rotation,
+                            isInRearDisplayMode,
                             authState.isAuthenticated,
                             isAuthenticating,
                             showingError,
+                            isPeripheralFps,
+                            location,
                         )
                     }
-                BiometricAuthModalities.Face ->
-                    combine(
-                            isAuthenticated.distinctUntilChanged(),
-                            isAuthenticating.distinctUntilChanged(),
-                            isPendingConfirmation.distinctUntilChanged(),
-                            showingError.distinctUntilChanged(),
-                            ::Quad,
-                        )
-                        .sample(previousIconWasError) {
-                            (
-                                authState: PromptAuthState,
-                                isAuthenticating: Boolean,
-                                isPendingConfirmation: Boolean,
-                                showingError: Boolean),
-                            previousIconWasError: Boolean ->
-                            getFaceIconViewAsset(
-                                previousIconWasError,
-                                authState,
-                                isAuthenticating,
-                                isPendingConfirmation,
-                                showingError,
-                            )
-                        }
-                BiometricAuthModalities.NonSfpsCoex ->
-                    combine(
-                            isAuthenticated,
+            BiometricAuthModalities.NonSfps ->
+                combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
+                    previousIconWasError
+                ) {
+                    (authState: PromptAuthState, isAuthenticating: Boolean, showingError: Boolean),
+                    previousIconWasError: Boolean ->
+                    getFingerprintIconViewAsset(
+                        previousIconWasError,
+                        authState.isAuthenticated,
+                        isAuthenticating,
+                        showingError,
+                    )
+                }
+            BiometricAuthModalities.Face ->
+                combine(
+                        isAuthenticated.distinctUntilChanged(),
+                        isAuthenticating.distinctUntilChanged(),
+                        isPendingConfirmation.distinctUntilChanged(),
+                        showingError.distinctUntilChanged(),
+                        ::Quad,
+                    )
+                    .sample(previousIconWasError) {
+                        (
+                            authState: PromptAuthState,
+                            isAuthenticating: Boolean,
+                            isPendingConfirmation: Boolean,
+                            showingError: Boolean),
+                        previousIconWasError: Boolean ->
+                        getFaceIconViewAsset(
+                            previousIconWasError,
+                            authState,
                             isAuthenticating,
                             isPendingConfirmation,
                             showingError,
-                            ::Quad,
                         )
-                        .sample(previousIconWasError) {
-                            (
-                                authState: PromptAuthState,
-                                isAuthenticating: Boolean,
-                                isPendingConfirmation: Boolean,
-                                showingError: Boolean),
-                            previousIconWasError: Boolean ->
-                            getCoexIconViewAsset(
-                                previousIconWasError,
-                                authState,
-                                isAuthenticating,
-                                isPendingConfirmation,
-                                showingError,
-                            )
-                        }
-                BiometricAuthModalities.SfpsCoex ->
-                    combine(
-                            displayStateInteractor.currentRotation,
-                            displayStateInteractor.isInRearDisplayMode,
-                            isAuthenticated,
+                    }
+            BiometricAuthModalities.NonSfpsCoex ->
+                combine(
+                        isAuthenticated,
+                        isAuthenticating,
+                        isPendingConfirmation,
+                        showingError,
+                        ::Quad,
+                    )
+                    .sample(previousIconWasError) {
+                        (
+                            authState: PromptAuthState,
+                            isAuthenticating: Boolean,
+                            isPendingConfirmation: Boolean,
+                            showingError: Boolean),
+                        previousIconWasError: Boolean ->
+                        getCoexIconViewAsset(
+                            previousIconWasError,
+                            authState,
                             isAuthenticating,
                             isPendingConfirmation,
                             showingError,
-                            fingerprintPropertyInteractor.isPeripheralFps,
-                            fingerprintPropertyInteractor.peripheralSensorLocation,
-                            ::Octuple,
                         )
-                        .sample(previousIconWasError) {
-                            (
-                                rotation: DisplayRotation,
-                                isInRearDisplayMode: Boolean,
-                                authState: PromptAuthState,
-                                isAuthenticating: Boolean,
-                                isPendingConfirmation: Boolean,
-                                showingError: Boolean,
-                                isPeripheralFps: Boolean,
-                                location: PeripheralFingerprintSensorLocation),
-                            previousIconWasError: Boolean ->
-                            getCoexSfpsIconViewAsset(
-                                previousIconWasError,
-                                rotation,
-                                isInRearDisplayMode,
-                                authState,
-                                isAuthenticating,
-                                isPendingConfirmation,
-                                showingError,
-                                isPeripheralFps,
-                                location,
-                            )
-                        }
-                BiometricAuthModalities.StandaloneFps ->
-                    combine(
-                            fingerprintPropertyInteractor.peripheralSensorLocation,
-                            isAuthenticated,
+                    }
+            BiometricAuthModalities.SfpsCoex ->
+                combine(
+                        currentRotation,
+                        displayStateInteractor.isInRearDisplayMode,
+                        isAuthenticated,
+                        isAuthenticating,
+                        isPendingConfirmation,
+                        showingError,
+                        fingerprintPropertyInteractor.isPeripheralFps,
+                        fingerprintPropertyInteractor.peripheralSensorLocation,
+                        ::Octuple,
+                    )
+                    .sample(previousIconWasError) {
+                        (
+                            rotation: DisplayRotation,
+                            isInRearDisplayMode: Boolean,
+                            authState: PromptAuthState,
+                            isAuthenticating: Boolean,
+                            isPendingConfirmation: Boolean,
+                            showingError: Boolean,
+                            isPeripheralFps: Boolean,
+                            location: PeripheralFingerprintSensorLocation),
+                        previousIconWasError: Boolean ->
+                        getCoexSfpsIconViewAsset(
+                            previousIconWasError,
+                            rotation,
+                            isInRearDisplayMode,
+                            authState,
+                            isAuthenticating,
+                            isPendingConfirmation,
                             showingError,
-                            ::Triple,
+                            isPeripheralFps,
+                            location,
                         )
-                        .sample(previousIconWasError) {
-                            (
-                                location: PeripheralFingerprintSensorLocation,
-                                authState: PromptAuthState,
-                                showingError: Boolean),
-                            previousIconWasError: Boolean ->
-                            getPeripheralFpsIconViewAsset(
-                                authState.isAuthenticated,
-                                showingError,
-                                location,
-                            )
-                        }
-                else -> flowOf(-1)
-            }
+                    }
+            BiometricAuthModalities.StandaloneFps ->
+                combine(
+                        fingerprintPropertyInteractor.peripheralSensorLocation,
+                        isAuthenticated,
+                        showingError,
+                        ::Triple,
+                    )
+                    .sample(previousIconWasError) {
+                        (
+                            location: PeripheralFingerprintSensorLocation,
+                            authState: PromptAuthState,
+                            showingError: Boolean),
+                        previousIconWasError: Boolean ->
+                        getPeripheralFpsIconViewAsset(
+                            authState.isAuthenticated,
+                            showingError,
+                            location,
+                        )
+                    }
+            else -> flowOf(-1)
         }
+    }
 
     /** Layout params for fingerprint iconView */
     private val fingerprintIconWidth: Int =
@@ -409,44 +413,43 @@ constructor(
         iconSize.hydratedStateOf(traceName = "iconSize", initialValue = Pair(0, 0))
 
     /** Content description for iconView */
-    val contentDescriptionId: Flow<Int> =
-        activeBiometricAuthType.flatMapLatest { modalities ->
-            when (modalities) {
-                BiometricAuthModalities.Sfps,
-                BiometricAuthModalities.SfpsCoex,
-                BiometricAuthModalities.NonSfps,
-                BiometricAuthModalities.NonSfpsCoex,
-                BiometricAuthModalities.StandaloneFps ->
-                    combine(
+    val contentDescriptionId: Flow<Int> = activeBiometricAuthType.flatMapLatest { modalities ->
+        when (modalities) {
+            BiometricAuthModalities.Sfps,
+            BiometricAuthModalities.SfpsCoex,
+            BiometricAuthModalities.NonSfps,
+            BiometricAuthModalities.NonSfpsCoex,
+            BiometricAuthModalities.StandaloneFps ->
+                combine(
+                    hasSfps,
+                    isAuthenticated,
+                    isAuthenticating,
+                    isPendingConfirmation,
+                    showingError,
+                ) {
+                    hasSfps: Boolean,
+                    authState: PromptAuthState,
+                    isAuthenticating: Boolean,
+                    isPendingConfirmation: Boolean,
+                    showingError: Boolean ->
+                    getFingerprintIconContentDescriptionId(
                         hasSfps,
-                        isAuthenticated,
+                        authState.isAuthenticated,
                         isAuthenticating,
                         isPendingConfirmation,
                         showingError,
-                    ) {
-                        hasSfps: Boolean,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        isPendingConfirmation: Boolean,
-                        showingError: Boolean ->
-                        getFingerprintIconContentDescriptionId(
-                            hasSfps,
-                            authState.isAuthenticated,
-                            isAuthenticating,
-                            isPendingConfirmation,
-                            showingError,
-                        )
-                    }
-                BiometricAuthModalities.Face ->
-                    combine(isAuthenticated, isAuthenticating, showingError) {
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        showingError: Boolean ->
-                        getFaceIconContentDescriptionId(authState, isAuthenticating, showingError)
-                    }
-                else -> emptyFlow()
-            }
+                    )
+                }
+            BiometricAuthModalities.Face ->
+                combine(isAuthenticated, isAuthenticating, showingError) {
+                    authState: PromptAuthState,
+                    isAuthenticating: Boolean,
+                    showingError: Boolean ->
+                    getFaceIconContentDescriptionId(authState, isAuthenticating, showingError)
+                }
+            else -> emptyFlow()
         }
+    }
 
     /** Content description for iconView */
     val contentDescription: Flow<String> =
@@ -459,90 +462,80 @@ constructor(
         }
 
     /** Whether the current iconView asset animation should be playing. */
-    val shouldAnimateIconView: Flow<Boolean> =
-        activeBiometricAuthType.flatMapLatest { modalities ->
-            when (modalities) {
-                BiometricAuthModalities.Sfps,
-                BiometricAuthModalities.SfpsCoex,
-                BiometricAuthModalities.StandaloneFps -> flowOf(true)
-                BiometricAuthModalities.NonSfps ->
-                    combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
-                        previousIconWasError
-                    ) {
+    val shouldAnimateIconView: Flow<Boolean> = activeBiometricAuthType.flatMapLatest { modalities ->
+        when (modalities) {
+            BiometricAuthModalities.Sfps,
+            BiometricAuthModalities.SfpsCoex,
+            BiometricAuthModalities.StandaloneFps -> flowOf(true)
+            BiometricAuthModalities.NonSfps ->
+                combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
+                    previousIconWasError
+                ) {
+                    (authState: PromptAuthState, isAuthenticating: Boolean, showingError: Boolean),
+                    previousIconWasError: Boolean ->
+                    shouldAnimateFingerprintIconView(
+                        previousIconWasError,
+                        authState.isAuthenticated,
+                        isAuthenticating,
+                        showingError,
+                    )
+                }
+            BiometricAuthModalities.Face ->
+                combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
+                    previousIconWasError
+                ) {
+                    (authState: PromptAuthState, isAuthenticating: Boolean, showingError: Boolean),
+                    previousIconWasError: Boolean ->
+                    shouldAnimateFaceIconView(
+                        previousIconWasError,
+                        authState.isAuthenticated,
+                        isAuthenticating,
+                        showingError,
+                    )
+                }
+            BiometricAuthModalities.NonSfpsCoex ->
+                combine(
+                        isAuthenticated,
+                        isAuthenticating,
+                        isPendingConfirmation,
+                        showingError,
+                        ::Quad,
+                    )
+                    .sample(previousIconWasError) {
                         (
                             authState: PromptAuthState,
                             isAuthenticating: Boolean,
+                            isPendingConfirmation: Boolean,
                             showingError: Boolean),
                         previousIconWasError: Boolean ->
-                        shouldAnimateFingerprintIconView(
+                        shouldAnimateCoexIconView(
                             previousIconWasError,
                             authState.isAuthenticated,
-                            isAuthenticating,
-                            showingError,
-                        )
-                    }
-                BiometricAuthModalities.Face ->
-                    combine(isAuthenticated, isAuthenticating, showingError, ::Triple).sample(
-                        previousIconWasError
-                    ) {
-                        (
-                            authState: PromptAuthState,
-                            isAuthenticating: Boolean,
-                            showingError: Boolean),
-                        previousIconWasError: Boolean ->
-                        shouldAnimateFaceIconView(
-                            previousIconWasError,
-                            authState.isAuthenticated,
-                            isAuthenticating,
-                            showingError,
-                        )
-                    }
-                BiometricAuthModalities.NonSfpsCoex ->
-                    combine(
-                            isAuthenticated,
                             isAuthenticating,
                             isPendingConfirmation,
                             showingError,
-                            ::Quad,
                         )
-                        .sample(previousIconWasError) {
-                            (
-                                authState: PromptAuthState,
-                                isAuthenticating: Boolean,
-                                isPendingConfirmation: Boolean,
-                                showingError: Boolean),
-                            previousIconWasError: Boolean ->
-                            shouldAnimateCoexIconView(
-                                previousIconWasError,
-                                authState.isAuthenticated,
-                                isAuthenticating,
-                                isPendingConfirmation,
-                                showingError,
-                            )
-                        }
-                else -> emptyFlow()
-            }
+                    }
+            else -> emptyFlow()
         }
+    }
 
     /** Whether the current BiometricPromptLayout.iconView asset animation should be looping. */
-    val shouldLoopIconView: Flow<Boolean> =
-        activeBiometricAuthType.flatMapLatest { modalities ->
-            when (modalities) {
-                BiometricAuthModalities.Face -> isAuthenticating
-                BiometricAuthModalities.Sfps,
-                BiometricAuthModalities.NonSfps,
-                BiometricAuthModalities.SfpsCoex,
-                BiometricAuthModalities.NonSfpsCoex,
-                BiometricAuthModalities.StandaloneFps -> flowOf(false)
-                else -> emptyFlow()
-            }
+    val shouldLoopIconView: Flow<Boolean> = activeBiometricAuthType.flatMapLatest { modalities ->
+        when (modalities) {
+            BiometricAuthModalities.Face -> isAuthenticating
+            BiometricAuthModalities.Sfps,
+            BiometricAuthModalities.NonSfps,
+            BiometricAuthModalities.SfpsCoex,
+            BiometricAuthModalities.NonSfpsCoex,
+            BiometricAuthModalities.StandaloneFps -> flowOf(false)
+            else -> emptyFlow()
         }
+    }
 
     /** Used to rotate the iconView for assets reused across rotations. */
     val iconViewRotation: Flow<Float> =
-        combine(iconAsset, displayStateInteractor.currentRotation) {
-            icon: Int,
-            rotation: DisplayRotation ->
+        combine(iconAsset, currentRotation) { icon: Int, rotation: DisplayRotation ->
             if (assetReusedAcrossRotations(icon)) {
                 when (rotation) {
                     DisplayRotation.ROTATION_0 -> 0f
@@ -601,6 +594,20 @@ constructor(
         displayStateInteractor.onConfigurationChanged(newConfig)
     }
 
+    /** Sets the current display rotation override from an attached view's display. */
+    fun onDisplayRotationChanged(rotation: Int) {
+        if (rotation in Surface.ROTATION_0..Surface.ROTATION_270) {
+            val displayRotation =
+                if (displayStateInteractor.isReverseDefaultRotation) {
+                        (rotation + 1) % 4
+                    } else {
+                        rotation
+                    }
+                    .toDisplayRotation()
+            currentRotationOverride.value = displayRotation
+        }
+    }
+
     @RawRes
     fun getFingerprintIconViewAsset(
         previousIconWasError: Boolean,
@@ -650,8 +657,7 @@ constructor(
                 R.raw.fingerprint_standalone_keyboard_bottom_right
             PeripheralFingerprintSensorLocation.RIGHT_SIDE ->
                 R.raw.fingerprint_standalone_right_side
-            PeripheralFingerprintSensorLocation.LEFT_SIDE ->
-                R.raw.fingerprint_standalone_left_side
+            PeripheralFingerprintSensorLocation.LEFT_SIDE -> R.raw.fingerprint_standalone_left_side
             PeripheralFingerprintSensorLocation.LEFT_OF_POWER_BUTTON_TOP_RIGHT ->
                 R.raw.fingerprint_standalone_left_of_power_button_top_right
             PeripheralFingerprintSensorLocation.KEYBOARD_TOP_RIGHT,

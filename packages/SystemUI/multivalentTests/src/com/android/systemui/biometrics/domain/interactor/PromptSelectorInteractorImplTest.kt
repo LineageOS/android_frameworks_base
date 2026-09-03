@@ -107,6 +107,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
 
     @Before
     fun setup() {
+        val packageManager = org.mockito.kotlin.mock<PackageManager>()
+        whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false)
+        mContext.setMockPackageManager(packageManager)
+
         displayStateRepository = FakeDisplayStateRepository()
         displayRepository = FakeDisplayRepository()
         displayStateInteractor =
@@ -252,6 +256,20 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
     @Test
     fun usePasswordCredentialAndReset() = testScope.runTest {
         useCredentialAndReset(CredentialKind.Password)
+    }
+
+    @Test
+    fun opPackageName_reflectsSetPrompt() = testScope.runTest {
+        val currentOpPackageName by collectLastValue(interactor.opPackageName)
+
+        assertThat(currentOpPackageName).isNull()
+
+        setPrompt()
+
+        assertThat(currentOpPackageName).isEqualTo(OP_PACKAGE_NAME)
+
+        interactor.resetPrompt(REQUEST_ID)
+        assertThat(currentOpPackageName).isNull()
     }
 
     @Test
