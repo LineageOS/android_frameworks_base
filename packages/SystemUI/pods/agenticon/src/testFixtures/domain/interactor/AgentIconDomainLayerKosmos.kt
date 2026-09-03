@@ -17,10 +17,18 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.annotation.UserIdInt
+import android.app.role.RoleManager
+import android.app.role.mockRoleManager
 import android.app.role.roleManager
 import android.content.applicationContext
+import android.content.mockPackageManager
 import android.content.packageManager
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
+import android.os.UserHandle
 import android.provider.Settings
 import android.view.accessibility.accessibilityManager
 import com.android.systemui.CoreStartable
@@ -48,6 +56,9 @@ import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.timeSource
 import kotlinx.coroutines.CoroutineDispatcher
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.whenever
 
 val Kosmos.agentEgressInteractor: AgentEgressInteractor by Kosmos.Fixture {
     AgentEgressInteractorImpl(
@@ -189,3 +200,53 @@ fun Kosmos.disableAgentIconSetting() {
     agentIconRepository.start()
     (agentIconInteractor as? CoreStartable)?.start()
 }
+
+/** Sets the given package name to have the [RoleManager.ROLE_ASSISTANT] role. */
+fun Kosmos.setPackageAsAssistantRoleHolderForUser(
+    packageName: String?,
+    user: UserHandle,
+    appLabel: String = DEFAULT_ASSISTANT_APP_LABEL,
+    isActivityEnabled: Boolean = true,
+) {
+    if (packageName != null) {
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+            .thenReturn(listOf(packageName))
+        setUpPackageManagerForPackage(
+            packageName = packageName,
+            appLabel = appLabel,
+            isActivityEnabled = isActivityEnabled,
+        )
+    } else {
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+            .thenReturn(emptyList())
+    }
+}
+
+/** Sets up package manager to have valid information for [packageName]. */
+fun Kosmos.setUpPackageManagerForPackage(
+    packageName: String,
+    isActivityEnabled: Boolean = true,
+    @PackageManager.EnabledState
+    componentEnabledSetting: Int = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+    appLabel: String = DEFAULT_ASSISTANT_APP_LABEL,
+) {
+    val appInfo = ApplicationInfo().apply { this.packageName = packageName }
+
+    val activityInfo =
+        ActivityInfo().apply {
+            this.packageName = packageName
+            this.name = "$packageName.AgentTaskActivity"
+            this.icon = 123
+            this.applicationInfo = appInfo
+            this.enabled = isActivityEnabled
+        }
+
+    val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
+
+    whenever(mockPackageManager.resolveActivityAsUser(any(), eq(0), any())).thenReturn(resolveInfo)
+    whenever(mockPackageManager.getApplicationLabel(eq(appInfo))).thenReturn(appLabel)
+    whenever(mockPackageManager.getComponentEnabledSetting(activityInfo.componentName))
+        .thenReturn(componentEnabledSetting)
+}
+
+private const val DEFAULT_ASSISTANT_APP_LABEL = "Assistant App Label"

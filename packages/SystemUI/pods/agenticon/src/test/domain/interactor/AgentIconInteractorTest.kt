@@ -20,9 +20,11 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.applicationContext
 import android.graphics.drawable.Icon
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.accessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,6 +52,7 @@ import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.assertCompleted
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
@@ -62,7 +65,9 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
 import com.android.systemui.statusbar.chips.domain.interactor.fakePrivacySensitiveChipInteractor
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -1317,6 +1322,83 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         disableAgentIconSetting()
 
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingDefaultState_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingTask_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        testScope.launch {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+        }
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingEvent_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "test"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        testScope.launch {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+        }
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
         // Clearing the icon is required so that shade & lockscreen don't show the icon.
         // See b/556110075.
@@ -2660,6 +2742,24 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             override fun freezeAndAnimateToCurrentState() {}
         }
+    }
+
+    private suspend fun Kosmos.switchToMainUserWithNoAgentIconSupport() {
+        val newUserHandle = fakeUserRepository.getMainUser().userHandle
+        context.prepareCreateContextAsUser(newUserHandle, applicationContext)
+        fakeSettings.putIntForUser(
+            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+            1,
+            newUserHandle.identifier,
+        )
+        setPackageAsAssistantRoleHolderForUser(
+            packageName = "com.example.new.assistant",
+            user = newUserHandle,
+            appLabel = "New Assistant",
+            isActivityEnabled = false,
+        )
+        fakeUserRepository.asMainUser()
+        fakeExecutor.runAllReady()
     }
 
     companion object {
