@@ -438,8 +438,7 @@
     <string name="enable_gpu_debug_layers" msgid="4986675516188740397">"Aktivizo shtresat e korrigjimit të GPU-së"</string>
     <string name="enable_gpu_debug_layers_summary" msgid="4921521407377170481">"Lejo ngarkimin e shtresave të korrigjimit të GPU-së për aplikacionet e korrigjimit"</string>
     <string name="enable_verbose_vendor_logging" msgid="1196698788267682072">"Aktivizo evidencat e tregtuesit me shumë fjalë"</string>
-    <!-- no translation found for enable_verbose_vendor_logging_summary (7011474709182655431) -->
-    <skip />
+    <string name="enable_verbose_vendor_logging_summary" msgid="7011474709182655431">"Përfshi evidenca shtesë të shitësve specifike për pajisjen në raportet e defekteve, që mund të përfshijnë informacion privat, mund të përdorin më shumë bateri dhe/ose të përdorin më shumë hapësirë ruajtëse. Evidencat e shitësve specifikë për pajisjen do të çaktivizohen automatikisht brenda periudhës së parazgjedhur kohore (3 ditë) pas aktivizimit."</string>
     <string name="enable_verbose_vendor_logging_checkbox" msgid="3864578373293835530">"Çaktivizo pas një dite"</string>
     <string name="verbose_vendor_logging_notification_title" msgid="6811217272559843592">"Evidencat e detajuara të shitësit janë mbyllur"</string>
     <string name="verbose_vendor_logging_notification_summary" msgid="5226524769774370942">"Aktivizuar për një ditë"</string>
