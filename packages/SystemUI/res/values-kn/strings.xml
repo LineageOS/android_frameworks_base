@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"ನಿಮ್ಮ ದೀರ್ಘ ಸಂಭಾಷಣೆಗಳನ್ನು ಈಗ ಸಂಕ್ಷಿಪ್ತಗೊಳಿಸಬಹುದು ಇದರಿಂದ ನಿಮಗೆ ತ್ವರಿತ ರೀಕ್ಯಾಪ್‌ಗಳು ದೊರೆಯುತ್ತವೆ"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"ನಿಮಗೆ ತ್ವರಿತ ರೀಕ್ಯಾಪ್‌ಗಳನ್ನು ನೀಡುವುದಕ್ಕಾಗಿ ನಿಮ್ಮ ಸಾಧನ ಮತ್ತು ಆ್ಯಪ್‌ಗಳು ಈಗ ದೀರ್ಘ ಸಂಭಾಷಣೆಗಳ ಸಾರಾಂಶವನ್ನು ಒದಗಿಸಬಲ್ಲವು"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"ನೋಟಿಫಿಕೇಶನ್ ಆರ್ಗನೈಜರ್ ಕಡಿಮೆ ಆದ್ಯತೆಯ ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ಬಂಡಲ್ ಮಾಡುತ್ತದೆ ಮತ್ತು ನಿಶ್ಯಬ್ದಗೊಳಿಸುತ್ತದೆ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಹೆಚ್ಚಿನ ವರ್ಗಗಳನ್ನು ಸೇರಿಸಿ."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"ಹೆಚ್ಚಿನ ಆದ್ಯತೆಯ ನೋಟಿಫಿಕೇಶನ್‌ಗಳನ್ನು ಹೈಲೈಟ್ ಮಾಡಲಾಗಿದೆ."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# ನೋಟಿಫಿಕೇಶನ್}one{# ನೋಟಿಫಿಕೇಶನ್‌ಗಳು}other{# ನೋಟಿಫಿಕೇಶನ್‌ಗಳು}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"ಪೂರ್ಣಗೊಂಡಿದೆ"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ಸೆಟ್ಟಿಂಗ್‌ಗಳ ಬಟನ್‌"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ಥಂಬ್ಸ್‌ ಅಪ್‌ ಫೀಡ್‌ಬ್ಯಾಕ್‌ ಬಟನ್‌"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ಥಂಬ್ಸ್‌ ಡೌನ್‌ ಫೀಡ್‌ಬ್ಯಾಕ್‌ ಬಟನ್‌"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;ಪ್ರೊಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್&lt;/b&gt; ಅನ್ನು ಬಳಸಲು &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ಗೆ ಅನುಮತಿಸಬೇಕೆ?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"ಸರಿಯಾದ ಸಮಯದಲ್ಲಿ ನಿಮಗೆ ವೈಯಕ್ತಿಕಗೊಳಿಸಿದ ಸಲಹೆಗಳನ್ನು ತೋರಿಸಲು, <xliff:g id="APP_NAME">%1$s</xliff:g> ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಅನ್ನು ಬಳಸಬೇಕಾಗುತ್ತದೆ, ಇದು ಈ ರೀತಿಯ ಮಾಹಿತಿಯನ್ನು ಆ್ಯಕ್ಸೆಸ್ ಮಾಡಬಹುದು:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಏನಿದೆ"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"ನೋಟಿಫಿಕೇಶನ್‌ಗಳು"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"ಸ್ಥಳ"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"ಅನುಮತಿಸಿ"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"ಅನುಮತಿಸಬೇಡಿ"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ಗೆ ಫೀಡ್‌ಬ್ಯಾಕ್ ಕಳುಹಿಸಬೇಕೆ?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"ಈ ಸಲಹೆಯ ಕುರಿತು ನೀವು <xliff:g id="APP_NAME">%1$s</xliff:g> ಜೊತೆಗೆ ಫೀಡ್‌ಬ್ಯಾಕ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳಲು ಬಯಸುತ್ತೀರಾ?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"ಫೀಡ್‌ಬ್ಯಾಕ್ ಅನ್ನು ಕಳುಹಿಸಿ"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"ಕಳುಹಿಸಬೇಡಿ"</string>
 </resources>

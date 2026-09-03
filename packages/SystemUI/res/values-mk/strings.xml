@@ -368,9 +368,9 @@
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Функцијата „Проверка на идентитетот“ е вклучена и може да потврди дека сте вие само со вашиот отпечаток или лик. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Се проценува ризикот…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Недостапно"</string>
-    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Користете PIN"</string>
-    <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Користи шема"</string>
-    <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Користи лозинка"</string>
+    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Употребете го PIN-кодот"</string>
+    <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Употребете ја шемата"</string>
+    <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Употребете ја лозинката"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"Внесете го PIN-кодот"</string>
     <string name="biometric_dialog_enter_password" msgid="200503318983048202">"Внесете ја лозинката"</string>
     <string name="biometric_dialog_enter_pattern" msgid="3065746760277739487">"Внесете ја шемата"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Отсега подолгите разговори може да се резимираат за да добивате брзи резимеа"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Отсега вашиот уред и апликациите може да ги резимираат подолгите разговори за да добивате кратки резимеа"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"„Организаторот за известувања“ ги групира и им го исклучува звукот на известувањата со помал приоритет. Додајте повеќе категории во „Поставки“."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Известувањата со висок приоритет се нагласени."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# известување}one{# известување}other{# известувања}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Готово"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Копче за поставки"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Копче за повратни информации за „Ми се допаѓа“"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Копче за повратни информации за „Не ми се допаѓа“"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Да се дозволи &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; да користи &lt;b&gt;Проактивна помош&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"За да ви прикажува персонализирани предлози во вистинскиот момент, <xliff:g id="APP_NAME">%1$s</xliff:g> треба да користи „Проактивна помош“, којашто може да пристапува до податоци како:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Што има на вашиот екран"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Известувања"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Локација"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Дозволи"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Не дозволувај"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Да се испратат повратни информации до &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Дали сакате да споделите повратни информации со <xliff:g id="APP_NAME">%1$s</xliff:g> за предлогов?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Испратете повратни информации"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Не испраќај"</string>
 </resources>

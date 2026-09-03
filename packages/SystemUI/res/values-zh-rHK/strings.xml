@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"現在系統可撮要較長的對話，方便你快速掌握重點"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"現在裝置和應用程式可摘要較長的對話，方便你快速掌握重點"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"「通知整理工具」會將優先順序較低的通知分類，並設定為靜音。前往「設定」新增更多分類。"</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"系統會突顯先程度較高的通知。"</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# 則通知}other{# 則通知}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>，<xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"完成"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"「設定」按鈕"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"表示喜歡的意見反映按鈕"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"表示不喜歡的意見反映按鈕"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」使用「主動協助」嗎？"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"為了適時向你提供個人化建議，「<xliff:g id="APP_NAME">%1$s</xliff:g>」需要使用「主動協助」，而此功能可存取以下資料："</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"螢幕畫面上的內容"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"通知"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"位置"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"允許"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"不允許"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"要向「<xliff:g id="APP_NAME">%1$s</xliff:g>」傳送意見嗎？&lt;b&gt;&lt;/b&gt;"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"你想就此建議向「<xliff:g id="APP_NAME">%1$s</xliff:g>」提供意見嗎？"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"傳送意見"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"不要傳送"</string>
 </resources>

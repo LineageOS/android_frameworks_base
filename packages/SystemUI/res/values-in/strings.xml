@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Percakapan yang panjang kini dapat diringkas untuk memberikan rangkuman cepat"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Perangkat dan aplikasi Anda kini dapat meringkas percakapan yang panjang untuk memberikan rangkuman singkat"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Pengatur notifikasi menggabungkan dan menyenyapkan notifikasi yang memiliki prioritas lebih rendah. Tambahkan kategori lainnya di Setelan."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Notifikasi prioritas tinggi akan ditandai."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notifikasi}other{# notifikasi}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Selesai"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Tombol setelan"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Tombol beri tanda suka pada masukan"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Tombol beri tanda tidak suka pada masukan"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Izinkan &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; menggunakan &lt;b&gt;Bantuan Proaktif&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Untuk menampilkan saran yang dipersonalisasi pada saat yang tepat, <xliff:g id="APP_NAME">%1$s</xliff:g> perlu menggunakan Bantuan Proaktif, yang dapat mengakses info seperti:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Konten di layar Anda"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Notifikasi"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Lokasi"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Izinkan"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Jangan izinkan"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Kirim masukan ke &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Ingin memberikan masukan ke <xliff:g id="APP_NAME">%1$s</xliff:g> terkait saran ini?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Kirim masukan"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Jangan kirim"</string>
 </resources>

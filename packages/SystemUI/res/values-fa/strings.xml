@@ -361,8 +361,8 @@
     <string name="biometric_dialog_authenticated" msgid="7337147327545272484">"راستی‌آزمایی‌شده"</string>
     <string name="biometric_dialog_cancel_authentication" msgid="981316588773442637">"لغو اصالت‌سنجی"</string>
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"گزینه‌های بیشتر"</string>
-    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"درستی‌سنجی با روش دیگر"</string>
-    <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"درستی‌سنجی با روشی دیگر"</string>
+    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"درستی‌سنجی به روشی دیگر"</string>
+    <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"درستی‌سنجی به روشی دیگر"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"مدیریت «بررسی هویت»"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"درباره «بررسی هویت» بیشتر بدانید"</string>
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"‏«بررسی هویت» روشن است و فقط با اثر انگشت یا چهره شما را درستی‌سنجی می‌کند. %1$s"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"اکنون می‌توان مکالمه‌های طولانی‌تر را خلاصه کرد تا خلاصه‌ای سریع به شما ارائه شود"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"اکنون دستگاه و برنامه‌هایتان می‌توانند مکالمه‌های طولانی‌تر را خلاصه کنند تا خلاصه‌ای سریع به شما ارائه شود"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"«سازمان‌دهنده اعلان‌ها» می‌تواند اعلان‌های دارای اولویت کمتر را بسته‌بندی و بی‌صدا کند. دسته‌های بیشتر در «تنظیمات» اضافه کنید."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"اعلان‌های اولویت بالا برجسته می‌شوند."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{‫# اعلان}one{‫# اعلان}other{‫# اعلان}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"‫<xliff:g id="NAME">%1$s</xliff:g>،‏ <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"تمام"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"دکمه تنظیمات"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"دکمه بازخورد رأی موافق"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"دکمه بازخورد رأی مخالف"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"‏به &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; اجازه می‌دهید از &lt;b&gt;«دستیاری پیش‌کنشی»&lt;/b&gt; استفاده کند؟"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"برای نمایش پیشنهادهای شخصی‌سازی‌شده در زمان مناسب، <xliff:g id="APP_NAME">%1$s</xliff:g> باید از «دستیاری پیش‌کنشی» استفاده کند که می‌تواند به اطلاعاتی مثل موارد زیر دسترسی داشته باشد:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"چیزهایی که در صفحه‌نمایشتان است"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"اعلان‌ها"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"مکان"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"اجازه دادن"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"اجازه ندادن"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"‏بازخورد به &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ارسال شود؟"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"آیا می‌خواهید درباره این پیشنهاد بازخوردی با <xliff:g id="APP_NAME">%1$s</xliff:g> هم‌رسانی کنید؟"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"ارسال بازخورد"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"ارسال نشود"</string>
 </resources>

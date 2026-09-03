@@ -401,7 +401,7 @@
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"지문 잠금 해제"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"지문 잠금 해제 설정"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"지문 잠금 해제를 설정할 수 없습니다. 설정으로 이동하여 다시 시도해 보세요."</string>
-    <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"지문 센서를 터치하세요."</string>
+    <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"지문 센서를 터치하세요"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"결제하려면 지문 센서를 터치하세요"</string>
     <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"로그인하려면 지문 센서를 터치하세요"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"계속하려면 잠금 해제 아이콘을 누르세요."</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"이제 긴 대화를 요약하여 빠르게 내용을 확인할 수 있습니다."</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"이제 기기와 앱에서 긴 대화를 요약하여 빠르게 내용을 확인할 수 있습니다."</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"알림 정리 도구는 우선순위가 낮은 알림을 번들로 묶고 무음 처리합니다. 설정에서 더 많은 카테고리를 추가하세요."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"우선순위가 높은 알림이 강조 표시됩니다."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{알림 #개}other{알림 #개}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"완료"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"설정 버튼"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"좋아요 의견 버튼"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"싫어요 의견 버튼"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;에서 &lt;b&gt;능동적 지원&lt;/b&gt;을 사용하도록 허용하시겠습니까?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"적절한 시점에 맞춤 추천을 표시하기 위해 <xliff:g id="APP_NAME">%1$s</xliff:g>에서 능동적 지원을 사용해야 합니다. 능동적 지원은 다음과 같은 정보에 액세스할 수 있습니다."</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"화면에 표시된 내용"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"알림"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"위치"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"허용"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"허용 안함"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;에 의견을 보내시겠습니까?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"이 추천에 관한 의견을 <xliff:g id="APP_NAME">%1$s</xliff:g>에 공유하시겠습니까?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"의견 보내기"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"보내지 않음"</string>
 </resources>

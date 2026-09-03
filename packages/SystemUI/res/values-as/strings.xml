@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"এতিয়া আপোনাক ক্ষিপ্ৰ ৰিকেপ দিবলৈ আপোনাৰ দীঘলীয়া বাৰ্তালাপৰ সাৰাংশ প্ৰস্তুত কৰিব পাৰি"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"আপোনাক ক্ষিপ্ৰ ৰিকেপ প্ৰদান কৰিবলৈ আপোনাৰ ডিভাইচ আৰু এপ্‌সমূহে এতিয়া দীঘলীয়া বাৰ্তালাপৰ সাৰাংশ প্ৰস্তুত কৰিব পাৰে"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"জাননী সংগঠকে বাণ্ডল কৰে আৰু কম অগ্ৰাধিকাৰ থকা জাননী নীৰৱ কৰে। ছেটিঙত অধিক শিতান যোগ দিয়ক।"</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"উচ্চ অগ্ৰাধিকাৰপ্ৰাপ্ত জাননীসমূহ হাইলাইট কৰা হয়।"</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# টা জাননী}one{# টা জাননী}other{# টা জাননী}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"কৰা হ’ল"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ছেটিঙৰ বুটাম"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"মতামতত থাম্বছ আপ দিয়াৰ বুটাম"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"মতামতত থাম্বছ ডাউন দিয়াৰ বুটাম"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;ক &lt;b&gt;সক্ৰিয় সহায়&lt;/b&gt; ব্যৱহাৰ কৰিবলৈ দিবনে?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"আপোনাক সঠিক সময়ত ব্যক্তিগতকৃত পৰামৰ্শ দেখুৱাবলৈ, <xliff:g id="APP_NAME">%1$s</xliff:g>এ সক্ৰিয় সহায় ব্যৱহাৰ কৰিব লাগিব, যিয়ে এইসমূহৰ দৰে তথ্য এক্সেছ কৰিব পাৰে:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"আপোনাৰ স্ক্ৰীনত কি আছে"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"জাননী"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"অৱস্থান"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"অনুমতি দিয়ক"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"অনুমতি নিদিব"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;লৈ মতামত পঠিয়াবনে?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"আপুনি এই পৰামৰ্শটোৰ সন্দৰ্ভত <xliff:g id="APP_NAME">%1$s</xliff:g>ৰ সৈতে মতামত শ্বেয়াৰ কৰিব বিচাৰেনে?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"মতামত পঠিয়াওক"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"নপঠিয়াব"</string>
 </resources>
