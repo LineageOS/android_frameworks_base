@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televízor"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"zariadenie"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Chcete potvrdením kódu PIN spárovať aplikáciu &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; so zariadením &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Párovanie umožňuje používať funkcie v rôznych zariadeniach, aj keď je telefón uzamknutý."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Chcete potvrdiť kód PIN a spárovať zariadenie &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Ak chcete vytvoriť dôveryhodné pripojenie, potvrďte PIN v oboch zariadeniach"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Týmto sa vytvorí dôveryhodné pripojenie medzi aplikáciou &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; v tomto zariadení a vaším zariadením &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Potvrdením zároveň získate povolenie používať nasledujúce typy funkcií v zariadeniach &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; a &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, a to aj vtedy, keď je zariadenie &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; uzamknuté."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Potvrďte kód PIN a vytvorte dôveryhodné pripojenie k zariadeniu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizácia obrazovky"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Váš asistent s umelou inteligenciou vám pomáha dokončovať úlohy v telefóne, aj keď je uzamknutý."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktívna pomoc"</string>

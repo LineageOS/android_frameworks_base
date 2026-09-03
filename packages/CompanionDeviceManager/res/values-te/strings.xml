@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"టాబ్లెట్"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"టీవీ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"డివైజ్"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; యాప్‌ను &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;తో పెయిర్ చేయడానికి PINను నిర్ధారించాలా?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"పెయిరింగ్ అనేది ఫోన్ లాక్ అయి ఉన్నప్పుడు కూడా డివైజ్‌లు అన్నింటిలో ఫీచర్‌లను ఉపయోగించేందుకు వీలు కల్పిస్తుంది."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"మీ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;తో పెయిర్ చేయడానికి PINను నిర్ధారించాలా?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"విశ్వసనీయ కనెక్షన్‌ను ఏర్పాటు చేయడానికి రెండు డివైజ్‌లలో PINను నిర్ధారించండి"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ఇది ఈ డివైజ్‌లోని &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; యాప్‌నకు, మీ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;కు మధ్య విశ్వసనీయ కనెక్షన్‌ను ఏర్పాటు చేస్తుంది.&lt;br/&gt;&lt;br/&gt;నిర్ధారించడం వలన &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; లాక్ చేసి ఉన్నప్పటికీ, మీ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt;, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; అంతటా కింది రకాల ఫీచర్‌లను ఉపయోగించడానికి కూడా మిమ్మల్ని అనుమతిస్తుంది."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"మీ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;తో విశ్వసనీయ కనెక్షన్‌ను ఏర్పాటు చేయడానికి PINను నిర్ధారించండి"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"స్క్రీన్ ఆటోమేషన్"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ఫోన్ లాక్ అయినప్పుడు కూడా మీ AI అసిస్టెంట్ మీ ఫోన్‌లో టాస్క్‌లను పూర్తి చేయడంలో మీకు సహాయపడుతుంది."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ముందస్తు సహాయం"</string>

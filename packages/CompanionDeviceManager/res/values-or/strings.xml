@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ଟାବଲେଟ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ଟିଭି"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ଡିଭାଇସ"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ସହ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ଆପକୁ ପେୟାର କରିବା ପାଇଁ PIN ସୁନିଶ୍ଚିତ କରିବେ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ଫୋନ ଲକ ଥିବା ସମୟରେ ମଧ୍ୟ ପେୟାରିଂ ସମଗ୍ର ଡିଭାଇସରେ ଫିଚରଗୁଡ଼ିକର ବ୍ୟବହାରକୁ ଅନୁମତି ଦିଏ।"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ଆପଣଙ୍କ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ସହ ପେୟାର କରିବାକୁ PIN ସୁନିଶ୍ଚିତ କରିବେ?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"ଏକ ବିଶ୍ୱସ୍ତ କନେକ୍ସନ ତିଆରି କରିବାକୁ ଉଭୟ ଡିଭାଇସରେ PIN ସୁନିଶ୍ଚିତ କରନ୍ତୁ"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ଏହା ଏହି ଡିଭାଇସରେ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ଆପ ଏବଂ ଆପଣଙ୍କ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; ମଧ୍ୟରେ ଏକ ବିଶ୍ୱସ୍ତ କନେକ୍ସନ ସ୍ଥାପନ କରେ।&lt;br/&gt;&lt;br/&gt;ସୁନିଶ୍ଚିତ କରିବା ଫଳରେ ଏହା ଆପଣଙ୍କୁ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ଲକ ଥିବା ସମୟରେ ମଧ୍ୟ ଆପଣଙ୍କ ସମଗ୍ର &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; ଏବଂ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;ରେ ନିମ୍ନୋକ୍ତ ପ୍ରକାରର ଫିଚରଗୁଡ଼ିକୁ ବ୍ୟବହାର କରିବାକୁ ମଧ୍ୟ ଅନୁମତି ଦେବ।"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"ଆପଣଙ୍କ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ସହ ଏକ ବିଶ୍ୱସ୍ତ କନେକ୍ସନ ସ୍ଥାପନ କରିବାକୁ PIN ସୁନିଶ୍ଚିତ କରନ୍ତୁ"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ସ୍କ୍ରିନ ଅଟୋମେସନ"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ଆପଣଙ୍କ ଫୋନ ଲକ ଥିବା ସମୟରେ ମଧ୍ୟ ଆପଣଙ୍କ AI ଆସିଷ୍ଟାଣ୍ଟ ଆପଣଙ୍କୁ ଏଥିରେ ଟାସ୍କଗୁଡ଼ିକ ସମ୍ପୂର୍ଣ୍ଣ କରିବାରେ ସାହାଯ୍ୟ କରେ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା"</string>

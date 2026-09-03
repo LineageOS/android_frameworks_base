@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ਟੈਬਲੈੱਟ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ਟੀਵੀ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ਡੀਵਾਈਸ"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"ਕੀ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ਨਾਲ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ਐਪ ਨੂੰ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ਜੋੜਾਬੱਧ ਕਰਨ ਨਾਲ ਫ਼ੋਨ ਲਾਕ ਹੋਣ \'ਤੇ ਵੀ ਡੀਵਾਈਸਾਂ ਵਿਚਾਲੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ਕੀ ਆਪਣੇ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ਨਾਲ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"ਭਰੋਸੇਯੋਗ ਕਨੈਕਸ਼ਨ ਬਣਾਉਣ ਲਈ ਦੋਵਾਂ ਡੀਵਾਈਸਾਂ \'ਤੇ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰੋ"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ਇਹ ਇਸ ਡੀਵਾਈਸ \'ਤੇ ਮੌਜੂਦ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ਐਪ ਅਤੇ ਤੁਹਾਡੇ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; ਵਿਚਕਾਰ ਇੱਕ ਭਰੋਸੇਯੋਗ ਕਨੈਕਸ਼ਨ ਬਣਾਉਂਦਾ ਹੈ।&lt;br/&gt;&lt;br/&gt;ਪੁਸ਼ਟੀ ਕਰਨ ਨਾਲ ਤੁਸੀਂ ਆਪਣੇ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; ਅਤੇ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; \'ਤੇ ਅੱਗੇ ਦਿੱਤੀਆਂ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕਰ ਸਕੋਗੇ, ਭਾਵੇਂ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ਲਾਕ ਹੋਵੇ।"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"ਆਪਣੇ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ਨਾਲ ਭਰੋਸੇਯੋਗ ਕਨੈਕਸ਼ਨ ਸਥਾਪਤ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰੋ"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ਸਕ੍ਰੀਨ ਆਟੋਮੇਸ਼ਨ"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ਤੁਹਾਡਾ AI ਅਸਿਸਟੈਂਟ ਤੁਹਾਡੇ ਫ਼ੋਨ ਦੇ ਲਾਕ ਹੋਣ \'ਤੇ ਵੀ ਤੁਹਾਡੇ ਕਾਰਜਾਂ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਦਾ ਹੈ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ਚੁਸਤ ਸਹਾਇਤਾ"</string>

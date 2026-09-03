@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"タブレット"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"テレビ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"デバイス"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"アプリ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; を &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; とペア設定するには、PIN を確認してください。"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ペア設定するとデバイス間での機能の使用が可能となります。スマートフォンがロックされている場合も同様です。"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; とペア設定するために PIN を確認しますか？"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"安全に接続するには、両方のデバイスで PIN を確認してください"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"これにより、このデバイスの &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; アプリと &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; を安全に連携させることができます。&lt;br/&gt;&lt;br/&gt;この設定を承認すると、&lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; がロックされている間でも、&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; と &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; を通じてさまざまな機能を利用できるようになります。"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; と安全に接続するために、PIN を確認してください"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"スクリーン オートメーション"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI アシスタントは、スマートフォンがロックされている場合でも、タスクの完了をサポートします。"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"先回りアシスト"</string>

@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"တက်ဘလက်"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"စက်"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; အက်ပ်ကို &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; နှင့် တွဲချိတ်ရန် ပင်နံပါတ်ကို အတည်ပြုမလား"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"တွဲချိတ်ခြင်းက ဖုန်းလော့ခ်ချထားချိန်၌ပင် စက်များအကြား လုပ်ဆောင်ချက်များ အသုံးပြုခွင့်ပေးသည်။"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"သင်၏ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; နှင့် တွဲချိတ်ရန် ပင်နံပါတ်ကို အတည်ပြုမလား"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"ယုံကြည်ရသော ချိတ်ဆက်မှု ပြုလုပ်ရန် စက်နှစ်ခုစလုံးတွင် ပင်နံပါတ်ကို အတည်ပြုပါ"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"၎င်းသည် ဤစက်ရှိ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; အက်ပ်နှင့် သင်၏ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; အကြား ယုံကြည်ရသော ချိတ်ဆက်မှုကို ပြုလုပ်ပေးသည်။&lt;br/&gt;&lt;br/&gt;အတည်ပြုခြင်းဖြင့် &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ကို လော့ခ်ချထားချိန်တွင်ပင် သင်၏ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; နှင့် &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; တို့တွင် အောက်ပါ လုပ်ဆောင်ချက်အမျိုးအစားများကို သုံးခွင့်ရပါမည်။"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"သင်၏ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; နှင့် ယုံကြည်ရသော ချိတ်ဆက်မှု ပြုလုပ်ရန် ပင်နံပါတ်ကို အတည်ပြုပါ"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"စခရင် အလိုအလျောက်စနစ်"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"သင့် AI လက်ထောက်သည် ဖုန်းလော့ခ်ချထားချိန်၌ပင် လုပ်ဆောင်စရာများကို ပြီးမြောက်အောင် ကူညီပေးသည်။"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ်"</string>

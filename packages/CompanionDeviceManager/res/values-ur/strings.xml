@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ٹیبلیٹ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"آلہ"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"‏ایپ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کا &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; کے ساتھ جوڑا بنانے کے لیے PIN کی تصدیق کریں؟"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"\'جوڑا بنانا\' فون مقفل ہونے پر بھی تمام آلات پر خصوصیات کے استعمال کی اجازت دیتا ہے۔"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"‏اپنے &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کے ساتھ جوڑا بنانے کے لیے PIN کی تصدیق کریں؟"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"‏ایک قابل اعتماد کنکشن قائم کرنے کے لیے دونوں آلات پر PIN کی تصدیق کریں"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"‏یہ اس آلے پر &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ایپ اور آپ کے &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; کے درمیان ایک قابل اعتماد کنکشن قائم کرتا ہے۔&lt;br/&gt;&lt;br/&gt;تصدیق کرنے سے آپ کو اپنے &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; اور &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; پر درج ذیل قسم کی خصوصیات استعمال کرنے کی بھی اجازت ملے گی، چاہے &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; مقفل ہو۔"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"‏اپنے &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کے ساتھ ایک قابل اعتماد کنکشن قائم کرنے کے لیے PIN کی تصدیق کریں"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"اسکرین آٹومیشن"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"‏آپ کا AI اسسٹنٹ آپ کے فون کے مقفل ہونے پر بھی اس موجود پر ٹاسکس مکمل کرنے میں آپ کی مدد کرتا ہے۔"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"فعال معاونت"</string>

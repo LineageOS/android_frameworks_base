@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"Tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"Fernseher"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"Gerät"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"PIN bestätigen, um die App &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; mit &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; zu koppeln?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Durch die Kopplung kannst du Funktionen geräteübergreifend nutzen, auch wenn das Smartphone gesperrt ist."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"PIN bestätigen, um dein Gerät &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; zu koppeln?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Bestätige die PIN auf beiden Geräten, um eine vertrauenswürdige Verbindung herzustellen"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Dadurch wird eine vertrauenswürdige Verbindung zwischen der App &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; auf diesem Gerät und deinem Gerät (&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;) hergestellt.&lt;br/&gt;&lt;br/&gt;Wenn du dies bestätigst, kannst du auch die folgenden Arten von Funktionen auf &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; und &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; verwenden, selbst wenn dein Gerät (&lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt;) gesperrt ist."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"PIN bestätigen, um eine vertrauenswürdige Verbindung mit deinem Gerät &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; herzustellen"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Bildschirmautomatisierung"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Dein KI-Assistent hilft dir bei Aufgaben auf deinem Smartphone, auch wenn es gesperrt ist."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktive Unterstützung"</string>

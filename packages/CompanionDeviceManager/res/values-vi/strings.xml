@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"máy tính bảng"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"thiết bị"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Xác nhận mã PIN để ghép nối ứng dụng &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; với &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Khi ghép nối, bạn có thể sử dụng tính năng trên các thiết bị ngay cả khi điện thoại đang khoá."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Xác nhận mã PIN để ghép nối với &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; của bạn?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Xác nhận mã PIN trên cả hai thiết bị để thiết lập kết nối đáng tin cậy"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Thao tác này sẽ thiết lập một kết nối đáng tin cậy giữa ứng dụng &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; trên thiết bị này và &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; của bạn.&lt;br/&gt;&lt;br/&gt;Khi xác nhận, bạn cũng có thể dùng các loại tính năng sau trên &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; và &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, ngay cả khi &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; đang khoá."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Xác nhận mã PIN để thiết lập kết nối đáng tin cậy với &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Tự động thao tác trên màn hình"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Trợ lý AI giúp bạn hoàn thành các nhiệm vụ trên điện thoại ngay cả khi điện thoại đang khoá."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Trợ giúp chủ động"</string>

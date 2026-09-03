@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"device"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Confirm PIN to pair the app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; with &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Pairing allows the use of features across devices even when the phone is locked."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Confirm PIN to pair with your &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Confirm PIN on both devices to establish a trusted connection"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"This establishes a trusted connection between &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; app on this device and your &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Confirming will also allow you to use the following types of features across your &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; and &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, even when &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; is locked."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Confirm PIN to establish a trusted connection with your &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Screen automation"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Your AI assistant helps you complete tasks on your phone even when it’s locked."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proactive assistance"</string>

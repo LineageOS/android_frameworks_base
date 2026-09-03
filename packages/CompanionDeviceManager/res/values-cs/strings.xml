@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tabletu"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televize"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"zařízení"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Potvrdit PIN ke spárování aplikace &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; se zařízením &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Spárování umožňuje používat funkce na všech zařízeních, i když je telefon zamknutý."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Potvrdit PIN ke spárování se zařízením &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Potvrďte PIN na obou zařízeních, aby se vytvořilo důvěryhodné propojení"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Tímto se vytvoří důvěryhodné připojení mezi aplikací &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; v tomto zařízení a zařízením &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Potvrzením také povolíte používání následujících typů funkcí v zařízeních &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; a &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, i když bude zařízení &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; zamknuté."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Potvrďte PIN k vytvoření důvěryhodného propojení se zařízením &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizace obrazovky"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI asistent vám pomáhá plnit úkoly na telefonu, i když je zamknutý."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktivní pomoc"</string>

@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"планшет"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"сыналгы"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"түзмөк"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; колдонмосун &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; менен жупташтыруу үчүн PIN кодду ырастайсызбы?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Байланыштырсаңыз, телефон кулпуланып турса да, функцияларды ар кайсы түзмөктөрдө колдоно аласыз."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; менен жупташтыруу үчүн PIN кодду ырастайсызбы?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Ишенимдүү байланышты түзүү үчүн эки түзмөктө тең PIN кодду ырастаңыз"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Ушуну менен бул түзмөктөгү &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; колдонмосу менен &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; түзмөгүңүздүн ортосунда ишенимдүү байланыш түзүлөт.&lt;br/&gt;&lt;br/&gt;Ырастасаңыз, &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; жана &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; түзмөктөрүңүздө төмөнкү функцияларды &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; кулпуланып турса да, колдоно аласыз."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; менен ишенимдүү байланышты түзүү үчүн PIN кодду ырастайсызбы?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматтык аракеттер"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Телефонуңуз кулпуланып турса да, андагы иштерди ЖИ жардамчыңыз менен бүтүрө аласыз."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Алдын ала жардам"</string>

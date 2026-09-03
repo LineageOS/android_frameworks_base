@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"planshet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"qurilma"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasini &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; bilan juftlash uchun PIN kodni tasdiqlang."</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Juftlash, hatto telefon qulflangan boʻlsa ham, qurilmalararo funksiyalardan foydalanish imkonini beradi."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; qurilmasi bilan juftlash uchun PIN kodni tasdiqlang."</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Ishonchli aloqa oʻrnatish uchun ikkala qurilmada PIN kodni tasdiqlang"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Bu ushbu qurilmadagi &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasi va &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; oʻrtasida ishonchli aloqani oʻrnatadi.&lt;br/&gt;&lt;br/&gt;Tasdiqlash, shuningdek, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; qulflangan boʻlsa ham, &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; va &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; qurilmalarida quyidagi turdagi funksiyalardan foydalanish imkonini beradi."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; bilan ishonchli aloqa oʻrnatish uchun PIN kodni tasdiqlang"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekran avtomatizatsiyasi"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI yordamchingiz, hatto telefon qulflangan boʻlsa ham, telefonda vazifalarni bajarishda yordam beradi."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Faol yordam"</string>

@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ጡባዊ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ቲቪ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"መሣሪያ"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; መተግበሪያውን ከ&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ጋር ለማጣመር ፒን ይረጋገጥ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ማጣመር ስልኩ ተቆልፎ ሳለ እንኳን በመላው መሣሪያዎች ላይ የባህሪያትን አጠቃቀም ይፈቅዳል።"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ከእርስዎ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ጋር ለማጣመር ፒን ያረጋግጡ?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"የታመነ ግንኙነት ለመመስረት በሁለቱም መሣሪያዎች ላይ ፒን ያረጋግጡ"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ይህ በዚህ መሣሪያ ላይ ባለው የ&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; መተግበሪያ እና በእርስዎ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; መካከል የታመነ ግንኙነትን ይመሰርታል።&lt;br/&gt;&lt;br/&gt;እንዲሁም ማረጋገጥ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ተቆልፎ ሳለ እንኳን የሚከተሉትን የባህሪያት ዓይነቶች በእርስዎ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; እና &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; ላይ እንዲጠቀሙ ያስችልዎታል።"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"ከእርስዎ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ጋር የታመነ ግንኙነት ለመመስረት ፒን ያረጋግጡ"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"የማያ ገጽ አውቶሜሽን"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"የሰው ሠራሽ አስተውሎት ረዳትዎ ስልክዎ ተቆልፎ ሳለ እንኳን ተግባሮችን እንዲያጠናቅቁ ያግዝዎታል።"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ንቁ ረዳት"</string>

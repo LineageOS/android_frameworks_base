@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ithebulethi"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"i-tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"idivayisi"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Qinisekisa i-PIN ukuze ubhanqe i-app ethi &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ne-app ethi &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Ukubhangqa kuvumela ukusetshenziswa kwezakhi kuwo wonke amadivayisi ngisho noma ifoni ikhiyiwe."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Qinisekisa i-PIN ukuze ubhanqe ne-&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; yakho?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Qinisekisa Iphinikhodi kuwo womabili amadivayisi ukuze usungule ukuxhumana okuthenjwayo"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Lokhu kusungula uxhumano oluthenjwayo phakathi kwe-app &lt;strong&gt;ye-<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; kule divayisi kanye &lt;strong&gt;ne-<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; yakho.&lt;br/&gt;&lt;br/&gt;Ukuqinisekisa kuzophinde kukuvumele ukuthi usebenzise izinhlobo ezilandelayo zezakhi kuwo wonke &lt;strong&gt;ama-<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; akho kanye &lt;strong&gt;ne-<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; yakho, ngisho noma &lt;strong&gt;i-<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ikhiyiwe."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Qinisekisa Iphinikhodi ukuze usungule uxhumano oluthenjwayo &lt;strong&gt;ne-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; yakho"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Okuzenzekelayo kwesikrini"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Umsizi wakho we-AI ukusiza ukuthi uqedele imisebenzi efonini yakho ngisho noma ikhiyiwe."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Usizo oluyisendlalelo"</string>

@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ტაბლეტი"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ტელევიზორი"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"მოწყობილობა"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"გსურთ PIN-კოდის დადასტურება აპის, &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;-თან დასაწყვილებლად?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"დაწყვილება საშუალებას გაძლევთ, გამოიყენოთ სხვადასხვა ფუნქცია მოწყობილობებს შორის მაშინაც კი, როცა ტელეფონი ჩაკეტილია."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"გსურთ PIN-კოდის დადასტურება თქვენს &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;-თან დასაწყვილებლად?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"დაადასტურეთ PIN-კოდი ორივე მოწყობილობაზე სანდო კავშირის დასამყარებლად"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ეს დაამყარებს სანდო კავშირს &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; აპსა (ამ მოწყობილობაზე) და თქვენს &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;-ს შორის.&lt;br/&gt;&lt;br/&gt;დადასტურება ასევე საშუალებას მოგცემთ, გამოიყენოთ შემდეგი ტიპის ფუნქციები თქვენს &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt;-სა და &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;-ზე, მაშინაც კი, როცა &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; დაბლოკილია."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"დაადასტურეთ PIN-კოდი, რათა დაამყაროთ სანდო კავშირი თქვენს &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;-თან"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ეკრანის ავტომატიზაცია"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"თქვენი AI ასისტენტი გეხმარებათ საქმეების მოგვარებაში მაშინაც კი, როცა ტელეფონი ჩაკეტილია."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"პროაქტიური დახმარება"</string>

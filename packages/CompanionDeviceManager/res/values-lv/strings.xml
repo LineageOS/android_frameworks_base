@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"planšetdatorā"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televizora"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ierīces"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vai apstiprināt PIN, lai savienotu pārī lietotni &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; un ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Savienošana pārī ļauj izmantot funkcijas dažādās ierīcēs, pat ja tālrunis ir bloķēts."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vai apstiprināt PIN, lai savienotu pārī ar ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Lai izveidotu uzticamu savienojumu, apstipriniet PIN abās ierīcēs"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Tādējādi tiek izveidots uzticams savienojums starp lietotni &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; šajā ierīcē un jūsu ierīci &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Apstiprinot varēsiet arī izmantot tālāk norādīto veidu funkcijas savās ierīcēs (&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; un &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;), pat ja ierīce &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; būs bloķēta."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Apstipriniet PIN, lai izveidotu uzticamu savienojumu ar ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekrāna automatizācija"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"MI asistents palīdz veikt uzdevumus tālrunī, pat ja tas ir bloķēts."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktīva palīdzība"</string>

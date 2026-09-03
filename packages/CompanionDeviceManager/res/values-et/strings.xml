@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tahvelarvuti"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"teler"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"seade"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Kas kinnitada PIN-kood, et siduda rakendus &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; seadmega &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Sidumine võimaldab kasutada funktsioone seadmetes isegi siis, kui telefon on lukustatud."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Kas kinnitada PIN-kood, et siduda seadmega &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Usaldusväärse ühenduse loomiseks kinnitage PIN-kood mõlemas seadmes"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"See loob usaldusväärse ühenduse selle seadme rakenduse &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ja teie seadme &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; vahel.&lt;br/&gt;&lt;br/&gt;Kinnitamine võimaldab teil ka kasutada järgmist tüüpi funktsioone oma seadmetes &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; ja &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, isegi kui &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; on lukustatud."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Kinnitage PIN-kood, et luua usaldusväärne ühendus seadmega &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekraanikuva automatiseerimine"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Teie AI-assistent aitab teil telefonis ülesandeid täita isegi siis, kui see on lukustatud."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Ennetav abi"</string>

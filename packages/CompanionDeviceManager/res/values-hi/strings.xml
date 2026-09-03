@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"टैबलेट"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"टीवी"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"डिवाइस"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"क्या आपको &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; को &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; से जोड़ने के लिए, पिन की पुष्टि करनी है?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"दूसरे डिवाइस से जोड़ने पर, फ़ोन लॉक होने पर भी अलग-अलग डिवाइसों पर सुविधाओं का इस्तेमाल किया जा सकता है."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"क्या आपको &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; से जोड़ने के लिए पिन की पुष्टि करनी है?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"भरोसेमंद कनेक्शन बनाने के लिए, दोनों डिवाइसों पर पिन की पुष्टि करें"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"इससे, इस डिवाइस पर मौजूद &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ऐप्लिकेशन और आपके &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;के बीच एक भरोसेमंद कनेक्शन बन जाता है.&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;पुष्टि करने पर, आपको &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; और &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, पर इस तरह की सुविधाएं इस्तेमाल करने की अनुमति भी मिलेगी. भले ही, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; लॉक हो."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; के साथ सुरक्षित कनेक्शन बनाने के लिए, पिन की पुष्टि करें"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"स्क्रीन ऑटोमेशन"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"आपका एआई असिस्टेंट, फ़ोन लॉक होने पर भी काम पूरे करने में आपकी मदद करता है."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"अपने-आप मिलने वाली मदद"</string>

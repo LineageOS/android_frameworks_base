@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"uređaj"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Želite li potvrditi PIN za uparivanje aplikacije &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; s uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Uparivanje omogućuje upotrebu značajki na različitim uređajima čak i kad je telefon zaključan."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Želite li potvrditi PIN za uparivanje s uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Potvrdite PIN na oba uređaja kako biste uspostavili pouzdanu vezu"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Time se uspostavlja pouzdana veza između aplikacije &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na ovom uređaju i vašeg uređaja &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Ako potvrdite, moći ćete upotrebljavati i sljedeće vrste značajki na uređajima &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; i &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, čak i kad je uređaj &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; zaključan."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Potvrdite PIN kako biste uspostavili pouzdanu vezu s uređajem &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizacija zaslona"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Vaš AI asistent pomaže vam da dovršite zadatke na telefonu čak i kad je zaključan."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktivna pomoć"</string>

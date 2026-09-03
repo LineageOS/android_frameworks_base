@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ट्याब्लेट"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"टिभी"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"डिभाइस"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; एपलाई &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; सँग कनेक्ट गर्न PIN पुष्टि गर्ने हो?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"तपाईंले डिभाइसहरू कनेक्ट गर्नुभयो भने तपाईंको फोन लक भएका बेला पनि डिभाइसहरूमा भएका सुविधाहरू प्रयोग गर्न मिल्छ।"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"आफ्नो &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; सँग पेयर गर्न PIN पुष्टि गर्ने हो?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"विश्वसनीय कनेक्सन स्थापना गर्न दुवै डिभाइसमा PIN पुष्टि गर्नुहोस्"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"यसले यो डिभाइसमा भएको &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; एप र तपाईंको &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; का बिचमा विश्वसनीय कनेक्सन स्थापना गर्छ।&lt;br/&gt;&lt;br/&gt;तपाईंले पुष्टि गर्नुभयो भने तपाईं &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; लक भएका बेलामा पनि आफ्ना &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; र &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; मा निम्न प्रकारका सुविधाहरू प्रयोग गर्न सक्नुहुन्छ।"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"आफ्नो &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; सँग विश्वसनीय कनेक्सन स्थापना गर्न PIN पुष्टि गर्नुहोस्"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"स्क्रिन अटोमेसन"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"तपाईंको AI एसिस्टेन्टले तपाईंलाई तपाईंको फोन लक भएका बेला पनि फोनमा भएका कार्यहरू पूरा गर्न मद्दत गर्छ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"प्रोएक्टिभ एसिस्टेन्स"</string>

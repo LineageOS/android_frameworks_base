@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"kompyuta kibao"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"kifaa"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Ungependa kuthibitisha PIN ili uunganishe programu ya &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Kuunganisha huruhusu utumie vipengele kwenye vifaa mbalimbali hata wakati simu imefungwa."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Ungependa kuthibitisha PIN ili uunganishe na &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; yako?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Thibitisha PIN kwenye vifaa vyote viwili ili uanzishe muunganisho unaoaminika"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Hatua hii huanzisha muunganisho unaoaminika kati ya programu ya &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; kwenye kifaa hiki na &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; yako.&lt;br/&gt;&lt;br/&gt;Kuthibitisha pia kutakuwezesha kutumia aina zifuatazo za vipengele kwenye &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; na &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; yako, hata wakati &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; imefungwa."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Thibitisha PIN ili uanzishe muunganisho unaoaminika kwenye &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; yako"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Mfumo otomatiki wa skrini"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Kiratibu chako kinachotumia AI hukusaidia kukamilisha majukumu kwenye simu yako hata ikiwa imefungwa."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Usaidizi unaojituma"</string>

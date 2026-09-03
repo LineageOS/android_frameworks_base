@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"平板电脑"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"电视"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"设备"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"要确认 PIN 码并将应用&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;配对吗？"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"配对后，即使手机处于锁定状态，您也可以跨设备使用各种功能。"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"要确认 PIN 码并与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;配对吗？"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"在两部设备上确认 PIN 码，即可建立可信连接"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"这会在该设备上的&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;应用与您的&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;之间建立可信连接。&lt;br/&gt;&lt;br/&gt;确认后，您还可以在&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt;和&lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;上使用以下类型的功能，即使&lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt;处于锁定状态也无妨。"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"确认 PIN 码，即可与&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;建立可信连接"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"屏幕自动化操作"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI 助理可帮助您在手机上完成任务，即使手机处于锁定状态也无妨。"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"主动协助"</string>
