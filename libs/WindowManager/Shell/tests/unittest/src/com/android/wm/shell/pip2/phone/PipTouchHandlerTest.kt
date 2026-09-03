@@ -158,6 +158,7 @@ class PipTouchHandlerTest : ShellTestCase() {
         whenever(mockPipBoundsState.displayBounds).thenReturn(DISPLAY_BOUNDS)
         whenever(mockPipBoundsState.motionBoundsState).thenReturn(mockMotionBoundsState)
         whenever(pipTouchHandler.possiblyMotionBounds).thenReturn(PIP_BOUNDS)
+        whenever(mockPipResizeGestureHandler.userResizeBounds).thenReturn(PIP_BOUNDS)
         whenever(mockDisplayController.getDisplayLayout(anyInt())).thenReturn(mockDisplayLayout)
         whenever(MultiDisplayDragMoveBoundsCalculator.convertGlobalDpToLocalPxForRect(any(), any()))
             .thenReturn(PIP_BOUNDS)
@@ -450,6 +451,49 @@ class PipTouchHandlerTest : ShellTestCase() {
 
         // Assert: Verify that the system's accessibility connection is cleared.
         verify(mockAccessibilityManager).setPictureInPictureActionReplacingConnection(null)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onRegistrationChanged_isRegistered_withOverlayActions_unregistersAccessibilityConnection() {
+        // Prepare overlay actions so action-replacing connection should not intercept a11y nodes.
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+
+        pipTouchHandler.onRegistrationChanged(true)
+
+        // Verify action-replacing connection is cleared so TalkBack interacts with overlay buttons.
+        verify(mockAccessibilityManager).setPictureInPictureActionReplacingConnection(null)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipMenuStateChangeFinish_menuStateFull_cleansUpDismissTarget() {
+        // Capture the registered PipMenuListener from MenuController.
+        val listenerCaptor =
+            org.mockito.ArgumentCaptor.forClass(PhonePipMenuController.Listener::class.java)
+        verify(mockMenuPhoneController).addListener(listenerCaptor.capture())
+        val listener = listenerCaptor.value
+
+        listener.onPipMenuStateChangeFinish(PhonePipMenuController.MENU_STATE_FULL)
+
+        // Verify dismiss target is cleaned up when menu opens so it does not linger in
+        // WindowManager.
+        verify(mockPipDismissTargetHandler).cleanUpDismissTarget()
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipMenuStateChangeFinish_menuStateNone_doesNotCleanUpDismissTarget() {
+        // Capture the registered PipMenuListener from MenuController.
+        val listenerCaptor =
+            org.mockito.ArgumentCaptor.forClass(PhonePipMenuController.Listener::class.java)
+        verify(mockMenuPhoneController).addListener(listenerCaptor.capture())
+        val listener = listenerCaptor.value
+
+        listener.onPipMenuStateChangeFinish(PhonePipMenuController.MENU_STATE_NONE)
+
+        // Verify dismiss target is not cleaned up when menu closes.
+        verify(mockPipDismissTargetHandler, never()).cleanUpDismissTarget()
     }
 
     @Test
