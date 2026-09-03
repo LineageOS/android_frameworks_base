@@ -140,4 +140,16 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
         assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
         assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
     }
+
+    @Test
+    fun logContextualWhisperLongPressed() = kosmos.runTest {
+        val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(789)
+        underTest.logContextualWhisperLongPressed(testPkgName, fakeInstanceId)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_LONG_PRESSED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
+    }
 }

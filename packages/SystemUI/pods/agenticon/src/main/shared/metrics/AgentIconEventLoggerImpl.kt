@@ -107,4 +107,14 @@ constructor(private val uiEventLogger: UiEventLogger, @AgentIconLog logBuffer: L
             instanceId,
         )
     }
+
+    override fun logContextualWhisperLongPressed(packageName: String, instanceId: InstanceId?) {
+        logger.i({ "log contextual event long pressed for pkg=$str1" }) { str1 = packageName }
+        uiEventLogger.logWithInstanceId(
+            AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_LONG_PRESSED,
+            /* uid= */ 0,
+            packageName,
+            instanceId,
+        )
+    }
 }

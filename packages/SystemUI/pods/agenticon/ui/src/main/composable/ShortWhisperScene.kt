@@ -123,16 +123,19 @@ fun ContentScope.ShortWhisperScene(
                         Modifier.combinedClickable(
                             role = Role.Button,
                             onClick = { viewModel.launchAgentClickAction(bounds) },
-                            onLongClick = viewModel.attributionCallback,
+                            onLongClick =
+                                if (viewModel.hasAttributionCallback) {
+                                    { viewModel.invokeAttributionCallback() }
+                                } else null,
                         )
                     }
-                    .thenIf(!viewModel.hasClickAction && viewModel.attributionCallback != null) {
+                    .thenIf(!viewModel.hasClickAction && viewModel.hasAttributionCallback) {
                         Modifier.pointerInput(Unit) {
-                                detectLongPressGesture { viewModel.attributionCallback?.invoke() }
+                                detectLongPressGesture { viewModel.invokeAttributionCallback() }
                             }
                             .semantics {
                                 onLongClick {
-                                    viewModel.attributionCallback?.invoke()
+                                    viewModel.invokeAttributionCallback()
                                     true
                                 }
                             }

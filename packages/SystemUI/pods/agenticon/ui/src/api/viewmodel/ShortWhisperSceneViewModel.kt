@@ -34,7 +34,7 @@ interface ShortWhisperSceneViewModel {
 
     val contentDescription: CharSequence?
 
-    val attributionCallback: (() -> Unit)?
+    val hasAttributionCallback: Boolean
 
     val currentTimeout: Duration
 
@@ -44,6 +44,9 @@ interface ShortWhisperSceneViewModel {
      * Launches the click action for the whisper, which should show the agent UI, and dismisses it.
      */
     fun launchAgentClickAction(bounds: Rect? = null)
+
+    /** Invokes the attribution callback for the whisper. */
+    fun invokeAttributionCallback()
 
     /**
      * Loads the background asset and the text color that will best contrast with it on the

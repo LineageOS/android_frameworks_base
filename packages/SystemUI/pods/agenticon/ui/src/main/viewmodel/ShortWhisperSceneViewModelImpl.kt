@@ -75,8 +75,8 @@ constructor(
     override val contentDescription: CharSequence?
         get() = interactor.contentDescription
 
-    override val attributionCallback: (() -> Unit)?
-        get() = interactor.attributionCallback
+    override val hasAttributionCallback: Boolean
+        get() = interactor.attributionCallback != null
 
     override val hasClickAction: Boolean
         get() = interactor.clickAction != null
@@ -99,6 +99,13 @@ constructor(
                 interactor.logClick()
                 dismiss(reason = WhisperDismissReason.USER_CLICK)
             }
+        }
+    }
+
+    override fun invokeAttributionCallback() {
+        interactor.attributionCallback?.let {
+            interactor.logLongPress()
+            it.invoke()
         }
     }
 

@@ -186,6 +186,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         assertThat(attributionCallback.called).isTrue()
+        assertThat(fakeShortWhisperSceneInteractor.loggedLongPresses).isEqualTo(1)
     }
 
     @Test
@@ -232,6 +233,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         assertThat(clickCallback.called).isTrue()
+        assertThat(fakeShortWhisperSceneInteractor.loggedClicks).isEqualTo(1)
         assertThat(fakeAgentIconInteractor.stlState.currentScene)
             .isEqualTo(AgentIconStl.Scenes.Icon)
     }

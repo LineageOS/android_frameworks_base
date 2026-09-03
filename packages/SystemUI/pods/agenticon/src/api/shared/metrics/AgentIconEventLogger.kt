@@ -47,4 +47,10 @@ interface AgentIconEventLogger {
 
     /** Logs when a contextual event (whisper) is dismissed. */
     fun logContextualWhisperDismissed(packageName: String, instanceId: InstanceId?)
+
+    /**
+     * Logs when a contextual event (whisper) is long pressed. Note that task events cannot be long
+     * pressed, so there is no equivalent method for task events.
+     */
+    fun logContextualWhisperLongPressed(packageName: String, instanceId: InstanceId?)
 }
