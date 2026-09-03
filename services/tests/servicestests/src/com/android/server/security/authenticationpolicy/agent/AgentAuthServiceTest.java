@@ -43,6 +43,7 @@ import com.android.server.locksettings.recoverablekeystore.TestData;
 import android.hardware.biometrics.BiometricManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -207,6 +208,8 @@ public class AgentAuthServiceTest {
 
         when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
                 .thenReturn((int) TimeUnit.MILLISECONDS.toMinutes(AUTH_INTERVAL));
+        when(mSettings.getCrossDeviceMessageValidityIntervalMinutes(any()))
+                .thenReturn(5);
 
         when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
                 .thenReturn(mClock.millis());
@@ -1972,6 +1975,127 @@ public class AgentAuthServiceTest {
     }
 
     @Test
+    public void testParseRequest_sessionInitiallyMissing_retriesAndSucceeds() throws Exception {
+        mService = new AgentAuthService(
+                mMockContext, mHandler, (userId) -> mHandler, mClock,
+                /* isHeadlessSystemUserMode= */ false,
+                AgentAuthService.MAX_PARSE_CROSS_DEVICE_AUTH_RETRY_MS,
+                AgentAuthService.PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
+        startService();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                        .setPackageName(TEST_PACKAGE)
+                        .setCurrentSignatures(List.of(TEST_SIGNATURE))
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(Instant.now(mClock))
+                        .setDeviceWatch(true)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setUserId(USER_ID)
+                        .build();
+
+        final byte[] payloadBytes = new byte[]{1, 2, 3};
+        doAnswer(inv -> payloadBytes)
+                .when(mParser)
+                .serializeSimulatedDeviceState(any());
+        when(mParser.deserialize(any())).thenReturn(info);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        parseCrossDeviceAuthenticationRequest(info.getUuidBytes(), TEST_PACKAGE, callback);
+        // Initial parse attempt fails and posts delayed retry to the handler
+        mTestableLooper.processAllMessages();
+
+        // Populate the session cache before the max retry duration
+        mClock.advanceBy(AgentAuthService.PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
+        mService.onAgentConnectionStarted(USER_ID, 123);
+        mTestableLooper.processAllMessages();
+        mService.onMessageReceived(USER_ID, 123, payloadBytes, info.getTimestamp().toEpochMilli());
+        mTestableLooper.processAllMessages();
+
+        // Move looper time forward to trigger the delayed retry
+        mTestableLooper.moveTimeForward(
+                AgentAuthService.PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
+        mTestableLooper.processAllMessages();
+
+        // Retried parse attempt finds session and succeeds
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    public void testParseRequest_sessionMissing_timesOutAfterMaxRetry_failsWithSerializationError()
+            throws Exception {
+        mService = new AgentAuthService(
+                mMockContext, mHandler, (userId) -> mHandler, mClock,
+                /* isHeadlessSystemUserMode= */ false,
+                AgentAuthService.MAX_PARSE_CROSS_DEVICE_AUTH_RETRY_MS,
+                AgentAuthService.PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
+        startService();
+
+        final UUID missingUuid = UUID.randomUUID();
+        final byte[] missingRequestBytes =
+                ByteBuffer.allocate(16)
+                        .putLong(missingUuid.getMostSignificantBits())
+                        .putLong(missingUuid.getLeastSignificantBits())
+                        .array();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        parseCrossDeviceAuthenticationRequest(missingRequestBytes, TEST_PACKAGE, callback);
+        // Initial attempt posts retry
+        mTestableLooper.processAllMessages();
+
+        // Advance clock and looper past 10-second default max retry timeout
+        mClock.advanceBy(AgentAuthService.MAX_PARSE_CROSS_DEVICE_AUTH_RETRY_MS + 1L);
+        mTestableLooper.moveTimeForward(
+                AgentAuthService.PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
+        assertThat(exception.getMessage())
+                .isEqualTo("Authentication request has expired or does not exist in local cache");
+    }
+
+    @Test
+    public void testParseRequest_customRetryParams() throws Exception {
+        mService = new AgentAuthService(
+                mMockContext, mHandler, (userId) -> mHandler, mClock,
+                /* isHeadlessSystemUserMode= */ false,
+                /* maxParseCrossDeviceAuthRetryMs= */ 2000L,
+                /* parseCrossDeviceAuthRetryIntervalMs= */ 200L);
+        startService();
+
+        final UUID missingUuid = UUID.randomUUID();
+        final byte[] missingRequestBytes =
+                ByteBuffer.allocate(16)
+                        .putLong(missingUuid.getMostSignificantBits())
+                        .putLong(missingUuid.getLeastSignificantBits())
+                        .array();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        parseCrossDeviceAuthenticationRequest(missingRequestBytes, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        // Advance past custom timeout (2000ms)
+        mClock.advanceBy(2001L);
+        mTestableLooper.moveTimeForward(200L);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
+    }
+
+    @Test
     public void testMultiUser_concurrentUsers_maintainIsolatedSessions() throws Exception {
         final int user0 = 0;
         final int user10 = 10;
@@ -2094,8 +2218,10 @@ public class AgentAuthServiceTest {
     @Test
     public void testMultiUser_hsum_headlessSystemUserNotInitialized() throws Exception {
         final AgentAuthService hsumService = new AgentAuthService(
-                mMockContext, mHandler, (userId) -> mHandler,
-                /* isHeadlessSystemUserMode= */ true, mClock);
+                mMockContext, mHandler, (userId) -> mHandler, mClock,
+                /* isHeadlessSystemUserMode= */ true,
+                /* maxParseCrossDeviceAuthRetryMs= */ 0L,
+                /* parseCrossDeviceAuthRetryIntervalMs= */ 0L);
 
         try {
             hsumService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,

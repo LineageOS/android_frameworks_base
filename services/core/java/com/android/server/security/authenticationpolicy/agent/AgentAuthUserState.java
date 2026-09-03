@@ -144,6 +144,18 @@ final class AgentAuthUserState {
         }
     }
 
+    /**
+     * Posts the {@link Consumer} to run with this state on the user's looper after the specified
+     * delay.
+     */
+    public void postDelayed(@NonNull Consumer<AgentAuthUserState> action, long delayMillis) {
+        final Handler handler = mHandler;
+        if (handler == null) {
+            return;
+        }
+        handler.postDelayed(() -> action.accept(this), delayMillis);
+    }
+
     /** Stops monitoring, clears cached sessions, and safely shuts down the user's thread. */
     public void stop() {
         if (mAgentMonitor != null) {
