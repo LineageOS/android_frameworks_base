@@ -188,4 +188,28 @@ public class NotificationSnoozeTest extends SysuiTestCase {
         assertEquals(5, result.get(1).getMinutesToSnoozeFor());
         assertEquals(6, result.get(2).getMinutesToSnoozeFor());
     }
+
+    @Test
+    public void getContentView_doesNotCollapseExpandedOptions() {
+        ArrayList<SnoozeOption> options = mUnderTest.getDefaultSnoozeOptions();
+        mUnderTest.mSelectedOption = options.getFirst();
+        mUnderTest.showSnoozeOptions(true);
+        assertThat(mUnderTest.isExpanded()).isTrue();
+
+        assertThat(mUnderTest.getContentView()).isSameInstanceAs(mUnderTest);
+        assertThat(mUnderTest.isExpanded()).isTrue();
+        assertThat(mUnderTest.mSelectedOption).isEqualTo(options.getFirst());
+    }
+
+    @Test
+    public void onFinishedClosing_resetsViewToDefault() {
+        ArrayList<SnoozeOption> options = mUnderTest.getDefaultSnoozeOptions();
+        mUnderTest.mSelectedOption = options.get(1);
+        mUnderTest.showSnoozeOptions(true);
+
+        mUnderTest.onFinishedClosing();
+
+        assertThat(mUnderTest.isExpanded()).isFalse();
+        assertThat(mUnderTest.mSelectedOption).isEqualTo(mUnderTest.getDefaultOption());
+    }
 }
