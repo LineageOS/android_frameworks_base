@@ -21,7 +21,7 @@
     android:minResizeHeight="50dp"
     android:maxResizeHeight="207dp"
     android:updatePeriodMillis="60000"
-    android:widgetFeatures="reconfigurable"
+    android:widgetFeatures="@integer/people_space_widget_features"
     android:description="@string/people_tile_description"
     android:previewLayout="@layout/people_space_placeholder_layout"
     android:resizeMode="horizontal|vertical"
