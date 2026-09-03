@@ -58,19 +58,17 @@
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Προέκυψε πρόβλημα"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Εγκατάσταση αυτού του app store;"</string>
     <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Να ενημερωθεί αυτό το app store;"</string>
-    <string name="registered_app_store_registered" msgid="8421438933011653044">"Αυτό το app store είναι καταχωρισμένο σε Android"</string>
-    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Με την εγκατάσταση αυτού του καταστήματος θα επιτρέπεται η εγκατάσταση και η διαχείριση εφαρμογών στη συσκευή σας"</string>
-    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Αυτό το κατάστημα μπορεί να εγκαταστήσει και να διαχειριστεί εφαρμογές στη συσκευή σας"</string>
+    <string name="registered_app_store_registered" msgid="8421438933011653044">"Αυτό το app store είναι καταχωρισμένο στο Android"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Με την εγκατάσταση αυτού του store θα επιτρέπεται η εγκατάσταση και η διαχείριση εφαρμογών στη συσκευή σας"</string>
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Αυτό το store μπορεί να εγκαταστήσει και να διαχειριστεί εφαρμογές στη συσκευή σας"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Η διαχείριση τυχόν κριτικών, λήψεων και ενημερώσεων εφαρμογών γίνεται από τον προγραμματιστή, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Η διαχείριση τυχόν κριτικών, λήψεων και ενημερώσεων εφαρμογών γίνεται από τον προγραμματιστή του καταστήματος"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Δείτε τους όρους, τις πολιτικές και την υποστήριξη του καταστήματος"</string>
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Μάθετε περισσότερα"</annotation>" σχετικά με τα εγγεγραμμένα app store"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Το κατάστημα εγκαταστάθηκε"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Το κατάστημα ενημερώθηκε"</string>
-    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
-    <skip />
-    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
-    <skip />
+    <string name="title_store_failed_not_installed" msgid="7138285309393543632">"Το κατάστημα δεν εγκαταστάθηκε"</string>
+    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"Το κατάστημα δεν ενημερώθηκε"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Αυτή η εφαρμογή λαμβάνει συνήθως ενημερώσεις από &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Αν κάνετε την ενημέρωση χρησιμοποιώντας διαφορετική πηγή, μπορεί να λαμβάνετε μελλοντικές ενημερώσεις από οποιαδήποτε πηγή στο tablet σας. Η λειτουργικότητα της εφαρμογής μπορεί να αλλάξει."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Αυτή η εφαρμογή λαμβάνει συνήθως ενημερώσεις από &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Αν κάνετε την ενημέρωση χρησιμοποιώντας διαφορετική πηγή, μπορεί να λαμβάνετε μελλοντικές ενημερώσεις από οποιαδήποτε πηγή στην τηλεόρασή σας. Η λειτουργικότητα της εφαρμογής μπορεί να αλλάξει."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Αυτή η εφαρμογή λαμβάνει συνήθως ενημερώσεις από &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Αν κάνετε την ενημέρωση χρησιμοποιώντας διαφορετική πηγή, μπορεί να λαμβάνετε μελλοντικές ενημερώσεις από οποιαδήποτε πηγή στο τηλέφωνό σας. Η λειτουργικότητα της εφαρμογής μπορεί να αλλάξει."</string>
