@@ -52,6 +52,7 @@ import android.bluetooth.BluetoothLeAudioCodecConfig;
 import android.bluetooth.BluetoothLeAudioCodecStatus;
 import android.bluetooth.BluetoothLeAudioPeripheral;
 import android.bluetooth.BluetoothProfile;
+import android.bluetooth.BluetoothVolumeControl;
 import android.content.AttributionSource;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -143,6 +144,12 @@ public class BtHelper {
 
     @GuardedBy("BtHelper.this")
     private @Nullable BroadcastReceiver mCsisReceiver = null;
+
+    @GuardedBy("BtHelper.this")
+    private @Nullable BluetoothVolumeControl mVolumeControl = null;
+
+    @GuardedBy("BtHelper.this")
+    private @Nullable MyVolumeControlCallback mVolumeControlCallback = null;
 
     static final int LE_PERIPHERAL_INPUT_STREAM_TYPES =
             BluetoothLeAudioPeripheral.STREAM_TYPE_CALL
@@ -774,6 +781,8 @@ public class BtHelper {
                 adapter.getProfileProxy(mDeviceBroker.getContext(),
                         mBluetoothProfileServiceListener, BluetoothProfile.CSIP_SET_COORDINATOR);
             }
+            adapter.getProfileProxy(mDeviceBroker.getContext(),
+                    mBluetoothProfileServiceListener, BluetoothProfile.VOLUME_CONTROL);
         }
 
         if (leaudioMemberSpatialEnable()) {
@@ -1135,6 +1144,17 @@ public class BtHelper {
             case BluetoothProfile.CSIP_SET_COORDINATOR:
                 mCsip = null;
                 break;
+            case BluetoothProfile.VOLUME_CONTROL:
+                if (mVolumeControl != null && mVolumeControlCallback != null) {
+                    try {
+                        mVolumeControl.unregisterCallback(mVolumeControlCallback);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Exception while unregistering callback for volume control", e);
+                    }
+                }
+                mVolumeControl = null;
+                mVolumeControlCallback = null;
+                break;
             default:
                 if (blePeripheralDevices() && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
                     if (mLeAudioPeripheral != null && mLeAudioPeripheralCallback != null) {
@@ -1196,6 +1216,18 @@ public class BtHelper {
     }
 
     MyLeAudioPeripheralCallback mLeAudioPeripheralCallback = null;
+
+    // BluetoothVolumeControl callback used to signal when volume has been applied on headset
+    class MyVolumeControlCallback implements BluetoothVolumeControl.Callback {
+        @Override
+        public void onDeviceVolumeChanged(
+                @NonNull BluetoothDevice device, int volume) {
+            AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                    "onDeviceVolumeChanged: device=" + device
+                            + " volume=" + volume).printSlog(ALOGI, TAG));
+            mDeviceBroker.postBluetoothDeviceVolumeApplied(device, volume);
+        }
+    }
 
     @GuardedBy("mDeviceBroker.mDeviceStateLock")
     @VisibleForTesting
@@ -1261,6 +1293,32 @@ public class BtHelper {
                 return;
             case BluetoothProfile.CSIP_SET_COORDINATOR:
                 mCsip = (BluetoothCsipSetCoordinator) proxy;
+                return;
+            case BluetoothProfile.VOLUME_CONTROL:
+                if (!(proxy instanceof BluetoothVolumeControl)) {
+                    Slog.w(TAG, "Proxy is not a BluetoothVolumeControl: " + proxy);
+                    return;
+                }
+                if (((BluetoothVolumeControl) proxy).equals(mVolumeControl)) {
+                    return;
+                }
+                if (mVolumeControl != null && mVolumeControlCallback != null) {
+                    try {
+                        mVolumeControl.unregisterCallback(mVolumeControlCallback);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Exception while unregistering callback for volume control", e);
+                    }
+                }
+                mVolumeControl = (BluetoothVolumeControl) proxy;
+                mVolumeControlCallback = new MyVolumeControlCallback();
+                try {
+                    mVolumeControl.registerCallback(
+                            mDeviceBroker.getContext().getMainExecutor(), mVolumeControlCallback);
+                } catch (Exception e) {
+                    mVolumeControlCallback = null;
+                    mVolumeControl = null;
+                    Slog.e(TAG, "Exception while registering callback for volume control", e);
+                }
                 return;
             default:
                 if (blePeripheralDevices() && profile == BluetoothProfile.LE_AUDIO_PERIPHERAL) {
@@ -1605,6 +1663,8 @@ public class BtHelper {
                         case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
                         case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                         case BluetoothProfile.HAP_CLIENT:
+                        case BluetoothProfile.CSIP_SET_COORDINATOR:
+                        case BluetoothProfile.VOLUME_CONTROL:
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                     "BT profile service: connecting "
                                     + BluetoothProfile.getProfileName(profile)
@@ -1628,6 +1688,8 @@ public class BtHelper {
                         case BluetoothProfile.LE_AUDIO_BROADCAST_SINK:
                         case BluetoothProfile.LE_AUDIO_PERIPHERAL:
                         case BluetoothProfile.HAP_CLIENT:
+                        case BluetoothProfile.CSIP_SET_COORDINATOR:
+                        case BluetoothProfile.VOLUME_CONTROL:
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                     "BT profile service: disconnecting "
                                         + BluetoothProfile.getProfileName(profile)
@@ -2001,7 +2063,9 @@ public class BtHelper {
 
     //------------------------------------------------------------
     /*package*/ void dump(PrintWriter pw, String prefix) {
-        pw.println("\n" + prefix + "mBluetoothHeadset: " + mBluetoothHeadset);
+        synchronized (this) {
+            pw.println("\n" + prefix + "mBluetoothHeadset: " + mBluetoothHeadset);
+        }
         pw.println(prefix + "mBluetoothHeadsetDevice: " + mBluetoothHeadsetDevice);
         if (mBluetoothHeadsetDevice != null) {
             final BluetoothClass bluetoothClass = mBluetoothHeadsetDevice.getBluetoothClass();
@@ -2013,14 +2077,17 @@ public class BtHelper {
         if (mScoHelper != null) {
             mScoHelper.dump(pw, prefix);
         }
-        pw.println("\n" + prefix + "mHearingAid: " + mHearingAid);
-        pw.println("\n" + prefix + "mLeAudio: " + mLeAudio);
-        pw.println(prefix + "mA2dp: " + mA2dp);
-        pw.println(prefix + "mLeAudioPeripheral: " + mLeAudioPeripheral);
-        pw.println(prefix + "mSupportsBleHearingAids: " + mSupportsBleHearingAids);
-        if (mSupportsBleHearingAids) {
-            pw.println(prefix + "mHapClient: " + mHapClient);
+        synchronized (this) {
+            pw.println("\n" + prefix + "mHearingAid: " + mHearingAid);
+            pw.println("\n" + prefix + "mLeAudio: " + mLeAudio);
+            pw.println(prefix + "mA2dp: " + mA2dp);
+            pw.println(prefix + "mLeAudioPeripheral: " + mLeAudioPeripheral);
+            pw.println(prefix + "mVolumeControl: " + mVolumeControl);
+            if (mSupportsBleHearingAids) {
+                pw.println(prefix + "mHapClient: " + mHapClient);
+            }
         }
+        pw.println(prefix + "mSupportsBleHearingAids: " + mSupportsBleHearingAids);
         pw.println(prefix + "mAvrcpAbsVolSupported: " + mAvrcpAbsVolSupported);
     }
 }
