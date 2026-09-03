@@ -842,7 +842,7 @@ public class InstallationFragment extends DialogFragment {
         String settings = getString(R.string.button_settings_inline);
         String message = getString(R.string.message_three_button_unknown_source, settings);
         SpannableString spannable = new SpannableString(message);
-        int start = message.indexOf(settings);
+        int start = message.lastIndexOf(settings);
         if (start != -1) {
             int end = start + settings.length();
             spannable.setSpan(new ClickableSpan() {
