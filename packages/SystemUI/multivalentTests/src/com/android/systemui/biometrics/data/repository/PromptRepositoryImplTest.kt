@@ -16,14 +16,17 @@
 
 package com.android.systemui.biometrics.data.repository
 
+import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.BiometricPromptStyleSpec
+import android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE
 import android.hardware.biometrics.IBiometricService
 import android.hardware.biometrics.IBiometricSysuiCallback
 import android.hardware.biometrics.IBiometricSysuiEvents
 import android.hardware.biometrics.PromptInfo
 import android.os.Handler
 import android.os.IBinder
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -225,6 +228,33 @@ class PromptRepositoryImplTest : SysuiTestCase() {
         assertThat(repository.userId.value).isNotNull()
         assertThat(repository.challenge.value).isNotNull()
         assertThat(repository.opPackageName.value).isNotNull()
+    }
+
+    @EnableFlags(FLAG_PROMPT_AUTH_PURPOSE)
+    @Test
+    fun authenticationPurpose_whenFlagEnabled() = testScope.runTest {
+        val promptInfo =
+            PromptInfo().apply {
+                setAuthenticationPurpose(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+            }
+
+        repository.setPrompt(
+            promptInfo,
+            USER_ID,
+            BiometricModalities(),
+            REQUEST_ID,
+            CHALLENGE,
+            PromptKind.Pin,
+            OP_PACKAGE_NAME,
+        )
+
+        assertThat(repository.authenticationPurpose.value)
+            .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+
+        repository.unsetPrompt(REQUEST_ID)
+
+        assertThat(repository.authenticationPurpose.value)
+            .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN)
     }
 
     @Test

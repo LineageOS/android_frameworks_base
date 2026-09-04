@@ -25,7 +25,6 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.BiometricPromptStyleSpec
 import android.hardware.biometrics.Flags.embeddedBpApi
-import android.hardware.biometrics.Flags.promptAuthPurpose
 import android.hardware.biometrics.PromptContentView
 import android.text.TextPaint
 import android.util.Log
@@ -124,21 +123,7 @@ constructor(
         )
 
     /** The authentication purpose for the prompt. */
-    val authenticationPurpose: StateFlow<Int> =
-        promptSelectorInteractor.prompt
-            .map {
-                if (promptAuthPurpose()) {
-                    it?.authenticationPurpose ?: BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
-                } else {
-                    BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
-                }
-            }
-            .distinctUntilChanged()
-            .stateIn(
-                scope = applicationScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
-            )
+    val authenticationPurpose: StateFlow<Int> = promptSelectorInteractor.authenticationPurpose
 
     /** Whether the shade is being interacted with */
     val isShadeInteracted = shadeInteractor.isUserInteracting

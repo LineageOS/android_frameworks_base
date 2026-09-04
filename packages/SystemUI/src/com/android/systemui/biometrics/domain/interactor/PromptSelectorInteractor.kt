@@ -85,6 +85,9 @@ interface PromptSelectorInteractor {
     /** The package name that the prompt is called from. */
     val opPackageName: StateFlow<String?>
 
+    /** The authentication purpose for the prompt. */
+    val authenticationPurpose: StateFlow<Int>
+
     /** If this is an instance of embedded BiometricPrompt */
     val isEmbeddedPrompt: Flow<Boolean>
 
@@ -201,6 +204,8 @@ constructor(
     override val promptKind: StateFlow<PromptKind> = promptRepository.promptKind
 
     override val opPackageName: StateFlow<String?> = promptRepository.opPackageName
+
+    override val authenticationPurpose: StateFlow<Int> = promptRepository.authenticationPurpose
 
     override val modalities: StateFlow<BiometricModalities> = promptRepository.modalities
 

@@ -16,7 +16,9 @@
 
 package com.android.systemui.biometrics.data.repository
 
+import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPromptStyleSpec
+import android.hardware.biometrics.Flags.promptAuthPurpose
 import android.hardware.biometrics.IBiometricService
 import android.hardware.biometrics.IBiometricSysuiCallback
 import android.hardware.biometrics.IBiometricSysuiEvents
@@ -84,6 +86,9 @@ interface PromptRepository {
 
     /** The fallback options set by prompt caller. */
     val fallbackOptions: Flow<List<FallbackOptionModel>>
+
+    /** The authentication purpose for the prompt. */
+    val authenticationPurpose: StateFlow<Int>
 
     /**
      * If explicit confirmation is required.
@@ -189,6 +194,10 @@ constructor(
     private val _opPackageName: MutableStateFlow<String?> = MutableStateFlow(null)
     override val opPackageName = _opPackageName.asStateFlow()
 
+    private val _authenticationPurpose: MutableStateFlow<Int> =
+        MutableStateFlow(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN)
+    override val authenticationPurpose: StateFlow<Int> = _authenticationPurpose.asStateFlow()
+
     override val fallbackOptions: Flow<List<FallbackOptionModel>> = promptInfo.map { info ->
         info?.fallbackOptions?.map { fallbackOption ->
             FallbackOptionModel(
@@ -228,6 +237,12 @@ constructor(
         _challenge.value = gatekeeperChallenge
         _promptInfo.value = promptInfo
         _opPackageName.value = opPackageName
+        _authenticationPurpose.value =
+            if (promptAuthPurpose()) {
+                promptInfo.authenticationPurpose
+            } else {
+                BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
+            }
     }
 
     override fun unsetPrompt(requestId: Long) {
@@ -239,6 +254,7 @@ constructor(
             _challenge.value = null
             _promptKind.value = PromptKind.None
             _opPackageName.value = null
+            _authenticationPurpose.value = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN
             biometricServiceCallback = null
         } else {
             Log.w(TAG, "Ignoring unsetPrompt - requestId mismatch")
