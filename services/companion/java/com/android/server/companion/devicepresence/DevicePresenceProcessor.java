@@ -17,6 +17,11 @@
 package com.android.server.companion.devicepresence;
 
 import static android.companion.AssociationRequest.DEVICE_PROFILE_AUTOMOTIVE_PROJECTION;
+import static android.companion.CompanionDeviceManager.PROTOCOL_ANY;
+import static android.companion.CompanionDeviceManager.PROTOCOL_BLE;
+import static android.companion.CompanionDeviceManager.PROTOCOL_BT;
+import static android.companion.CompanionDeviceManager.PROTOCOL_SELF_MANAGED_APPEARED;
+import static android.companion.CompanionDeviceManager.PROTOCOL_SELF_MANAGED_NEARBY;
 import static android.companion.DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED;
 import static android.companion.DevicePresenceEvent.EVENT_BLE_APPEARED;
 import static android.companion.DevicePresenceEvent.EVENT_BLE_DISAPPEARED;
@@ -645,6 +650,23 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
     }
 
     /**
+     * @return whether the associated companion device is present matching the specified protocol.
+     */
+    public boolean isDevicePresent(int associationId, int protocol) {
+        return switch (protocol) {
+            case PROTOCOL_ANY -> isDevicePresent(associationId);
+            case PROTOCOL_BT -> isBtConnected(associationId);
+            case PROTOCOL_BLE -> isBlePresent(associationId);
+            case PROTOCOL_SELF_MANAGED_APPEARED -> isSelfManagedAppeared(associationId);
+            case PROTOCOL_SELF_MANAGED_NEARBY -> isSelfManagedNearby(associationId);
+            default -> {
+                Slog.w(TAG, "Unsupported presence protocol: " + protocol);
+                yield false;
+            }
+        };
+    }
+
+    /**
      * @return whether the current uuid to be observed is present.
      */
     public boolean isDeviceUuidPresent(ParcelUuid uuid) {
@@ -671,6 +693,20 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
      */
     public boolean isSimulatePresent(int associationId) {
         return mSimulated.contains(associationId);
+    }
+
+    /**
+     * @return whether the current device is reported appeared by the self-managed application.
+     */
+    public boolean isSelfManagedAppeared(int associationId) {
+        return mConnectedSelfManagedDevices.contains(associationId);
+    }
+
+    /**
+     * @return whether the current device is reported nearby by the self-managed application.
+     */
+    public boolean isSelfManagedNearby(int associationId) {
+        return mSelfManagedNearByDevices.contains(associationId);
     }
 
     /**

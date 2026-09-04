@@ -572,6 +572,82 @@ public final class CompanionDeviceManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttestationLevel {}
 
+    @Hide
+    @IntDef(prefix = {"PROTOCOL_"}, value = {
+            PROTOCOL_ANY,
+            PROTOCOL_BT,
+            PROTOCOL_BLE,
+            PROTOCOL_SELF_MANAGED_APPEARED,
+            PROTOCOL_SELF_MANAGED_NEARBY,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface PresenceProtocol {}
+
+    /**
+     * Checks presence across any supported protocol.
+     *
+     * <p>A device is considered present under this protocol if it is actively connected via
+     * Classic Bluetooth ({@link #PROTOCOL_BT}), in range via Bluetooth Low Energy
+     * ({@link #PROTOCOL_BLE}), reported as appeared or nearby by a self-managed companion app
+     * ({@link #PROTOCOL_SELF_MANAGED_APPEARED} or {@link #PROTOCOL_SELF_MANAGED_NEARBY}),
+     * or simulated as present for testing purposes.
+     *
+     * @see #startObservingDevicePresence(ObservingDevicePresenceRequest)
+     * @see #notifyDevicePresence(int, DevicePresenceEvent)
+     * @see #isDevicePresent(int, int)
+     */
+    @Hide
+    public static final int PROTOCOL_ANY = 0;
+
+    /**
+     * Checks presence via Classic Bluetooth (BR/EDR) connection.
+     *
+     * <p>A device is considered present under this protocol if the companion device has an
+     * active Bluetooth ACL connection with the local device and has established an association.
+     *
+     * @see DevicePresenceEvent#EVENT_BT_CONNECTED
+     * @see #startObservingDevicePresence(ObservingDevicePresenceRequest)
+     * @see #isDevicePresent(int, int)
+     */
+    @Hide
+    public static final int PROTOCOL_BT = 1;
+
+    /**
+     * Checks presence via Bluetooth Low Energy (BLE) scanning.
+     *
+     * <p>A device is considered present under this protocol if the companion device has been
+     * discovered via BLE advertisement scans and is currently within range.
+     *
+     * @see DevicePresenceEvent#EVENT_BLE_APPEARED
+     * @see #startObservingDevicePresence(ObservingDevicePresenceRequest)
+     * @see #isDevicePresent(int, int)
+     */
+    @Hide
+    public static final int PROTOCOL_BLE = 2;
+
+    /**
+     * Checks presence for self-managed companion devices that have reported "appeared".
+     *
+     * <p>A self-managed companion application manages its own device connectivity and explicitly
+     * reports presence events
+     * via {@link #notifyDevicePresence(int, DevicePresenceEvent)}. A device is considered present
+     * under this protocol when the application has reported
+     * {@link DevicePresenceEvent#EVENT_SELF_MANAGED_APPEARED}.
+     */
+    @Hide
+    public static final int PROTOCOL_SELF_MANAGED_APPEARED = 3;
+
+    /**
+     * Checks presence for self-managed companion devices that have reported "nearby".
+     *
+     * <p>A self-managed companion application can report proximity status independently from
+     * active connection state via {@link #notifyDevicePresence(int, DevicePresenceEvent)}. A device
+     * is considered present under this protocol when the application has reported
+     * {@link DevicePresenceEvent#EVENT_SELF_MANAGED_NEARBY}.
+     */
+    @Hide
+    public static final int PROTOCOL_SELF_MANAGED_NEARBY = 4;
+
     /**
      * Return the minimum attestation level required for the given message type.
      *
@@ -2945,6 +3021,32 @@ public final class CompanionDeviceManager {
 
         try {
             return mService.isDevicePresent(associationId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks if a device is present for a given association id matching the specified protocol.
+     *
+     * <p>Caller must be system UID.
+     *
+     * @param associationId id of the device association
+     * @param protocol protocol to check (e.g. {@link #PROTOCOL_BT}, {@link #PROTOCOL_BLE})
+     * @return {@code true} if the device is present via the specified protocol,
+     *         {@code false} otherwise.
+     * @see #startObservingDevicePresence(ObservingDevicePresenceRequest)
+     * @see #notifyDevicePresence(int, DevicePresenceEvent)
+     */
+    @Hide
+    public boolean isDevicePresent(int associationId, @PresenceProtocol int protocol) {
+        if (mService == null) {
+            Log.w(TAG, "CompanionDeviceManager service is not available.");
+            return false;
+        }
+
+        try {
+            return mService.isDevicePresentByProtocol(associationId, protocol);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

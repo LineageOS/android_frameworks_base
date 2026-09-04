@@ -1061,6 +1061,14 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        public boolean isDevicePresentByProtocol(int associationId, int protocol) {
+            enforceCallerIsSystem();
+
+            mAssociationStore.getAssociationWithCallerChecks(associationId);
+            return mDevicePresenceProcessor.isDevicePresent(associationId, protocol);
+        }
+
+        @Override
         public void requestDeviceTrustPairing(int associationId,
                 android.companion.OutOfBandPairingRequest requestOobPairing,
                 int[] trustTypes, ITrustPairingCallback callback) {
