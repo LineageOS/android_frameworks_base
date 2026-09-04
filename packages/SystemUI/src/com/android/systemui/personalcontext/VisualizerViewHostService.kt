@@ -247,42 +247,19 @@ constructor(
         val rootFrame = session.rootFrame ?: return
         session.currentInteractionHandler = interactionHandler
 
-        // Attempt to update the RemoteViews using reapply if possible to preserve UI state, such as
-        // scrolling.
-        var reapplied = false
+        // TODO(b/556406823): turn on reapply when bug is fixed
         val inflatedView =
-            session.currentInflatedView
-                ?.takeIf { remoteViews.canRecycleView(it) }
-                ?.let { currentView ->
-                    runCatching {
-                            remoteViews.reapply(
-                                session.windowContext,
-                                currentView,
-                                interactionHandler,
-                            )
-                            reapplied = true
-                            currentView
-                        }
-                        .onFailure { e ->
-                            Log.w(
-                                TAG,
-                                "RemoteViews.reapply failed for clientId=$clientId, falling back to full apply",
-                                e,
-                            )
-                        }
-                        .getOrNull()
-                }
-                ?: try {
-                    remoteViews.apply(session.windowContext, rootFrame, interactionHandler)
-                } catch (e: Exception) {
-                    Log.e(TAG, "RemoteViews.apply failed for clientId=$clientId", e)
-                    removeAndCleanUpSession(
-                        clientId,
-                        reason = "RemoteViews.apply failed: ${e.message}",
-                        hostInitiated = true,
-                    )
-                    return
-                }
+            try {
+                remoteViews.apply(session.windowContext, rootFrame, interactionHandler)
+            } catch (e: Exception) {
+                Log.e(TAG, "RemoteViews.apply failed for clientId=$clientId", e)
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "RemoteViews.apply failed: ${e.message}",
+                    hostInitiated = true,
+                )
+                return
+            }
 
         bindLongClickListeners(inflatedView, clientId, session)
         val layoutResult =
@@ -292,26 +269,16 @@ constructor(
                 clientHeightSpec = session.clientInfo.measureSpecHeight,
             )
 
-        // Only wrap the inflated RemoteViews in a container if reapply was not possible or the new
-        // view has crossed the threshold for needing horizontal scrolling.
-        val needContainerWrap =
-            !reapplied || (session.isCurrentlyHorizontal != layoutResult.needsHorizontalScroll)
-
+        session.container?.containerView?.removeView(inflatedView)
+        rootFrame.removeAllViews()
         val contentView: View =
-            if (needContainerWrap) {
-                session.container?.containerView?.removeView(inflatedView)
-                rootFrame.removeAllViews()
-                wrapContentView(
-                        context = session.windowContext,
-                        clientInfo = session.clientInfo,
-                        inflatedView = inflatedView,
-                        result = layoutResult,
-                    )
-                    .also { newContainer -> rootFrame.addView(newContainer) }
-            } else {
-                inflatedView.layoutParams = layoutResult.childLayoutParams
-                session.container!!.containerView
-            }
+            wrapContentView(
+                    context = session.windowContext,
+                    clientInfo = session.clientInfo,
+                    inflatedView = inflatedView,
+                    result = layoutResult,
+                )
+                .also { newContainer -> rootFrame.addView(newContainer) }
 
         // Measure and layout surface to calculated size.
         val finalWidthSpec =
