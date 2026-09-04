@@ -189,30 +189,11 @@ constructor(
                     keyguardTransitionInteractor.transitionValue(
                         if (isAodAvailable) AOD else DOZING
                     ),
-                    keyguardTransitionInteractor.isInTransition(
-                        edge = Edge.create(from = Scenes.Occluded, to = AOD)
-                    ),
-                    keyguardTransitionInteractor.isInTransition(
-                        edge = Edge.create(from = AOD, to = Scenes.Occluded)
-                    ),
-                    keyguardTransitionInteractor.isInTransition(
-                        edge = Edge.create(from = Scenes.Occluded, to = DOZING)
-                    ),
-                    keyguardTransitionInteractor.isInTransition(
-                        edge = Edge.create(from = DOZING, to = Scenes.Occluded)
-                    ),
-                ) {
-                    dozeAmt,
-                    isTransitioningToAod,
-                    isTransitioningFromAod,
-                    isTransitioningToDozing,
-                    isTransitioningFromDozing ->
-                    if (
-                        isTransitioningToAod ||
-                            isTransitioningFromAod ||
-                            isTransitioningToDozing ||
-                            isTransitioningFromDozing
-                    ) {
+                    sceneInteractorProvider.get().transitionStateFlow.map {
+                        it.isTransitioningBetween(Scenes.Occluded, Scenes.Lockscreen)
+                    },
+                ) { dozeAmt, isTransitioningBetweenOccluded ->
+                    if (dozeAmt > 0 && isTransitioningBetweenOccluded) {
                         return@combine 1f
                     } else {
                         return@combine dozeAmt
