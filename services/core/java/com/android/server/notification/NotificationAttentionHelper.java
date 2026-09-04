@@ -195,6 +195,7 @@ public final class NotificationAttentionHelper {
     static final int LIGHT_REASON_MESSAGING_LIGHT_DISABLED = 204;
     static final int LIGHT_REASON_COOLDOWN = 205;
     static final int LIGHT_REASON_LISTENER_HINTS = 206;
+    static final int LIGHT_REASON_INSISTENT_PLAYING = 207;
 
     @IntDef(prefix = { "LIGHT_REASON_" }, value = {
             LIGHT_REASON_OK,
@@ -217,7 +218,8 @@ public final class NotificationAttentionHelper {
             LIGHT_REASON_CALL_LIGHT_DISABLED,
             LIGHT_REASON_MESSAGING_LIGHT_DISABLED,
             LIGHT_REASON_COOLDOWN,
-            LIGHT_REASON_LISTENER_HINTS
+            LIGHT_REASON_LISTENER_HINTS,
+            LIGHT_REASON_INSISTENT_PLAYING
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface LightReason {}
@@ -787,7 +789,9 @@ public final class NotificationAttentionHelper {
         if (priorityLightReason == LIGHT_REASON_OK) {
             if (!isSilentUpdate(record)) {
                 if (!wasPriorityNotificationLight) {
-                    mPriorityNotificationLightKey = key;
+                    if (!messagingLights() || record.isRealCallIncomingNotification()) {
+                        mPriorityNotificationLightKey = key;
+                    }
                     startPriorityNotificationLight(record);
                     blink = true;
                 }
@@ -1234,7 +1238,9 @@ public final class NotificationAttentionHelper {
         // EvaluateLateCallLightLocked is called only if contact affinity changes.
         // So Light can be shown even if notification is silentUpdate at this stage.
         if (priorityLightReason == LIGHT_REASON_OK && !wasPriorityNotificationLight) {
-            mPriorityNotificationLightKey = key;
+            if (!messagingLights() || record.isRealCallIncomingNotification()) {
+                mPriorityNotificationLightKey = key;
+            }
             startPriorityNotificationLight(record);
         }
 
@@ -1346,9 +1352,6 @@ public final class NotificationAttentionHelper {
                 }
             } else {
                 mPriorityNotificationLight.pulse(color, PRIORITY_LIGHT_PULSE_DURATION_MS);
-                synchronized (mLock) {
-                    mPriorityNotificationLightKey = null;
-                }
             }
         }
     }
@@ -1468,6 +1471,12 @@ public final class NotificationAttentionHelper {
             if (record.isConversation()
                     && matchesNotificationEffects(signals.listenerHints, false) != null) {
                 return LIGHT_REASON_LISTENER_HINTS;
+            }
+            synchronized (mLock) {
+                if (mPriorityNotificationLightKey != null
+                        && !mPriorityNotificationLightKey.equals(record.getKey())) {
+                    return LIGHT_REASON_INSISTENT_PLAYING;
+                }
             }
         }
         return LIGHT_REASON_OK;
