@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.data.quickaffordance
 
 import android.content.Intent
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -31,6 +32,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.kotlin.mock
 
 @SmallTest
@@ -49,7 +51,7 @@ class AppLaunchQuickAffordanceCoreStartableTest : SysuiTestCase() {
         underTest =
             AppLaunchQuickAffordanceCoreStartable(
                 broadcastDispatcher = fakeBroadcastDispatcher,
-                appLaunchQuickAffordanceInteractor = interactor,
+                appLaunchQuickAffordanceInteractor = { interactor },
             )
     }
 
@@ -65,5 +67,19 @@ class AppLaunchQuickAffordanceCoreStartableTest : SysuiTestCase() {
         fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(context, intent)
 
         verify(interactor).stageShortcutDeletion("test_key")
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun start_flagDisabled_doesNotRegisterBroadcastReceiver() = testScope.runTest {
+        underTest.start()
+
+        val intent =
+            Intent(AppLaunchQuickAffordanceConfig.ACTION_DELETE_APP_LAUNCH_QUICK_AFFORDANCE).apply {
+                putExtra(AppLaunchQuickAffordanceConfig.DELETE_PENDING_INTENT_EXTRA_KEY, "test_key")
+            }
+        fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(context, intent)
+
+        verifyNoMoreInteractions(interactor)
     }
 }

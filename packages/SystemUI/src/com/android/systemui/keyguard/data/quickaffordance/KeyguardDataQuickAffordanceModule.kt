@@ -20,6 +20,7 @@ package com.android.systemui.keyguard.data.quickaffordance
 import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
 import com.android.systemui.shared.Flags
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
@@ -43,7 +44,8 @@ interface KeyguardDataQuickAffordanceModule {
             quickAccessWallet: QuickAccessWalletKeyguardQuickAffordanceConfig,
             qrCodeScanner: QrCodeScannerKeyguardQuickAffordanceConfig,
             videoCamera: VideoCameraQuickAffordanceConfig,
-            appLaunchBuilder: AppLaunchSetupQuickAffordanceConfig,
+            // TODO(b/512530757) Lazy can be removed after flag launch
+            appLaunchBuilder: Lazy<AppLaunchSetupQuickAffordanceConfig>,
             appLaunchConfigFactory: AppLaunchQuickAffordanceConfig.Factory,
         ): Set<KeyguardQuickAffordanceConfig> {
             if (Flags.appLaunchQuickAffordances()) {
@@ -53,7 +55,7 @@ interface KeyguardDataQuickAffordanceModule {
                         appLaunchConfigFactory.create(index)
                     }
                 return setOf(
-                    appLaunchBuilder,
+                    appLaunchBuilder.get(),
                     camera,
                     doNotDisturb,
                     flashlight,
