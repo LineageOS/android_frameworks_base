@@ -19,8 +19,16 @@ package com.android.systemui.agenticon.shared.model
 /**
  * Reasons describing why a whisper was dismissed. [shouldLog] indicates whether the dismissal of a
  * whisper with this reason should be logged as a UI event.
+ *
+ * Note: This enum must maintain parity with `WhisperDismissReason.aidl`
+ * (`android.app.personalcontext.builtin.WhisperDismissReason`), as dismiss reasons are bridged
+ * across IPC between system server and SystemUI via `ScreenWhisperBridgeService`. Any unmapped
+ * types should be mapped to the [UNKNOWN] reason.
  */
 enum class WhisperDismissReason(val shouldLog: Boolean) {
+    /** Unknown or unhandled dismiss reason. */
+    UNKNOWN(false),
+
     /** User clicked on the whisper, causing it to be automatically dismissed. */
     USER_CLICK(false),
 
@@ -38,4 +46,7 @@ enum class WhisperDismissReason(val shouldLog: Boolean) {
 
     /** The user exited the conversation context of an autofill whisper, so it was dismissed. */
     CONVERSATION_EXIT(false),
+
+    /** An activity movement occurred within the task, so the whisper was dismissed. */
+    ACTIVITY_MOVEMENT(false),
 }

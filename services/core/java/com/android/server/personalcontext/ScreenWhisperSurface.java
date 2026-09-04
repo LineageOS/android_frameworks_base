@@ -16,28 +16,26 @@
 
 package com.android.server.personalcontext;
 
-import android.app.ActivityTaskManager;
+import android.annotation.NonNull;
 import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * ContextSurface for Screen Whisper.
  */
 public class ScreenWhisperSurface extends ContextSurface {
-    private final int mTaskId;
+    private final @NonNull ActivityTaskInfo mActivityTaskInfo;
 
-    public ScreenWhisperSurface(UUID componentId) {
-        this(componentId, ActivityTaskManager.INVALID_TASK_ID);
-    }
-
-    public ScreenWhisperSurface(UUID componentId, int taskId) {
+    public ScreenWhisperSurface(UUID componentId, @NonNull ActivityTaskInfo activityTaskInfo) {
         super(componentId, ScreenWhisperDestinationSpec.INSTANCE);
-        mTaskId = taskId;
+        mActivityTaskInfo = Objects.requireNonNull(activityTaskInfo);
     }
 
-    /** Gets the task ID, or {@link ActivityTaskManager#INVALID_TASK_ID} if not available. */
-    public int getTaskId() {
-        return mTaskId;
+    /** Gets the {@link ActivityTaskInfo} associated with this surface. */
+    @NonNull
+    public ActivityTaskInfo getActivityTaskInfo() {
+        return mActivityTaskInfo;
     }
 }

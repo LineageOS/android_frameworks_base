@@ -35,6 +35,7 @@ import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
+import android.app.personalcontext.builtin.WhisperDismissReason;
 import android.app.personalcontext.destination.DestinationSpec;
 import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
 import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
@@ -76,12 +77,15 @@ import androidx.test.filters.SmallTest;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ActivityTaskInfo;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.personalcontext.RemoteAutofillSurface;
 import com.android.server.personalcontext.ScreenWhisperSurface;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
@@ -93,6 +97,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -114,6 +119,8 @@ public class ScreenWhisperRendererTest {
     @Mock private Handler mHandler;
     @Mock private AccessController mAccessController;
     @Mock private PersonalContextManagerInternal mPersonalContextManagerInternal;
+    @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
+    @Mock private ActivityTaskInfo mMockActivityTask;
 
     private final FakeExecutor mFakeExecutor = new FakeExecutor();
     private final UUID mComponentId = UUID.randomUUID();
@@ -123,6 +130,7 @@ public class ScreenWhisperRendererTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        when(mMockActivityTask.getTaskId()).thenReturn(ActivityTaskManager.INVALID_TASK_ID);
         when(mUser.getUserHandle()).thenReturn(mUserHandle);
         when(mUser.getUserIdentifier()).thenReturn(TEST_USER_ID);
         when(mUserHandle.getIdentifier()).thenReturn(TEST_USER_ID);
@@ -135,6 +143,9 @@ public class ScreenWhisperRendererTest {
         LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
         LocalServices.addService(
                 PersonalContextManagerInternal.class, mPersonalContextManagerInternal);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(
+                ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
 
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = TEST_PACKAGE_NAME;
@@ -156,23 +167,13 @@ public class ScreenWhisperRendererTest {
     @After
     public void tearDown() {
         LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
     }
 
     @Test
     public void testMintWhisperSurface_createsWhisperContextSurface() {
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
 
-        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
-        assertThat(surface.getDestination().getDestinationSpec())
-                .isEqualTo(ScreenWhisperDestinationSpec.INSTANCE);
-    }
-
-    @Test
-    public void testMintWhisperSurface_withTaskId_createsScreenWhisperSurface() {
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(42);
-
-        assertThat(surface).isInstanceOf(ScreenWhisperSurface.class);
-        assertThat(((ScreenWhisperSurface) surface).getTaskId()).isEqualTo(42);
         assertThat(surface.getComponentId()).isEqualTo(mComponentId);
         assertThat(surface.getDestination().getDestinationSpec())
                 .isEqualTo(ScreenWhisperDestinationSpec.INSTANCE);
@@ -181,11 +182,42 @@ public class ScreenWhisperRendererTest {
     @Test
     public void testMintAutofillSurface_createsRemoteAutofillContextSurface() {
         final AutofillId autofillId = new AutofillId(1);
-        final ActivityId activityId = new ActivityId(2, new Binder());
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, mMockActivityTask);
 
         assertThat(surface).isInstanceOf(RemoteAutofillSurface.class);
+        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
+        assertThat(surface.getDestination().getDestinationSpec())
+                .isEqualTo(RemoteAutofillDestinationSpec.INSTANCE);
+        assertThat(((RemoteAutofillSurface) surface).getAutofillId()).isEqualTo(autofillId);
+    }
+
+    @Test
+    public void testMintWhisperSurface_withActivityTaskInfo_createsScreenWhisperSurface() {
+        final ActivityTaskInfo activityTask = new ActivityTaskInfo(null, 42);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(activityTask);
+
+        assertThat(surface).isInstanceOf(ScreenWhisperSurface.class);
+        assertThat(((ScreenWhisperSurface) surface).getActivityTaskInfo()).isEqualTo(activityTask);
+        assertThat(((ScreenWhisperSurface) surface).getActivityTaskInfo().getTaskId())
+                .isEqualTo(42);
+        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
+        assertThat(surface.getDestination().getDestinationSpec())
+                .isEqualTo(ScreenWhisperDestinationSpec.INSTANCE);
+    }
+
+    @Test
+    public void testMintAutofillSurface_withActivityTaskInfo_createsRemoteAutofillContextSurface() {
+        final AutofillId autofillId = new AutofillId(1);
+        final ActivityTaskInfo activityTask = new ActivityTaskInfo(null, 42);
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityTask);
+
+        assertThat(surface).isInstanceOf(RemoteAutofillSurface.class);
+        assertThat(((RemoteAutofillSurface) surface).getActivityTaskInfo()).isEqualTo(activityTask);
+        assertThat(((RemoteAutofillSurface) surface).getActivityTaskInfo().getTaskId())
+                .isEqualTo(42);
+        assertThat(((RemoteAutofillSurface) surface).getAutofillId()).isEqualTo(autofillId);
         assertThat(surface.getComponentId()).isEqualTo(mComponentId);
         assertThat(surface.getDestination().getDestinationSpec())
                 .isEqualTo(RemoteAutofillDestinationSpec.INSTANCE);
@@ -211,7 +243,7 @@ public class ScreenWhisperRendererTest {
     public void testRender_whisperSurface_validInsight_showsWhisper() throws Exception {
         final ScreenWhisperInsight insight =
                 createScreenWhisperInsight(createPromptInsight("hint"));
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
@@ -227,14 +259,21 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
-    public void testRender_whisperSurface_withTaskId_passesTaskId()
+    public void testRender_whisperSurface_withActivityTaskInfo_passesTaskId()
             throws Exception {
         final ScreenWhisperInsight insight =
                 createScreenWhisperInsight(createPromptInsight("hint"));
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(42);
+        final ActivityTaskInfo activityTask = new ActivityTaskInfo(null, 42);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(activityTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getTaskId()).thenReturn(42);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
 
         mScreenWhisperRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
+                surface);
         mFakeExecutor.runAll();
         connectBridgeService();
         mFakeExecutor.runAll();
@@ -249,7 +288,7 @@ public class ScreenWhisperRendererTest {
     @Test
     public void testRender_whisperSurface_invalidInsightType_noAction() throws Exception {
         final PromptInsight invalidInsight = createPromptInsight("hint");
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), invalidInsight, null), surface);
@@ -264,12 +303,21 @@ public class ScreenWhisperRendererTest {
         final ScreenWhisperAutofillInsight insight =
                 createScreenWhisperAutofillInsight(createPromptInsight("hint"));
         final AutofillId autofillId = new AutofillId(123);
-        final ActivityId activityId = new ActivityId(456, new Binder());
+        final IBinder activityToken = new Binder();
+        final ActivityId activityId = new ActivityId(456, activityToken);
+        final ActivityTaskInfo activityTask = new ActivityTaskInfo(activityId, 456);
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(456);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
 
         mScreenWhisperRenderer.render(
-                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+                new InsightRenderParams(UUID.randomUUID(), insight, null),
+                surface);
         mFakeExecutor.runAll();
         connectBridgeService();
         mFakeExecutor.runAll();
@@ -277,8 +325,8 @@ public class ScreenWhisperRendererTest {
         verify(mIScreenWhisperBridge).showRemoteAutofill(
                 any(ContextInsightWrapper.class),
                 eq(autofillId),
-                eq(activityId.getToken()),
-                eq(activityId.getTaskId()),
+                eq(activityToken),
+                eq(456),
                 any(IScreenWhisperBridgeCallback.class));
     }
 
@@ -287,9 +335,8 @@ public class ScreenWhisperRendererTest {
             throws Exception {
         final PromptInsight invalidInsight = createPromptInsight("hint");
         final AutofillId autofillId = new AutofillId(123);
-        final ActivityId activityId = new ActivityId(456, new Binder());
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), invalidInsight, null), surface);
@@ -306,8 +353,7 @@ public class ScreenWhisperRendererTest {
         final ScreenWhisperAutofillInsight insight =
                 createScreenWhisperAutofillInsight(promptInsight);
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(
-                        new AutofillId(10), new ActivityId(20, new Binder()));
+                mScreenWhisperRenderer.mintAutofillSurface(new AutofillId(10), mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
@@ -330,7 +376,9 @@ public class ScreenWhisperRendererTest {
                 createScreenWhisperAutofillInsight(promptInsight);
 
         mScreenWhisperRenderer.onWhisperClicked(
-                insight, mScreenWhisperRenderer.mintWhisperSurface());
+                insight,
+                mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask),
+                mMockActivityTask.getActivityId());
 
         verify(mPersonalContextManagerInternal, never())
                 .triggerPromptDisambiguation(any(), any(), anyInt());
@@ -346,7 +394,9 @@ public class ScreenWhisperRendererTest {
                 createScreenWhisperInsight(actionableInsight);
 
         mScreenWhisperRenderer.onWhisperClicked(
-                insight, mScreenWhisperRenderer.mintWhisperSurface());
+                insight,
+                mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask),
+                mMockActivityTask.getActivityId());
 
         final ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
         verify(pendingIntent).send(
@@ -381,7 +431,9 @@ public class ScreenWhisperRendererTest {
         when(mContext.getSystemService(AppFunctionManager.class)).thenReturn(appFunctionManager);
 
         mScreenWhisperRenderer.onWhisperClicked(
-                insight, mScreenWhisperRenderer.mintWhisperSurface());
+                insight,
+                mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask),
+                mMockActivityTask.getActivityId());
 
         verify(appFunctionManager).executeAppFunction(
                 eq(request), any(), any(), any());
@@ -392,7 +444,7 @@ public class ScreenWhisperRendererTest {
         final PromptInsight promptInsight = createPromptInsight("hint");
         final ScreenWhisperInsight insight =
                 createScreenWhisperInsight(promptInsight);
-        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
@@ -408,8 +460,7 @@ public class ScreenWhisperRendererTest {
         final ScreenWhisperAutofillInsight insight =
                 createScreenWhisperAutofillInsight(promptInsight);
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(
-                        new AutofillId(10), new ActivityId(20, new Binder()));
+                mScreenWhisperRenderer.mintAutofillSurface(new AutofillId(10), mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
@@ -431,8 +482,7 @@ public class ScreenWhisperRendererTest {
         final ScreenWhisperAutofillInsight insight =
                 createScreenWhisperAutofillInsight(promptInsight);
         final ContextSurface surface =
-                mScreenWhisperRenderer.mintAutofillSurface(
-                        new AutofillId(10), new ActivityId(20, new Binder()));
+                mScreenWhisperRenderer.mintAutofillSurface(new AutofillId(10), mMockActivityTask);
 
         mScreenWhisperRenderer.render(
                 new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
@@ -512,7 +562,7 @@ public class ScreenWhisperRendererTest {
         connectBridgeService();
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge).dismissWhisper();
+        verify(mIScreenWhisperBridge).dismissWhisper(WhisperDismissReason.CONVERSATION_EXIT);
     }
 
     @Test
@@ -529,7 +579,7 @@ public class ScreenWhisperRendererTest {
         connectBridgeService();
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge).dismissWhisper();
+        verify(mIScreenWhisperBridge).dismissWhisper(WhisperDismissReason.CONVERSATION_EXIT);
     }
 
     @Test
@@ -543,12 +593,466 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
-    public void testDismissWhisper_callsBridgeDismissWhisper() throws Exception {
-        mScreenWhisperRenderer.dismissWhisper();
+    public void testDismissWhisper_withExplicitReason_callsBridgeDismissWhisper() throws Exception {
+        mScreenWhisperRenderer.dismissWhisper(WhisperDismissReason.ACTIVITY_MOVEMENT);
         mFakeExecutor.runAll();
         connectBridgeService();
         mFakeExecutor.runAll();
 
-        verify(mIScreenWhisperBridge).dismissWhisper();
+        verify(mIScreenWhisperBridge).dismissWhisper(WhisperDismissReason.ACTIVITY_MOVEMENT);
     }
+
+    @Test
+    public void testRender_withActivityTask_targetNotVisiblyOnTop_dropsInsight()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ActivityTaskInfo targetTask = new ActivityTaskInfo(null, 200);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never()).showWhisper(any(), anyInt(), any());
+    }
+
+    @Test
+    public void testRender_withActivityTask_targetVisiblyOnTop_showsWhisper()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final IBinder activityToken = new Binder();
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge)
+                .showWhisper(
+                        any(ContextInsightWrapper.class),
+                        eq(100),
+                        any(IScreenWhisperBridgeCallback.class));
+    }
+
+    @Test
+    public void testRender_remoteAutofill_withActivityTask_targetNotVisiblyOnTop_dropsInsight()
+            throws Exception {
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(createPromptInsight("hint"));
+        final AutofillId autofillId = new AutofillId(123);
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(200, new Binder()), 200);
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never())
+                .showRemoteAutofill(any(), any(), any(), anyInt(), any());
+    }
+
+    @Test
+    public void testCheckWhisperCondition_targetStillVisiblyOnTop_doesNotDismissWhisper()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final IBinder activityToken = new Binder();
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        mScreenWhisperRenderer.checkWhisperCondition();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never()).dismissWhisper(anyInt());
+    }
+
+    @Test
+    public void testCheckWhisperCondition_targetNoLongerVisiblyOnTop_dismissesWhisper()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final IBinder activityToken = new Binder();
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        // Top activity changes
+        final ActivityAssistInfo newTopInfo = mock(ActivityAssistInfo.class);
+        when(newTopInfo.getActivityToken()).thenReturn(new Binder());
+        when(newTopInfo.getTaskId()).thenReturn(200);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(newTopInfo));
+
+        mScreenWhisperRenderer.checkWhisperCondition();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).dismissWhisper(WhisperDismissReason.TASK_CHANGE);
+    }
+
+    @Test
+    public void testCheckWhisperCondition_activityMoved_dismissesWithActivityMovement()
+            throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final IBinder activityToken = new Binder();
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        final InsightRenderParams params =
+                new InsightRenderParams(UUID.randomUUID(), insight, null);
+
+        mScreenWhisperRenderer.render(params, surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        // Top activity changes within the same task (taskId = 100, different token)
+        final ActivityAssistInfo newTopInfo = mock(ActivityAssistInfo.class);
+        when(newTopInfo.getActivityToken()).thenReturn(new Binder());
+        when(newTopInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(newTopInfo));
+
+        mScreenWhisperRenderer.checkWhisperCondition();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).dismissWhisper(WhisperDismissReason.ACTIVITY_MOVEMENT);
+    }
+
+    @Test
+    public void testShouldShow_nullAtmInternal_returnsFalse() {
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+
+        assertThat(mScreenWhisperRenderer.shouldShow(mMockActivityTask)).isFalse();
+    }
+
+    @Test
+    public void testShouldShow_nullAtmInternal_noTarget_returnsFalse() {
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        final ActivityTaskInfo noTarget =
+                new ActivityTaskInfo(null, ActivityTaskManager.INVALID_TASK_ID);
+
+        assertThat(mScreenWhisperRenderer.shouldShow(noTarget)).isFalse();
+    }
+
+    @Test
+    public void testRender_nullAtmInternal_doesNotThrow() throws Exception {
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+
+        verify(mActivityTaskManagerInternal, never()).registerTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getActiveActivityTask()).isNull();
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNull();
+    }
+
+    @Test
+    public void testIsVisiblyOnTop_emptyTopActivities_returnsFalse() {
+        assertThat(mScreenWhisperRenderer.isVisiblyOnTop(null, 100, List.of())).isFalse();
+    }
+
+    @Test
+    public void testIsVisiblyOnTop_matchingActivityToken_returnsTrue() {
+        final IBinder token = new Binder();
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(token);
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(
+                mScreenWhisperRenderer.isVisiblyOnTop(
+                        new ActivityId(100, token), 100, List.of(info)))
+                .isTrue();
+    }
+
+    @Test
+    public void testIsVisiblyOnTop_mismatchedActivityToken_returnsFalse() {
+        final IBinder token1 = new Binder();
+        final IBinder token2 = new Binder();
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(token1);
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(
+                mScreenWhisperRenderer.isVisiblyOnTop(
+                        new ActivityId(100, token2), 100, List.of(info)))
+                .isFalse();
+    }
+
+    @Test
+    public void testIsVisiblyOnTop_nullActivityId_matchingTaskId_returnsTrue() {
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(mScreenWhisperRenderer.isVisiblyOnTop(null, 100, List.of(info))).isTrue();
+    }
+
+    @Test
+    public void testIsVisiblyOnTop_nullActivityId_mismatchedTaskId_returnsFalse() {
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(mScreenWhisperRenderer.isVisiblyOnTop(null, 200, List.of(info))).isFalse();
+    }
+
+    @Test
+    public void testShouldDismiss_matchingActivityTokenAndTaskId_returnsNull() {
+        final IBinder token = new Binder();
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(token);
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(
+                mScreenWhisperRenderer.shouldDismiss(
+                        new ActivityId(100, token), 100, List.of(info)))
+                .isNull();
+    }
+
+    @Test
+    public void testShouldDismiss_matchingTaskId_nullActivityId_returnsNull() {
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(mScreenWhisperRenderer.shouldDismiss(null, 100, List.of(info))).isNull();
+    }
+
+    @Test
+    public void testShouldDismiss_mismatchedTaskId_returnsTaskChange() {
+        final IBinder token = new Binder();
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(token);
+        when(info.getTaskId()).thenReturn(200);
+
+        assertThat(
+                mScreenWhisperRenderer.shouldDismiss(
+                        new ActivityId(100, token), 100, List.of(info)))
+                .isEqualTo(WhisperDismissReason.TASK_CHANGE);
+    }
+
+    @Test
+    public void testShouldDismiss_matchingTaskId_mismatchedActivityToken_returnsActivityMovement() {
+        final IBinder token1 = new Binder();
+        final IBinder token2 = new Binder();
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getActivityToken()).thenReturn(token1);
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(
+                mScreenWhisperRenderer.shouldDismiss(
+                        new ActivityId(100, token2), 100, List.of(info)))
+                .isEqualTo(WhisperDismissReason.ACTIVITY_MOVEMENT);
+    }
+
+
+    @Test
+    public void testShouldDismiss_emptyTopActivities_nullActivityId_returnsNull() {
+        assertThat(mScreenWhisperRenderer.shouldDismiss(null, 100, List.of())).isNull();
+    }
+
+    @Test
+    public void testShouldDismiss_emptyTopActivities_nonNullActivityId_returnsActivityMovement() {
+        assertThat(
+                mScreenWhisperRenderer.shouldDismiss(
+                        new ActivityId(100, new Binder()), 100, List.of()))
+                .isEqualTo(WhisperDismissReason.ACTIVITY_MOVEMENT);
+    }
+
+    @Test
+    public void testShouldDismiss_activityTask_noTarget_returnsNull() {
+        final ActivityTaskInfo noTarget =
+                new ActivityTaskInfo(null, ActivityTaskManager.INVALID_TASK_ID);
+
+        assertThat(mScreenWhisperRenderer.shouldDismiss(noTarget, List.of())).isNull();
+    }
+
+    @Test
+    public void testShouldDismiss_activityTask_emptyTopActivities_returnsTaskChange() {
+        final ActivityTaskInfo taskOnly =
+                new ActivityTaskInfo(null, 100);
+
+        assertThat(mScreenWhisperRenderer.shouldDismiss(taskOnly, List.of()))
+                .isEqualTo(WhisperDismissReason.TASK_CHANGE);
+    }
+
+    @Test
+    public void testShouldDismiss_activityTask_emptyTopActivities_returnsActivityMovement() {
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, new Binder()), 100);
+
+        assertThat(mScreenWhisperRenderer.shouldDismiss(targetTask, List.of()))
+                .isEqualTo(WhisperDismissReason.ACTIVITY_MOVEMENT);
+    }
+
+    @Test
+    public void testShouldShow_noTarget_returnsTrue() {
+        final ActivityTaskInfo noTarget =
+                new ActivityTaskInfo(null, ActivityTaskManager.INVALID_TASK_ID);
+
+        assertThat(mScreenWhisperRenderer.shouldShow(noTarget)).isTrue();
+    }
+
+    @Test
+    public void testShouldShow_targetVisiblyOnTop_returnsTrue() {
+        final IBinder activityToken = new Binder();
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getTaskId()).thenReturn(100);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        assertThat(mScreenWhisperRenderer.shouldShow(targetTask)).isTrue();
+    }
+
+    @Test
+    public void testShouldShow_targetNotVisiblyOnTop_returnsFalse() {
+        final ActivityTaskInfo targetTask =
+                new ActivityTaskInfo(new ActivityId(100, new Binder()), 100);
+
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getTaskId()).thenReturn(200);
+        when(mActivityTaskManagerInternal.getTopVisibleActivities())
+                .thenReturn(List.of(mockAssistInfo));
+
+        assertThat(mScreenWhisperRenderer.shouldShow(targetTask)).isFalse();
+    }
+
+    @Test
+    public void testDismissWhisper_unregistersTaskStackListener() throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        verify(mActivityTaskManagerInternal).registerTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNotNull();
+
+        mScreenWhisperRenderer.dismissWhisper(WhisperDismissReason.TASK_CHANGE);
+        mFakeExecutor.runAll();
+        verify(mActivityTaskManagerInternal).unregisterTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNull();
+    }
+
+    @Test
+    public void testOnWhisperDismissed_unregistersTaskStackListener() throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        final ArgumentCaptor<IScreenWhisperBridgeCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IScreenWhisperBridgeCallback.class);
+        verify(mIScreenWhisperBridge)
+                .showWhisper(any(), anyInt(), callbackCaptor.capture());
+
+        callbackCaptor.getValue().onWhisperDismissed();
+        mFakeExecutor.runAll();
+
+        verify(mActivityTaskManagerInternal).unregisterTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNull();
+    }
+
+    @Test
+    public void testRelease_unregistersTaskStackListener() throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(mMockActivityTask);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        verify(mActivityTaskManagerInternal).registerTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNotNull();
+
+        mScreenWhisperRenderer.release();
+        mFakeExecutor.runAll();
+        verify(mActivityTaskManagerInternal).unregisterTaskStackListener(any());
+        assertThat(mScreenWhisperRenderer.getTaskStackListener()).isNull();
+    }
+
 }

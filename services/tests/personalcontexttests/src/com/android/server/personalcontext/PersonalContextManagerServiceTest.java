@@ -1340,9 +1340,14 @@ public class PersonalContextManagerServiceTest {
                         eq(Set.of(hint)),
                         eq(Collections.emptySet()),
                         argThat(surfaces -> surfaces.stream().anyMatch(
-                                s -> s instanceof RemoteAutofillSurface
-                                        && ((RemoteAutofillSurface) s)
-                                                .getAutofillId().equals(autofillId))),
+                                s -> s instanceof RemoteAutofillSurface autofillSurface
+                                        && autofillSurface.getAutofillId().equals(autofillId)
+                                        && autofillSurface.getActivityTaskInfo() != null
+                                        && autofillSurface.getActivityTaskInfo().getTaskId() == 1
+                                        && autofillSurface.getActivityTaskInfo().getActivityId()
+                                                != null
+                                        && autofillSurface.getActivityTaskInfo().getActivityId()
+                                                .getToken().equals(token))),
                         eq(Collections.emptySet()));
     }
 

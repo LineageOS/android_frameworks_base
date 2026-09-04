@@ -17,6 +17,7 @@
 package android.app.personalcontext.builtin;
 
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
+import android.app.personalcontext.builtin.WhisperDismissReason;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.view.autofill.AutofillId;
 
@@ -40,5 +41,5 @@ oneway interface IScreenWhisperBridge {
 
     /** Called to dismiss an active whisper. */
     @RequiresNoPermission
-    void dismissWhisper();
+    void dismissWhisper(in WhisperDismissReason reason);
 }

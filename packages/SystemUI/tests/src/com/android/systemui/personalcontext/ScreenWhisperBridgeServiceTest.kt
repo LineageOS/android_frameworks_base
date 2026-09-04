@@ -21,6 +21,7 @@ import android.app.ActivityTaskManager
 import android.app.Service
 import android.app.personalcontext.builtin.IScreenWhisperBridge
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback
+import android.app.personalcontext.builtin.WhisperDismissReason as AidlWhisperDismissReason
 import android.app.personalcontext.insight.ContextInsightWrapper
 import android.app.personalcontext.insight.DisplayInsight
 import android.app.personalcontext.insight.InsightDisplayDetails
@@ -45,9 +46,7 @@ import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.shared.system.TaskStackChangeListeners
 import com.android.systemui.shared.system.activityManagerWrapper
-import com.android.systemui.shared.system.taskStackChangeListeners
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -73,7 +72,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
     private val agentIconInteractor: AgentIconInteractor = mock()
     private val bridgeCallback: IScreenWhisperBridgeCallback = mock()
     private val autofillManager: AutofillManager = mock()
-    private val taskStackChangeListeners: TaskStackChangeListeners = kosmos.taskStackChangeListeners
     private val commandQueue: CommandQueue = mock()
 
     @Before
@@ -93,7 +91,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         ScreenWhisperBridgeService(
                 agentIconInteractor = Optional.of(agentIconInteractor),
                 autofillManager = autofillManager,
-                taskStackChangeListeners = taskStackChangeListeners,
                 commandQueue = commandQueue,
                 activityManagerWrapper = kosmos.activityManagerWrapper,
                 bgDispatcher = kosmos.testDispatcher,
@@ -139,30 +136,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun showWhisper_withTaskId_dismissesOnTaskChange() = kosmos.runTest {
-        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
-            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-        }
-
-        val binder = underTest.onBind(null) as IScreenWhisperBridge
-        val title = "Test Whisper Title"
-        val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val promptInsight = PromptInsight.Builder(displayDetails).build()
-        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
-        val wrapper = ContextInsightWrapper(whisperInsight)
-
-        binder.showWhisper(wrapper, 42, bridgeCallback)
-        kosmos.testScope.runCurrent()
-
-        // Move different task to front
-        val otherTask = ActivityManager.RunningTaskInfo().apply { taskId = 99 }
-        taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
-        kosmos.testScope.runCurrent()
-
-        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
-    }
-
-    @Test
     fun showRemoteAutofill_publishesToAgentIconInteractorWithClickAction() = kosmos.runTest {
         val binder = underTest.onBind(null) as IScreenWhisperBridge
         val title = "Test Remote Autofill Title"
@@ -203,7 +176,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             ScreenWhisperBridgeService(
                     agentIconInteractor = Optional.empty(),
                     autofillManager = autofillManager,
-                    taskStackChangeListeners = taskStackChangeListeners,
                     commandQueue = commandQueue,
                     activityManagerWrapper = kosmos.activityManagerWrapper,
                     bgDispatcher = kosmos.testDispatcher,
@@ -259,105 +231,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             val event = eventCaptor.firstValue
             assertThat(event.mainContent.text).isEqualTo(title)
             assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
-        }
-
-    @Test
-    fun taskChange_differentTaskId_dismissesWhisper() = kosmos.runTest {
-        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
-            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-        }
-
-        val binder = underTest.onBind(null) as IScreenWhisperBridge
-        val title = "Test Remote Autofill Title"
-        val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
-        val wrapper = ContextInsightWrapper(autofillInsight)
-
-        binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
-        kosmos.testScope.runCurrent()
-
-        // Move different task to front while whisper is active
-        val otherTask = ActivityManager.RunningTaskInfo().apply { taskId = 99 }
-        taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
-        kosmos.testScope.runCurrent()
-
-        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
-    }
-
-    @Test
-    fun taskChange_sameTaskId_doesNotDismissWhisper() = kosmos.runTest {
-        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
-            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-        }
-
-        val binder = underTest.onBind(null) as IScreenWhisperBridge
-        val title = "Test Remote Autofill Title"
-        val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
-        val wrapper = ContextInsightWrapper(autofillInsight)
-
-        binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
-        kosmos.testScope.runCurrent()
-
-        // Move same task to front
-        val sameTask = ActivityManager.RunningTaskInfo().apply { taskId = 42 }
-        taskStackChangeListeners.listenerImpl.onTaskMovedToFront(sameTask)
-        kosmos.testScope.runCurrent()
-
-        verify(agentIconInteractor, never()).dismissWhisper(any())
-    }
-
-    @Test
-    fun taskChange_afterWhisperCompletes_doesNotDismissWhisperAgain() = kosmos.runTest {
-        val binder = underTest.onBind(null) as IScreenWhisperBridge
-        val title = "Test Remote Autofill Title"
-        val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
-        val wrapper = ContextInsightWrapper(autofillInsight)
-
-        binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
-        // Allow publishContextualEvent to complete normally
-        kosmos.testScope.runCurrent()
-
-        // Move different task to front after whisper completed
-        val otherTask = ActivityManager.RunningTaskInfo().apply { taskId = 99 }
-        taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
-        kosmos.testScope.runCurrent()
-
-        verify(agentIconInteractor, never()).dismissWhisper(any())
-    }
-
-    @Test
-    fun publishNewWhisper_whenOldWhisperCompletes_doesNotClearNewWhisperActiveState() =
-        kosmos.runTest {
-            whenever(agentIconInteractor.publishContextualEvent(any()))
-                .thenReturn(true)
-                .thenAnswer { kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED }
-
-            val binder = underTest.onBind(null) as IScreenWhisperBridge
-            val title = "Test Remote Autofill Title"
-            val displayDetails = InsightDisplayDetails.Builder(title).build()
-            val displayInsight = DisplayInsight.Builder(displayDetails).build()
-            val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
-            val wrapper = ContextInsightWrapper(autofillInsight)
-
-            // Show first whisper on task 42
-            binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
-            // Show second whisper on task 43 before first whisper coroutine completes
-            whenever(kosmos.activityManagerWrapper.runningTask)
-                .thenReturn(ActivityManager.RunningTaskInfo().apply { taskId = 43 })
-            binder.showRemoteAutofill(wrapper, AutofillId(2), Binder(), 43, bridgeCallback)
-            kosmos.testScope.runCurrent()
-
-            // Task switch away from task 43 (to 99) should still dismiss the active second whisper
-            val otherTask = ActivityManager.RunningTaskInfo().apply { taskId = 99 }
-            taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
-            kosmos.testScope.runCurrent()
-
-            verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
         }
 
     @Test
@@ -491,7 +364,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun dismissWhisper_whenAutofillWhisperActive_callsAgentIconInteractorDismissWhisper() =
+    fun dismissWhisper_withConversationExit_callsAgentIconInteractorDismissWhisper() =
         kosmos.runTest {
             whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
                 kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
@@ -507,14 +380,36 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
             kosmos.testScope.runCurrent()
 
-            binder.dismissWhisper()
+            binder.dismissWhisper(AidlWhisperDismissReason.CONVERSATION_EXIT)
             kosmos.testScope.runCurrent()
 
             verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.CONVERSATION_EXIT)
         }
 
     @Test
-    fun dismissWhisper_whenScreenWhisperActive_doesNotCallAgentIconInteractorDismissWhisper() =
+    fun dismissWhisper_withTaskChange_callsAgentIconInteractorDismissWhisper() = kosmos.runTest {
+        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+        }
+
+        val binder = underTest.onBind(null) as IScreenWhisperBridge
+        val title = "Test Whisper Title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
+
+        binder.showWhisper(wrapper, ActivityTaskManager.INVALID_TASK_ID, bridgeCallback)
+        kosmos.testScope.runCurrent()
+
+        binder.dismissWhisper(AidlWhisperDismissReason.TASK_CHANGE)
+        kosmos.testScope.runCurrent()
+
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
+    }
+
+    @Test
+    fun dismissWhisper_withActivityMovement_callsAgentIconInteractorDismissWhisper() =
         kosmos.runTest {
             whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
                 kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
@@ -527,22 +422,88 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
             val wrapper = ContextInsightWrapper(whisperInsight)
 
-            binder.showWhisper(wrapper, ActivityTaskManager.INVALID_TASK_ID, bridgeCallback)
+            binder.showWhisper(wrapper, 42, bridgeCallback)
             kosmos.testScope.runCurrent()
 
-            binder.dismissWhisper()
+            binder.dismissWhisper(AidlWhisperDismissReason.ACTIVITY_MOVEMENT)
+            kosmos.testScope.runCurrent()
+
+            verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.ACTIVITY_MOVEMENT)
+        }
+
+    @Test
+    fun dismissWhisper_whenAutofillWhisperActive_dismissesWithTaskChange() = kosmos.runTest {
+        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+        }
+
+        val binder = underTest.onBind(null) as IScreenWhisperBridge
+        val title = "Test Remote Autofill Title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val displayInsight = DisplayInsight.Builder(displayDetails).build()
+        val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
+        val wrapper = ContextInsightWrapper(autofillInsight)
+
+        binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
+        kosmos.testScope.runCurrent()
+
+        binder.dismissWhisper(AidlWhisperDismissReason.TASK_CHANGE)
+        kosmos.testScope.runCurrent()
+
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.TASK_CHANGE)
+    }
+
+    @Test
+    fun dismissWhisper_whenWhisperNotActive_doesNotCallAgentIconInteractorDismissWhisper() =
+        kosmos.runTest {
+            val binder = underTest.onBind(null) as IScreenWhisperBridge
+            binder.dismissWhisper(AidlWhisperDismissReason.TASK_CHANGE)
             kosmos.testScope.runCurrent()
 
             verify(agentIconInteractor, never()).dismissWhisper(any())
         }
 
     @Test
-    fun dismissWhisper_whenWhisperNotActive_doesNotCallAgentIconInteractorDismissWhisper() =
-        kosmos.runTest {
-            val binder = underTest.onBind(null) as IScreenWhisperBridge
-            binder.dismissWhisper()
-            kosmos.testScope.runCurrent()
-
-            verify(agentIconInteractor, never()).dismissWhisper(any())
+    fun dismissWhisper_withUnknownReason_callsAgentIconInteractorDismissWhisper() = kosmos.runTest {
+        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
         }
+
+        val binder = underTest.onBind(null) as IScreenWhisperBridge
+        val title = "Test Whisper Title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
+
+        binder.showWhisper(wrapper, 42, bridgeCallback)
+        kosmos.testScope.runCurrent()
+
+        binder.dismissWhisper(AidlWhisperDismissReason.UNKNOWN)
+        kosmos.testScope.runCurrent()
+
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.UNKNOWN)
+    }
+
+    @Test
+    fun dismissWhisper_withUnrecognizedReasonInt_defaultsToUnknown() = kosmos.runTest {
+        whenever(agentIconInteractor.publishContextualEvent(any())).thenAnswer {
+            kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+        }
+
+        val binder = underTest.onBind(null) as IScreenWhisperBridge
+        val title = "Test Whisper Title"
+        val displayDetails = InsightDisplayDetails.Builder(title).build()
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
+
+        binder.showWhisper(wrapper, 42, bridgeCallback)
+        kosmos.testScope.runCurrent()
+
+        binder.dismissWhisper(999)
+        kosmos.testScope.runCurrent()
+
+        verify(agentIconInteractor).dismissWhisper(WhisperDismissReason.UNKNOWN)
+    }
 }
