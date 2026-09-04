@@ -3666,6 +3666,36 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_messaging_favorite_notIfLightInUse() {
+        setupForFancyLights();
+
+        // incoming call has triggered light, insistently
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        // incoming message arrives while light is flashing
+        NotificationRecord r2 = getConversationNotificationRecord(mId + 1, false /* insistent */,
+                false /* once */, true /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r2.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+
+        result = mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BEEP);
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
     public void testBuzzBeepBlinkLocked_messaging_favorite_obeysCooldown() {
         setupForFancyLights();
         // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
