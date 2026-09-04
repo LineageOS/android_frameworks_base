@@ -41,6 +41,8 @@ import android.view.selectiontoolbar.ToolbarMenuItem;
 import android.view.selectiontoolbar.WidgetInfo;
 import android.window.InputTransferToken;
 
+import com.android.internal.annotations.GuardedBy;
+
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -63,8 +65,14 @@ public abstract class SelectionToolbarRenderService2 extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.selectiontoolbar.SelectionToolbarRenderService2";
 
-    private final HandlerThread mThread =
-            new HandlerThread(SelectionToolbarRenderService2.class.getSimpleName());
+    private static final Object sLock = new Object();
+    @GuardedBy("sLock")
+    private static HandlerThread sThread;
+    @GuardedBy("sLock")
+    private static Executor sThreadExecutor;
+
+    // Final instance fields are used to avoid thread synchronization after the constructor.
+    private final HandlerThread mThread;
     private final Executor mThreadExecutor;
 
     private final ArrayMap<IBinder, SessionRecord> mSessions = new ArrayMap<>();
@@ -78,8 +86,15 @@ public abstract class SelectionToolbarRenderService2 extends Service {
     }
 
     public SelectionToolbarRenderService2() {
-        mThread.start();
-        mThreadExecutor = mThread.getThreadExecutor();
+        synchronized (sLock) {
+            if (sThread == null) {
+                sThread = new HandlerThread(SelectionToolbarRenderService2.class.getSimpleName());
+                sThread.start();
+                sThreadExecutor = sThread.getThreadExecutor();
+            }
+            mThread = sThread;
+            mThreadExecutor = sThreadExecutor;
+        }
     }
 
     protected Handler getThreadHandler() {
