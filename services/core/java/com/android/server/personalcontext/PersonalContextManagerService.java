@@ -911,7 +911,21 @@ public class PersonalContextManagerService extends SystemService {
                 allSurfaces,
                 mLogger,
                 mExecutor,
-                renderParams -> startPublishedInsightWorkflow(userId, renderParams));
+                renderParams -> startPublishedInsightWorkflow(userId, renderParams),
+                getWorkflowTimeoutMs());
+    }
+
+    @VisibleForTesting
+    public static final int DEFAULT_MIN_WORKFLOW_TIMEOUT_MS = 5_000;
+
+    @VisibleForTesting
+    int getWorkflowTimeoutMs() {
+        final int timeoutMs = getContext()
+                .getResources()
+                .getInteger(
+                        com.android.internal.R.integer
+                                .config_personalContextHintProcessingWorkflowTimeoutMs);
+        return Math.max(DEFAULT_MIN_WORKFLOW_TIMEOUT_MS, timeoutMs);
     }
 
     private int deriveTaskIdFromComponent(@NonNull ComponentName componentName) {
@@ -1070,7 +1084,8 @@ public class PersonalContextManagerService extends SystemService {
                     mLogger,
                     mExecutor,
                     (componentId, insights)
-                            -> startPublishedInsightWorkflow(userId, componentId, insights));
+                            -> startPublishedInsightWorkflow(userId, componentId, insights),
+                    getWorkflowTimeoutMs());
         } catch (GeneralSecurityException e) {
             throw new RuntimeException(e);
         }

@@ -602,6 +602,38 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testGetWorkflowTimeoutMs_returnsConfiguredTimeoutWhenAboveMinimum() {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        R.integer.config_personalContextHintProcessingWorkflowTimeoutMs,
+                        10_000);
+
+        assertThat(mService.getWorkflowTimeoutMs()).isEqualTo(10_000);
+    }
+
+    @Test
+    public void testGetWorkflowTimeoutMs_sanitizesBelowMinimum() {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        R.integer.config_personalContextHintProcessingWorkflowTimeoutMs,
+                        1_000);
+
+        assertThat(mService.getWorkflowTimeoutMs())
+                .isEqualTo(PersonalContextManagerService.DEFAULT_MIN_WORKFLOW_TIMEOUT_MS);
+    }
+
+    @Test
+    public void testGetWorkflowTimeoutMs_sanitizesNegative() {
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        R.integer.config_personalContextHintProcessingWorkflowTimeoutMs,
+                        -500);
+
+        assertThat(mService.getWorkflowTimeoutMs())
+                .isEqualTo(PersonalContextManagerService.DEFAULT_MIN_WORKFLOW_TIMEOUT_MS);
+    }
+
+    @Test
     public void testIsPersonalContextModeEnabled_modeOn_returnsTrue() {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_ON);

@@ -50,7 +50,6 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class LegacyRefinerWorkflow {
     private static final String TAG = "LegacyRefinerWorkflow";
-    private static final int WORKFLOW_TIMEOUT_MS = 5_000;
     private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
 
     public interface InsightConsumer {
@@ -68,10 +67,12 @@ public final class LegacyRefinerWorkflow {
             SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
-            InsightConsumer insightConsumer) {
+            InsightConsumer insightConsumer,
+            long workflowTimeoutMs) {
         // Build a new workflow instance.
         final LegacyRefinerWorkflow workflow = new LegacyRefinerWorkflow(
-                provider, renderTokens, secretKey, eventListener, executor, insightConsumer);
+                provider, renderTokens, secretKey, eventListener, executor, insightConsumer,
+                workflowTimeoutMs);
 
         // Seed it with the first round of hints.
         workflow.seedHints(initialHints);
@@ -88,6 +89,7 @@ public final class LegacyRefinerWorkflow {
     private final SecretKeySpec mSecretKey;
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
+    private final long mWorkflowTimeoutMs;
     private final FragileReference<LegacyRefinerWorkflow> mFragileSelf =
             new FragileReference<>(this);
 
@@ -99,16 +101,18 @@ public final class LegacyRefinerWorkflow {
             SecretKeySpec secretKey,
             EventListener eventListener,
             ScheduledExecutorService executor,
-            InsightConsumer insightConsumer) {
+            InsightConsumer insightConsumer,
+            long workflowTimeoutMs) {
         mProvider = provider;
         mRenderTokens = renderTokens;
         mSecretKey = secretKey;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
         mInsightConsumer = insightConsumer;
+        mWorkflowTimeoutMs = workflowTimeoutMs;
 
         // Auto-expire the workflow after the timeout is up.
-        mExecutor.schedule(this::expire, WORKFLOW_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        mExecutor.schedule(this::expire, mWorkflowTimeoutMs, TimeUnit.MILLISECONDS);
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, "Starting refiner workflow " + mFlowId);

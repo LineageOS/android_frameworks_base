@@ -8335,6 +8335,10 @@
          and remote autofill destinations are not available. -->
     <bool name="config_personalContextAllowAgentCatchallFallback">true</bool>
 
+    <!-- Timeout for HintProcessingWorkflow and LegacyRefinerWorkflow (milliseconds).
+         Values below 5000ms are sanitized to a 5000ms minimum default. -->
+    <integer name="config_personalContextHintProcessingWorkflowTimeoutMs">5000</integer>
+
     <!-- Timeout for waiting on text classification suggestions from PersonalContextService (milliseconds).
          This default is derived from config_smartSelectionInitializedTimeoutMillis. -->
     <integer name="config_textClassifierPersonalContextTimeoutMillis">180</integer>
