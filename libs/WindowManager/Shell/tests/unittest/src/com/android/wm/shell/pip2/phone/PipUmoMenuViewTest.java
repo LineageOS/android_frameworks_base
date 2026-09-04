@@ -33,6 +33,8 @@ import android.app.RemoteAction;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.testing.AndroidTestingRunner;
@@ -40,6 +42,7 @@ import android.testing.TestableLooper;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
 import androidx.test.filters.SmallTest;
@@ -60,6 +63,7 @@ import org.mockito.MockitoAnnotations;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Unit test against {@link PipUmoMenuView}.
@@ -599,6 +603,147 @@ public class PipUmoMenuViewTest extends ShellTestCase {
         }
         assertEquals("Should add all regular action views when landscape width >= 192dp",
                 2, actionViewsCount);
+    }
+
+    @Test
+    public void setActions_actionsAndBoundsUnchanged_doesNotRemoveChildViews() {
+        // Setup PiP UMO menu in landscape with 2 secondary actions.
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        final AtomicInteger childRemovedCount = new AtomicInteger(0);
+        extraActionsGroup.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {}
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+                childRemovedCount.incrementAndGet();
+            }
+        });
+
+        // Calling setActions with identical actions and bounds should bail early.
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+
+        // Verify that child views are not cleared or re-inflated.
+        assertEquals("Child views should not be removed when setActions called with "
+                        + "identical actions", 0, childRemovedCount.get());
+    }
+
+    @Test
+    public void onPlaybackStateChanged_scrubberVisibilityUnchanged_doesNotRemoveChildViews() {
+        // Setup PiP UMO menu in landscape with an active media session and 2 secondary actions.
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        final AtomicInteger childRemovedCount = new AtomicInteger(0);
+        extraActionsGroup.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {}
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+                childRemovedCount.incrementAndGet();
+            }
+        });
+
+        mPipUmoMenuView.onPlaybackStateChanged(mock(PlaybackState.class));
+
+        // Verify that child views are not detached when scrubber visibility is unchanged.
+        assertEquals("Child views should not be removed when playback state updates",
+                0, childRemovedCount.get());
+    }
+
+    @Test
+    public void onPlaybackStateChanged_scrubberVisibilityToggled_updatesBottomRowLayout() {
+        // Setup PiP UMO menu with scrubber visible, then simulate ending active media session.
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        actions.add(createRemoteAction("Secondary 2"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        assertEquals("Scrubber should be present initially", 3, extraActionsGroup.getChildCount());
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(false);
+
+        mPipUmoMenuView.onPlaybackStateChanged(null);
+
+        // Verify that the bottom row layout is rebuilt and scrubber removed when session ends.
+        boolean hasScrubber = false;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof MediaScrubberView) {
+                hasScrubber = true;
+                break;
+            }
+        }
+        assertFalse("Scrubber should be removed when media session becomes inactive", hasScrubber);
+    }
+
+    @Test
+    public void onMediaMetadataChanged_updatesDurationWithoutRemovingChildViews() {
+        // Setup PiP UMO menu with scrubber visible and register hierarchy listener.
+        when(mMockMediaController.hasActiveMediaSession()).thenReturn(true);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        int width = (int) (350 * density);
+        int height = (int) (200 * density);
+        Rect landscapeBounds = new Rect(0, 0, width, height);
+        List<RemoteAction> actions = new ArrayList<>();
+        actions.add(createRemoteAction("Secondary 1"));
+        RemoteAction primary = createRemoteAction("Primary");
+        actions.add(primary);
+        mPipUmoMenuView.setActions(landscapeBounds, actions, null, primary);
+        LinearLayout extraActionsGroup = mPipUmoMenuView.findViewById(R.id.extra_actions_group);
+        final AtomicInteger childRemovedCount = new AtomicInteger(0);
+        extraActionsGroup.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {}
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+                childRemovedCount.incrementAndGet();
+            }
+        });
+        MediaMetadata metadata = new MediaMetadata.Builder()
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, 12000L)
+                .build();
+
+        mPipUmoMenuView.onMediaMetadataChanged(metadata);
+
+        // Verify that duration updates directly without detaching child action views.
+        assertEquals("Child views should not be removed when metadata updates",
+                0, childRemovedCount.get());
+        MediaScrubberView scrubberView = null;
+        for (int i = 0; i < extraActionsGroup.getChildCount(); i++) {
+            if (extraActionsGroup.getChildAt(i) instanceof MediaScrubberView) {
+                scrubberView = (MediaScrubberView) extraActionsGroup.getChildAt(i);
+                break;
+            }
+        }
+        assertEquals(12000, scrubberView.mSeekBar.getMax());
     }
 
     private RemoteAction createRemoteAction(String title) {

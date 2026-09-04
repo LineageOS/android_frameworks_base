@@ -151,6 +151,7 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     final ComponentName mHotwordDetectionComponentName;
     final ComponentName mVisualQueryDetectionComponentName;
     final IPlatformCompat mPlatformCompat;
+    final long mInstanceStartTimeMillis = System.currentTimeMillis();
     boolean mEnableAssistStructure = true;
     boolean mBound = false;
     long mLastHotwordDetectionTimestamp = 0L;
@@ -230,7 +231,27 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
                         Slog.w(TAG, "onBindingDied to " + mComponent + " for user " + mUser
                                 + ": last " + exitInfos.size() + " exit reasons=" + exitInfos);
                     }
-                    mServiceStub.handleBindingDied(VoiceInteractionManagerServiceImpl.this);
+                    final String expectedProcessName =
+                            mInfo != null && mInfo.getServiceInfo() != null
+                            ? mInfo.getServiceInfo().processName : mComponent.getPackageName();
+
+                    boolean isUserStop = false;
+                    if (exitInfos != null) {
+                        for (ApplicationExitInfo info : exitInfos) {
+                            // Ensure the exit record matches the actual interactor process and
+                            // was generated during this service instance's lifecycle.
+                            if (expectedProcessName.equals(info.getProcessName())
+                                    && info.getTimestamp() >= mInstanceStartTimeMillis) {
+                                isUserStop = (info.getReason()
+                                                == ApplicationExitInfo.REASON_USER_REQUESTED)
+                                        && (info.getSubReason()
+                                                == ApplicationExitInfo.SUBREASON_STOP_APP);
+                                break;
+                            }
+                        }
+                    }
+                    mServiceStub.handleBindingDied(
+                            VoiceInteractionManagerServiceImpl.this, isUserStop);
                 }
             };
 

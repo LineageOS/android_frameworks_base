@@ -1307,6 +1307,37 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     }
 
     @Test
+    public void getMobileNetworkSummary_nullConfig_doesNotCrash() {
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        spyController.mConfig = null;
+        doReturn(true).when(spyController).isMobileDataEnabled();
+        doReturn(true).when(spyController).activeNetworkIsCellular();
+        doReturn(SUB_ID).when(spyController).getActiveDataSubId();
+
+        String summary = spyController.getMobileNetworkSummary(SUB_ID);
+
+        assertThat(summary).contains(mContext.getString(R.string.mobile_data_connection_active));
+    }
+
+    @Test
+    public void getMobileNetworkSummary_carrierActive_nullConfig_returnsMergedWifi() {
+        Resources res = mock(Resources.class);
+        doReturn("W+").when(res).getString(anyInt());
+        when(SubscriptionManager.getResourcesForSubId(any(), eq(SUB_ID))).thenReturn(res);
+
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        spyController.mConfig = null;
+        doReturn(true).when(spyController).isCarrierNetworkActive();
+        doReturn(true).when(spyController).isMobileDataEnabled();
+        doReturn(SUB_ID).when(spyController).getActiveDataSubId();
+
+        String summary = spyController.getMobileNetworkSummary(SUB_ID);
+
+        assertThat(summary).contains(mContext.getString(R.string.mobile_data_connection_active));
+        assertThat(summary).contains("W+");
+    }
+
+    @Test
     public void launchMobileNetworkSettings_validSubId() {
         mFlags.set(Flags.QS_SECONDARY_DATA_SUB_INFO, true);
         InternetDetailsContentController spyController = spy(mInternetDetailsContentController);

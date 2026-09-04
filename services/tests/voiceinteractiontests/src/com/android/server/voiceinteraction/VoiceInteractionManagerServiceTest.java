@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManagerInternal;
@@ -224,6 +225,27 @@ public class VoiceInteractionManagerServiceTest {
         VoiceInteractionManagerServiceImpl impl4 = mServiceStub.getImpl();
         assertThat(impl4).isNotNull();
         assertThat(impl4).isNotSameInstanceAs(impl3);
+    }
+
+    @Test
+    public void testBindingDeath_userStop_noBackoff() {
+        VoiceInteractionManagerServiceImpl impl =
+                createMockImpl(SERVICE_COMPONENT_A, USER_ID_0);
+        mServiceStub.setImpl(impl);
+
+        assertThat(mServiceStub.getRebindDelayMs()).isEqualTo(0L);
+
+        // Repeated user stops (e.g. during rapid app open/close test cycles) must never back off
+        for (int i = 0; i < 5; i++) {
+            VoiceInteractionManagerServiceImpl curImpl = mServiceStub.getImpl();
+            mServiceStub.handleBindingDied(curImpl, /* isUserStop= */ true);
+            assertThat(mServiceStub.getRebindDelayMs()).isEqualTo(0L);
+            verify(curImpl).shutdownLocked();
+            VoiceInteractionManagerServiceImpl newImpl = mServiceStub.getImpl();
+            assertThat(newImpl).isNotNull();
+            assertThat(newImpl).isNotSameInstanceAs(curImpl);
+        }
+        verify(mServiceStub, times(5)).switchImplementationIfNeededLocked(true);
     }
 
     @Test

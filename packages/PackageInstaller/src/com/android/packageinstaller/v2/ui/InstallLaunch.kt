@@ -269,9 +269,14 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         val currentStage = installViewModel!!.currentInstallStage.value
         var existingFragment = getInstallationFragment()
 
+        val isVerificationConfirmationStage = currentStage is InstallUserActionRequired
+                && currentStage.actionReason ==
+                InstallUserActionRequired.USER_ACTION_REASON_VERIFICATION_CONFIRMATION
+
         val isRegisteredAppStoreStage = when (currentStage) {
             is InstallInstalling -> currentStage.isInstallingRegisteredAppStore
             is InstallUserActionRequired -> currentStage.isInstallingRegisteredAppStore
+                    && !isVerificationConfirmationStage
             is InstallSuccess -> currentStage.isInstallingRegisteredAppStore
             is InstallFailed -> currentStage.isInstallingRegisteredAppStore
             else -> false
@@ -279,12 +284,26 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
 
         Log.i(LOG_TAG, "showInstallationDialog stage: ${currentStage?.javaClass?.simpleName}, " +
                 "isRegisteredAppStoreStage: $isRegisteredAppStoreStage, " +
+                "isVerificationConfirmationStage: $isVerificationConfirmationStage, " +
                 "existingFragment: ${existingFragment != null}, " +
                 "isRegisteredAppStoreUI: ${existingFragment?.isRegisteredAppStoreUI()}")
 
-        if (existingFragment != null && isRegisteredAppStoreStage
-            && !existingFragment.isRegisteredAppStoreUI()) {
-            Log.i(LOG_TAG, "Recreating fragment for Registered App Store UI")
+        // Recreate the fragment when transitioning between different dialog presentations:
+        // 1. Transitioning to a Registered App Store UI (e.g. from early staging, or when
+        //    returning to InstallInstalling after developer verification) when the current
+        //    fragment is an AlertDialog.
+        // 2. Transitioning to Developer Verification UI when the current fragment is a BottomSheet
+        //    (since developer verification confirmation requires an AlertDialog layout).
+        if (existingFragment != null && (
+            (isRegisteredAppStoreStage && !existingFragment.isRegisteredAppStoreUI())
+            || (isVerificationConfirmationStage && existingFragment.isRegisteredAppStoreUI())
+        )) {
+            val targetUi = if (isVerificationConfirmationStage) {
+                "Developer Verification"
+            } else {
+                "Registered App Store"
+            }
+            Log.i(LOG_TAG, "Recreating fragment for $targetUi UI")
             existingFragment.dismissAllowingStateLoss()
             fragmentManager!!.executePendingTransactions()
             existingFragment = null

@@ -620,6 +620,10 @@ public class VoiceInteractionManagerService extends SystemService {
         }
 
         void handleBindingDied(VoiceInteractionManagerServiceImpl impl) {
+            handleBindingDied(impl, /* isUserStop= */ false);
+        }
+
+        void handleBindingDied(VoiceInteractionManagerServiceImpl impl, boolean isUserStop) {
             synchronized (VoiceInteractionManagerServiceStub.this) {
                 if (mImpl != impl) {
                     Slog.d(TAG, "handleBindingDied: ignored because mImpl has already changed");
@@ -627,6 +631,15 @@ public class VoiceInteractionManagerService extends SystemService {
                 }
                 ComponentName curInteractor = getCurInteractor(mCurUser);
                 if (curInteractor == null || !curInteractor.equals(impl.mComponent)) {
+                    return;
+                }
+
+                if (isUserStop) {
+                    // User-requested stops do not indicate process instability; bypass backoff.
+                    mRebindDelayMs = 0L;
+                    Slog.i(TAG, "Rebinding voice interaction service for user " + mCurUser
+                            + " immediately after user stop for " + curInteractor);
+                    switchImplementationIfNeededLocked(true);
                     return;
                 }
 

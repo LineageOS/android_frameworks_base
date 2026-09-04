@@ -117,6 +117,9 @@ public interface InsightVisualizerSession extends AutoCloseable {
      * the intent from {@link VisualizerViewAction#createIntent}. Any intents directly attached with
      * {@link RemoteViews#setOnClickPendingIntent} will not be run on click.
      *
+     * <p>Any extra configuration in {@link InsightVisualizerClientConfig#getExtras()} is meant
+     * only for theming info and can safely be ignored in terms of semantics.
+     *
      * <p>If the visualizer is unable to generate a visualization for the given hints and
      * configuration, returning null will end the session.
      *

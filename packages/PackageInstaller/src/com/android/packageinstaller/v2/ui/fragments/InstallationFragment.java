@@ -166,8 +166,12 @@ public class InstallationFragment extends DialogFragment {
             mIsRegisteredAppStoreUI = ((InstallInstalling) installStage)
                     .isInstallingRegisteredAppStore();
         } else if (installStage instanceof InstallUserActionRequired) {
-            mIsRegisteredAppStoreUI = ((InstallUserActionRequired) installStage)
-                    .isInstallingRegisteredAppStore();
+            InstallUserActionRequired userActionRequired =
+                    (InstallUserActionRequired) installStage;
+            mIsRegisteredAppStoreUI = userActionRequired.isInstallingRegisteredAppStore()
+                    && userActionRequired.getActionReason()
+                            != InstallUserActionRequired
+                                    .USER_ACTION_REASON_VERIFICATION_CONFIRMATION;
         } else if (installStage instanceof InstallSuccess) {
             mIsRegisteredAppStoreUI = ((InstallSuccess) installStage)
                     .isInstallingRegisteredAppStore();

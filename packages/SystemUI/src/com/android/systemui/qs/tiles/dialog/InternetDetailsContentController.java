@@ -191,7 +191,8 @@ public class InternetDetailsContentController implements AccessPointController.A
     private CarrierConfigTracker mCarrierConfigTracker;
     private Handler mHandler;
     private Handler mWorkerHandler;
-    private volatile MobileMappings.Config mConfig = null;
+    @VisibleForTesting
+    volatile MobileMappings.Config mConfig = null;
     private Executor mExecutor;
     private AccessPointController mAccessPointController;
     private IntentFilter mConnectionStateFilter;
@@ -868,6 +869,23 @@ public class InternetDetailsContentController implements AccessPointController.A
      */
     private String getNetworkTypeDescription(Context context, MobileMappings.Config config,
             int subId) {
+        if (isCarrierNetworkActive()) {
+            int resId = TelephonyIcons.CARRIER_MERGED_WIFI.dataContentDescription;
+            return resId != 0 ? SubscriptionManager.getResourcesForSubId(context, subId).getString(
+                    resId) : "";
+        } else if (mCarrierNetworkChangeMode) {
+            int resId = TelephonyIcons.CARRIER_NETWORK_CHANGE.dataContentDescription;
+            return resId != 0 ? SubscriptionManager.getResourcesForSubId(context, subId).getString(
+                    resId) : "";
+        }
+
+        if (config == null) {
+            if (DEBUG) {
+                Log.d(TAG, "The config of network type is null.");
+            }
+            return "";
+        }
+
         TelephonyDisplayInfo telephonyDisplayInfo = mSubIdTelephonyDisplayInfoMap.getOrDefault(
                 subId, DEFAULT_TELEPHONY_DISPLAY_INFO);
         if (DEBUG) {
@@ -876,23 +894,15 @@ public class InternetDetailsContentController implements AccessPointController.A
         }
         String iconKey = getIconKey(telephonyDisplayInfo);
 
-        if (mapIconSets(config) == null || mapIconSets(config).get(iconKey) == null) {
+        Map<String, SignalIcon.MobileIconGroup> iconLookup = mapIconSets(config);
+        if (iconLookup == null || iconLookup.get(iconKey) == null) {
             if (DEBUG) {
                 Log.d(TAG, "The description of network type is empty.");
             }
             return "";
         }
 
-        int resId = Objects.requireNonNull(mapIconSets(config).get(iconKey)).dataContentDescription;
-        SignalIcon.MobileIconGroup iconGroup;
-        if (isCarrierNetworkActive()) {
-            iconGroup = TelephonyIcons.CARRIER_MERGED_WIFI;
-            resId = iconGroup.dataContentDescription;
-        } else if (mCarrierNetworkChangeMode) {
-            iconGroup = TelephonyIcons.CARRIER_NETWORK_CHANGE;
-            resId = iconGroup.dataContentDescription;
-        }
-
+        int resId = Objects.requireNonNull(iconLookup.get(iconKey)).dataContentDescription;
         return resId != 0 ? SubscriptionManager.getResourcesForSubId(context, subId).getString(
                 resId) : "";
     }

@@ -9396,7 +9396,7 @@ public class NotificationManagerService extends SystemService {
                     flag |= FLAG_NO_DISMISS;
                 }
                 List<NotificationRecord> enqueued = findNotificationsByListLocked(
-                        mEnqueuedNotifications, pkg, null, notificationId, userId);
+                        mEnqueuedNotifications, pkg, notificationTag, notificationId, userId);
                 for (int i = 0; i < enqueued.size(); i++) {
                     final NotificationRecord r = enqueued.get(i);
                     if (r != null) {
@@ -9408,7 +9408,7 @@ public class NotificationManagerService extends SystemService {
                 }
 
                 NotificationRecord r = findNotificationByListLocked(
-                        mNotificationList, pkg, null, notificationId, userId);
+                        mNotificationList, pkg, notificationTag, notificationId, userId);
                 if (r != null) {
                     // if posted notification exists, strip its flag and tell listeners
                     StatusBarNotification sbn = r.getSbn();

@@ -32,6 +32,7 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
 
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS;
+import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.HANDOVER_FALLBACK_TIMEOUT_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.KEY_EVENT_DELAY_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.LONG_PRESS_TIMEOUT_MULTIPLIER;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.PRODUCT_ID_TOUCHSCREEN;
@@ -186,6 +187,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -2258,6 +2260,135 @@ public class ComputerControlSessionImplTest {
         verify(mLifecycleCallback).onClosed(CLOSE_REASON_CALLER_INITIATED);
         verify(mInteractionResultReceiver)
                 .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
+    public void handOverApplications_withRunningActivity_waitsForDisplayEmptyBeforeClosing()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
+        waitForIdle();
+
+        verify(mActivityTaskManagerInternal).moveAllTasks(
+                eq(VIRTUAL_DISPLAY_ID), eq(MAIN_DISPLAY_ID), anyInt(), anyInt());
+        verify(mLifecycleCallback, never()).onClosed(anyInt());
+
+        mActivityListenerArgumentCaptor.getValue().onDisplayEmpty(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
+
+        verify(mLifecycleCallback, timeout(CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS * 2)).onClosed(
+                CLOSE_REASON_CALLER_INITIATED);
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
+    public void handOverApplications_displayNotEmpty_closesSessionAfterFallbackTimeout()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
+        waitForIdle();
+
+        verify(mActivityTaskManagerInternal).moveAllTasks(
+                eq(VIRTUAL_DISPLAY_ID), eq(MAIN_DISPLAY_ID), anyInt(), anyInt());
+        verify(mLifecycleCallback, never()).onClosed(anyInt());
+
+        verify(mLifecycleCallback, timeout(HANDOVER_FALLBACK_TIMEOUT_MS * 2)).onClosed(
+                CLOSE_REASON_CALLER_INITIATED);
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
+    public void handOverApplications_invokedMultipleTimes_doesNotOverrideFallbackTimer()
+            throws Exception {
+        ScheduledExecutorService mockScheduler = mock(ScheduledExecutorService.class);
+        doAnswer((inv) -> {
+            ((Runnable) inv.getArguments()[0]).run();
+            return null;
+        }).when(mockScheduler).execute(any(Runnable.class));
+
+        ScheduledFuture<?> mockFuture = mock(ScheduledFuture.class);
+
+        doReturn(mockFuture)
+                .when(mockScheduler).schedule(any(Runnable.class), eq(HANDOVER_FALLBACK_TIMEOUT_MS),
+                        eq(TimeUnit.MILLISECONDS));
+
+        mScheduler = mockScheduler;
+
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
+        waitForIdle();
+
+        verify(mockScheduler, times(1)).schedule(any(Runnable.class),
+                eq(HANDOVER_FALLBACK_TIMEOUT_MS), eq(TimeUnit.MILLISECONDS));
+        verify(mockFuture, never()).cancel(anyBoolean());
+
+        mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
+        waitForIdle();
+
+        // The fallback timer must not be overridden or cancelled
+        verify(mockScheduler, times(1)).schedule(any(Runnable.class),
+                eq(HANDOVER_FALLBACK_TIMEOUT_MS), eq(TimeUnit.MILLISECONDS));
+        verify(mockFuture, never()).cancel(anyBoolean());
+    }
+
+    @Test
+    public void handOverApplications_withRunningActivity_cancelsFallbackTimerOnReleaseResources()
+            throws Exception {
+        ScheduledExecutorService mockScheduler = mock(ScheduledExecutorService.class);
+        doAnswer((inv) -> {
+            ((Runnable) inv.getArguments()[0]).run();
+            return null;
+        }).when(mockScheduler).execute(any(Runnable.class));
+
+        ScheduledFuture<?> mockFallbackFuture = mock(ScheduledFuture.class);
+        ScheduledFuture<?> mockDisplayEmptyFuture = mock(ScheduledFuture.class);
+
+        doReturn(mockFallbackFuture)
+                .when(mockScheduler)
+                .schedule(any(Runnable.class), eq(HANDOVER_FALLBACK_TIMEOUT_MS),
+                        eq(TimeUnit.MILLISECONDS));
+        doReturn(mockDisplayEmptyFuture)
+                .when(mockScheduler)
+                .schedule(any(Runnable.class), eq(CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS),
+                        eq(TimeUnit.MILLISECONDS));
+
+        mScheduler = mockScheduler;
+
+        createComputerControlSession(mDefaultParams);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
+        waitForIdle();
+
+        verify(mockFallbackFuture, never()).cancel(anyBoolean());
+
+        mActivityListenerArgumentCaptor.getValue().onDisplayEmpty(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
+
+        // onDisplayEmpty must not cancel the fallback timer
+        verify(mockFallbackFuture, never()).cancel(anyBoolean());
+
+        // When the session is closed, releaseResources cancels the fallback timer
+        ArgumentCaptor<Runnable> closeRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mockScheduler).schedule(closeRunnableCaptor.capture(),
+                eq(CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS), eq(TimeUnit.MILLISECONDS));
+        closeRunnableCaptor.getValue().run();
+        waitForIdle();
+
+        verify(mockFallbackFuture).cancel(/* mayInterruptIfRunning= */ false);
     }
 
     @Test

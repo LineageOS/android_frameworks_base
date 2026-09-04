@@ -466,8 +466,6 @@ public final class PersonalContextManager {
      * @param packageName package name of the application to listen for setting changes
      * @param executor the executor on which the listener will be called
      * @param listener the listener to register
-     * @throws SecurityException if the caller cannot query the personal context mode for the
-     *     specified package
      */
     @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
     public void registerOnPersonalContextModeChangedListener(
@@ -479,7 +477,6 @@ public final class PersonalContextManager {
         requireNonNull(listener, "listener cannot be null");
         // Verify caller has permission / visibility to query the personal context mode for
         // the given package before registering a listener for mode changes.
-        // This getter will throw a `SecurityException` if the caller does not have permission.
         isPersonalContextModeEnabled(packageName);
 
         synchronized (mModeChangedListeners) {

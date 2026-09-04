@@ -119,26 +119,26 @@ constructor(
         val displayName = info?.displayName
         var msg: String =
             when {
-                count < 2 && isPuk -> {
+                isPuk -> {
                     when {
-                        repository.simPukInputModel.enteredSimPuk.isNullOrEmpty() ->
-                            resources.getString(R.string.kg_puk_enter_puk_hint)
+                        repository.simPukInputModel.enteredSimPuk.isNullOrEmpty() -> {
+                            if (count >= 2 && !TextUtils.isEmpty(displayName)) {
+                                resources.getString(
+                                    R.string.kg_puk_enter_puk_hint_multi,
+                                    displayName,
+                                )
+                            } else {
+                                resources.getString(R.string.kg_puk_enter_puk_hint)
+                            }
+                        }
                         repository.simPukInputModel.enteredSimPin.isNullOrEmpty() ->
                             resources.getString(R.string.kg_puk_enter_pin_hint)
                         else -> resources.getString(R.string.kg_enter_confirm_pin_hint)
                     }
                 }
-                count < 2 -> resources.getString(R.string.kg_sim_pin_instructions)
-                else -> {
-                    when {
-                        !TextUtils.isEmpty(displayName) && isPuk ->
-                            resources.getString(R.string.kg_puk_enter_puk_hint_multi, displayName)
-                        !TextUtils.isEmpty(displayName) ->
-                            resources.getString(R.string.kg_sim_pin_instructions_multi, displayName)
-                        isPuk -> resources.getString(R.string.kg_puk_enter_puk_hint)
-                        else -> resources.getString(R.string.kg_sim_pin_instructions)
-                    }
-                }
+                count >= 2 && !TextUtils.isEmpty(displayName) ->
+                    resources.getString(R.string.kg_sim_pin_instructions_multi, displayName)
+                else -> resources.getString(R.string.kg_sim_pin_instructions)
             }
 
         if (isEsimLocked) {
