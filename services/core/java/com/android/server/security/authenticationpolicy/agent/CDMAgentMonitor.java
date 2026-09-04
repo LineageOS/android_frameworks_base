@@ -38,6 +38,7 @@ import com.android.internal.util.ArrayUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,7 @@ public class CDMAgentMonitor {
     private Listener mListener;
 
     private final Set<Integer> mAttachedTransports = new HashSet<>();
-    private final Set<Integer> mPresentAssociations = new HashSet<>();
+    private final Map<Integer, PresenceInfo> mPresentAssociations = new HashMap<>();
     private final Map<Integer, List<byte[]>> mPendingMessages = new ConcurrentHashMap<>();
 
     /** Callbacks for lifecycle events for connected agents. */
@@ -323,41 +324,81 @@ public class CDMAgentMonitor {
 
         Slog.d(TAG, "Associations for user: " + mUserId + " count: " + toSubscribe.size());
 
-        if (!toSubscribe.isEmpty()) {
-            for (var x : toSubscribe) {
-                final boolean present = mDeviceManager.isDevicePresent(x.getId());
-                Slog.d(TAG, "Initial state of association: " + x.getId() + " present: " + present);
-                if (present) {
-                    handlePresenceEvent(new DevicePresenceEvent.Builder()
-                            .setAssociationId(x.getId())
-                            .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
-                            .build());
-                }
+        final int[] subscribedIds = toSubscribe.stream()
+                .mapToInt(AssociationInfo::getId)
+                .toArray();
+
+        // remove any associations that are no longer subscribed
+        for (int id : new HashSet<>(mPresentAssociations.keySet())) {
+            if (!ArrayUtils.contains(subscribedIds, id)) {
+                updatePresenceInfo(id, PresenceInfo.EMPTY);
+            }
+        }
+
+        // subscribe to all associations
+        if (subscribedIds.length > 0) {
+            for (AssociationInfo x : toSubscribe) {
+                final PresenceInfo startingInfo =
+                        PresenceInfo.fromAssociation(x, mDeviceManager);
+                Slog.d(TAG, "Initial state of association: " + x.getId()
+                        + " presence: " + startingInfo);
+                updatePresenceInfo(x.getId(), startingInfo);
             }
             mDeviceManager.setOnDevicePresenceEventListener(
-                    toSubscribe.stream().mapToInt(AssociationInfo::getId).toArray(),
-                    mServiceName, mHandler::post, this::handlePresenceEvent);
+                    subscribedIds, mServiceName, mHandler::post, this::handlePresenceEvent);
         } else {
             mDeviceManager.removeOnDevicePresenceEventListener(mServiceName);
         }
     }
 
-    private void handlePresenceEvent( DevicePresenceEvent event) {
+    private void handlePresenceEvent(DevicePresenceEvent event) {
         Slog.d(TAG, "handlePresenceEvent: " + event);
+
+        final int associationId = event.getAssociationId();
+        final PresenceInfo currentInfo =
+                mPresentAssociations.getOrDefault(associationId, PresenceInfo.EMPTY);
 
         switch (event.getEvent()) {
             case DevicePresenceEvent.EVENT_BT_CONNECTED ->
-                    onConnected(event.getAssociationId());
-            case DevicePresenceEvent.EVENT_BT_DISCONNECTED,
-                 DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED ->
-                    onDisconnected(event.getAssociationId());
+                updatePresenceInfo(associationId, currentInfo.withBtConnected(true));
+            case DevicePresenceEvent.EVENT_BT_DISCONNECTED ->
+                updatePresenceInfo(associationId, currentInfo.withBtConnected(false));
+            case DevicePresenceEvent.EVENT_BLE_APPEARED ->
+                updatePresenceInfo(associationId, currentInfo.withBleNearby(true));
+            case DevicePresenceEvent.EVENT_BLE_DISAPPEARED ->
+                updatePresenceInfo(associationId, currentInfo.withBleNearby(false));
+            case DevicePresenceEvent.EVENT_SELF_MANAGED_APPEARED ->
+                updatePresenceInfo(associationId, currentInfo.withSelfManaged(true));
+            case DevicePresenceEvent.EVENT_SELF_MANAGED_DISAPPEARED ->
+                updatePresenceInfo(associationId, currentInfo.withSelfManaged(false));
+            case DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED ->
+                updatePresenceInfo(associationId, PresenceInfo.EMPTY);
+            default -> Slog.v(TAG, "Unhandled presence event: " + event.getEvent());
+        }
+    }
+
+    private void updatePresenceInfo(int associationId, @NonNull PresenceInfo newInfo) {
+        final PresenceInfo oldInfo =
+                mPresentAssociations.getOrDefault(associationId, PresenceInfo.EMPTY);
+
+        if (newInfo.isPresent()) {
+            mPresentAssociations.put(associationId, newInfo);
+        } else {
+            mPresentAssociations.remove(associationId);
+        }
+
+        final boolean wasPresent = oldInfo.isPresent();
+        final boolean isPresent = newInfo.isPresent();
+
+        if (!wasPresent && isPresent) {
+            onConnected(associationId);
+        } else if (wasPresent && !isPresent) {
+            onDisconnected(associationId);
         }
     }
 
     private void onConnected(int associationId) {
         Slog.v(TAG, "onConnected: " + associationId);
-
-        mPresentAssociations.add(associationId);
 
         final AssociationInfo association = getAssociationById(associationId);
         if (association != null) {
@@ -374,7 +415,6 @@ public class CDMAgentMonitor {
     private void onDisconnected(int associationId) {
         Slog.v(TAG, "onDisconnected: " + associationId);
 
-        mPresentAssociations.remove(associationId);
         requestTransportDeactivation(associationId);
 
         if (mListener != null) {
@@ -412,6 +452,79 @@ public class CDMAgentMonitor {
             runnable.run();
         } else {
             mHandler.post(runnable);
+        }
+    }
+
+    /** Represents the aggregated presence state of an association. */
+    private static class PresenceInfo {
+        private final boolean mIsBleNearby;
+        private final boolean mIsBtConnected;
+        private final boolean mIsSelfManaged;
+
+        /** An empty {@link PresenceInfo} with all presence states set to {@code false}. */
+        public static final PresenceInfo EMPTY = new PresenceInfo(false, false, false);
+
+        /** Creates a {@link PresenceInfo} with the current presence state of the association. */
+        public static PresenceInfo fromAssociation(
+                @NonNull AssociationInfo association,
+                @NonNull CompanionDeviceManager companionDeviceManager) {
+            final int id = association.getId();
+            return new PresenceInfo(
+                    companionDeviceManager.isDevicePresent(
+                            id, CompanionDeviceManager.PROTOCOL_BLE),
+                    companionDeviceManager.isDevicePresent(
+                            id, CompanionDeviceManager.PROTOCOL_BT),
+                    companionDeviceManager.isDevicePresent(
+                            id, CompanionDeviceManager.PROTOCOL_SELF_MANAGED_APPEARED));
+        }
+
+        private PresenceInfo(boolean isBleNearby, boolean isBtConnected, boolean isSelfManaged) {
+            mIsBleNearby = isBleNearby;
+            mIsBtConnected = isBtConnected;
+            mIsSelfManaged = isSelfManaged;
+        }
+
+        /** Returns whether the association is present based on any of the presence protocols. */
+        public boolean isPresent() {
+            return mIsBleNearby || mIsBtConnected || mIsSelfManaged;
+        }
+
+        /** Returns a {@link PresenceInfo} with the BLE presence state updated. */
+        public PresenceInfo withBleNearby(boolean isBleNearby) {
+            return new PresenceInfo(isBleNearby, mIsBtConnected, mIsSelfManaged);
+        }
+
+        /** Returns a {@link PresenceInfo} with the BT presence state updated. */
+        public PresenceInfo withBtConnected(boolean isBtConnected) {
+            return new PresenceInfo(mIsBleNearby, isBtConnected, mIsSelfManaged);
+        }
+
+        /** Returns a {@link PresenceInfo} with the self-managed presence state updated. */
+        public PresenceInfo withSelfManaged(boolean isSelfManaged) {
+            return new PresenceInfo(mIsBleNearby, mIsBtConnected, isSelfManaged);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof PresenceInfo that)) return false;
+            return mIsBleNearby == that.mIsBleNearby
+                    && mIsBtConnected == that.mIsBtConnected
+                    && mIsSelfManaged == that.mIsSelfManaged;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mIsBleNearby, mIsBtConnected, mIsSelfManaged);
+        }
+
+        @Override
+        public String toString() {
+            return "PresenceInfo{"
+                    + "mIsBleNearby=" + mIsBleNearby
+                    + ", mIsBtConnected=" + mIsBtConnected
+                    + ", mIsSelfManaged=" + mIsSelfManaged
+                    + "}";
         }
     }
 }

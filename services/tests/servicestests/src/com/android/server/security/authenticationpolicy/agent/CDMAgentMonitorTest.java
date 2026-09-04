@@ -201,9 +201,182 @@ public class CDMAgentMonitorTest {
         verify(mMockService).setOnDevicePresenceEventListener(
                 any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
 
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+
         DevicePresenceEvent event = new DevicePresenceEvent.Builder()
                 .setAssociationId(associationId)
                 .setEvent(DevicePresenceEvent.EVENT_BT_DISCONNECTED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStopped(associationId);
+    }
+
+    @Test
+    public void testPresenceEvent_bleAppeared_triggersListener() throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_APPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+    }
+
+    @Test
+    public void testPresenceEvent_selfManagedAppeared_triggersListener() throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_SELF_MANAGED_APPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+    }
+
+    @Test
+    public void testDisconnectedEvent_bleDisappeared_triggersListener() throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_APPEARED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_DISAPPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStopped(associationId);
+    }
+
+    @Test
+    public void testDisconnectedEvent_selfManagedDisappeared_triggersListener()
+            throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_SELF_MANAGED_APPEARED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_SELF_MANAGED_DISAPPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStopped(associationId);
+    }
+
+    @Test
+    public void testDisconnectedEvent_associationRemoved_triggersListener() throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED)
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(event);
@@ -306,6 +479,255 @@ public class CDMAgentMonitorTest {
         assertThat(requests.get(0).getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
         assertThat(requests.get(1).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
         assertThat(requests.get(1).getOperation()).isEqualTo(ActionRequest.OP_DEACTIVATE);
+    }
+
+    @Test
+    public void testPresenceEvent_selfManaged_requestsTransportActivationAndDeactivation()
+            throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        // 1. Trigger self-managed appeared
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_SELF_MANAGED_APPEARED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+
+        // 2. Trigger self-managed disappeared
+        DevicePresenceEvent disconnectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_SELF_MANAGED_DISAPPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(disconnectEvent);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService, times(2)).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
+
+        List<ActionRequest> requests = actionCaptor.getAllValues();
+        assertThat(requests.get(0).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(0).getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+        assertThat(requests.get(1).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(1).getOperation()).isEqualTo(ActionRequest.OP_DEACTIVATE);
+    }
+
+    @Test
+    public void testPresenceEvent_ble_requestsTransportActivationAndDeactivation()
+            throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        // 1. Trigger BLE appeared
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_APPEARED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+
+        // 2. Trigger BLE disappeared
+        DevicePresenceEvent disconnectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_DISAPPEARED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(disconnectEvent);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService, times(2)).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
+
+        List<ActionRequest> requests = actionCaptor.getAllValues();
+        assertThat(requests.get(0).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(0).getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+        assertThat(requests.get(1).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(1).getOperation()).isEqualTo(ActionRequest.OP_DEACTIVATE);
+    }
+
+    @Test
+    public void testMultiProtocolPresence_sessionBoundaryMaintainedAcrossProtocols()
+            throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        // 1. BLE appears -> session started, transport activated
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_APPEARED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, times(1)).onAgentConnectionStarted(associationId);
+        ArgumentCaptor<ActionRequest> activateCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService, times(1)).requestAction(
+                activateCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
+        assertThat(activateCaptor.getValue().getOperation())
+                .isEqualTo(ActionRequest.OP_ACTIVATE);
+
+        // 2. BT connects while BLE is active -> session already created, no additional callbacks
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, times(1)).onAgentConnectionStarted(associationId);
+        verify(mMockService, times(1)).requestAction(any(), any(), any(), any());
+
+        // 3. BT disconnects while BLE is still active -> session remains active
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_DISCONNECTED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, never()).onAgentConnectionStopped(associationId);
+        verify(mMockService, times(1)).requestAction(any(), any(), any(), any());
+
+        // 4. BLE disappears -> no protocols active, session destroyed and transport deactivated
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BLE_DISAPPEARED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, times(1)).onAgentConnectionStopped(associationId);
+        ArgumentCaptor<ActionRequest> allActionsCaptor =
+                ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService, times(2)).requestAction(
+                allActionsCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
+        assertThat(allActionsCaptor.getAllValues().get(1).getOperation())
+                .isEqualTo(ActionRequest.OP_DEACTIVATE);
+    }
+
+    @Test
+    public void testInitialPresence_detectedViaProtocol_activatesTransportAndStartsSession()
+            throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        // Mock protocol-specific initial presence: BLE is present, BT and self-managed are false
+        when(mMockService.isDevicePresentByProtocol(
+                eq(associationId), eq(CompanionDeviceManager.PROTOCOL_BLE))).thenReturn(true);
+        when(mMockService.isDevicePresentByProtocol(
+                eq(associationId), eq(CompanionDeviceManager.PROTOCOL_BT))).thenReturn(false);
+        when(mMockService.isDevicePresentByProtocol(
+                eq(associationId),
+                eq(CompanionDeviceManager.PROTOCOL_SELF_MANAGED_APPEARED))).thenReturn(false);
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener).onAgentConnectionStarted(associationId);
+
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
+        assertThat(actionCaptor.getValue().getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(actionCaptor.getValue().getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+    }
+
+    @Test
+    public void testRedundantPresenceEvents_ignored() throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        // Disconnect event for an association that is not present should not trigger callbacks
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_DISCONNECTED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, never()).onAgentConnectionStopped(anyInt());
+        verify(mMockService, never()).requestAction(any(), any(), any(), any());
+
+        // Connect BT
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, times(1)).onAgentConnectionStarted(associationId);
+        verify(mMockService, times(1)).requestAction(any(), any(), any(), any());
+
+        // Duplicate connect BT
+        presenceCaptor.getValue().onDevicePresence(new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build());
+        mTestableLooper.processAllMessages();
+
+        verify(mMockListener, times(1)).onAgentConnectionStarted(associationId);
+        verify(mMockService, times(1)).requestAction(any(), any(), any(), any());
     }
 
     private AssociationInfo createAssociation(int id, boolean isAgent) {
