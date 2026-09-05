@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"సమీపంలోని పరికరాల మధ్య సాపేక్ష స్థానాన్ని నిర్ణయించడానికి యాప్‌ను అనుమతించండి"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ప్రాధాన్యత ఇవ్వబడిన NFC చెల్లింపు సేవల సమాచారం"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"ప్రాధాన్యత ఇవ్వబడిన NFC చెల్లింపు సేవల సమాచారాన్ని, అంటే రిజిస్టర్ చేయబడిన సహాయక సాధనాలు, మార్గం, గమ్యస్థానం వంటి వాటిని పొందేందుకు యాప్‌ను అనుమతిస్తుంది."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC పేమెంట్ కార్డ్ ఎమ్యులేషన్"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"కార్డ్ ఎమ్యులేషన్ సర్వీస్‌లను రిజిస్టర్ చేయడానికి అప్లికేషన్‌లను అనుమతిస్తుంది. ఏదైనా రిజిస్టర్ అయిన AID అనేది సురక్షితమైన పేమెంట్ AID అయితే, అప్లికేషన్‌కు ఈ అనుమతి ఉంటే తప్ప మొత్తం రిజిస్ట్రేషన్ తిరస్కరణకు గురవుతుంది."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC పేమెంట్ కార్డ్ రీడింగ్"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"ఎక్స్‌టర్నల్ NFC కార్డ్‌లను చదవడానికి అప్లికేషన్‌లను అనుమతిస్తుంది. సురక్షిత పేమెంట్ AIDలతో మ్యాచ్ అయ్యే SELECT కమాండ్‌లు బ్లాక్ అవుతాయి, SecurityException ఎదురవుతుంది."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"సమీప క్షేత్ర కమ్యూనికేషన్‌ను నియంత్రించడం"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"సమీప ఫీల్డ్ కమ్యూనికేషన్ (NFC) ట్యాగ్‌లు, కార్డులు మరియు రీడర్‌లతో కమ్యూనికేట్ చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"సెక్యూర్ ఎలిమెంట్ లావాదేవీ ఈవెంట్"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"సమయాన్ని నమోదు చేయడం కోసం వచన నమోదు మోడ్‌కి మారండి."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"సమయాన్ని నమోదు చేయడం కోసం గడియారం మోడ్‌కు మారండి."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"స్వీయ పూరింపు ఎంపికలు"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"స్వీయ పూరింపు కోసం సేవ్ చేయండి"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"కంటెంట్‌లను స్వీయ పూరింపు చేయడం సాధ్యపడదు"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"స్వీయ పూరింపు సూచనలు లేవు"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'డిస్టర్బ్ చేయవద్దు\' సింక్"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"డిస్టర్బ్ చేయవద్దు"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"మీకు సమీపంలోని డివైజ్ నుండి సింక్ అయింది"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌తో కనెక్షన్‌ను కోల్పోయింది. మీ టాస్క్ ఇంకా ప్రోగ్రెస్‌లో ఉంది."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"సింక్ అయిన మీ డివైజ్‌లకు కాపీ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>‌లో మీ క్లిప్‌బోర్డ్ నుండి పేస్ట్ చేయడం జరిగింది"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>‌లోని మీ క్లిప్‌బోర్డ్ నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయడం జరిగింది"</string>

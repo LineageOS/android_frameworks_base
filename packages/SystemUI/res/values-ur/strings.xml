@@ -401,7 +401,7 @@
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"فنگر پرنٹ اَن لاک"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"فنگر پرنٹ اَن لاک کو سیٹ اپ کریں"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"فنگر پرنٹ اَن لاک کو سیٹ اپ نہیں کیا جا سکا۔ دوبارہ کوشش کرنے کیلئے ترتیبات پر جائیں۔"</string>
-    <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"فنگر پرنٹ سینسر پر ٹچ کریں"</string>
+    <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"فنگر پرنٹ سینسر کو ٹچ کریں"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"ادائیگی کرنے کے لیے فنگر پرنٹ سینسر کو ٹچ کریں"</string>
     <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"سائن ان کرنے کے لیے فنگر پرنٹ سینسر کو ٹچ کریں"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"جاری رکھنے کیلئے غیر مقفل کرنے کا آئیکن دبائیں"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"آپ کو فوری جھلکیاں دینے کے لیے، اب آپ کی طویل گفتگوؤں کا خلاصہ کیا جا سکتا ہے"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"آپ کا آلہ اور ایپس اب آپ کو فوری خلاصے دینے کے لیے طویل گفتگوؤں کا خلاصہ کر سکتے ہیں"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"نوٹیفکیشن آرگنائزر کم ترجیحی اطلاعات کو بنڈل اور خاموش کر دیتا ہے۔ ترتیبات میں مزید زمرے شامل کریں۔"</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"اعلی ترجیحی اطلاعات کو نمایاں کیا جاتا ہے۔"</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{‫# اطلاع}other{‫# اطلاعات}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>، <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"ہو گیا"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ترتیبات کا بٹن"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"اظہار پسندیدگی کے تاثرات کا بٹن"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"اظہار ناپسندیدگی کے تاثرات کا بٹن"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"‏‫ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; کو &lt;b&gt;فعال معاونت&lt;/b&gt; استعمال کرنے کی اجازت دیں؟"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"آپ کو صحیح وقت پر ذاتی نوعیت کی تجاویز دکھانے کے لیے، <xliff:g id="APP_NAME">%1$s</xliff:g> کو فعال معاونت استعمال کرنے کی ضرورت ہے، جو اس طرح کی معلومات تک رسائی حاصل کر سکتی ہے:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"آپ کی اسکرین پر کیا ہے"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"اطلاعات"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"مقام"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"اجازت دیں"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"اجازت نہ دیں"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"‏‫‎&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;‎ کو تاثرات بھیجیں؟"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"کیا آپ اس تجویز کے بارے میں <xliff:g id="APP_NAME">%1$s</xliff:g> کے ساتھ تاثرات کا اشتراک کرنا چاہتے ہیں؟"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"تاثرات بھیجیں"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"نہ بھیجیں"</string>
 </resources>

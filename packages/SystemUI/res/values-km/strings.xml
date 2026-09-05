@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"ឥឡូវនេះ ការសន្ទនាវែងៗរបស់អ្នកអាចត្រូវបានសង្ខេប ដើម្បីផ្ដល់ការសង្ខេបខ្លីៗឱ្យអ្នក"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"ឥឡូវនេះ ឧបករណ៍ និងកម្មវិធីរបស់អ្នកអាចសង្ខេបការសន្ទនាវែងៗ ដើម្បីផ្ដល់ការសង្ខេបខ្លីៗឱ្យអ្នក"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"សំឡេងស្ងាត់ និងកញ្ចប់កម្មវិធីរៀបចំការជូនដំណឹងបន្ថយការជូនដំណឹងអាទិភាព។ បញ្ចូលប្រភេទច្រើនទៀតនៅក្នុងការកំណត់។"</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"ការជូនដំណឹងអាទិភាពខ្ពស់ត្រូវបានរំលេច។"</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{ការ​ជូន​ដំណឹង #}other{ការ​ជូនដំណឹង #}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"រួចរាល់"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ប៊ូតុងការកំណត់"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ប៊ូតុងប្រតិកម្មដោយលើកមេដៃ"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ប៊ូតុងប្រតិកម្មដោយឱ្យមេដៃ​ចុះ"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"អនុញ្ញាតឱ្យ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ប្រើ&lt;b&gt;ជំនួយរហ័ស&lt;/b&gt;ឬ?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"ដើម្បីបង្ហាញដល់អ្នកនូវការណែនាំដែលមានលក្ខណៈផ្ទាល់ខ្លួននៅពេលវេលាសមស្រប <xliff:g id="APP_NAME">%1$s</xliff:g> ចាំបាច់ត្រូវប្រើជំនួយរហ័ស ដែលអាចចូលប្រើព័ត៌មាន ដូចជា៖"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"អ្វីដែលមាននៅលើអេក្រង់របស់អ្នក"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"ការជូនដំណឹង"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"ទីតាំង"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"អនុញ្ញាត"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"កុំអនុញ្ញាត"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"ផ្ញើមតិកែលម្អទៅ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ឬ?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"តើអ្នកចង់ចែករំលែកមតិកែលម្អជាមួយ <xliff:g id="APP_NAME">%1$s</xliff:g> ពាក់ព័ន្ធនឹងការណែនាំនេះឬ?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"ផ្ញើមតិកែលម្អ"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"កុំផ្ញើ"</string>
 </resources>

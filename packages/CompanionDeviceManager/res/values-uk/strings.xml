@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"планшет"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"телевізор"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"пристрій"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Підтвердити PIN-код, щоб зв’язати додаток &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; і пристрій &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Після зв’язування можна використовувати функції на різних пристроях, навіть коли телефон заблоковано."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Підтвердити PIN-код, щоб зв’язати пристрій &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Підтвердьте PIN-код на обох пристроях, щоб установити надійне з’єднання"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Між додатком &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; на цьому пристрої і пристроєм &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; буде встановлено надійне з’єднання.&lt;br/&gt;&lt;br/&gt;Підтвердивши код, ви також зможете використовувати наведені нижче типи функцій на пристроях &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; і &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, навіть коли &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; заблоковано."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Підтвердьте PIN-код, щоб установити надійне з’єднання з пристроєм &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматичні дії"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Ваш помічник на основі ШІ допомагає виконувати завдання на телефоні, навіть коли його заблоковано."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивна допомога"</string>

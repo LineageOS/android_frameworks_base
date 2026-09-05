@@ -438,8 +438,7 @@
     <string name="enable_gpu_debug_layers" msgid="4986675516188740397">"GPU-Debug-Ebenen zulassen"</string>
     <string name="enable_gpu_debug_layers_summary" msgid="4921521407377170481">"Debug-Apps das Laden von GPU-Debug-Ebenen erlauben"</string>
     <string name="enable_verbose_vendor_logging" msgid="1196698788267682072">"Ausführliches Vendor-Logging aktivieren"</string>
-    <!-- no translation found for enable_verbose_vendor_logging_summary (7011474709182655431) -->
-    <skip />
+    <string name="enable_verbose_vendor_logging_summary" msgid="7011474709182655431">"Nimmt zusätzliche gerätespezifische Vendor-Logs in Fehlerberichte auf, die private Informationen enthalten, den Akkuverbrauch erhöhen und/oder zusätzlichen Speicher benötigen können. Gerätespezifische Vendor-Logs werden nach der Aktivierung automatisch innerhalb des Standardzeitraums (3 Tage) deaktiviert."</string>
     <string name="enable_verbose_vendor_logging_checkbox" msgid="3864578373293835530">"Nach einem Tag deaktivieren"</string>
     <string name="verbose_vendor_logging_notification_title" msgid="6811217272559843592">"Ausführliches Vendor-Logging beendet"</string>
     <string name="verbose_vendor_logging_notification_summary" msgid="5226524769774370942">"Für einen Tag aktiviert"</string>

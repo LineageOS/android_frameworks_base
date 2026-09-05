@@ -39,7 +39,18 @@ import java.util.concurrent.Executor;
  */
 public final class SafetyEvaluatorExtensions {
 
+    private static final int EXTENSION_VERSION = 1;
+
     private final ISafetyEvaluatorManager mService;
+
+    /**
+     * Retrieve the current version of the safety evaluator extensions.
+     *
+     * @return The integer version code of this extension library.
+     */
+    public static int getVersion() {
+        return EXTENSION_VERSION;
+    }
 
     /**
      * Acquires an instance of {@link SafetyEvaluatorExtensions} via the system service manager.

@@ -17,6 +17,7 @@
 package com.android.server.pm;
 
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -44,10 +45,13 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -69,6 +73,21 @@ import java.util.function.Supplier;
 public class RegisteredAppStoreController {
     private static final String TAG = "RegisteredAppStoreController";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
+
+    @IntDef(prefix = {"REASON_"}, value = {
+            REASON_UNKNOWN,
+            REASON_ALLOWLIST_CHANGED,
+            REASON_CAPABILITY_CHANGED,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface TransitionReason {}
+
+    public static final int REASON_UNKNOWN =
+            FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED__REASON__UNKNOWN;
+    public static final int REASON_ALLOWLIST_CHANGED =
+            FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED__REASON__ALLOWLIST_CHANGED;
+    public static final int REASON_CAPABILITY_CHANGED =
+            FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED__REASON__CAPABILITY_CHANGED;
 
 
     private final Context mContext;
@@ -107,7 +126,8 @@ public class RegisteredAppStoreController {
     }
 
     private void setRegisteredAppStoreTransitionState(
-            @NonNull String packageName, int[] userIds, int transitionState) {
+            @NonNull String packageName, int[] userIds,
+            @RegisteredAppStoreTransitionStatus int transitionState) {
         final PackageManagerInternal pmInt = LocalServices.getService(
                 PackageManagerInternal.class);
         if (pmInt != null) {
@@ -124,10 +144,13 @@ public class RegisteredAppStoreController {
     }
 
     private void updateRegisteredAppStoreTransitionState(
-            @NonNull String packageName, int userId, boolean isGain) {
+            @NonNull String packageName, int userId, boolean isGain,
+            @TransitionReason int reason) {
         final Computer snapshot = mSnapshotSupplier.get();
-        final PackageStateInternal pkgState = snapshot != null
-                ? snapshot.getPackageStateInternal(packageName) : null;
+        if (snapshot == null) {
+            return;
+        }
+        final PackageStateInternal pkgState = snapshot.getPackageStateInternal(packageName);
         final int currentState = pkgState != null
                 ? pkgState.getUserStateOrDefault(userId)
                         .getRegisteredAppStoreTransitionState()
@@ -148,6 +171,31 @@ public class RegisteredAppStoreController {
                     : PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
         }
         setRegisteredAppStoreTransitionState(packageName, new int[] { userId }, newState);
+        logRegisteredAppStoreStateChanged(snapshot, packageName, userId, isGain, reason);
+    }
+
+    private void logRegisteredAppStoreStateChanged(
+            @NonNull Computer snapshot,
+            @NonNull String packageName,
+            int userId,
+            boolean isGain,
+            @TransitionReason int reason) {
+        final int uid = snapshot.getPackageUid(packageName, 0, userId);
+        final boolean isGainedStatus = isGain;
+        final boolean hasInstallOp = hasRequestInstallPackagesOp(snapshot, packageName, userId);
+        final boolean isLostStatusWithInstalls = !isGain && hasInstallOp;
+        final boolean isLostStatusWithoutInstalls = !isGain && !hasInstallOp;
+        final boolean isRegionSupported = mAllowlistConnector.isRegionSupported(userId);
+
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED,
+                uid,
+                isGainedStatus,
+                isLostStatusWithInstalls,
+                isLostStatusWithoutInstalls,
+                reason,
+                hasInstallOp,
+                isRegionSupported);
     }
 
     // Right after boot/SystemReady, AppBindingService connects to the allowlist provider
@@ -335,7 +383,7 @@ public class RegisteredAppStoreController {
                             + " holds ROLE_REGISTERED_APP_STORE but is not qualified for "
                             + user + "; revoking role");
                     revokeRole(packageName, user, mHandler::post, /* onComplete= */ null,
-                            /* updateTransitionStatus= */ true);
+                            /* updateTransitionStatus= */ true, REASON_ALLOWLIST_CHANGED);
                 } else {
                     if (DEBUG) {
                         Slog.i(TAG, "Package " + packageName
@@ -419,7 +467,7 @@ public class RegisteredAppStoreController {
         UserHandle user = UserHandle.of(userId);
         if (ps.getUserStateOrDefault(userId).isInstalled()) {
             grantRole(packageName, user, mHandler::post, /* onComplete= */ null,
-                    /* updateTransitionStatus= */ true);
+                    /* updateTransitionStatus= */ true, REASON_ALLOWLIST_CHANGED);
         } else {
             if (DEBUG) {
                 Slog.i(TAG, "handlePackageAllowlisted: package " + packageName
@@ -460,7 +508,7 @@ public class RegisteredAppStoreController {
                         + " for user " + user);
             }
             revokeRole(packageName, user, mHandler::post, /* onComplete= */ null,
-                    /* updateTransitionStatus= */ true);
+                    /* updateTransitionStatus= */ true, REASON_ALLOWLIST_CHANGED);
         } else {
             if (DEBUG) {
                 Slog.i(TAG, "handlePackageDisallowlisted: Package " + packageName
@@ -470,7 +518,8 @@ public class RegisteredAppStoreController {
     }
 
     private void revokeRole(String packageName, UserHandle user,
-            Executor executor, @Nullable Runnable onComplete, boolean updateTransitionStatus) {
+            Executor executor, @Nullable Runnable onComplete, boolean updateTransitionStatus,
+            @TransitionReason int reason) {
         try {
             if (DEBUG) {
                 Slog.i(TAG, "Attempting to revoke ROLE_REGISTERED_APP_STORE from "
@@ -487,7 +536,7 @@ public class RegisteredAppStoreController {
                                     maybeGrantInstallPackagesAppOpOnStatusLoss(packageName, userId);
                                 }
                                 updateRegisteredAppStoreTransitionState(
-                                        packageName, userId, /* isGain= */ false);
+                                        packageName, userId, /* isGain= */ false, reason);
                             }
                         } else {
                             Slog.w(TAG, "Failed to revoke ROLE_REGISTERED_APP_STORE from "
@@ -593,7 +642,8 @@ public class RegisteredAppStoreController {
     }
 
     private void grantRole(String packageName, UserHandle user,
-            Executor executor, @Nullable Runnable onComplete, boolean updateTransitionStatus) {
+            Executor executor, @Nullable Runnable onComplete, boolean updateTransitionStatus,
+            @TransitionReason int reason) {
         try {
             if (DEBUG) {
                 Slog.i(TAG, "Attempting to grant ROLE_REGISTERED_APP_STORE to "
@@ -607,7 +657,7 @@ public class RegisteredAppStoreController {
                             if (updateTransitionStatus) {
                                 final int userId = user.getIdentifier();
                                 updateRegisteredAppStoreTransitionState(
-                                        packageName, userId, /* isGain= */ true);
+                                        packageName, userId, /* isGain= */ true, reason);
                             }
                         } else {
                             Slog.w(TAG, "Failed to grant ROLE_REGISTERED_APP_STORE to "
@@ -904,7 +954,14 @@ public class RegisteredAppStoreController {
             return;
         }
 
-        final CachedDigests cached = getCachedDigests(installRequest.getScannedPackageSetting());
+        final PackageStateInternal ps;
+        if (installRequest.isInstallExistingForUser() || installRequest.isInstallForUsers()) {
+            final Computer snapshot = mSnapshotSupplier.get();
+            ps = snapshot != null ? snapshot.getPackageStateInternal(packageName) : null;
+        } else {
+            ps = installRequest.getScannedPackageSetting();
+        }
+        final CachedDigests cached = getCachedDigests(ps);
         final List<Consumer<Runnable>> actions = new ArrayList<>();
 
         for (int i = 0; i < userIds.length; i++) {
@@ -918,7 +975,8 @@ public class RegisteredAppStoreController {
                 boolean isQualified = Boolean.TRUE.equals(isAllowlisted);
                 if (isQualified) {
                     actions.add((onComplete) -> grantRole(packageName, user, executor,
-                            onComplete, /* updateTransitionStatus= */ false));
+                            onComplete, /* updateTransitionStatus= */ false,
+                            REASON_UNKNOWN));
                 }
             } else {
                 // Update of existing package:
@@ -938,11 +996,13 @@ public class RegisteredAppStoreController {
                 if (!currentlyHoldsRole && isQualified) {
                     // Update gained status
                     actions.add((onComplete) -> grantRole(packageName, user, executor,
-                            onComplete, /* updateTransitionStatus= */ true));
+                            onComplete, /* updateTransitionStatus= */ true,
+                            REASON_CAPABILITY_CHANGED));
                 } else if (currentlyHoldsRole && !isQualified) {
                     // Update lost status
                     actions.add((onComplete) -> revokeRole(packageName, user, executor,
-                            onComplete, /* updateTransitionStatus= */ true));
+                            onComplete, /* updateTransitionStatus= */ true,
+                            REASON_CAPABILITY_CHANGED));
                 }
             }
         }

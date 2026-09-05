@@ -186,9 +186,7 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
 
         @Override
         public void onOverlayActionsChanged(boolean hasOverlayActions) {
-            if (mMenuState == MENU_STATE_NONE) {
-                onRegistrationChanged(!hasOverlayActions);
-            }
+            updateAccessibilityReplacingConnection(mPipInputConsumer.isRegistered());
         }
     }
 
@@ -497,18 +495,24 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
     }
 
     /**
-     * TODO Add appropriate description
+     * Called when the input consumer registration status changes.
      */
     public void onRegistrationChanged(boolean isRegistered) {
-        if (isRegistered) {
-            mConnection.register(mAccessibilityManager);
-        } else {
-            mAccessibilityManager.setPictureInPictureActionReplacingConnection(null);
-        }
+        updateAccessibilityReplacingConnection(isRegistered);
         if (!isRegistered && mTouchState.isUserInteracting()) {
             // If the input consumer is unregistered while the user is interacting, then we may not
             // get the final TOUCH_UP event, so clean up the dismiss target as well
             mPipDismissTargetHandler.cleanUpDismissTarget();
+        }
+    }
+
+    private void updateAccessibilityReplacingConnection(boolean isInputConsumerRegistered) {
+        boolean shouldRegister = isInputConsumerRegistered
+                && (mMenuState == MENU_STATE_NONE && !mMenuController.hasOverlayActions());
+        if (shouldRegister) {
+            mConnection.register(mAccessibilityManager);
+        } else {
+            mAccessibilityManager.setPictureInPictureActionReplacingConnection(null);
         }
     }
 
@@ -737,9 +741,13 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
         updateMovementBounds();
         // If pip menu has dismissed, we should register the A11y ActionReplacingConnection for pip
         // as well, or it can't handle a11y focus and pip menu can't perform any action.
-        // But if there are overlay actions, we want TalkBack to find the overlay menu and its
-        // buttons, so we do not register the ActionReplacingConnection.
-        onRegistrationChanged(menuState == MENU_STATE_NONE && !mMenuController.hasOverlayActions());
+        updateAccessibilityReplacingConnection(mPipInputConsumer.isRegistered());
+        if (menuState != MENU_STATE_NONE) {
+            // Clean up the dismiss target when entering the menu. The dismiss overlay is only
+            // needed during drag gestures and should not linger in WindowManager while interacting
+            // with the menu.
+            mPipDismissTargetHandler.cleanUpDismissTarget();
+        }
         if (menuState == MENU_STATE_NONE) {
             mPipUiEventLogger.log(PipUiEventLogger.PipUiEventEnum.PICTURE_IN_PICTURE_HIDE_MENU);
         } else if (menuState == MENU_STATE_FULL) {

@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"এপ্‌টোক নিকটৱৰ্তী ডিভাইচসমূহৰ মাজৰ আপেক্ষিক স্থান নিৰ্ধাৰণ কৰিবলৈ অনুমতি দিয়ক"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"অগ্ৰাধিকাৰ দিয়া NFC পৰিশোধ সেৱাৰ তথ্য"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"এপ্‌টোক অগ্ৰাধিকাৰ দিয়া nfc পৰিশোধ সেৱাৰ পঞ্জীকৃত সহায়কসমূহ আৰু পৰিশোধ কৰিব লগা লক্ষ্যস্থান দৰে তথ্য পাবলৈ অনুমতি দিয়ে।"</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC পৰিশোধ কাৰ্ডৰ এমুলেশ্বন"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"এপ্লিকেশ্বনসমূহক কাৰ্ড অনুকৰণ সেৱা পঞ্জীয়ন কৰিবলৈ অনুমতি দিয়ে। যদি কোনো পঞ্জীয়নভুক্ত AID সুৰক্ষিত পৰিশোধ AID হয়, তেন্তে সমগ্ৰ পঞ্জীয়ন প্ৰত্যাখ্যান কৰা হ’ব যদিহে এপ্লিকেশ্বনটোৰ এই অনুমতি নাথাকে।"</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC পৰিশোধ কাৰ্ড পঢ়া"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"এপ্লিকেশ্বনসমূহক বাহ্যিক NFC কাৰ্ড পঢ়িবলৈ অনুমতি দিয়ে। সুৰক্ষিত পৰিশোধৰ AIDৰ সৈতে মিল থকা SELECT নিৰ্দেশসমূহ অৱৰোধ কৰা হ’ব, যাৰ ফলত এটা SecurityException সৃষ্টি হ’ব।"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"নিয়েৰ ফিল্ড কমিউনিকেশ্বন নিয়ন্ত্ৰণ কৰক"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"এপ্‌টোক নিয়েৰ ফিল্ড কমিউনিকেশ্বন (NFC) টেগ, কাৰ্ড আৰু ৰিডাৰসমূহৰ সৈতে যোগাযোগ কৰিবলৈ অনুমতি দিয়ে।"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"সুৰক্ষিত উপাদানৰ লেনদেন সম্পৰ্কীয় অনুষ্ঠান"</string>
@@ -1529,18 +1525,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ছেট আপ কৰিবলৈ টিপক"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"আপোনাৰ সময় মণ্ডল সলনি হৈছে"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) আছে"</string>
-    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> আগত।"</string>
-    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> পিছত।"</string>
-    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> আগত।"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> পিছত।"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)ত আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"ঘড়ী সলনি কৰা"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে।"</string>
-    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> আগত।"</string>
-    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> পিছত।"</string>
-    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> আগত।"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> পিছত।"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> আগলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে।"</string>
-    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> আগত।"</string>
-    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> পিছত।"</string>
-    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>ত (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> আগত।"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যি আপোনাৰ গৃহ সময় মণ্ডলতকৈ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> পিছত।"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ঘড়ীৰ সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছলৈ নিয়া হৈছে। আপুনি এতিয়া <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)ত আছে, যিটো আপোনাৰ গৃহ সময় মণ্ডলৰ সৈতে একে।"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"সময় ছেট কৰক"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"তাৰিখ ছেট কৰক"</string>
     <string name="date_time_set" msgid="4603445265164486816">"ছেট কৰক"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"সময়ৰ ইনপুটৰ বাবে পাঠৰ ইনপুট ম\'ডলৈ যাওক।"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"সময়ৰ ইনপুটৰ বাবে ঘড়ী ম\'ডলৈ যাওক।"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"স্বয়ংপূৰ্তিৰ বিকল্পসমূহ"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"পাছত স্বয়ংপূৰ্তি কৰিবলৈ ছেভ কৰক"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"সমলসমূহ স্বয়ংপূৰ্তি কৰিব নোৱাৰি"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"কোনো স্বয়ংপূৰ্তি পৰামৰ্শ নাই"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"অসুবিধা নিদিব ম’ডৰ ছিংক"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"অসুবিধা নিদিব"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"আপোনাৰ নিকটৱৰ্তী ডিভাইচৰ পৰা ছিংক কৰা হৈছে"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ৰ সৈতে সংযোগ বিচ্ছিন্ন হৈছে। আপোনাৰ কাৰ্যটো এতিয়াও চলি আছে।"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপোনাৰ ছিংক কৰা ডিভাইচসমূহলৈ প্ৰতিলিপি কৰা হৈছে"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"আপোনাৰ ক্লিপব’ৰ্ডৰ পৰা <xliff:g id="DEVICE_NAME">%1$s</xliff:g>ত পে’ষ্ট কৰা হৈছে"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g>এ <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ত আপোনাৰ ক্লিপব’ৰ্ডৰ পৰা পে’ষ্ট কৰিছে"</string>

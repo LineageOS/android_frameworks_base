@@ -248,9 +248,9 @@
     <string name="network_logging_notification_title" msgid="554983187553845004">"Dette er en administreret enhed"</string>
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Din organisation administrerer denne enhed og kan overvåge netværkstrafik. Tryk for at se info."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Apps kan få adgang til din lokation"</string>
-    <string name="location_changed_notification_text" msgid="7158423339982706912">"Kontakt din it-administrator for at få flere oplysninger"</string>
+    <string name="location_changed_notification_text" msgid="7158423339982706912">"Kontakt din IT-administrator for at få flere oplysninger"</string>
     <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Sikkerheden for Wi-Fi-hotspot er opdateret"</string>
-    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"Din it-administrator har opdateret sikkerhedskravene for dit Wi-Fi-hotspot."</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"Din IT-administrator har opdateret sikkerhedskravene for dit Wi-Fi-hotspot."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"Tjeneste til geofencing"</string>
     <string name="country_detector" msgid="7023275114706088854">"Landeregistrering"</string>
     <string name="location_service" msgid="2439187616018455546">"Lokationstjeneste"</string>
@@ -265,7 +265,7 @@
     <string name="printing_disabled_by" msgid="3517499806528864633">"Udskrivning er deaktiveret af <xliff:g id="OWNER_APP">%s</xliff:g>."</string>
     <string name="personal_apps_suspension_title" msgid="7561416677884286600">"Aktivér din arbejdsprofil"</string>
     <string name="personal_apps_suspension_text" msgid="6115455688932935597">"Dine personlige apps er blokeret, indtil du aktiverer din arbejdsprofil"</string>
-    <string name="personal_apps_suspension_soon_text" msgid="8123898693479590">"Personlige apps bliver blokeret <xliff:g id="DATE">%1$s</xliff:g> kl. <xliff:g id="TIME">%2$s</xliff:g>. Din it-administrator tillader ikke, at din arbejdsprofil deaktiveres i mere end <xliff:g id="NUMBER">%3$d</xliff:g> dage."</string>
+    <string name="personal_apps_suspension_soon_text" msgid="8123898693479590">"Personlige apps bliver blokeret <xliff:g id="DATE">%1$s</xliff:g> kl. <xliff:g id="TIME">%2$s</xliff:g>. Din IT-administrator tillader ikke, at din arbejdsprofil deaktiveres i mere end <xliff:g id="NUMBER">%3$d</xliff:g> dage."</string>
     <string name="personal_apps_suspended_turn_profile_on" msgid="2758012869627513689">"Aktivér"</string>
     <string name="work_profile_telephony_paused_title" msgid="7690804479291839519">"Opkald og beskeder er slået fra"</string>
     <string name="work_profile_telephony_paused_text" msgid="8065762301100978221">"Du har sat arbejdsapps på pause. Du kan ikke modtage telefonopkald eller beskeder."</string>
@@ -348,7 +348,7 @@
     <string name="notification_channel_network_available" msgid="6083697929214165169">"Tilgængeligt netværk"</string>
     <string name="notification_channel_vpn" msgid="1628529026203808999">"VPN-status"</string>
     <string name="notification_channel_system_time" msgid="1660313368058030441">"Klokkeslæt og tidszoner"</string>
-    <string name="notification_channel_device_admin" msgid="6384932669406095506">"Underretninger fra din it-administrator"</string>
+    <string name="notification_channel_device_admin" msgid="6384932669406095506">"Underretninger fra din IT-administrator"</string>
     <string name="notification_channel_alerts" msgid="5070241039583668427">"Underretninger"</string>
     <string name="notification_channel_retail_mode" msgid="3732239154256431213">"Demo til udstilling i butik"</string>
     <string name="notification_channel_usb" msgid="1528280969406244896">"USB-forbindelse"</string>
@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Tillad, at appen fastlægger den relative position mellem enheder i nærheden"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Foretrukne oplysninger vedrørende NFC-betalingstjeneste"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Tillader, at appen får foretrukne oplysninger vedrørende NFC-betalingstjeneste, f.eks. registrerede hjælpemidler og rutedestinationer."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulering af NFC-betalingskort"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Tillader, at apps kan registrere tjenester til kortemulering. Hvis et registreret AID er et beskyttet betalings-AID, afvises hele registreringen, medmindre appen har denne tilladelse."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Aflæsning af NFC-betalingskort"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Tillader, at apps kan læse eksterne NFC-kort. SELECT-kommandoer, der matcher beskyttede AID\'er til betaling, blokeres, og der udløses en SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"administrere Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Tillader, at appen kan kommunikere med NFC-tags (Near Field Communication), -kort og -læsere."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Secure Element-transaktion"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Skift til teksttilstand for at angive klokkeslæt."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Skift til urtilstand for at angive klokkeslæt."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Valgmuligheder for AutoFyld"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Gem i AutoFyld"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Indhold kan ikke udfyldes automatisk"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ingen forslag fra autofyld"</string>
@@ -2490,7 +2488,7 @@
     <string name="resolver_work_tab" msgid="2690019516263167035">"Arbejde"</string>
     <string name="resolver_personal_tab_accessibility" msgid="5739524949153091224">"Visningen Personligt"</string>
     <string name="resolver_work_tab_accessibility" msgid="4753168230363802734">"Visningen Arbejde"</string>
-    <string name="resolver_cross_profile_blocked" msgid="3014597376026044840">"Blokeret af din it-administrator"</string>
+    <string name="resolver_cross_profile_blocked" msgid="3014597376026044840">"Blokeret af din IT-administrator"</string>
     <string name="resolver_cant_share_with_work_apps_explanation" msgid="9071442683080586643">"Dette indhold kan ikke deles med arbejdsapps"</string>
     <string name="resolver_cant_access_work_apps_explanation" msgid="1129960195389373279">"Dette indhold kan ikke åbnes med arbejdsapps"</string>
     <string name="resolver_cant_share_with_personal_apps_explanation" msgid="6349766201904601544">"Dette indhold kan ikke deles med personlige apps"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synkronisering af Forstyr ikke"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Forstyr ikke"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synkroniseret fra din enhed i nærheden"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Forbindelsen til <xliff:g id="DEVICE_NAME">%1$s</xliff:g> er afbrudt. Din opgave er stadig i gang."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopieret til dine synkroniserede enheder"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Indsatte fra din udklipsholder på <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> indsatte indhold fra din udklipsholder på <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

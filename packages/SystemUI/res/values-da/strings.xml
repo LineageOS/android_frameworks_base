@@ -137,7 +137,7 @@
     <string name="screenshot_failed_to_save_unknown_text" msgid="1506621600548684129">"Prøv at tage et screenshot igen"</string>
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"Dit screenshot kunne ikke gemmes."</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Appen eller din organisation tillader ikke, at du tager screenshots"</string>
-    <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Din it-administrator har blokeret screenshot-funktionen"</string>
+    <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Din IT-administrator har blokeret screenshot-funktionen"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopiér screenshottet til udklipsholderen"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Screenshot kopieret"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Rediger"</string>
@@ -231,7 +231,7 @@
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Træk for at flytte, og knib fingrene sammen for at ændre størrelsen på din selfie."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Tryk for at ændre form"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Tryk på din selfie for at ændre dens baggrundsform."</string>
-    <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Din it-administrator har blokeret screenshots"</string>
+    <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Din IT-administrator har blokeret screenshots"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Tag et screenshot af hele skærmen"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Optag hele skærmen"</string>
     <string name="screen_capture_region_selection_button" msgid="515608875142444130">"Tag et screenshot af det markerede område"</string>
@@ -831,7 +831,7 @@
     <string name="media_projection_task_switcher_action_switch" msgid="8682258717291921123">"Del denne app i stedet"</string>
     <string name="media_projection_task_switcher_action_back" msgid="5324164224147845282">"Skift tilbage"</string>
     <string name="media_projection_task_switcher_notification_channel" msgid="7613206306777814253">"Skift app"</string>
-    <string name="screen_capturing_disabled_by_policy_dialog_title" msgid="2113331792064527203">"Blokeret af din it-administrator"</string>
+    <string name="screen_capturing_disabled_by_policy_dialog_title" msgid="2113331792064527203">"Blokeret af din IT-administrator"</string>
     <string name="screen_capturing_disabled_by_policy_dialog_description" msgid="6015975736747696431">"Screenshots er deaktiveret af enhedspolitikken"</string>
     <string name="clear_all_notifications_text" msgid="348312370303046130">"Ryd alle"</string>
     <string name="manage_notifications_text" msgid="6885645344647733116">"Administrer"</string>
@@ -869,7 +869,7 @@
     <string name="quick_settings_disclosure_named_management_vpns" msgid="3312645578322079185">"Denne enhed tilhører <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g>, og den har forbindelse til nettet via VPN-forbindelser"</string>
     <string name="quick_settings_disclosure_managed_profile_monitoring" msgid="1423899084754272514">"Din organisation kan overvåge netværkstrafikken på din arbejdsprofil"</string>
     <string name="quick_settings_disclosure_named_managed_profile_monitoring" msgid="8321469176706219860">"<xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g> kan overvåge netværkstrafik på din arbejdsprofil"</string>
-    <string name="quick_settings_disclosure_managed_profile_network_activity" msgid="2636594621387832827">"Din it-administrator kan se netværksaktivitet på din arbejdsprofil"</string>
+    <string name="quick_settings_disclosure_managed_profile_network_activity" msgid="2636594621387832827">"Din IT-administrator kan se netværksaktivitet på din arbejdsprofil"</string>
     <string name="quick_settings_disclosure_monitoring" msgid="8548019955631378680">"Netværket kan være overvåget"</string>
     <string name="quick_settings_disclosure_vpns" msgid="3586175303518266301">"Denne enhed har forbindelse til internettet via VPN-forbindelser"</string>
     <string name="quick_settings_disclosure_managed_profile_named_vpn" msgid="153393105176944100">"Dine arbejdsapps har forbindelse til internettet via <xliff:g id="VPN_APP">%1$s</xliff:g>"</string>
@@ -882,18 +882,18 @@
     <string name="monitoring_subtitle_ca_certificate" msgid="8588092029755175800">"CA-certifikater"</string>
     <string name="monitoring_button_view_policies" msgid="3869724835853502410">"Se politikker"</string>
     <string name="monitoring_button_view_controls" msgid="8316440345340701117">"Se indstillinger"</string>
-    <string name="monitoring_description_named_management" msgid="505833016545056036">"Denne enhed tilhører <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g>.\n\nDin it-administrator kan overvåge og administrere indstillinger, virksomhedsadgang, apps, data, der er tilknyttet din enhed, og din enheds lokationsdata.\n\nKontakt din it-administrator for at få mere at vide."</string>
+    <string name="monitoring_description_named_management" msgid="505833016545056036">"Denne enhed tilhører <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g>.\n\nDin IT-administrator kan overvåge og administrere indstillinger, virksomhedsadgang, apps, data, der er tilknyttet din enhed, og din enheds lokationsdata.\n\nKontakt din IT-administrator for at få mere at vide."</string>
     <string name="monitoring_financed_description_named_management" msgid="6108439201399938668">"<xliff:g id="ORGANIZATION_NAME_0">%1$s</xliff:g> kan muligvis administrere apps, få adgang til data, der er tilknyttet denne enhed, og ændre enhedens indstillinger.\n\nKontakt <xliff:g id="ORGANIZATION_NAME_1">%2$s</xliff:g>, hvis du har spørgsmål."</string>
-    <string name="monitoring_description_management" msgid="4308879039175729014">"Denne enhed tilhører din organisation.\n\nDin it-administrator kan overvåge og administrere indstillinger, virksomhedsadgang, apps, data, der er tilknyttet din enhed, og din enheds lokationsdata.\n\nKontakt din it-administrator for at få mere at vide."</string>
+    <string name="monitoring_description_management" msgid="4308879039175729014">"Denne enhed tilhører din organisation.\n\nDin IT-administrator kan overvåge og administrere indstillinger, virksomhedsadgang, apps, data, der er tilknyttet din enhed, og din enheds lokationsdata.\n\nKontakt din IT-administrator for at få mere at vide."</string>
     <string name="monitoring_description_management_ca_certificate" msgid="7785013130658110130">"Din organisation har installeret et nøglecenter på denne enhed. Din sikre netværkstrafik kan overvåges eller ændres."</string>
     <string name="monitoring_description_managed_profile_ca_certificate" msgid="7904323416598435647">"Din organisation har installeret et nøglecenter på din arbejdsprofil. Din sikre netværkstrafik kan overvåges eller ændres."</string>
     <string name="monitoring_description_ca_certificate" msgid="448923057059097497">"Der er installeret et nøglecenter på denne enhed. Din sikre netværkstrafik kan overvåges eller ændres."</string>
     <string name="monitoring_description_management_network_logging" msgid="216983105036994771">"Din administrator har aktiveret netværksregistrering, som overvåger trafik på din enhed."</string>
     <string name="monitoring_description_managed_profile_network_logging" msgid="6932303843097006037">"Din administrator har aktiveret netværkslogging, som overvåger trafik på din arbejdsprofil, men ikke på din personlige profil."</string>
     <string name="monitoring_description_named_vpn" msgid="8220190039787149671">"Denne enhed har forbindelse til nettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for VPN-udbyderen."</string>
-    <string name="monitoring_description_managed_device_named_vpn" msgid="7693648349547785255">"Denne enhed har forbindelse til internettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for din it-administrator."</string>
-    <string name="monitoring_description_two_named_vpns" msgid="6726394451199620634">"Denne enhed har forbindelse til internettet via <xliff:g id="VPN_APP_0">%1$s</xliff:g> og <xliff:g id="VPN_APP_1">%2$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for din it-administrator."</string>
-    <string name="monitoring_description_managed_profile_named_vpn" msgid="7254359257263069766">"Dine arbejdsapps har forbindelse til internettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet i arbejdsapps, herunder mails og browserdata, er synlig for din it-administrator og VPN-udbyder."</string>
+    <string name="monitoring_description_managed_device_named_vpn" msgid="7693648349547785255">"Denne enhed har forbindelse til internettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for din IT-administrator."</string>
+    <string name="monitoring_description_two_named_vpns" msgid="6726394451199620634">"Denne enhed har forbindelse til internettet via <xliff:g id="VPN_APP_0">%1$s</xliff:g> og <xliff:g id="VPN_APP_1">%2$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for din IT-administrator."</string>
+    <string name="monitoring_description_managed_profile_named_vpn" msgid="7254359257263069766">"Dine arbejdsapps har forbindelse til internettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet i arbejdsapps, herunder mails og browserdata, er synlig for din IT-administrator og VPN-udbyder."</string>
     <string name="monitoring_description_personal_profile_named_vpn" msgid="5083909710727365452">"Dine personlige apps har forbindelse til nettet via <xliff:g id="VPN_APP">%1$s</xliff:g>. Din netværksaktivitet, herunder mails og browserdata, er synlig for din VPN-udbyder."</string>
     <string name="monitoring_description_vpn_settings_separator" msgid="8292589617720435430">" "</string>
     <string name="monitoring_description_vpn_settings" msgid="5264167033247632071">"Åbn VPN-indstillinger"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Længere samtaler kan nu opsummeres for at give dig en hurtig oversigt"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Din enhed og dine apps kan nu opsummere længere samtaler for at give dig en hurtig oversigt"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Notifikationsorg­anisering samler notifikationer med lavere prioritet og slår lyden fra for dem Tilføj flere kategorier under Indstillinger."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Notifikationer med høj prioritet fremhæves."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notifikation}one{# notifikation}other{# notifikationer}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Udfør"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Knappen Indstillinger"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Knap til at give et like"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Knap til at give et dislike"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Vil du give &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; tilladelse til at bruge &lt;b&gt;Proaktiv hjælp&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"For at vise dig personligt tilpassede forslag på det rette tidspunkt skal <xliff:g id="APP_NAME">%1$s</xliff:g> bruge Proaktiv hjælp, som kan tilgå oplysninger som f.eks.:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Hvad der vises på din skærm"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Notifikationer"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Lokation"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Tillad"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Tillad ikke"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Vil du sende feedback til &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Vil du dele feedback med <xliff:g id="APP_NAME">%1$s</xliff:g> om dette forslag?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Send feedback"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Send ikke"</string>
 </resources>

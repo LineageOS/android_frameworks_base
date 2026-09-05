@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"nettbrett"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV-en"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"enheten"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vil du bekrefte PIN-koden for å koble appen &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; sammen med &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Når du kobler sammen enheter, kan du bruke funksjoner på alle enhetene, selv når telefonen er låst."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vil du bekrefte PIN-koden for å koble til &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Bekreft PIN-koden på begge enhetene for å opprette en godkjent forbindelse"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Dette etablerer en godkjent forbindelse mellom &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-appen på denne enheten og &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Hvis du bekrefter, kan du også bruke følgende typer funksjoner på &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; og &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, selv når &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; er låst."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Bekreft PIN-koden for å opprette en godkjent forbindelse med &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Skjermautomatisering"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI-assistenten hjelper deg med å fullføre oppgaver på telefonen, selv når den er låst."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiv hjelp"</string>

@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"സമീപമുള്ള ഉപകരണങ്ങൾ തമ്മിലുള്ള ആപേക്ഷിക സ്ഥാനം നിർണ്ണയിക്കാൻ ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"തിരഞ്ഞെടുത്ത NFC പേയ്‌മെന്റ് സേവനത്തെ സംബന്ധിച്ച വിവരങ്ങൾ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"റൂട്ട് ലക്ഷ്യസ്ഥാനം, രജിസ്‌റ്റർ ചെയ്തിരിക്കുന്ന സഹായങ്ങൾ എന്നിവ പോലുള്ള, തിരഞ്ഞെടുത്ത NFC പേയ്‌മെന്റ് സേവനത്തെ സംബന്ധിച്ച വിവരങ്ങൾ ലഭിക്കാൻ ആപ്പിനെ അനുവദിക്കുന്നു."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC പേയ്മെന്റ് കാർഡ് അനുകരണം"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"കാർഡ് അനുകരണ സേവനങ്ങൾ രജിസ്റ്റർ ചെയ്യാൻ ആപ്പുകളെ അനുവദിക്കുന്നു. രജിസ്റ്റർ ചെയ്ത ഏതെങ്കിലും AID, പരിരക്ഷയുള്ള പേയ്മെന്റ് AID ആണെങ്കിൽ, ആപ്പിൽ ഈ അനുമതി ഇല്ലെങ്കിൽ മുഴുവൻ രജിസ്ട്രേഷനും നിരസിക്കും."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC പേയ്മെന്റ് കാർഡ് റീഡിംഗ്"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"എക്സ്റ്റേണൽ NFC കാർഡുകൾ റീഡ് ചെയ്യാൻ ആപ്പുകളെ അനുവദിക്കുന്നു. SecurityException സൃഷ്ടിച്ച്, പരിരക്ഷിച്ച പേയ്മെന്റ് AID-കളുമായി പൊരുത്തപ്പെടുന്ന SELECT കമാൻഡുകൾ ബ്ലോക്ക് ചെയ്യും."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"സമീപ ഫീൽഡുമായുള്ള ആശയവിനിമയം നിയന്ത്രിക്കുക"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"നിയർ ഫീൽഡ് കമ്മ്യൂണിക്കേഷൻ (NFC) ടാഗുകളുമായും കാർഡുകളുമായും റീഡറുകളുമായുള്ള ആശയവിനിമയത്തിന് അപ്ലിക്കേഷനുകളെ അനുവദിക്കുന്നു."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"സുരക്ഷിത ഘടക ഇടപാട് ഇവന്റ്"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"സമയം നൽകുന്നതിന് ടെക്സ്റ്റ് ഇൻപുട്ട് ‌മോ‌ഡിലേക്ക് ‌മാറുക."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"‌സമയം നൽകുന്നതിന് ക്ലോക്ക് മോഡിലേക്ക് ‌മാറുക."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"സ്വയമേവ പൂരിപ്പിക്കൽ ഓപ്ഷനുകൾ"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"സ്വയമേവ പൂരിപ്പിക്കാനായി സംരക്ഷിക്കുക"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"ഉള്ളടക്കങ്ങൾ സ്വയമേവ പൂരിപ്പിക്കാൻ കഴിയില്ല"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"സ്വയമേവ പൂരിപ്പിക്കൽ നിർദ്ദേശങ്ങളൊന്നുമില്ല"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'ശല്യപ്പെടുത്തരുത്\' സമന്വയിപ്പിക്കൽ"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ശല്യപ്പെടുത്തരുത്"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"സമീപമുള്ള ഉപകരണത്തിൽ നിന്ന് സമന്വയിപ്പിച്ചത്"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിലേക്കുള്ള കണക്ഷൻ നഷ്‌ടപ്പെട്ടു. നിങ്ങളുടെ ടാസ്‌ക് ഇപ്പോഴും പുരോഗമിക്കുകയാണ്."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"നിങ്ങളുടെ സമന്വയിപ്പിച്ച ഉപകരണങ്ങളിലേക്ക് പകർത്തി"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിലെ നിങ്ങളുടെ ക്ലിപ്പ്ബോർഡിൽ നിന്ന് ഒട്ടിച്ചു"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> എന്നതിലെ നിങ്ങളുടെ ക്ലിപ്പ്ബോർഡിൽ നിന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> ഒട്ടിച്ചു"</string>

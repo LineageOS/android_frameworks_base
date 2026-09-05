@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Cho phép ứng dụng xác định vị trí tương đối giữa các thiết bị ở gần"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Thông tin về dịch vụ thanh toán qua công nghệ giao tiếp tầm gần (NFC) được ưu tiên"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Cho phép ứng dụng nhận thông tin về dịch vụ thanh toán qua công nghệ giao tiếp tầm gần mà bạn ưu tiên, chẳng hạn như các hình thức hỗ trợ đã đăng ký và điểm đến trong hành trình."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Mô phỏng thẻ thanh toán qua NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Cho phép các ứng dụng đăng ký dịch vụ Mô phỏng thẻ. Nếu bất kỳ giá trị nhận dạng ứng dụng (AID) đã đăng ký nào là một AID thanh toán được bảo vệ, toàn bộ quy trình đăng ký sẽ bị từ chối trừ phi ứng dụng có quyền này."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Đọc thẻ thanh toán qua NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Cho phép ứng dụng đọc thẻ NFC bên ngoài. Các lệnh SELECT khớp với các AID thanh toán được bảo vệ sẽ bị chặn và gây ra SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"kiểm soát Liên lạc trường gần"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Cho phép ứng dụng giao tiếp với thẻ Giao tiếp trường gần (NFC), thẻ và trình đọc."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Sự kiện giao dịch trên Phần tử bảo mật"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Chuyển sang chế độ nhập văn bản để nhập thời gian."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Chuyển sang chế độ đồng hồ để nhập thời gian."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Tùy chọn tự động điền"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Lưu cho Tự động điền"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Không thể tự động điền nội dung"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Không có đề xuất tự động điền"</string>
@@ -2800,19 +2798,18 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Đồng bộ hoá chế độ Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Đã đồng bộ hoá trên thiết bị ở gần"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Đã mất kết nối với <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Công việc của bạn vẫn đang được thực hiện."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Đã sao chép vào các thiết bị được đồng bộ hoá của bạn"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Đã dán từ bảng nhớ tạm của bạn trên <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Đã dán <xliff:g id="APP_NAME">%1$s</xliff:g> từ bảng nhớ tạm của bạn trên <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Đã thay đổi trạng thái của cửa hàng"</string>
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Trạng thái của cửa hàng đã thay đổi"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Cửa hàng ứng dụng này không còn được đăng ký với Android nữa. &lt;a href=%1$s&gt;Tìm hiểu thêm&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Cửa hàng ứng dụng này không còn được đăng ký với Android nữa."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Lưu ý"</string>
-    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ứng dụng này có quyền cài đặt và quản lý ứng dụng trên thiết bị của bạn. Bạn có thể cập nhật lựa chọn ưu tiên của mình trong phần "<annotation id="settings_link">"cài đặt"</annotation></string>
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ứng dụng này có quyền cài đặt và quản lý các ứng dụng trên thiết bị của bạn. Bạn có thể cập nhật lựa chọn ưu tiên của mình trong phần "<annotation id="settings_link">"cài đặt"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Đóng"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ứng dụng này hiện là cửa hàng ứng dụng đã đăng ký"</string>
-    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cửa hàng ứng dụng này được đăng ký với Android và có thể cài đặt cũng như quản lý các ứng dụng trên thiết bị của bạn"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cửa hàng ứng dụng này đã được đăng ký với Android và có thể cài đặt cũng như quản lý các ứng dụng trên thiết bị của bạn"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Mọi hoạt động đánh giá, tải xuống và cập nhật ứng dụng đều do nhà phát triển %1$s quản lý."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Mọi hoạt động đánh giá, tải xuống và cập nhật ứng dụng đều do nhà phát triển quản lý."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Tìm hiểu thêm&lt;/a&gt; về các cửa hàng ứng dụng đã đăng ký"</string>

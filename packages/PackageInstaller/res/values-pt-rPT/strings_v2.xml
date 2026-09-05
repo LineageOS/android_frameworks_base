@@ -59,7 +59,7 @@
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Instalar esta loja de apps?"</string>
     <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Atualizar esta loja de apps?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Esta loja de apps está registada no Android"</string>
-    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"A instalação desta loja permite-lhe instalar e gerir apps no seu dispositivo"</string>
+    <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"A instalação desta loja vai fazer com que esta possa instalar e gerir apps no seu dispositivo"</string>
     <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Esta loja pode instalar e gerir apps no seu dispositivo"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"As críticas, as transferências e as atualizações de apps são geridas pelo programador <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"As críticas, as transferências e as atualizações de apps são geridas pelo programador da loja"</string>
@@ -67,10 +67,8 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Saiba mais"</annotation>" sobre as lojas de apps registadas"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Loja instalada"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Loja atualizada"</string>
-    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
-    <skip />
-    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
-    <skip />
+    <string name="title_store_failed_not_installed" msgid="7138285309393543632">"Loja não instalada"</string>
+    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"Loja não atualizada"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Normalmente, esta app recebe atualizações de &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Se atualizar a partir de uma origem diferente, pode receber futuras atualizações de qualquer origem no seu tablet. A funcionalidade da app pode sofrer alterações."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Normalmente, esta app recebe atualizações de &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Se atualizar a partir de uma origem diferente, pode receber futuras atualizações de qualquer origem na sua TV. A funcionalidade da app pode sofrer alterações."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Normalmente, esta app recebe atualizações de &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Se atualizar a partir de uma origem diferente, pode receber futuras atualizações de qualquer origem no seu telemóvel. A funcionalidade da app pode sofrer alterações."</string>

@@ -56,6 +56,7 @@ import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
@@ -764,6 +765,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         verify(mockScvh).release()
     }
 
+    @Ignore("b/556406823")
     @Test
     fun sendHints_whenLongClickActionRemovedOnReapply_clearsLongClickListener() {
         val binder = createSession()
@@ -919,6 +921,50 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
+    fun sendHints_subsequentUpdates_alwaysAppliesAndReplacesContainer() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        val initialView = View(mContext)
+        val initialRemoteViews = mock(RemoteViews::class.java)
+        whenever(initialRemoteViews.apply(any(), any(), any())).thenReturn(initialView)
+        captor.value.onReceiveRemoteViews(initialRemoteViews)
+        executor.runAllReady()
+
+        val rootFrame = service.activeSessions[clientId.uuid]?.scvh?.view as ViewGroup
+        assertThat(rootFrame.childCount).isEqualTo(1)
+        val initialContainer = rootFrame.getChildAt(0)
+        assertThat(initialContainer).isNotNull()
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(initialView)
+
+        // Second RemoteViews received
+        val updatedView = View(mContext)
+        val updatedRemoteViews = mock(RemoteViews::class.java)
+        whenever(updatedRemoteViews.apply(any(), any(), any())).thenReturn(updatedView)
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val secondCaptor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer, times(2))
+            .createRemoteViewsForHints(any(), eq(clientInfo), secondCaptor.capture())
+        secondCaptor.allValues.last().onReceiveRemoteViews(updatedRemoteViews)
+        executor.runAllReady()
+
+        // Verify apply was called on the second RemoteViews and the container/view was updated
+        verify(updatedRemoteViews).apply(any(), any(), any())
+        assertThat(rootFrame.childCount).isEqualTo(1)
+        assertThat(service.activeSessions[clientId.uuid]?.currentInflatedView)
+            .isSameInstanceAs(updatedView)
+    }
+
+    @Ignore("b/556406823")
+    @Test
     fun sendHints_withRecyclableRemoteViews_reappliesView() {
         val binder = createSession()
         binder.sendHints(clientId, emptyList())
@@ -963,6 +1009,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
             .isSameInstanceAs(testView)
     }
 
+    @Ignore("b/556406823")
     @Test
     fun sendHints_withNonRecyclableRemoteViews_fallsBackToApply() {
         val binder = createSession()
@@ -1000,6 +1047,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
             .isSameInstanceAs(newView)
     }
 
+    @Ignore("b/556406823")
     @Test
     fun sendHints_whenReapplyFails_fallsBackToApply() {
         val binder = createSession()

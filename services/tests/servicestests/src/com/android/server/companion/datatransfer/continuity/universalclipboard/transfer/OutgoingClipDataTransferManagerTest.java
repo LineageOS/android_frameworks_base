@@ -18,7 +18,6 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -32,7 +31,6 @@ import android.content.ClipDescription;
 import android.content.res.Resources;
 import android.platform.test.annotations.Presubmit;
 
-import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
@@ -91,6 +89,58 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
         sendClipItemAndAssertResponse(
                 new UniversalClipboardClipItemRequestResponseMessage.Builder()
                         .setDescription(description)
+                        .setItemId(itemId)
+                        .setItem(encodedClipDataItem)
+                        .build());
+    }
+
+    @Test
+    public void testSendClipItemToAssociation_emptyLabelMatchesNullLabel_sendsMessage()
+            throws Exception {
+        int itemId = 0;
+        EncodedClipDescription primaryDescription =
+                new EncodedClipDescription.Builder().setLabel("").setTimestampMs(1000L).build();
+        ClipData clipData = setPrimaryClip(primaryDescription, 1);
+        ClipData.Item clipDataItem = clipData.getItemAt(itemId);
+
+        EncodedClipDescription requestDescription =
+                new EncodedClipDescription.Builder().setLabel(null).setTimestampMs(1000L).build();
+
+        EncodedClipDataItem encodedClipDataItem =
+                new EncodedClipDataItem.Builder().setText("myText").build();
+        when(mMockClipDataEncoder.encode(eq(clipDataItem))).thenReturn(encodedClipDataItem);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
+
+        sendClipItemAndAssertResponse(
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(requestDescription)
+                        .setItemId(itemId)
+                        .setItem(encodedClipDataItem)
+                        .build());
+    }
+
+    @Test
+    public void testSendClipItemToAssociation_nullLabelMatchesEmptyLabel_sendsMessage()
+            throws Exception {
+        int itemId = 0;
+        EncodedClipDescription primaryDescription =
+                new EncodedClipDescription.Builder().setLabel(null).setTimestampMs(1000L).build();
+        ClipData clipData = setPrimaryClip(primaryDescription, 1);
+        ClipData.Item clipDataItem = clipData.getItemAt(itemId);
+
+        EncodedClipDescription requestDescription =
+                new EncodedClipDescription.Builder().setLabel("").setTimestampMs(1000L).build();
+
+        EncodedClipDataItem encodedClipDataItem =
+                new EncodedClipDataItem.Builder().setText("myText").build();
+        when(mMockClipDataEncoder.encode(eq(clipDataItem))).thenReturn(encodedClipDataItem);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
+
+        sendClipItemAndAssertResponse(
+                new UniversalClipboardClipItemRequestResponseMessage.Builder()
+                        .setDescription(requestDescription)
                         .setItemId(itemId)
                         .setItem(encodedClipDataItem)
                         .build());

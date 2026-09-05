@@ -745,7 +745,6 @@ final class SafetyEvaluationScopeImpl extends ISafetyEvaluationScope.Stub
         return switch (decisionCode) {
             case SafetyEvaluationResult.DECISION_ALLOW -> "ALLOW";
             case SafetyEvaluationResult.DECISION_DENY -> "DENY";
-            case SafetyEvaluationResult.DECISION_ASK_USER -> "ASK_USER";
             default -> "UNSPECIFIED(" + decisionCode + ")";
         };
     }

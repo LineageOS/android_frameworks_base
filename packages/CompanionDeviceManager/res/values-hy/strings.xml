@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"պլանշետ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"հեռուստացույց"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"սարք"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Հաստատե՞լ PIN կոդը՝ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածը &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; սարքի հետ զուգակցելու համար"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Զուգակցումը թույլ է տալիս օգտագործել գործառույթները սարքերում, նույնիսկ երբ հեռախոսը կողպված է։"</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Հաստատե՞լ PIN կոդը՝ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; սարքի հետ զուգակցելու համար"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Հաստատեք PIN կոդը երկու սարքերում՝ հուսալի կապ հաստատելու համար"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Այս սարքի &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածի և ձեր &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; սարքի միջև հուսալի կապ կստեղծվի։&lt;br/&gt;&lt;br/&gt;Հաստատելու դեպքում դուք նաև կկարողանաք օգտագործել հետևյալ տեսակի գործառույթները ձեր &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; և &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; սարքերում, նույնիսկ երբ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; սարքը կողպված է։"</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Հաստատեք PIN կոդը՝ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; սարքի հետ հուսալի կապ հաստատելու համար"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Էկրանի ավտոմատացում"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Ձեր ԱԲ օգնականն օգնում է ձեզ կատարել առաջադրանքներ հեռախոսում, նույնիսկ երբ այն կողպված է։"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Խելացի օգնություն"</string>

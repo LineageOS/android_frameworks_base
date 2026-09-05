@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"cihaz"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; uygulamasının &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ile eşlenmesi için PIN onaylansın mı?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Eşleme, özelliklerin telefon kilitliyken bile cihazlar arasında kullanılmasına olanak tanır."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; cihazınızla eşlemek için PIN onaylansın mı?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Güvenilir bir bağlantı oluşturmak için her iki cihazda da PIN\'i onaylayın"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Bu işlem, bu cihazdaki &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; uygulaması ile &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; cihazınız arasında güvenilir bir bağlantı oluşturur.&lt;br/&gt;&lt;br/&gt;Onayladığınızda &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; kilitliyken bile &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; ve &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; cihazlarınızda aşağıdaki özellik türlerini kullanabilirsiniz."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; cihazınızla güvenilir bir bağlantı kurmak için PIN\'i onaylayın"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekran otomasyonu"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Yapay zeka asistanınız, telefonunuz kilitliyken bile telefondaki görevleri tamamlamanıza yardımcı olur."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktif yardım"</string>

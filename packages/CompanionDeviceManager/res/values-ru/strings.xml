@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"планшете"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"телевизор"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"другое устройство"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Подтвердить PIN-код, чтобы подключить приложение &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; к устройству &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Подключение позволяет использовать функции на разных устройствах, даже когда телефон заблокирован."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Подтвердить PIN-код для подключения к устройству &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Чтобы установить надежное подключение, подтвердите PIN-код на обоих устройствах"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Это установит надежное подключение между приложением &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; на этом устройстве и вашим устройством &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Подтвердив действие, вы также сможете использовать перечисленные ниже функции на устройствах &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; и &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, даже когда устройство &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; заблокировано."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Чтобы установить надежное подключение к устройству &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;, подтвердите PIN-код"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматические действия"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ИИ-помощник помогает выполнять задачи на телефоне, даже когда устройство заблокировано."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивная помощь"</string>

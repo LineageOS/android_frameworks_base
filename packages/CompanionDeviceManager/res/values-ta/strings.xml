@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"டேப்லெட்"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"டிவி"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"சாதனம்"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; சாதனத்துடன் &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை இணைக்க பின்னை உறுதிசெய்யவா?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"மொபைல் பூட்டப்பட்டிருக்கும்போதும் \'இணைத்தல்\' அம்சம் மூலம் பல்வேறு சாதனங்களில் அம்சங்களைப் பயன்படுத்தலாம்."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"உங்கள் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; சாதனத்துடன் இணைக்க பின்னை உறுதிசெய்யவா?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"நம்பகமான இணைப்பை ஏற்படுத்த இரு சாதனங்களிலும் பின்னை உறுதிசெய்யுங்கள்"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"இந்தச் சாதனத்திலுள்ள &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸுக்கும் உங்கள் &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; சாதனத்திற்கும் இடையே நம்பகமான இணைப்பை இது ஏற்படுத்தும்.&lt;br/&gt;&lt;br/&gt;உறுதிசெய்வதன் மூலம், &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; பூட்டப்பட்டிருந்தாலும் உங்கள் &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; மற்றும் &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; சாதனங்களில் பின்வரும் வகையான அம்சங்களை நீங்கள் பயன்படுத்தலாம்."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"உங்கள் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; உடன் நம்பகமான இணைப்பை ஏற்படுத்த பின்னை உறுதிசெய்யுங்கள்"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ஸ்கிரீன் ஆட்டோமேஷன்"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"மொபைல் பூட்டப்பட்டிருக்கும்போதும் அதில் பணிகளைச் செய்து முடிக்க உங்கள் AI அசிஸ்டண்ட் உதவும்."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"முன்கூட்டிய உதவி"</string>

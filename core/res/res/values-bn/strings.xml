@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"অ্যাপকে আশেপাশের ডিভাইসের আপেক্ষিক অবস্থান নির্ণয় করার অনুমতি দিন"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"পছন্দের NFC পেমেন্ট পরিষেবার তথ্য"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"অ্যাপের মাধ্যমে পছন্দসই এনএফসি পেমেন্ট পরিষেবার তথ্য, যেমন রেজিস্ট্রার করার সহায়তা এবং রুট ডেস্টিনেশন সম্পর্কিত তথ্য অ্যাক্সেস করার অনুমতি দেয়।"</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC পেমেন্ট কার্ড ইমুলেশন"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"অ্যাপকে কার্ড ইমুলেশন পরিষেবা রেজিস্টার করার অনুমতি দেয়। রেজিস্টার করা কোনও AID যদি সুরক্ষিত পেমেন্ট AID হয়, তাহলে অ্যাপের কাছে অনুমতি না থাকলে, সমগ্র রেজিস্ট্রেশন বাতিল হয়ে যাবে"</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC পেমেন্ট কার্ড রিডিং"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"অ্যাপ্লিকেশনকে এক্সটার্নাল NFC কার্ড পড়ার অনুমতি দেয়। সুরক্ষিত পেমেন্ট AIDs-এর সাথে ম্যাচ করে এমন কমান্ড ব্লক করা হবে। এর ফলে SecurityException তৈরি হবে।"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"নিয়ার ফিল্ড কমিউনিকেশন নিয়ন্ত্রণ করে"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"অ্যাপ্লিকেশানকে নিয়ার ফিল্ড কমিউনিকেশন (NFC) ট্যাগ, কার্ড এবং রিডারগুলির সাথে যোগাযোগ করতে দেয়৷"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"নিরাপদ এলিমেন্ট ট্রানজ্যাকশন ইভেন্ট"</string>
@@ -1339,7 +1335,7 @@
     <string name="app_running_notification_title" msgid="8985999749231486569">"<xliff:g id="APP_NAME">%1$s</xliff:g> চলছে"</string>
     <string name="app_running_notification_text" msgid="5120815883400228566">"আরও তথ্যের জন্য বা অ্যাপ্লিকেশানটি বন্ধ করতে আলতো চাপুন।"</string>
     <string name="ok" msgid="2646370155170753815">"ঠিক আছে"</string>
-    <string name="cancel" msgid="6908697720451760115">"ক্যানসেল করো"</string>
+    <string name="cancel" msgid="6908697720451760115">"ক্যানসেল করুন"</string>
     <string name="yes" msgid="9069828999585032361">"ঠিক আছে"</string>
     <string name="no" msgid="5122037903299899715">"বাতিল করুন"</string>
     <string name="dialog_alert_title" msgid="651856561974090712">"খেয়াল করুন"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"সময় ইনপুট দেওয়ার জন্য পাঠ্য ইনপুট মোডে যান।"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"সময় ইনপুট দেওয়ার জন্য ঘড়ি মোডে যান।"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"আপনাআপনি পূরণ করার বিকল্পগুলি"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"স্বতঃপূরণের জন্য সেভ করুন"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"বিষয়বস্তুগুলি অটো-ফিল করা যাবে না"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"স্বতঃপূর্ণ করার প্রস্তাবনা নেই"</string>
@@ -2800,13 +2798,12 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'বিরক্ত করবে না\' সেটিংস সিঙ্ক করে"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"বিরক্ত করবে না"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"আপনার আশেপাশের ডিভাইস থেকে সিঙ্ক করা হয়েছে"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-এর সাথে কানেকশন বিচ্ছিন্ন হয়ে গেছে। আপনার টাস্ক এখনও চলছে।"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপনার সিঙ্ক করা ডিভাইসে কপি করা হয়েছে"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-এ আপনার ক্লিপবোর্ড থেকে পেস্ট করা হয়েছে"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>-এ আপনার ক্লিপবোর্ড থেকে <xliff:g id="APP_NAME">%1$s</xliff:g> পেস্ট করা হয়েছে"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"স্টোরের স্ট্যাটাস পরিবর্তন করা হয়েছে"</string>
-    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"এই অ্যাপ স্টোরটি আর Android-এ রেজিস্টার করা নেই। &lt;a href=%1$s&gt;আরো জানুন&lt;/a&gt;"</string>
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"এই অ্যাপ স্টোরটি আর Android-এ রেজিস্টার করা নেই। &lt;a href=%1$s&gt;আরও জানুন&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"এই অ্যাপ স্টোরটি আর Android-এ রেজিস্টার করা নেই।"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"মনে রাখবেন"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"এই অ্যাপের, আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করার অনুমতি রয়েছে। আপনি "<annotation id="settings_link">"সেটিংস"</annotation>" থেকে নিজের পছন্দ আপডেট করতে পারবেন"</string>

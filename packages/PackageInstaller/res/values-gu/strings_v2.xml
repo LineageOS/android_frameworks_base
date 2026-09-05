@@ -67,10 +67,8 @@
     <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"રજિસ્ટર કરેલા ઍપ સ્ટોર વિશે "<annotation id="link">"વધુ જાણો"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"સ્ટોર ઇન્સ્ટૉલ કર્યો"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"સ્ટોર અપડેટ કર્યો"</string>
-    <!-- no translation found for title_store_failed_not_installed (7138285309393543632) -->
-    <skip />
-    <!-- no translation found for title_store_failed_not_updated (7028276721710630968) -->
-    <skip />
+    <string name="title_store_failed_not_installed" msgid="7138285309393543632">"સ્ટોર ઇન્સ્ટૉલ કર્યો નથી"</string>
+    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"સ્ટોર અપડેટ કર્યો નથી"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"આ ઍપ સામાન્ય રીતે &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; પરથી અપડેટ મેળવે છે. કોઈ અલગ સૉર્સ વડે અપડેટ કરીને, તમે તમારા ટૅબ્લેટ પર કોઈપણ સૉર્સ પરથી ભાવિ અપડેટ મેળવી શકો છો. ઍપની કાર્યક્ષમતા બદલાઈ શકે છે."</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"આ ઍપ સામાન્ય રીતે &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; પરથી અપડેટ મેળવે છે. કોઈ અલગ સૉર્સ વડે અપડેટ કરીને, તમે તમારા ટીવી પર કોઈપણ સૉર્સ પરથી ભાવિ અપડેટ મેળવી શકો છો. ઍપની કાર્યક્ષમતા બદલાઈ શકે છે."</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"આ ઍપ સામાન્ય રીતે &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; પરથી અપડેટ મેળવે છે. કોઈ અલગ સૉર્સ વડે અપડેટ કરીને, તમે તમારા ફોન પર કોઈપણ સૉર્સ પરથી ભાવિ અપડેટ મેળવી શકો છો. ઍપની કાર્યક્ષમતા બદલાઈ શકે છે."</string>

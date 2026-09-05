@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"таблет"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"тв"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"төхөөрөмж"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; аппыг &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;-тай хослуулахын тулд ПИН-г баталгаажуулах уу?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Хослуулах нь утас түгжээтэй байсан ч төхөөрөмжүүд дээрх онцлогуудыг ашиглах боломжийг олгодог."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;-тайгаа хослуулахын тулд ПИН-г баталгаажуулах уу?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Итгэмжлэгдсэн холболт тогтоохын тулд хоёр төхөөрөмж дээр ПИН-г баталгаажуулаарай"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Энэ нь энэхүү төхөөрөмж дээрх &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; апп, таны &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; хооронд найдвартай холболт тогтооно.&lt;br/&gt;&lt;br/&gt;Баталгаажуулснаар &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; түгжээтэй байсан ч &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt;, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; дээрээ дараах онцлогуудыг ашиглах боломжтой болно."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;-тайгаа итгэмжлэгдсэн холболт тогтоохын тулд ПИН-г баталгаажуулаарай"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Дэлгэцийн автоматжуулалт"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Таны ХОУ-ы туслах утас тань түгжээтэй байсан ч танд үүнийг ашиглан ажил гүйцэтгэхэд тусалдаг."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proactive Assistance"</string>

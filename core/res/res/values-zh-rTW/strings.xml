@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"允許應用程式判斷鄰近裝置間的相對位置"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"首選 NFC 付費服務資訊"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"允許應用程式取得首選 NFC 付費服務資訊，例如已註冊的輔助工具和路線目的地。"</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"模擬 NFC 付款卡"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"允許應用程式註冊卡片模擬服務。如果註冊的 AID 中包含受保護的付款 AID，除非應用程式具備這項權限，否則系統將會拒絕整個註冊程序。"</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"讀取 NFC 付款卡"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"允許應用程式讀取外部 NFC 卡片。系統會封鎖與受保護付款 AID 相符的 SELECT 指令，並擲回 SecurityException。"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"控制近距離無線通訊"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"允許應用程式與近距離無線通訊 (NFC) 電子感應標籤、卡片及感應器進行通訊。"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"安全元件交易事件"</string>
@@ -1550,7 +1546,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"無須許可"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"這可能需要付費"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"確定"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"正在透過 USB 為這個裝置充電"</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"正在透過 USB 充電"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"正在透過 USB 為連接的裝置充電"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"已開啟 USB 檔案傳輸模式"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"已開啟 USB PTP 模式"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"切換至文字輸入模式來輸入時間。"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"切換至時鐘模式來輸入時間。"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"自動填入選項"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"儲存以便用於自動填入"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"無法自動填入內容"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"沒有任何自動填入建議"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"零打擾同步"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"零打擾"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已從鄰近裝置同步處理"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的連線已中斷。工作仍在進行中。"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已複製到同步的裝置"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"已貼上「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的剪貼簿內容"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> 已貼上「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」的剪貼簿內容"</string>

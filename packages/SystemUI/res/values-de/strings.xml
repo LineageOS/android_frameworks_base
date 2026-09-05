@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Deine längeren Unterhaltungen können jetzt zusammengefasst werden, damit du schnell einen Überblick bekommst"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Dein Gerät und deine Apps können jetzt längere Unterhaltungen zusammenfassen, damit du schnell einen Überblick bekommst"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Über den Benachrichtigungs­-Manager werden Benachrichtigungen mit niedrigerer Priorität gruppiert und stummgeschaltet. In den Einstellungen kannst du weitere Kategorien hinzufügen."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Benachrichtigungen mit hoher Priorität werden hervorgehoben."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# Benachrichtigung}other{# Benachrichtigungen}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Fertig"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Button „Einstellungen“"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Button „Mag ich“"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Button „Mag ich nicht“"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; erlauben, die &lt;b&gt;proaktive Unterstützung&lt;/b&gt; zu verwenden?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Damit du zum richtigen Zeitpunkt personalisierte Vorschläge erhältst, muss <xliff:g id="APP_NAME">%1$s</xliff:g> die proaktive Unterstützung verwenden, die auf Informationen wie die folgenden zugreifen kann:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Was du auf deinem Bildschirm siehst"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Benachrichtigungen"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Standort"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Zulassen"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Nicht zulassen"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Feedback an &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; senden?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Möchtest du <xliff:g id="APP_NAME">%1$s</xliff:g> Feedback zu diesem Vorschlag geben?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Feedback senden"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Nicht senden"</string>
 </resources>

@@ -687,14 +687,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Consenti all\'app di stabilire la posizione relativa tra dispositivi nelle vicinanze"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informazioni del servizio di pagamento NFC preferito"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Consente all\'app di recuperare informazioni del servizio di pagamento NFC preferito, quali destinazione della route e identificatori applicazione registrati."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Simulazione della carta di pagamento NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Consente alle applicazioni di registrare servizi di simulazione di carte. Se un AID registrato corrisponde a un AID di pagamento protetto, l\'intera registrazione verrà rifiutata a meno che l\'applicazione non disponga di questa autorizzazione."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lettura della carta di pagamento NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Consente alle applicazioni di leggere le schede NFC esterne. I comandi SELECT corrispondenti agli AID di pagamento protetti saranno bloccati e verrà generata una SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"controllo Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Consente all\'applicazione di comunicare con tag, schede e lettori NFC (Near Field Communication)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Evento di transazione Secure Element"</string>
@@ -2328,6 +2324,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Passa alla modalità di immissione testo per inserire l\'ora."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Passa alla modalità orologio per inserire l\'ora."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opzioni di compilazione automatica"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Salva per Compilazione automatica"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Impossibile compilare automaticamente i contenuti"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nessun suggerimento di Compilazione automatica"</string>
@@ -2801,12 +2799,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronizzazione di Non disturbare"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Non disturbare"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizzato dal tuo dispositivo nelle vicinanze"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Connessione a <xliff:g id="DEVICE_NAME">%1$s</xliff:g> persa. L\'attività è ancora in corso."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Dati copiati sui tuoi dispositivi sincronizzati"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Incollato dagli appunti su <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> incollato dagli appunti su <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stato del datastore modificato"</string>
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stato dello store modificato"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Questo store non è più registrato con Android. &lt;a href=%1$s&gt;Scopri di più&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Questo store non è più registrato con Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Aspetti da considerare"</string>

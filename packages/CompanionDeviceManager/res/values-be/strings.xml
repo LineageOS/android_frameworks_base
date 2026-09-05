@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"планшэт"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"тэлевізар"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"прылада"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Пацвердзіць PIN-код для спалучэння праграмы &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; з прыладай &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Спалучэнне дазваляе выкарыстоўваць функцыі на розных прыладах, нават калі тэлефон заблакіраваны."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Пацвердзіць PIN-код для спалучэння з прыладай &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Каб усталяваць даверанае падключэнне, пацвердзіце PIN-код на абедзвюх прыладах"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Гэта дзеянне ўсталюе даверанае падключэнне паміж праграмай &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; на гэтай прыладзе і прыладай &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Даўшы пацвярджэнне, вы зможаце выкарыстоўваць наступныя тыпы функцый на прыладах &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; і &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, нават калі прылада &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; заблакіравана."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Каб усталяваць даверанае падключэнне з прыладай &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;, пацвердзіце PIN-код"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Аўтаматызацыя экрана"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Памочнік на аснове AI дапамагае выконваць задачы на тэлефоне, нават калі ён заблакіраваны."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Праактыўная дапамога"</string>

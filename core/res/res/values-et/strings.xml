@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Võimaldab rakendusel määrata läheduses olevate seadmete suhtelise kauguse üksteisest"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Eelistatud NFC-makseteenuse teave"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Võimaldab rakendusel hankida eelistatud NFC-makseteenuse teavet (nt registreeritud abi ja marsruudi sihtkoht)."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC-maksekaardi emuleerimine"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Võimaldab rakendustel registreerida kaardi emuleerimise teenuseid. Kui mõni registreeritud AID on kaitstud makse-AID, lükatakse kogu registreerimine tagasi, välja arvatud juhul, kui rakendusel on see luba."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC-maksekaardi lugemine"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Lubab rakendustel lugeda väliseid NFC-kaarte. Kaitstud makse-AID-dega vastendatud SELECT-käsud blokeeritakse ja kuvatakse erand SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"lähiväljaside juhtimine"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Võimaldab rakendusel suhelda lähiväljaside (NFC) märgendite, kaartide ja lugeritega."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Turvaelemendiga tehingu sündmus"</string>
@@ -2327,6 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Aktiveerige kellaaja sisestamiseks tekstisisestusrežiim."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Aktiveerige kellaaja sisestamiseks kellarežiim."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Automaatse täitmise valikud"</string>
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Automaattäite soovitus"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Automaattäitesse salvestamine"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Sisu ei saa automaatselt täita"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Automaatse täitmise soovitusi pole"</string>
@@ -2800,8 +2797,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Funktsiooni Mitte segada sünkroonimine"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Mitte segada"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sünkroonitud teie läheduses olevast seadmest."</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Ühendus seadmega <xliff:g id="DEVICE_NAME">%1$s</xliff:g> katkes. Teie ülesanne on endiselt pooleli."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopeeritud teie sünkroonitud seadmetesse"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Kleebitud teie lõikelaualt seadmes <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> kleepis teie lõikelaualt seadmes <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2816,7 +2812,7 @@
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Kõiki rakenduse arvustusi, allalaadimisi ja värskendusi haldab arendaja %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Kõiki rakenduse arvustusi, allalaadimisi ja värskendusi haldab arendaja."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Lisateave&lt;/a&gt; registreeritud rakenduste poodide kohta"</string>
-    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Vaadake poe tingimusi, eeskirju ja tuge."</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Vaadake poe tingimusi, eeskirju ja tuge"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Selge"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Turvalisus ja privaatsus"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Ennetav abi on sisse lülitatud"</string>

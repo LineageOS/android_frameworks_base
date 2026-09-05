@@ -368,7 +368,7 @@
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"La vérification de l\'identité est activée et ne peut confirmer votre identité qu\'à l\'aide de votre empreinte digitale ou de votre visage. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Évaluation des risques…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Indisponible"</string>
-    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Utiliser le code"</string>
+    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Utiliser un code"</string>
     <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Utiliser un schéma"</string>
     <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Utiliser un mot de passe"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"Saisir votre code"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Vous pouvez désormais obtenir un résumé rapide de vos conversations les plus longues"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Votre appareil et vos applis peuvent désormais résumer les conversations les plus longues pour vous donner un résumé rapide"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"L\'organisateur de notifications regroupe et coupe le son des notifications à faible priorité. Ajoutez d\'autres catégories dans les paramètres."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Les notifications prioritaires sont mises en surbrillance."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notification}one{# notification}many{# de notifications}other{# notifications}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"OK"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Bouton Paramètres"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Bouton J\'aime"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Bouton Je n\'aime pas"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Autoriser &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; à utiliser l\'&lt;b&gt;assistance proactive&lt;/b&gt; ?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Pour vous montrer des suggestions personnalisées au bon moment, <xliff:g id="APP_NAME">%1$s</xliff:g> doit utiliser l\'assistance proactive, qui peut accéder à des informations comme :"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Ce qui est à l\'écran"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Notifications"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Position"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Autoriser"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Ne pas autoriser"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Envoyer des commentaires à &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Souhaitez-vous envoyer des commentaires à <xliff:g id="APP_NAME">%1$s</xliff:g> concernant cette suggestion ?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Envoyer des commentaires"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Ne pas envoyer"</string>
 </resources>

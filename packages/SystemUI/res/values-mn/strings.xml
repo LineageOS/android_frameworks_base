@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Танд шуурхай тойм өгөхийн тулд таны урт харилцан яриаг одоо хураангуйлна"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Таны төхөөрөмж, апп танд шуурхай тойм өгөхийн тулд урт харилцан яриаг хураангуйлах боломжтой боллоо"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Мэдэгдэл эмхлэгч чухал биш мэдэгдлийг багцалж, чимээгүй болгоно. Тохиргооноос илүү олон ангилал нэмнэ үү."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Өндөр ач холбогдолтой мэдэгдлүүдийг тодруулсан."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# мэдэгдэл}other{# мэдэгдэл}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Болсон"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Тохиргооны товч"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Сайн гэж тэмдэглэх санал хүсэлтийн товч"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Муу гэж тэмдэглэх санал хүсэлтийн товч"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;-д &lt;b&gt;Proactive Assistance-г&lt;/b&gt; ашиглахыг зөвшөөрөх үү?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Танд хувийн болгосон зөвлөмжийг хэрэгтэй үед харуулахын тулд <xliff:g id="APP_NAME">%1$s</xliff:g> Proactive Assistance-г ашиглах шаардлагатай бөгөөд энэ нь дараах мэдээлэлд хандах боломжтой:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Таны дэлгэц дээр байгаа зүйл"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Мэдэгдэл"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Байршил"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Зөвшөөрөх"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Бүү зөвшөөр"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;-д санал хүсэлт илгээх үү?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Та энэ зөвлөмжийн талаарх санал хүсэлтийг <xliff:g id="APP_NAME">%1$s</xliff:g>-тай хуваалцахыг хүсэж байна уу?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Санал хүсэлт илгээх"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Илгээхгүй"</string>
 </resources>

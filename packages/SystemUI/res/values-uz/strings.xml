@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Uzunroq suhbatlar endi xulosalanib, sizga qisqa axborot berilishi mumkin"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Qurilma va ilovalar endi uzunroq suhbatlarni xulosalab, sizga qisqa axborot berishi mumkin"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Bildirishnomalar menejeri pastroq ustuvorlikka ega bildirishnomalarni jamlaydi va ovozsizlantiradi. Sozlamalarda boshqa turkumlarni kiritish mumkin."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Muhim bildirishnomalar alohida koʻrsatiladi."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# ta bildirishnoma}other{# ta bildirishnoma}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Tayyor"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Sozlamalar tugmasi"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Ijobiy fikr-mulohaza tugmasi"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Salbiy fikr-mulohaza tugmasi"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ilovasi &lt;b&gt;Faol yordam&lt;/b&gt; funksiyasidan foydalanishiga ruxsat berilsinmi?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Sizga kerakli vaqtda moslangan tavsiyalarni chiqarish uchun <xliff:g id="APP_NAME">%1$s</xliff:g> Faol yordam funksiyasidan foydalanishi kerak, u quyidagi maʼlumotlarga kira oladi:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Ekrandagi kontent"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Bildirishnomalar"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Joylashuv"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Ruxsat berish"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Rad etish"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;ga fikr-mulohaza yuborilsinmi?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Bu taklif yuzasidan <xliff:g id="APP_NAME">%1$s</xliff:g> bilan fikr-mulohaza ulashmoqchimisiz?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Fikr-mulohaza"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Yuborilmasin"</string>
 </resources>

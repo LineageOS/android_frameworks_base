@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ടാബ്‌ലെറ്റ്"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ടിവി"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ഉപകരണം"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; എന്നതുമായി &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്ന ആപ്പ് ജോടിയാക്കാൻ പിൻ സ്ഥിരീകരിക്കണോ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ഫോൺ ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ പോലും ഉപകരണങ്ങളിലുടനീളം ഫീച്ചറുകൾ ഉപയോഗിക്കാൻ ജോടിയാക്കൽ അനുവദിക്കുന്നു."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"നിങ്ങളുടെ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതുമായി ജോടിയാക്കാൻ പിൻ സ്ഥിരീകരിക്കണോ?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"വിശ്വസനീയമായ കണക്ഷൻ സ്ഥാപിക്കാൻ രണ്ട് ഉപകരണങ്ങളിലും പിൻ സ്ഥിരീകരിക്കുക"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ഇത് ഈ ഉപകരണത്തിലെ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ആപ്പും നിങ്ങളുടെ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; എന്നതും തമ്മിൽ വിശ്വസനീയമായ ഒരു കണക്ഷൻ സ്ഥാപിക്കുന്നു.&lt;br/&gt;&lt;br/&gt;സ്ഥിരീകരിക്കുന്നത്, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ പോലും നിങ്ങളുടെ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt;, &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; എന്നിവയിലുടനീളം ഇനിപ്പറയുന്ന തരത്തിലുള്ള ഫീച്ചറുകൾ ഉപയോഗിക്കാനും നിങ്ങളെ അനുവദിക്കും."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"നിങ്ങളുടെ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; എന്നതുമായി വിശ്വസനീയമായ കണക്ഷൻ സ്ഥാപിക്കാൻ പിൻ സ്ഥിരീകരിക്കുക"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"സ്ക്രീൻ ഓട്ടോമേഷൻ"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ഫോൺ ലോക്ക് ചെയ്തിരിക്കുമ്പോൾ പോലും അതിലെ ടാസ്‌ക്കുകൾ പൂർത്തിയാക്കാൻ നിങ്ങളുടെ AI അസിസ്‌റ്റന്റ് നിങ്ങളെ സഹായിക്കുന്നു."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"സ്മാർട്ട് അസിസ്റ്റൻസ്"</string>

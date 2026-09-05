@@ -71,12 +71,6 @@ public class SafetyEvaluationResultTest {
                                 .build()
                                 .getDecisionCode())
                 .isEqualTo(SafetyEvaluationResult.DECISION_DENY);
-
-        assertThat(
-                        new SafetyEvaluationResult.Builder(SafetyEvaluationResult.DECISION_ASK_USER)
-                                .build()
-                                .getDecisionCode())
-                .isEqualTo(SafetyEvaluationResult.DECISION_ASK_USER);
     }
 
     @Test
@@ -91,8 +85,8 @@ public class SafetyEvaluationResultTest {
     @Test
     public void testParcelAndUnparcel_withReason() {
         SafetyEvaluationResult original =
-                new SafetyEvaluationResult.Builder(SafetyEvaluationResult.DECISION_ASK_USER)
-                        .setReason("Confirmation required")
+                new SafetyEvaluationResult.Builder(SafetyEvaluationResult.DECISION_DENY)
+                        .setReason("Policy violation: disallowed action")
                         .build();
 
         Parcel parcel = Parcel.obtain();
@@ -102,8 +96,8 @@ public class SafetyEvaluationResultTest {
             SafetyEvaluationResult unparceled =
                     SafetyEvaluationResult.CREATOR.createFromParcel(parcel);
             assertThat(unparceled.getDecisionCode())
-                    .isEqualTo(SafetyEvaluationResult.DECISION_ASK_USER);
-            assertThat(unparceled.getReason()).isEqualTo("Confirmation required");
+                    .isEqualTo(SafetyEvaluationResult.DECISION_DENY);
+            assertThat(unparceled.getReason()).isEqualTo("Policy violation: disallowed action");
             assertThat(unparceled.describeContents()).isEqualTo(0);
         } finally {
             parcel.recycle();

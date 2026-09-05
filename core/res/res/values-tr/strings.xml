@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Uygulamanın, yakındaki cihazların birbirine göre konumunu belirlemesine izin verin"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Tercih Edilen NFC Ödeme Hizmeti Bilgileri"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Uygulamaya, kayıtlı yardımlar ve rota hedefi gibi tercih edilen NFC ödeme hizmeti bilgilerini alma izni verir."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC Ödeme Kartı Emülasyonu"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Uygulamaların, Kart Emülasyonu hizmetlerini kaydetmesine izin verir. Kayıtlı AID\'lerden herhangi biri, korumalı ödeme AID\'si ise uygulamada bu izin bulunmadığı sürece kaydın tamamı reddedilir."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC Ödeme Kartı Okuma"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Uygulamaların harici NFC kartlarını okumasına izin verir. Korunan ödeme AID\'leriyle eşleşen SELECT komutları engellenir ve SecurityException hatası verilir."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"Yakın Alan İletişimini denetle"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Uygulamaya, Near Field Communication (NFC) etiketleri, kartlar ve okuyucular ile iletişim kurma izni verir."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Güvenlik Unsuru işlemiyle ilgili etkinlik"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Zaman girişi için metin girişi moduna geçin."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Zaman girişi için saat moduna geçin."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Otomatik doldurma seçenekleri"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Otomatik Doldurma için kaydedin"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"İçerikler otomatik doldurulamıyor"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Otomatik doldurma önerisi yok"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Rahatsız Etmeyin senkronizasyonu"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Rahatsız etmeyin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Yakındaki cihazınızdan senkronize edildi"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ile bağlantı kesildi. Göreviniz hâlâ devam ediyor."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Senkronize edilen cihazlarınıza kopyalandı"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazındaki panonuzdan yapıştırıldı"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g>, <xliff:g id="DEVICE_NAME">%2$s</xliff:g> cihazındaki panonuzdan yapıştırdı"</string>
@@ -2812,7 +2809,7 @@
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Bu uygulamanın, cihazınıza uygulama yükleme ve cihazınızdaki uygulamaları yönetme izni var. Tercihinizi "<annotation id="settings_link">"ayarlardan"</annotation>" güncelleyebilirsiniz"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Kapat"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Bu uygulama artık kayıtlı bir uygulama mağazası"</string>
-    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Bu uygulama mağazası Android\'e kayıtlı ve cihazınıza uygulama yükleyebilir ve cihazınızdaki uygulamaları yönetebilir"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Bu uygulama mağazası Android\'e kayıtlı. Cihazınıza uygulama yükleyebilir ve cihazınızdaki uygulamaları yönetebilir."</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri %1$s adlı geliştirici tarafından yönetilir."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri geliştirici tarafından yönetilir."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"Kayıtlı uygulama mağazaları hakkında &lt;a href=%1$s&gt;daha fazla bilgi&lt;/a&gt;"</string>

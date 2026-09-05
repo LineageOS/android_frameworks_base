@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"toestel"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Bevestig PIN om die app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; met &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; saam te bind?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Saambinding laat die gebruik van kenmerke op alle toestelle toe, selfs wanneer die foon gesluit is."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Bevestig PIN om met jou &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; saam te bind?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Bevestig PIN op albei toestelle om ’n vertroude verbinding te vestig"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Dit vestig ’n vertroude verbinding tussen die &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-app op hierdie toestel en jou &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;As jy bevestig, sal jy ook die volgende soorte kenmerke op jou &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; en &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; kan gebruik, selfs wanneer &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; gesluit is."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Bevestig PIN om ’n vertroude verbinding met jou &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; te vestig"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Skermoutomering"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Jou KI-assistent help jou om take op jou foon te voltooi, selfs wanneer dit gesluit is."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiewe bystand"</string>

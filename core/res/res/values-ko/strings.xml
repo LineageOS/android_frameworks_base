@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"앱이 근처 기기 간 상대적 위치를 파악하도록 허용"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"기본 NFC 결제 서비스 정보"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"앱이 등록된 AID와 경로 목적지 같은 기본 NFC 결제 서비스 정보를 확인하도록 허용합니다."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC 결제 카드 에뮬레이션"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"애플리케이션이 카드 에뮬레이션 서비스를 등록하도록 허용합니다. 등록된 AID 중 보호된 결제 AID가 있는 경우, 애플리케이션에 이 권한이 없으면 전체 등록이 거부됩니다."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC 결제 카드 읽기"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"애플리케이션이 외부 NFC 카드를 읽을 수 있도록 허용합니다. 보호된 결제 AID와 일치하는 SELECT 명령어는 차단되어 SecurityException이 반환됩니다."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"NFC(Near Field Communication) 제어"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"앱이 NFC(근거리 무선 통신) 태그, 카드 및 리더와 통신할 수 있도록 허용합니다."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"보안 요소 트랜잭션 이벤트"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"시간 입력을 위해 텍스트 입력 모드로 전환합니다."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"시간 입력을 위해 시계 모드로 전환합니다."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"자동완성 옵션"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"자동완성에 저장"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"콘텐츠를 자동완성할 수 없습니다."</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"자동완성 추천 없음"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"방해 금지 모드 동기화"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"방해 금지 모드"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"근처 기기에서 동기화됨"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>의 연결이 끊어졌습니다. 작업이 아직 진행 중입니다."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"동기화된 기기에 복사됨"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> 클립보드 데이터를 붙여넣음"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 <xliff:g id="DEVICE_NAME">%2$s</xliff:g> 클립보드 데이터를 붙여넣음"</string>
@@ -2816,7 +2813,7 @@
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"앱 리뷰, 다운로드, 업데이트는 개발자(%1$s)가 관리합니다."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"앱 리뷰, 다운로드, 업데이트는 개발자가 관리합니다."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"등록된 앱 스토어에 대해 &lt;a href=%1$s&gt;자세히 알아보기&lt;/a&gt;"</string>
-    <string name="ras_gained_detail_terms" msgid="295051606305630418">"스토어 약관, 정책 및 지원을 봅니다."</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"스토어 약관, 정책 및 지원 페이지 보기"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"확인"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"보안 및 개인 정보 보호"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"능동적 지원 사용 중"</string>

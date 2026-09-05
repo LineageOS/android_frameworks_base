@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Az alkalmazás meghatározhatja a közeli eszközök közötti relatív pozíciót"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Preferált NFC fizetési szolgáltatási információk"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Lehetővé teszi az alkalmazás számára preferált NFC fizetési szolgáltatási információk (pl. regisztrált alkalmazásazonosítók és útvonali cél) lekérését."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC-s fizetőkártya emulációja"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Lehetővé teszi az alkalmazások számára a kártyaemulációs szolgáltatások regisztrálását. Ha bármelyik regisztrált AID védett fizetési AID, akkor a teljes regisztrációt elutasítja a rendszer, kivéve, ha az alkalmazás rendelkezik ezzel az engedéllyel."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC-s fizetőkártya olvasása"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Lehetővé teszi az alkalmazások számára a külső NFC-kártyák olvasását. A védett fizetési AID-knek megfelelő SELECT parancsokat letiltja a rendszer, ezeknél SecurityException kivétel érkezik."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"NFC technológia vezérlése"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Lehetővé teszi az alkalmazás számára, hogy NFC (Near Field Communication - kis hatósugarú vezeték nélküli kommunikáció) technológiát használó címkékkel, kártyákkal és leolvasókkal kommunikáljon."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Biztonságos elemen zajló tranzakciós esemény"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Időbevitelhez váltson szövegbeviteli módba."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Időbevitelhez váltson óramódba."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Az automatikus kitöltés beállítási lehetőségei"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Mentés az Automatikus kitöltéshez"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"A tartalmakat nem lehet automatikusan kitölteni"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nincsenek automatikus kitöltési javaslatok"</string>
@@ -2800,8 +2798,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Ne zavarjanak mód szinkronizálása"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne zavarjanak"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Szinkronizálva a közeli eszközéről"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Megszakadt a kapcsolat a következővel: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. A feladat még folyamatban van."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Átmásolva a szinkronizált eszközökre"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Beillesztve a vágólapról a következő eszközön: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> tartalmat illesztett be a vágólapról a következő eszközön: <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

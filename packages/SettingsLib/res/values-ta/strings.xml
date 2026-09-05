@@ -438,8 +438,7 @@
     <string name="enable_gpu_debug_layers" msgid="4986675516188740397">"GPU பிழைத்திருத்த லேயர்களை இயக்கு"</string>
     <string name="enable_gpu_debug_layers_summary" msgid="4921521407377170481">"பிழைத்திருத்த ஆப்ஸிற்கு, GPU பிழைத்திருத்த லேயர்களை ஏற்றுவதற்கு அனுமதிக்கும்"</string>
     <string name="enable_verbose_vendor_logging" msgid="1196698788267682072">"வெர்போஸ் வெண்டார் பதிவை இயக்கு"</string>
-    <!-- no translation found for enable_verbose_vendor_logging_summary (7011474709182655431) -->
-    <skip />
+    <string name="enable_verbose_vendor_logging_summary" msgid="7011474709182655431">"பிழை அறிக்கைகளில் சாதனம் சார்ந்த கூடுதல் விற்பனையாளர் பதிவுகள் இருக்கும். அவற்றில் தனிப்பட்ட தகவல்கள் இருக்கக்கூடும், அவை அதிக பேட்டரி மற்றும்/அல்லது அதிகச் சேமிப்பகத்தைப் பயன்படுத்தக்கூடும். சாதனம் சார்ந்த விற்பனையாளர் பதிவுகள் ஆன் செய்யப்பட்ட பிறகு இயல்பு நேரத்திற்குள் (3 நாட்கள்) தானாக ஆஃப் செய்யப்படும்."</string>
     <string name="enable_verbose_vendor_logging_checkbox" msgid="3864578373293835530">"ஒரு நாளுக்குப் பிறகு முடக்கு"</string>
     <string name="verbose_vendor_logging_notification_title" msgid="6811217272559843592">"விற்பனையாளரின் அதிவிவரப் பதிவு முடிந்துவிட்டது"</string>
     <string name="verbose_vendor_logging_notification_summary" msgid="5226524769774370942">"ஒரு நாளுக்கு இயக்கப்பட்டுள்ளது"</string>

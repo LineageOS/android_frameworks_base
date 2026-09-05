@@ -689,14 +689,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Autorisez l\'appli à déterminer la position relative entre des appareils à proximité"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Information sur le service préféré de paiement CCP"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permet à l\'appli d\'obtenir de l\'information sur le service préféré de paiement CCP comme les aides enregistrées et la route de destination."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Émulation de carte de paiement CCP"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Permet aux applications d\'enregistrer des services d\'émulation de carte. Si un AID enregistré est un AID de paiement protégé, l\'intégralité de l\'enregistrement sera rejetée, à moins que l\'application détienne cette autorisation."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lecture de carte de paiement CCP"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Permet aux applications de lire les cartes CCP externes. Les commandes SELECT correspondant à des AID de paiement protégés seront bloquées, ce qui déclenchera une exception SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"gérer la communication en champ proche"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permet à l\'appli de communiquer avec des bornes, des cartes et des lecteurs compatibles avec la technologie CCP (communication en champ proche)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Événement de transaction relatif à un élément sécurisé"</string>
@@ -2330,6 +2326,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Passer au mode Entrée de texte pour entrer l\'heure."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Passer au mode Horloge pour entrer l\'heure."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Options de remplissage automatique"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Enregistrer pour le remplissage automatique"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Le contenu ne peut pas être entré automatiquement"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Aucune suggestion de remplissage automatique"</string>
@@ -2803,8 +2801,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation des paramètres Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé à partir de votre appareil à proximité"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Connexion à cet appareil perdue : <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Votre tâche est toujours en cours."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copié sur vos appareils synchronisés"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Collé à partir de votre presse-papiers sur <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> a collé du contenu à partir de votre presse-papiers sur <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2816,8 +2813,8 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fermer"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Cette appli est une boutique d\'applis enregistrée"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cette boutique d\'applis est enregistrée auprès d\'Android, et peut installer et gérer des applis sur votre appareil"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur, %1$s."</string>
-    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Les téléchargements et les mises à jour d\'applis ainsi que les avis à leur sujet sont gérés par le développeur, %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Les téléchargements et les mises à jour d\'applis ainsi que les avis à leur sujet sont gérés par le développeur."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;En savoir plus&lt;/a&gt; sur les boutiques d\'applis enregistrées"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Afficher les conditions, les politiques et l\'assistance de la boutique"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>

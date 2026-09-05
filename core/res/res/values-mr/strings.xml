@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"ॲपला जवळच्या डिव्हाइसदरम्यानचे संबंधित स्थान निर्धारित करण्याची अनुमती द्या"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"प्राधान्यकृत NFC पेमेंट सेवा माहिती"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"नोंदणीकृत एड्स आणि मार्ग गंतव्यस्थान सारखी प्राधान्यकृत एनएफसी पेमेंट सेवेची माहिती मिळवण्यासाठी अ‍ॅपला अनुमती देते."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC पेमेंट कार्ड एम्यूलेशन"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"अ‍ॅप्लिकेशनना कार्ड एम्यूलेशन सेवांची नोंदणी करण्याची अनुमती देते. कोणताही नोंदणीकृत AID हा संरक्षित पेमेंट AID असल्यास, अ‍ॅप्लिकेशनकडे ही परवानगी नसल्यास संपूर्ण नोंदणी नाकारली जाईल."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC पेमेंट कार्ड वाचणे"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"अ‍ॅप्लिकेशनना बाह्य NFC कार्ड रीड करण्याची अनुमती देते. संरक्षित पेमेंट AID शी जुळणाऱ्या SELECT कमांड ब्लॉक केल्या जातील, ज्यामुळे SecurityException येईल."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"फील्ड जवळील कम्युनिकेशन नियंत्रित करा"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"फील्ड जवळील कम्युनिकेशन (NFC) टॅग, कार्डे आणि वाचक यांच्यासह संवाद करण्यासाठी ॲपला अनुमती देते."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"सुरक्षित घटक यावरील व्यवहार इव्हेंट"</string>
@@ -2327,6 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"वेळ इनपुटसाठी मजकूर इनपुट मोडवर स्विच करा."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"वेळेच्या इनपुटसाठी घड्याळ मोडवर स्विच करा."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"स्वयं-भरण पर्याय"</string>
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ऑटोफिल सूचना"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"स्वत: भरण्यासाठी सेव्ह करा"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"सामग्रींची स्‍वयं-भरणा करता येणार नाही"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"आपोआप भरण्याच्या कोणत्याही सूचना नाहीत"</string>
@@ -2800,8 +2797,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"व्यत्यय आणू नका सिंक"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"व्यत्यय आणू नका"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तुमच्या जवळपासच्या डिव्हाइसवरून सिंक केले आहे"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> शी कनेक्शन तुटले. तुमची टास्क अजून प्रगतीपथावर आहे."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"तुमच्या सिंक केलेल्या डिव्हाइसवर कॉपी केले आहे"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> रोजी तुमच्या क्लिपबोर्डवरून पेस्ट केले आहे"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> वर तुमच्या क्लिपबोर्डवरून <xliff:g id="APP_NAME">%1$s</xliff:g> पेस्ट केले आहे"</string>

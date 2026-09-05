@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"ඔබේ දීර්ඝ සංවාද දැන් සාරාංශගත කර ඔබට ඉක්මන් සාරාංශ ලබා දිය හැක"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"ඔබේ උපාංගයට සහ යෙදුම්වලට දැන් ඔබට ඉක්මන් සාරාංශ ලබා දීමට දිගු සංවාද සාරාංශ කළ හැක"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"දැනුම්දීම් සංවිධායක අඩු ප්‍රමුඛතා දැනුම්දීම් පොදි කර නිහඬ කරයි. සැකසීම් තුළ තවත් ප්‍රවර්ග එක් කරන්න."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"ඉහළ ප්‍රමුඛතා දැනුම්දීම් උද්දීපනය කර ඇත."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# දැනුම්දීමක්}one{දැනුම්දීම් #ක්}other{දැනුම්දීම් #ක්}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"නිමයි"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"සැකසීම් බොත්තම"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"මාපටැඟිල්ල ඉහළට ප්‍රතිපෝෂණ බොත්තම"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"මාපටැඟිල්ල පහළට ප්‍රතිපෝෂණ බොත්තම"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; හට &lt;b&gt;පූර්වසක්‍රිය සහය&lt;/b&gt; භාවිතා කිරීමට ඉඩ දෙන්න ද?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"ඔබට නිවැරදි වේලාවට පෞද්ගලීකරණය කළ යෝජනා පෙන්වීමට, <xliff:g id="APP_NAME">%1$s</xliff:g> හට පූර්වසක්‍රිය සහය භාවිත කිරීමට අවශ්‍ය වන අතර, එයට මෙවැනි තතු වෙත ප්‍රවේශ විය හැක:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"ඔබේ තිරයෙහි ඇති දේ"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"දැනුම්දීම්"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"ස්ථානය"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"ඉඩ දෙන්න"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"ඉඩ නොදෙන්න"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; වෙත ප්‍රතිපෝෂණ යවන්න ද?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"මෙම යෝජනාව සම්බන්ධයෙන් <xliff:g id="APP_NAME">%1$s</xliff:g> සමග ප්‍රතිපෝෂණ බෙදා ගැනීමට ඔබට අවශ්‍ය ද?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"ප්‍රතිපෝෂණය යවන්න"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"යවන්න එපා"</string>
 </resources>

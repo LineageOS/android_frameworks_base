@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"태블릿"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"기기"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; 앱을 &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; 기기와 페어링하려면 PIN을 확인하세요"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"페어링을 통해 휴대전화가 잠겨 있어도 여러 기기에서 기능을 사용할 수 있습니다."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; 기기와 페어링하려면 PIN을 확인하세요"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"신뢰할 수 있는 연결을 설정하려면 두 기기에서 PIN을 확인하세요"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"이렇게 하면 이 기기의 &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; 앱과 &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; 간에 신뢰할 수 있는 연결이 설정됩니다.&lt;br/&gt;&lt;br/&gt;확인하면 &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; 기기가 잠겨 있어도 &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; 및 &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;에서 다음 유형의 기능을 사용할 수 있습니다."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; 기기와 신뢰할 수 있는 연결을 설정하려면 PIN을 확인하세요"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"화면 자동화"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI 어시스턴트를 사용하면 휴대전화가 잠겨 있을 때도 휴대전화에서 작업을 완료할 수 있습니다."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"능동적 지원"</string>

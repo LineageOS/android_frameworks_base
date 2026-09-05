@@ -369,8 +369,8 @@
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Procenjuje se rizik…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Nedostupno"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Koristi PIN"</string>
-    <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Koristite šablon"</string>
-    <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Koristite lozinku"</string>
+    <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Koristi šablon"</string>
+    <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Koristi lozinku"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"Unesite PIN"</string>
     <string name="biometric_dialog_enter_password" msgid="200503318983048202">"Unesite lozinku"</string>
     <string name="biometric_dialog_enter_pattern" msgid="3065746760277739487">"Unesite šablon"</string>
@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Duže konverzacije sada mogu da se rezimiraju kako biste dobijali brze preglede"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Uređaj i aplikacije sada mogu da rezimiraju duže konverzacije kako biste dobijali brze preglede"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Organizator obaveštenja grupiše obaveštenja nižeg prioriteta i isključuje im zvuk. Dodajte još kategorija u Podešavanjima."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Obaveštenja visokog prioriteta su istaknuta."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# obaveštenje}one{# obaveštenje}few{# obaveštenja}other{# obaveštenja}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Gotovo"</string>
@@ -2033,25 +2032,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Dugme Podešavanja"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Dugme za povratne informacije Sviđa mi se"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Dugme za povratne informacije Ne sviđa mi se"</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Dozvoljavate da &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; koristi &lt;b&gt;proaktivnu pomoć&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Da bi vam prikazivao personalizovane predloge u pravom trenutku, <xliff:g id="APP_NAME">%1$s</xliff:g> treba da koristi proaktivnu pomoć, koja može da pristupa informacijama kao što su:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Šta je na ekranu"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Obaveštenja"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Lokacija"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Dozvoli"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Ne dozvoli"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Želite da pošaljete povratne informacije za aplikaciju &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Želite li da delite povratne informacije sa aplikacijom <xliff:g id="APP_NAME">%1$s</xliff:g> u vezi sa ovim predlogom?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Pošalji povratne informacije"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Ne šalji"</string>
 </resources>

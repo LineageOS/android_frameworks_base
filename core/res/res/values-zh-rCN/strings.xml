@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"允许应用确定附近的设备之间的相对位置"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"首选 NFC 支付服务信息"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"允许应用获取首选 NFC 支付服务信息，例如注册的应用标识符和路线目的地。"</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC 支付卡模拟"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"允许应用注册卡模拟服务。如果任何注册的 AID 是受保护的支付 AID，除非应用拥有此权限，否则整个注册将被拒绝。"</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC 支付卡读取"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"允许应用读取外部 NFC 卡。与受保护的支付 AID 匹配的 SELECT 命令将被阻止，并抛出 SecurityException。"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"控制近距离通信"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"允许应用与近距离无线通信(NFC)标签、卡和读取器通信。"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"安全元件事务事件"</string>
@@ -2327,6 +2323,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"切换到文字输入模式来输入时间。"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"切换到时钟模式来输入时间。"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"自动填充选项"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"保存以便用于自动填充"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"无法自动填充内容"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"没有自动填充建议"</string>
@@ -2800,23 +2798,22 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"同步“勿扰设置”"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"勿扰"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"已同步附近设备的勿扰设置"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"与<xliff:g id="DEVICE_NAME">%1$s</xliff:g>的连接已中断。您的任务仍在进行中。"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已复制到同步的设备"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"已从“<xliff:g id="DEVICE_NAME">%1$s</xliff:g>”上的剪贴板粘贴内容"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已从“<xliff:g id="DEVICE_NAME">%2$s</xliff:g>”上的剪贴板粘贴内容"</string>
-    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店状态已更改"</string>
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"应用商店状态已更改"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"此应用商店已不再是 Android 注册商店。&lt;a href=%1$s&gt;了解详情&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"此应用商店已不再是 Android 注册商店。"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事项"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"此应用有权在您的设备上安装和管理应用。您可以在"<annotation id="settings_link">"设置"</annotation>"中更新偏好设置"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"关闭"</string>
-    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此应用现已成为注册应用商店"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此应用现已完成 应用商店注册"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"此应用商店已在 Android 系统中注册，可以在您的设备上安装和管理应用"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"任何应用评价、下载和更新都由开发者%1$s 管理。"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"应用评价、下载和更新均由开发者“%1$s”管理。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"任何应用评价、下载和更新都由开发者管理。"</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;详细了解&lt;/a&gt;注册应用商店"</string>
-    <string name="ras_gained_detail_terms" msgid="295051606305630418">"参阅商店条款、政策和支持"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"查看应用商店条款、政策和支持信息"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全和隐私"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"“主动协助”处于开启状态"</string>

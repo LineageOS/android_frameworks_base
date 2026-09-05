@@ -688,14 +688,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Leisti programai nustatyti apytikslę netoliese esančių įrenginių poziciją"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Pageidaujama ARL mokėjimo paslaugos informacija"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Programai leidžiama gauti pageidaujamą ARL mokamos paslaugos informaciją, pvz., užregistruotą pagalbą ir maršrutų tikslus."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Mokėjimo kortelių emuliacija per NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Leidžiama programoms registruoti kortelės emuliacijos paslaugas. Jei bet kuris užregistruotas AID yra apsaugotas mokėjimo AID, visa registracija bus atmesta, nebent programa turi šį leidimą."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Mokėjimo kortelių skaitymas per NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Leidžiama programoms skaityti išorines NFC korteles. SELECT komandos, atitinkančios apsaugotus mokėjimo AID, bus blokuojamos ir bus pateikta „SecurityException“."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"valdyti artimo lauko perdavimą (angl. „Near Field Communication“)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Leidžiama programai perduoti artimojo lauko ryšių technologijos (ALR) žymas, korteles ir skaitymo programas."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Saugos elemento operacijos įvykis"</string>
@@ -2329,6 +2325,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Laiko įvestį pateikti perjungus į teksto įvesties režimą."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Laiko įvestį pateikti perjungus į laikrodžio režimą."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Automatinio pildymo parinktys"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Išsaugoti Automatinio pildymo paslaugoje"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Turinio negalima pildyti automatiškai"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nėra jokių automatinio pildymo pasiūlymų"</string>
@@ -2802,8 +2800,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Netrukdymo režimo sinchronizavimas"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Netrukdymo režimas"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinchronizuota iš įrenginio netoliese"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Nutrūko ryšys su „<xliff:g id="DEVICE_NAME">%1$s</xliff:g>“. Užduotis vis dar vykdoma."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Nukopijuota į sinchronizuojamus įrenginius"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Įrenginyje „<xliff:g id="DEVICE_NAME">%1$s</xliff:g>“ įklijuota iš jūsų iškarpinės"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Programa „<xliff:g id="APP_NAME">%1$s</xliff:g>“ įklijavo turinį iš jūsų iškarpinės įrenginyje „<xliff:g id="DEVICE_NAME">%2$s</xliff:g>“"</string>

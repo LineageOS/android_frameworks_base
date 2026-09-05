@@ -688,14 +688,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Povoľte aplikácii určovať relatívnu polohu medzi zariadeniami v okolí"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Preferované informácie platenej služby NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Umožňuje aplikácii získavať preferované informácie platenej služby NFC, napríklad o registrovanej pomoci a trasách k cieľu."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulácia platobnej karty s technológiou NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Umožňuje aplikáciám registrovať služby emulácie kariet. Ak je niektorý registrovaný identifikátor AID chránený, celá registrácia bude odmietnutá, pokiaľ aplikácia nemá toto povolenie."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Čítanie platobných kariet s technológiou NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Umožňuje aplikáciám čítať externé karty NFC. Príkazy SELECT zodpovedajúce chráneným identifikátorom aplikácie platby budú blokované a vyvolajú výnimku SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"ovládať technológiu NFC"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Umožňuje aplikácii komunikovať so značkami, kartami a čítačkami s podporou technológie NFC."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Udalosť transakcie bezpečnostného prvku"</string>
@@ -746,7 +742,7 @@
     <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Umožňuje aplikácii čítať domáce časové pásmo."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Použiť biometrické údaje"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Použiť biometrické údaje alebo zámku obrazovky"</string>
-    <string name="biometric_dialog_default_title" msgid="55026799173208210">"Potvrďte, že ste to vy"</string>
+    <string name="biometric_dialog_default_title" msgid="55026799173208210">"Ste to vy?"</string>
     <string name="biometric_dialog_default_subtitle" msgid="8457232339298571992">"Ak chcete pokračovať, použite biometrický údaj"</string>
     <string name="biometric_or_screen_lock_dialog_default_subtitle" msgid="159539678371552009">"Pokračujte použitím biometrických údajov alebo zámky obrazovky"</string>
     <string name="biometric_dialog_secondary_display_toast" product="default" msgid="256544327174107086">"Ak chcete pokračovať, overte svoju totožnosť v telefóne"</string>
@@ -2329,6 +2325,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Ak chcete zadať čas, prepnite na textový režim vstupu"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Ak chcete zadať čas, prepnite na režim hodín."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Možnosti automatického dopĺňania"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Uložiť do Automatického dopĺňania"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Obsah nie je možné automaticky vyplniť"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Žiadne návrhy automatického dopĺňania"</string>
@@ -2802,12 +2800,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronizácia režimu bez vyrušení"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Režim bez vyrušení"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronizované z vášho zariadenia v okolí"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Pripojenie k zariadeniu <xliff:g id="DEVICE_NAME">%1$s</xliff:g> bolo prerušené. Vaša úloha stále prebieha."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Skopírované do vašich synchronizovaných zariadení"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Prilepené zo schránky v zariadení <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikácia <xliff:g id="APP_NAME">%1$s</xliff:g> prilepila obsah zo schránky v zariadení <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stav obchodu bol zmenený"</string>
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stav obchodu sa zmenil"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Tento obchod s aplikáciami už nie je registrovaný v Androide. &lt;a href=%1$s&gt;Ďalšie informácie&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Tento obchod s aplikáciami už nie je registrovaný v Androide."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Na čo treba pamätať"</string>
@@ -2815,7 +2812,7 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zavrieť"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Tento obchod s aplikáciami je teraz registrovaný"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Tento obchod s aplikáciami je registrovaný v Androide a môže inštalovať a spravovať aplikácie vo vašom zariadení"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár %1$s."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Všetky recenzie, sťahovanie a aktualizácie aplikácií spravuje %1$s, vývojár obchodu"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Ďalšie informácie o registrovaných obchodoch s aplikáciami&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Zobraziť zmluvné podmienky, pravidlá a podporu obchodu"</string>

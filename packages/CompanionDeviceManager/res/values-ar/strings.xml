@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"جهاز لوحي"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"تلفزيون"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"جهاز"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"‏تأكيد رقم التعريف الشخصي لإقران التطبيق &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; بجهاز &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;؟"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"يسمح الاقتران باستخدام الميزات على جميع الأجهزة حتى عندما يكون الهاتف مقفلاً."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"‏تأكيد رقم التعريف الشخصي للإقران بجهاز &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;؟"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"يُرجى تأكيد رقم التعريف الشخصي على كلا الجهازين لإنشاء اتصال موثوق"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"‏يؤدي هذا الإجراء إلى إنشاء اتصال موثوق بين تطبيق &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; على هذا الجهاز و&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;سيسمح لك التأكيد أيضًا باستخدام الأنواع التالية من الميزات على &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; و&lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;، حتى عندما يكون جهاز &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; مقفلاً."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"‏يُرجى تأكيد رقم التعريف الشخصي لإنشاء اتصال موثوق مع &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"التفاعل الآلي مع الشاشة"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"يساعدك مساعدك المستند إلى الذكاء الاصطناعي في إكمال المهام على هاتفك حتى عندما يكون مقفلاً."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"المساعدة الاستباقية"</string>

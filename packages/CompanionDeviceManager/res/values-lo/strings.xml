@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ແທັບເລັດ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ໂທລະທັດ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ອຸປະກອນ"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"ຢືນຢັນ PIN ເພື່ອຈັບຄູ່ແອັບ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ກັບ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ບໍ?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ການຈັບຄູ່ຊ່ວຍໃຫ້ໃຊ້ຄຸນສົມບັດຕ່າງໆໃນອຸປະກອນຕ່າງໆໄດ້ເຖິງແມ່ນວ່າໂທລະສັບຈະລັອກຢູ່."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ຢືນຢັນ PIN ເພື່ອຈັບຄູ່ກັບ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ຂອງທ່ານບໍ?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"ຢືນຢັນ PIN ຢູ່ອຸປະກອນທັງສອງເຄື່ອງເພື່ອສ້າງການເຊື່ອມຕໍ່ທີ່ເຊື່ອຖືໄດ້"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"ການດຳເນີນການນີ້ຈະສ້າງການເຊື່ອມຕໍ່ທີ່ເຊື່ອຖືໄດ້ລະຫວ່າງແອັບ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ຢູ່ອຸປະກອນນີ້ກັບ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt; ຂອງທ່ານ.&lt;br/&gt;&lt;br/&gt;ນອກຈາກນີ້, ການຢືນຢັນຍັງຈະຊ່ວຍໃຫ້ທ່ານໃຊ້ຄຸນສົມບັດປະເພດຕໍ່ໄປນີ້ໃນທົ່ວ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; ແລະ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt; ຂອງທ່ານໄດ້ນຳ, ເຖິງແມ່ນວ່າ &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; ຈະລັອກຢູ່ກໍຕາມ."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"ຢືນຢັນ PIN ເພື່ອສ້າງການເຊື່ອມຕໍ່ທີ່ເຊື່ອຖືໄດ້ກັບ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ຂອງທ່ານ"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ລະບົບອັດຕະໂນມັດຢູ່ໜ້າຈໍ"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ຜູ້ຊ່ວຍ AI ຂອງທ່ານຈະຊ່ວຍໃຫ້ທ່ານເຮັດໜ້າວຽກຕ່າງໆຢູ່ໂທລະສັບຂອງທ່ານໃຫ້ສຳເລັດໄດ້ເຖິງແມ່ນວ່າໂທລະສັບຈະລັອກຢູ່."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດ"</string>

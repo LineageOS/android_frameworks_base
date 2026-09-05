@@ -686,14 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"აპისთვის ახლომახლო მოწყობილობებთან მიმართებაში პოზიციის დადგენის ნების დართვა"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"უპირატესი NFC გადახდის სერვისის ინფორმაცია"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"საშუალებას აძლევს აპს, მიიღოს უპირატესი NFC გადახდის სერვისის ინფორმაცია, მაგალითად, რეგისტრირებული დახმარება და დანიშნულება."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC გადახდის ბარათის ემულაცია"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"აპლიკაციებს უფლებას აძლევს, დაარეგისტრიროს ბარათის ემულაციის სერვისები. თუ რომელიმე რეგისტრირებული AID არის დაცული გადახდის AID, მთლიანი რეგისტრაცია უარყოფილი იქნება, გარდა იმ შემთხვევისა, როდესაც აპლიკაციას ეს ნებართვა აქვს."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC გადახდის ბარათის წაკითხვა"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"აპლიკაციებს გარე NFC ბარათების წაკითხვის საშუალებას აძლევს. SELECT დაცული გადახდის AID-ების შესაბამისი ბრძანებები დაიბლოკება და გამოიწვევს SecurityException-ს."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"ახლო მოქმედების რადიოკავშირი (NFC) მართვა"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"აპს შეეძლება ახლო მოქმედების რადიოკავშირის (NFC) მეშვეობით ტეგების, ბარათებისა და წამკითხველების შემცველი მონაცემების მიმოცვლა."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"უსაფრთხო ელემენტის ტრანზაქციის ღონისძიება"</string>
@@ -2327,6 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"დროის შეყვანისთვის ტექსტის შეყვანის რეჟიმზე გადართვა."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"დროის შეყვანისთვის საათის რეჟიმზე გადართვა."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ავტომატური შევსების ვარიანტები"</string>
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ავტომატური შევსების შემოთავაზება"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ავტომატური შევსებისთვის შენახვა"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"კონტენტის ავტომატური შევსება ვერ მოხერხდება"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ავტომატური შევსების შემოთავაზებები არ არის"</string>
@@ -2800,8 +2797,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"„არ შემაწუხოთ“ რეჟიმის სინქრონიზაცია"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"არ შემაწუხოთ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"სინქრონიზებულია თქვენი ახლომახლო მოწყობილობიდან"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-თან კავშირი გაწყდა. თქვენი დავალება კვლავ მიმდინარეობს."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"კოპირებულია თქვენს სინქრონიზებულ მოწყობილობებზე"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%1$s</xliff:g>-ზე"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ზე"</string>

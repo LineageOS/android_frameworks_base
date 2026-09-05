@@ -104,9 +104,9 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"apparaat"</string>
-    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Pincode bevestigen om de app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; te koppelen met &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Als je apparaten koppelt, kun je functies op verschillende apparaten gebruiken, zelfs als je telefoon vergrendeld is."</string>
-    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Pincode bevestigen om te koppelen met je &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_title" msgid="6995785610024053334">"Bevestig de pincode op beide apparaten om een vertrouwde verbinding tot stand te brengen"</string>
+    <string name="trust_pairing_initiator_summary" msgid="5693485865983447589">"Hiermee wordt een vertrouwde verbinding tot stand gebracht tussen de app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; op dit apparaat en je &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_0">%2$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Als je bevestigt, kun je ook de volgende typen functies gebruiken op je &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME_1">%2$s</xliff:g>&lt;/strong&gt; en &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_2">%3$s</xliff:g>&lt;/strong&gt;, zelfs als de &lt;strong&gt;<xliff:g id="LOCAL_DEVICE_NAME_3">%3$s</xliff:g>&lt;/strong&gt; is vergrendeld."</string>
+    <string name="trust_pairing_responder_title" msgid="947071751976257015">"Bevestig de pincode om een vertrouwde verbinding met je &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; tot stand te brengen"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Schermautomatisering"</string>
     <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Je AI-assistent helpt je taken uit te voeren op je telefoon, zelfs als deze vergrendeld is."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proactieve ondersteuning"</string>

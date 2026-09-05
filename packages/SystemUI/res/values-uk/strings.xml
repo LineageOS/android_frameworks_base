@@ -1053,8 +1053,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Тепер ви можете отримувати короткі перекази довгих розмов"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Тепер ваш пристрій і додатки можуть створювати короткі перекази довгих розмов"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Органайзер сповіщень групує сповіщення з низьким пріоритетом і вимикає їх звук. Додайте інші категорії в налаштуваннях."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Високопріоритетні сповіщення виділяються."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# сповіщення}one{# сповіщення}few{# сповіщення}many{# сповіщень}other{# сповіщення}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Готово"</string>
@@ -2035,25 +2034,15 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Кнопка налаштувань"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Кнопка \"Подобається\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Кнопка \"Не подобається\""</string>
-    <!-- no translation found for personal_context_consent_title (8204302645857972746) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (3877121845826495797) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_screen_content (3918869534909493043) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_notifications (1951858263441500361) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_location (138222235708695382) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (30620145545680418) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"Дозволити додатку &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; використовувати &lt;b&gt;проактивну допомогу&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"Щоб показувати вам персоналізовані пропозиції в потрібний момент, <xliff:g id="APP_NAME">%1$s</xliff:g> має використовувати функцію проактивної допомоги, яка може отримувати доступ до такої інформації:"</string>
+    <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"Усе, що відображається на екрані"</string>
+    <string name="personal_context_consent_notifications" msgid="1951858263441500361">"Сповіщення"</string>
+    <string name="personal_context_consent_location" msgid="138222235708695382">"Геолокація"</string>
+    <string name="personal_context_consent_allow_all" msgid="30620145545680418">"Дозволити"</string>
     <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Не дозволяти"</string>
-    <!-- no translation found for personal_context_feedback_title (2570402262733213823) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_message (722362607133060455) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_send (1221592971952195234) -->
-    <skip />
-    <!-- no translation found for personal_context_feedback_dont_send (5525747135560216451) -->
-    <skip />
+    <string name="personal_context_feedback_title" msgid="2570402262733213823">"Надіслати відгук у додаток &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="personal_context_feedback_message" msgid="722362607133060455">"Хочете поділитися відгуком про цю пропозицію з додатком <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="personal_context_feedback_send" msgid="1221592971952195234">"Надіслати відгук"</string>
+    <string name="personal_context_feedback_dont_send" msgid="5525747135560216451">"Не надсилати"</string>
 </resources>

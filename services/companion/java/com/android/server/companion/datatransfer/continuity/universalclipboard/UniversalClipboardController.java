@@ -27,6 +27,7 @@ import android.os.Build;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.server.clipboard.ClipboardManagerInternal;
@@ -101,7 +102,8 @@ public class UniversalClipboardController extends FeatureController {
                             mContext.getContentResolver(), Settings.Global.DEVICE_NAME);
             EncodedClipDescription description =
                     new EncodedClipDescription.Builder()
-                            .setLabel(label != null ? label.toString() : null)
+                            .setLabel(
+                                    TextUtils.nullIfEmpty(label != null ? label.toString() : null))
                             .setIsSensitive(
                                     extra != null
                                             && extra.getBoolean(

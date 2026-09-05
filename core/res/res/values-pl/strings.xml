@@ -688,14 +688,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Zezwól na określanie przez aplikację względnego położenia urządzeń w pobliżu"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informacje o preferowanych usługach płatniczych NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Pozwala aplikacji uzyskiwać informacje o preferowanych usługach płatniczych NFC, np. zarejestrowanych pomocach i miejscach docelowych tras."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulowanie karty płatniczej NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Zezwala aplikacjom na rejestrowanie usług emulowania karty. Jeśli którykolwiek z zarejestrowanych identyfikatorów AID jest chronionym identyfikatorem AID płatności, wszystkie rejestracje zostaną odrzucone, chyba że aplikacja ma to uprawnienie."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Odczytywanie karty płatniczej NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Zezwala aplikacjom na odczytywanie zewnętrznych kart NFC. Polecenia SELECT pasujące do chronionych identyfikatorów AID płatności będą blokowane i będą zgłaszać błąd SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"kontrolowanie łączności Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Pozwala aplikacji na komunikowanie się z tagami, kartami i czytnikami NFC (Near Field Communication)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Wydarzenie transakcji w Bezpiecznym elemencie"</string>
@@ -1552,7 +1548,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"Nie są wymagane żadne uprawnienia"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"to może generować dodatkowe koszty"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"OK"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Ładowanie urządzenia przez USB"</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Ładowanie przez USB"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"Ładowanie połączonego urządzenia przez USB"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"Przesyłanie plików przez USB włączone"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"Tryb PTP przez USB włączony"</string>
@@ -2329,6 +2325,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Aby wprowadzić czas, włącz tryb wprowadzania tekstu."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Aby wprowadzić czas, włącz tryb zegara."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcje autouzupełniania"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Zapisywanie na potrzeby Autouzupełniania"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Nie można automatycznie uzupełnić treści"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Brak sugestii autouzupełniania"</string>
@@ -2802,8 +2800,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronizacja trybu Nie przeszkadzać"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Nie przeszkadzać"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Zsynchronizowano z urządzeniem w pobliżu"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Połączenie z urządzeniem <xliff:g id="DEVICE_NAME">%1$s</xliff:g> zostało utracone. Zadanie jest nadal w toku."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Skopiowano na zsynchronizowane urządzenia"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Wklejono ze schowka na urządzeniu <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> wkleiła dane ze schowka na urządzeniu <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>

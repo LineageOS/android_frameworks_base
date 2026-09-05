@@ -1051,8 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Your longer conversations can now be summarized to give you quick recaps"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Your device and apps can now summarize longer conversations to give you quick recaps"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Notification organizer bundles and silences lower priority notifications. Add more categories in Settings."</string>
-    <!-- no translation found for notification_onboarding_highlights_message (5851876442209920274) -->
-    <skip />
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"High priority notifications are highlighted."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# notification}other{# notifications}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Done"</string>

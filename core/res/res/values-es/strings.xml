@@ -687,14 +687,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite que la aplicación determine la posición relativa de los dispositivos cercanos"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Información sobre el servicio de pago por NFC preferido"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite que la aplicación obtenga información sobre el servicio de pago por NFC preferido, como identificadores de aplicación registrados y destinos de rutas."</string>
-    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
-    <skip />
-    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
-    <skip />
-    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
-    <skip />
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulación de tarjetas de pago por NFC"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Permite que las aplicaciones registren servicios de emulación de tarjetas. Si alguno de los AID registrados es un AID de pago protegido, se rechazará el registro completo a menos que la aplicación disponga de este permiso."</string>
+    <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lectura de tarjetas de pago por NFC"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Permite que las aplicaciones lean tarjetas NFC externas. Los comandos SELECT que coincidan con AIDs de pago protegidos se bloquearán y lanzarán una excepción SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"controlar Comunicación de campo cercano (NFC)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permite que la aplicación se comunique con lectores, tarjetas y etiquetas de Comunicación de campo cercano (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Evento de transacción de elemento seguro"</string>
@@ -2328,6 +2324,8 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Cambia al modo de introducción de texto para escribir la hora."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Cambia al modo de reloj para escribir la hora."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opciones de Autocompletar"</string>
+    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
+    <skip />
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Guardar en la función Autocompletar"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"El contenido no se puede autocompletar"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"No hay sugerencias de Autocompletar"</string>
@@ -2801,8 +2799,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronización de No molestar"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No molestar"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizado desde tu dispositivo cercano"</string>
-    <!-- no translation found for computer_control_text_disconnected (1387340843566753727) -->
-    <skip />
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Se ha perdido la conexión con <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Tu tarea aún está en curso."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado en tus dispositivos sincronizados"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Se ha pegado desde el portapapeles en <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha pegado contenido desde el portapapeles en <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2814,7 +2811,7 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Cerrar"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Esta aplicación ahora es una tienda de aplicaciones registrada"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Esta tienda de aplicaciones está registrada en Android y puede instalar y gestionar aplicaciones en tu dispositivo"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"El desarrollador, %1$s, gestiona las reseñas, las descargas y las actualizaciones de la aplicación."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"El desarrollador, %1$s, gestiona las reseñas, las descargas y las actualizaciones de la aplicación"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"El desarrollador gestiona las reseñas, las descargas y las actualizaciones de la aplicación."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Más información&lt;/a&gt; sobre las tiendas de aplicaciones registradas"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Ver términos, políticas y asistencia de la tienda"</string>

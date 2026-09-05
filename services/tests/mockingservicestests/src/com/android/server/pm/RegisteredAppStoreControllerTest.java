@@ -63,9 +63,11 @@ import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
 import android.util.PackageUtils;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
@@ -155,6 +157,7 @@ public class RegisteredAppStoreControllerTest {
                 .mockStatic(PackageUtils.class, CALLS_REAL_METHODS)
                 .mockStatic(Flags.class)
                 .mockStatic(PackageManagerServiceUtils.class, CALLS_REAL_METHODS)
+                .mockStatic(FrameworkStatsLog.class)
                 .startMocking();
 
         ExtendedMockito.doReturn(true).when(Flags::registeredAppStore);
@@ -569,6 +572,53 @@ public class RegisteredAppStoreControllerTest {
         // Fresh install should NOT record gained status
         assertThat(controller.getRegisteredAppStoreTransitionState(
                 ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    @Test
+    public void testMaybeUpdateRole_installExistingApp_obtainsPackageSettingFromComputer()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(false);
+        when(request.isInstallExistingForUser()).thenReturn(true);
+        when(request.isInstallForUsers()).thenReturn(true);
+        when(request.getScannedPackageSetting()).thenThrow(
+                new IllegalStateException("ScanResult cannot be null."));
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        doReturn(new SparseArray<>()).when(packageState).getUserStates();
+        when(mComputer.getPackageStateInternal(eq(ALLOWED_PACKAGE_NAME))).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{10});
+        doReturn(true).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(10));
+
+        ArgumentCaptor<Consumer<Boolean>> consumerCaptor = ArgumentCaptor.forClass(Consumer.class);
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager).addRoleHolderAsUser(eq(RoleManager.ROLE_REGISTERED_APP_STORE),
+                eq(ALLOWED_PACKAGE_NAME), eq(0), eq(UserHandle.of(10)), any(),
+                consumerCaptor.capture());
+
+        consumerCaptor.getValue().accept(true);
+        assertThat(callbackRun.get()).isTrue();
+        // Fresh install (e.g. install-existing for user) should NOT record gained status
+        assertThat(controller.getRegisteredAppStoreTransitionState(
+                ALLOWED_PACKAGE_NAME, 10))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
@@ -2444,6 +2494,204 @@ public class RegisteredAppStoreControllerTest {
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
         assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+    }
+
+    @Test
+    public void testMetricsLogging_gainStatus() {
+        createAndInitController(0);
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
+        doReturn(true).when(mConnector).isRegionSupported(0);
+
+        triggerAllowlistChange(mAllowedPackage, 0, true);
+
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(true),  // is_gained_status
+                eq(false), // is_lost_status_with_installs
+                eq(false), // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__ALLOWLIST_CHANGED),
+                eq(true),  // has_installed_apps (hasInstallOp)
+                eq(true)   // is_region_supported
+        ));
+    }
+
+    @Test
+    public void testMetricsLogging_lossStatus_withInstalls() {
+        createAndInitController(0);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+        setupInstalledApp("com.example.app", ALLOWED_PACKAGE_NAME, 0);
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(false), // is_gained_status
+                eq(true),  // is_lost_status_with_installs
+                eq(false), // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__ALLOWLIST_CHANGED),
+                eq(true),  // has_installed_apps (hasInstallOp)
+                eq(true)   // is_region_supported
+        ));
+    }
+
+    @Test
+    public void testMetricsLogging_lossStatus_withoutInstalls_regionUnsupported() {
+        createAndInitController(0);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+        doReturn(false).when(mConnector).isRegionSupported(0);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(true);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(false), // is_gained_status
+                eq(false), // is_lost_status_with_installs
+                eq(true),  // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__ALLOWLIST_CHANGED),
+                eq(false), // has_installed_apps (hasInstallOp)
+                eq(false)  // is_region_supported
+        ));
+    }
+
+    @Test
+    public void testMetricsLogging_lossStatus_capabilityChanged() throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(true);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(false);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(true).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, UserHandle.of(0)))
+                .thenReturn(List.of(ALLOWED_PACKAGE_NAME));
+        mockRemoveRoleHolderSuccess();
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, () -> {});
+
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(false), // is_gained_status
+                eq(true),  // is_lost_status_with_installs
+                eq(false), // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__CAPABILITY_CHANGED),
+                eq(true),  // has_installed_apps (hasInstallOp)
+                eq(true)   // is_region_supported
+        ));
+    }
+
+    @Test
+    public void testMetricsLogging_gainStatus_capabilityChanged() throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(true);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(true).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, UserHandle.of(0)))
+                .thenReturn(Collections.emptyList());
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).addRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, () -> {});
+
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(true),  // is_gained_status
+                eq(false), // is_lost_status_with_installs
+                eq(false), // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__CAPABILITY_CHANGED),
+                eq(true),  // has_installed_apps (hasInstallOp)
+                eq(true)   // is_region_supported
+        ));
+    }
+
+    @Test
+    public void testMetricsLogging_cancelsOut_noChangeStatus() {
+        createAndInitController(0);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        when(mComputer.isInstallDisabledByExternalSourcesPolicy(eq(ALLOWED_PACKAGE_NAME), anyInt()))
+                .thenReturn(false);
+
+        // Pre-set transition state to GAIN
+        mPackageUserTransitionStates.put(
+                Pair.create(ALLOWED_PACKAGE_NAME, 0),
+                PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        // State change event logs loss even if net stored transition state is NO_CHANGE
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.REGISTERED_APP_STORE_STATE_CHANGED),
+                eq(10001),
+                eq(false), // is_gained_status
+                eq(true),  // is_lost_status_with_installs
+                eq(false), // is_lost_status_without_installs
+                eq(FrameworkStatsLog
+                        .REGISTERED_APP_STORE_STATE_CHANGED__REASON__ALLOWLIST_CHANGED),
+                eq(true),  // has_installed_apps (hasInstallOp)
+                eq(true)   // is_region_supported
+        ));
     }
 
     private RegisteredAppStoreController createAndInitController(int... userIds) {
