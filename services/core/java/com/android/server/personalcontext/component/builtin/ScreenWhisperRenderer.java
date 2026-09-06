@@ -385,7 +385,7 @@ public final class ScreenWhisperRenderer
             if (pendingIntent != null) {
                 final ActivityOptions options = ActivityOptions.makeBasic()
                         .setPendingIntentBackgroundActivityStartMode(
-                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
                 try {
                     pendingIntent.send(
                             mContext,

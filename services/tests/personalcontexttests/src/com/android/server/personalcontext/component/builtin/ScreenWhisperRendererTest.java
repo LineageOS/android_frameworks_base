@@ -27,6 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.PendingIntent;
 import android.app.appfunctions.AppFunctionManager;
@@ -45,6 +46,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -346,8 +348,14 @@ public class ScreenWhisperRendererTest {
         mScreenWhisperRenderer.onWhisperClicked(
                 insight, mScreenWhisperRenderer.mintWhisperSurface());
 
+        final ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
         verify(pendingIntent).send(
-                eq(mContext), eq(0), isNull(), isNull(), isNull(), isNull(), any());
+                eq(mContext), eq(0), isNull(), isNull(), isNull(), isNull(),
+                bundleCaptor.capture());
+        final ActivityOptions activityOptions =
+                ActivityOptions.fromBundle(bundleCaptor.getValue());
+        assertThat(activityOptions.getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
     }
 
     @Test
