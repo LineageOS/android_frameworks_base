@@ -79,6 +79,7 @@ import android.os.UserHandle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -2037,6 +2038,65 @@ public class NotificationRecordTest extends UiServiceTestCase {
         assertThat(record.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEGATIVE);
         assertThat(record.getSummarization()).isEqualTo(summarization);
         assertThat(record.getPendingAdjustmentCount()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testContactColorProperties_defaultsAndSetters_messagingLightsEnabled() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord record =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+
+        // Test defaults
+        assertThat(record.getContactColor()).isNull();
+        assertThat(record.getEnableContactColorForCalls()).isTrue();
+        assertThat(record.getEnableContactColorForMessages()).isTrue();
+
+        // Test setters
+        record.setContactColor("blue");
+        record.setEnableContactColorForCalls(false);
+        record.setEnableContactColorForMessages(false);
+
+        assertThat(record.getContactColor()).isEqualTo("blue");
+        assertThat(record.getEnableContactColorForCalls()).isFalse();
+        assertThat(record.getEnableContactColorForMessages()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testContactColorProperties_defaults_messagingLightsDisabled() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord record =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+
+        // Test defaults
+        assertThat(record.getContactColor()).isNull();
+        assertThat(record.getEnableContactColorForCalls()).isTrue();
+        assertThat(record.getEnableContactColorForMessages()).isFalse();
+    }
+
+    @Test
+    public void testCopyRankingInformation_copiesContactColorProperties() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord previous =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+        previous.setContactColor("purple");
+        previous.setEnableContactColorForCalls(false);
+        previous.setEnableContactColorForMessages(true);
+
+        NotificationRecord next =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+        next.copyRankingInformation(previous);
+
+        assertThat(next.getContactColor()).isEqualTo("purple");
+        assertThat(next.getEnableContactColorForCalls()).isFalse();
+        assertThat(next.getEnableContactColorForMessages()).isTrue();
     }
 
     static class VibrationInfo {
