@@ -118,7 +118,7 @@ fun ContentScope.ShortWhisperScene(
         Box(
             modifier =
                 Modifier.height(AgentIconDimensions.WhisperHeight)
-                    .align(Alignment.Center)
+                    .align(Alignment.CenterStart)
                     .clip(shape = shape)
                     .thenIf(border != null) { Modifier.border(border!!, shape = shape) }
                     .thenIf(viewModel.hasClickAction) {
@@ -149,7 +149,10 @@ fun ContentScope.ShortWhisperScene(
             // TODO(b/514310130): Don't transition to scene when whisper doesn't have content
             if (viewModel.mainContent?.hasData() == true) {
                 BoxWithConstraints(
-                    modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center)
+                    modifier =
+                        Modifier.element(AgentIconStl.Elements.ShortWhisperContent)
+                            .align(Alignment.CenterStart)
+                            .padding(horizontal = 12.dp)
                 ) {
                     val leadingIcons = viewModel.mainContent?.leadingIcons.orEmpty()
                     val trailingIcons = viewModel.mainContent?.trailingIcons.orEmpty()

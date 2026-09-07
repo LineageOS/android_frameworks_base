@@ -109,7 +109,7 @@ fun ContentScope.IconScene(
         insetStart = insetStart,
         onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
-        modifier = modifier.element(AgentIconStl.Elements.Icon),
+        modifier = modifier.element(AgentIconStl.Elements.Icon).fillMaxHeight(),
         imageLoader = imageLoader,
         imageLoaderCoroutineContext = imageLoaderCoroutineContext,
     )
