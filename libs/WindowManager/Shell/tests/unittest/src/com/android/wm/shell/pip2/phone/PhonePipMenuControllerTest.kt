@@ -333,11 +333,13 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         )
         overlayMenuView.layout(0, 0, width300Px, heightPx)
 
-        // The primary button should be in Text (Pill) mode
+        // The primary button should be in Text (Pill) mode without drop shadow
         val primaryBtn =
             overlayMenuView.findViewById<android.widget.Button>(R.id.primary_overlay_action)
         assertTrue(primaryBtn.visibility == View.VISIBLE)
         assertTrue(primaryBtn.text == "Action1")
+        assertTrue(primaryBtn.elevation == 0f)
+        assertNull(primaryBtn.stateListAnimator)
 
         // Test Scenario B: PiP Width <= 284dp (e.g., 200dp)
         // Measure and layout the view with a width of 200dp
@@ -377,13 +379,13 @@ class PhonePipMenuControllerTest : ShellTestCase() {
             (child2.layoutParams as android.widget.LinearLayout.LayoutParams).leftMargin == 0
         )
 
-        // Verify that the background is GONE (removed circle background)
+        // Verify that the circular background is VISIBLE
         val bg1 = child1.findViewById<View>(R.id.custom_close_bg)
         val bg2 = child2.findViewById<View>(R.id.custom_close_bg)
         assertNotNull(bg1)
         assertNotNull(bg2)
-        assertTrue(bg1.visibility == View.GONE)
-        assertTrue(bg2.visibility == View.GONE)
+        assertTrue(bg1.visibility == View.VISIBLE)
+        assertTrue(bg2.visibility == View.VISIBLE)
     }
 
     @Test
