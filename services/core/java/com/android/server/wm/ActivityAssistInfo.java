@@ -28,6 +28,7 @@ import android.os.IBinder;
 public class ActivityAssistInfo {
     private final IBinder mActivityToken;
     private final IBinder mAssistToken;
+    private final IBinder mShareableActivityToken;
     private final int mTaskId;
     private final ComponentName mComponentName;
     private final int mUserId;
@@ -35,6 +36,7 @@ public class ActivityAssistInfo {
     public ActivityAssistInfo(ActivityRecord activityRecord) {
         this.mActivityToken = activityRecord.token;
         this.mAssistToken = activityRecord.assistToken;
+        this.mShareableActivityToken = activityRecord.shareableActivityToken;
         this.mTaskId = activityRecord.getTask().mTaskId;
         this.mComponentName = activityRecord.mActivityComponent;
         this.mUserId = activityRecord.mUserId;
@@ -48,6 +50,11 @@ public class ActivityAssistInfo {
     @Hide
     public IBinder getAssistToken() {
         return mAssistToken;
+    }
+
+    @Hide
+    public IBinder getShareableActivityToken() {
+        return mShareableActivityToken;
     }
 
     @Hide

@@ -282,9 +282,12 @@ public final class ScreenWhisperRenderer
                 && associatedTaskId != topActivity.getTaskId()) {
             return WhisperDismissReason.TASK_CHANGE;
         }
-        if (associatedActivityId != null
-                && !topActivity.getActivityToken().equals(associatedActivityId.getToken())) {
-            return WhisperDismissReason.ACTIVITY_MOVEMENT;
+        if (associatedActivityId != null) {
+            final IBinder shareableToken = topActivity.getShareableActivityToken();
+            if (shareableToken == null
+                    || !shareableToken.equals(associatedActivityId.getToken())) {
+                return WhisperDismissReason.ACTIVITY_MOVEMENT;
+            }
         }
 
         return null;

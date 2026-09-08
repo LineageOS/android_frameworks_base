@@ -864,10 +864,10 @@ public class PersonalContextManagerService extends SystemService {
                                 ? topAssistInfo.getTaskId()
                                 : ActivityTaskManager.INVALID_TASK_ID;
                 final ActivityId topActivityId =
-                        (topAssistInfo != null && topAssistInfo.getActivityToken() != null)
+                        (topAssistInfo != null && topAssistInfo.getShareableActivityToken() != null)
                                 ? new ActivityId(
                                         topAssistInfo.getTaskId(),
-                                        topAssistInfo.getActivityToken())
+                                        topAssistInfo.getShareableActivityToken())
                                 : null;
 
                 // If this is a conversation update event containing an input box autofill ID and
@@ -972,8 +972,8 @@ public class PersonalContextManagerService extends SystemService {
         }
         for (ActivityAssistInfo info : atmInternal.getTopVisibleActivities()) {
             if (componentName.equals(info.getComponentName())
-                    && info.getActivityToken() != null) {
-                return new ActivityId(info.getTaskId(), info.getActivityToken());
+                    && info.getShareableActivityToken() != null) {
+                return new ActivityId(info.getTaskId(), info.getShareableActivityToken());
             }
         }
         return null;

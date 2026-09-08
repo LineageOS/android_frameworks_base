@@ -310,7 +310,7 @@ public class ScreenWhisperRendererTest {
                 mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(456);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -611,7 +611,7 @@ public class ScreenWhisperRendererTest {
         final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -636,7 +636,7 @@ public class ScreenWhisperRendererTest {
         final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -668,7 +668,7 @@ public class ScreenWhisperRendererTest {
                 mScreenWhisperRenderer.mintAutofillSurface(autofillId, targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -694,7 +694,7 @@ public class ScreenWhisperRendererTest {
         final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -724,7 +724,7 @@ public class ScreenWhisperRendererTest {
         final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -739,7 +739,7 @@ public class ScreenWhisperRendererTest {
 
         // Top activity changes
         final ActivityAssistInfo newTopInfo = mock(ActivityAssistInfo.class);
-        when(newTopInfo.getActivityToken()).thenReturn(new Binder());
+        when(newTopInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(newTopInfo.getTaskId()).thenReturn(200);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(newTopInfo));
@@ -761,7 +761,7 @@ public class ScreenWhisperRendererTest {
         final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface(targetTask);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -776,7 +776,7 @@ public class ScreenWhisperRendererTest {
 
         // Top activity changes within the same task (taskId = 100, different token)
         final ActivityAssistInfo newTopInfo = mock(ActivityAssistInfo.class);
-        when(newTopInfo.getActivityToken()).thenReturn(new Binder());
+        when(newTopInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(newTopInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(newTopInfo));
@@ -825,10 +825,10 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
-    public void testIsVisiblyOnTop_matchingActivityToken_returnsTrue() {
+    public void testIsVisiblyOnTop_matchingShareableActivityToken_returnsTrue() {
         final IBinder token = new Binder();
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(token);
+        when(info.getShareableActivityToken()).thenReturn(token);
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(
@@ -838,11 +838,11 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
-    public void testIsVisiblyOnTop_mismatchedActivityToken_returnsFalse() {
+    public void testIsVisiblyOnTop_mismatchedShareableActivityToken_returnsFalse() {
         final IBinder token1 = new Binder();
         final IBinder token2 = new Binder();
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(token1);
+        when(info.getShareableActivityToken()).thenReturn(token1);
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(
@@ -854,7 +854,7 @@ public class ScreenWhisperRendererTest {
     @Test
     public void testIsVisiblyOnTop_nullActivityId_matchingTaskId_returnsTrue() {
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getShareableActivityToken()).thenReturn(new Binder());
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(mScreenWhisperRenderer.isVisiblyOnTop(null, 100, List.of(info))).isTrue();
@@ -863,17 +863,17 @@ public class ScreenWhisperRendererTest {
     @Test
     public void testIsVisiblyOnTop_nullActivityId_mismatchedTaskId_returnsFalse() {
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getShareableActivityToken()).thenReturn(new Binder());
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(mScreenWhisperRenderer.isVisiblyOnTop(null, 200, List.of(info))).isFalse();
     }
 
     @Test
-    public void testShouldDismiss_matchingActivityTokenAndTaskId_returnsNull() {
+    public void testShouldDismiss_matchingShareableActivityTokenAndTaskId_returnsNull() {
         final IBinder token = new Binder();
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(token);
+        when(info.getShareableActivityToken()).thenReturn(token);
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(
@@ -885,7 +885,7 @@ public class ScreenWhisperRendererTest {
     @Test
     public void testShouldDismiss_matchingTaskId_nullActivityId_returnsNull() {
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(new Binder());
+        when(info.getShareableActivityToken()).thenReturn(new Binder());
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(mScreenWhisperRenderer.shouldDismiss(null, 100, List.of(info))).isNull();
@@ -895,7 +895,7 @@ public class ScreenWhisperRendererTest {
     public void testShouldDismiss_mismatchedTaskId_returnsTaskChange() {
         final IBinder token = new Binder();
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(token);
+        when(info.getShareableActivityToken()).thenReturn(token);
         when(info.getTaskId()).thenReturn(200);
 
         assertThat(
@@ -905,16 +905,28 @@ public class ScreenWhisperRendererTest {
     }
 
     @Test
-    public void testShouldDismiss_matchingTaskId_mismatchedActivityToken_returnsActivityMovement() {
+    public void testShouldDismiss_matchingTaskId_mismatchedShareableActivityToken_returnsActivityMovement() {
         final IBinder token1 = new Binder();
         final IBinder token2 = new Binder();
         final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
-        when(info.getActivityToken()).thenReturn(token1);
+        when(info.getShareableActivityToken()).thenReturn(token1);
         when(info.getTaskId()).thenReturn(100);
 
         assertThat(
                 mScreenWhisperRenderer.shouldDismiss(
                         new ActivityId(100, token2), 100, List.of(info)))
+                .isEqualTo(WhisperDismissReason.ACTIVITY_MOVEMENT);
+    }
+
+    @Test
+    public void testShouldDismiss_nullShareableActivityToken_returnsActivityMovement() {
+        final ActivityAssistInfo info = mock(ActivityAssistInfo.class);
+        when(info.getShareableActivityToken()).thenReturn(null);
+        when(info.getTaskId()).thenReturn(100);
+
+        assertThat(
+                mScreenWhisperRenderer.shouldDismiss(
+                        new ActivityId(100, new Binder()), 100, List.of(info)))
                 .isEqualTo(WhisperDismissReason.ACTIVITY_MOVEMENT);
     }
 
@@ -973,7 +985,7 @@ public class ScreenWhisperRendererTest {
                 new ActivityTaskInfo(new ActivityId(100, activityToken), 100);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(activityToken);
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(activityToken);
         when(mockAssistInfo.getTaskId()).thenReturn(100);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));
@@ -987,7 +999,7 @@ public class ScreenWhisperRendererTest {
                 new ActivityTaskInfo(new ActivityId(100, new Binder()), 100);
 
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAssistInfo.getTaskId()).thenReturn(200);
         when(mActivityTaskManagerInternal.getTopVisibleActivities())
                 .thenReturn(List.of(mockAssistInfo));

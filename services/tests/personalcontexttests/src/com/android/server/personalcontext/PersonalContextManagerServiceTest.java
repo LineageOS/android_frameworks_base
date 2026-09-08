@@ -1441,7 +1441,7 @@ public class PersonalContextManagerServiceTest {
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
         when(mockAssistInfo.getComponentName()).thenReturn(testComponent);
         when(mockAssistInfo.getTaskId()).thenReturn(42);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAtmInternal.getTopVisibleActivities()).thenReturn(List.of(mockAssistInfo));
         LocalServices.addService(ActivityTaskManagerInternal.class, mockAtmInternal);
 
@@ -1497,7 +1497,7 @@ public class PersonalContextManagerServiceTest {
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
         when(mockAssistInfo.getComponentName()).thenReturn(testComponent);
         when(mockAssistInfo.getTaskId()).thenReturn(42);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAtmInternal.getTopVisibleActivities()).thenReturn(List.of(mockAssistInfo));
         LocalServices.addService(ActivityTaskManagerInternal.class, mockAtmInternal);
 
@@ -1565,7 +1565,7 @@ public class PersonalContextManagerServiceTest {
         final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
         when(mockAssistInfo.getComponentName()).thenReturn(testComponent);
         when(mockAssistInfo.getTaskId()).thenReturn(42);
-        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAssistInfo.getShareableActivityToken()).thenReturn(new Binder());
         when(mockAtmInternal.getTopVisibleActivities()).thenReturn(List.of(mockAssistInfo));
         LocalServices.addService(ActivityTaskManagerInternal.class, mockAtmInternal);
 
