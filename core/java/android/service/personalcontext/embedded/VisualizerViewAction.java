@@ -98,15 +98,18 @@ public final class VisualizerViewAction implements Parcelable {
             @Nullable VisualizerViewAction onLongClickAction) {
         Objects.requireNonNull(context, "context cannot be null");
         Objects.requireNonNull(remoteViews, "remoteViews cannot be null");
+        final Intent intent = createIntent(onClickAction, onLongClickAction);
         final PendingIntent pendingIntent =
                 PendingIntent.getBroadcast(
                         context,
                         viewId,
-                        createIntent(onClickAction, onLongClickAction),
+                        intent,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         remoteViews.setOnClickPendingIntent(viewId, pendingIntent);
         // Cancel PendingIntent to release resources as we never actually send it.
         pendingIntent.cancel();
+        // Fill-in intent is used for collection items and is a no-op otherwise.
+        remoteViews.setOnClickFillInIntent(viewId, intent);
     }
 
     /**
