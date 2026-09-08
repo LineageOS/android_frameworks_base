@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.embedded;
 
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.os.ParcelUuid;
 
 /**
@@ -38,8 +39,9 @@ interface IVisualizationEventCallback {
      * Notifies system server to launch the feedback confirmation activity and send the feedback intent.
      *
      * @param clientId unique identifier of the session requesting feedback.
+     * @param feedbackRequest optional feedback request parameters.
      * @see com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer
      */
     @RequiresNoPermission
-    oneway void onFeedbackRequested(in ParcelUuid clientId);
+    oneway void onFeedbackRequested(in ParcelUuid clientId, in FeedbackRequest feedbackRequest);
 }

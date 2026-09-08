@@ -520,7 +520,7 @@ internal constructor(
             Log.d(TAG, "Feedback action clicked, notifying systemServerCallback")
             val session = activeSessions[clientId]
             try {
-                session?.eventCallback?.onFeedbackRequested(ParcelUuid(clientId))
+                session?.eventCallback?.onFeedbackRequested(ParcelUuid(clientId), feedbackRequest)
             } catch (e: Exception) {
                 Log.e(
                     TAG,

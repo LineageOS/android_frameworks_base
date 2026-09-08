@@ -617,7 +617,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
             handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
 
         assertThat(handled).isTrue()
-        verify(mockEventCallback).onFeedbackRequested(clientId)
+        verify(mockEventCallback).onFeedbackRequested(clientId, feedbackRequest)
     }
 
     @Test

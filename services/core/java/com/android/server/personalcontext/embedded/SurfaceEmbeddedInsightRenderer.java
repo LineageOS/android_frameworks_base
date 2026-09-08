@@ -20,6 +20,7 @@ import static android.service.personalcontext.embedded.InsightSurfaceSessionExce
 
 import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -151,17 +152,24 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
 
                 @RequiresNoPermission
                 @Override
-                public void onFeedbackRequested(ParcelUuid clientIdParcel) {
+                public void onFeedbackRequested(
+                        ParcelUuid clientIdParcel, FeedbackRequest feedbackRequest) {
                     if (clientIdParcel == null) {
                         Slog.w(TAG, "Received null clientId in onFeedbackRequested");
                         return;
                     }
                     mExecutorService.execute(
-                            () -> onFeedbackRequestedInternal(clientIdParcel.getUuid()));
+                            () ->
+                                    onFeedbackRequestedInternal(
+                                            clientIdParcel.getUuid(), feedbackRequest));
                 }
             };
 
-    private void onFeedbackRequestedInternal(UUID clientId) {
+    private void onFeedbackRequestedInternal(UUID clientId, FeedbackRequest feedbackRequest) {
+        if (feedbackRequest == null) {
+            logDebug("No feedbackRequest supplied");
+            return;
+        }
         final SessionRecord record = mVisualizerSessions.get(clientId);
         if (record == null || record.params() == null) {
             logDebug("Did not find visualizer session or params for feedback, id=" + clientId);
@@ -174,7 +182,9 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             return;
         }
         internalService.triggerFeedback(
-                mContext.getUserId(), record.params().getFeedbackActivity());
+                mContext.getUserId(),
+                record.params().getFeedbackActivity(),
+                feedbackRequest);
     }
 
     private final ServiceConnection mVisualizerHostConnection =
