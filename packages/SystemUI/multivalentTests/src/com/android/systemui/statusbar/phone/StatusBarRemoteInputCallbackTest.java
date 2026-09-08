@@ -16,6 +16,8 @@ package com.android.systemui.statusbar.phone;
 
 import static android.content.Intent.ACTION_DEVICE_LOCKED_CHANGED;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -26,6 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.internal.verification.VerificationModeFactory.times;
 
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -86,12 +89,14 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
     @Mock private DeviceUnlockedInteractor mDeviceUnlockedInteractor;
     @Mock private SceneInteractor mSceneInteractor;
 
+    @Mock private KeyguardManager mKeyguardManager;
     private int mCurrentUserId = 0;
     private StatusBarRemoteInputCallback mRemoteInputCallback;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        mContext.addMockSystemService(KeyguardManager.class, mKeyguardManager);
         mDependency.injectTestDependency(
                 DeviceProvisionedController.class, mDeviceProvisionedController);
         mDependency.injectTestDependency(ShadeController.class, mShadeController);
@@ -389,5 +394,24 @@ public class StatusBarRemoteInputCallbackTest extends SysuiTestCase {
         verify(enr, never()).setUserExpanded(anyBoolean());
         verify(mGroupExpansionManager, never())
                 .toggleGroupExpansion(any(NotificationEntryAdapter.class));
+    }
+
+    @Test
+    public void testStartWorkChallengeIfNecessary_keyguardReturnsNull_returnsFalse() {
+        when(mKeyguardManager.createConfirmDeviceCredentialIntent(any(), any(), anyInt()))
+                .thenReturn(null);
+
+        assertFalse(mRemoteInputCallback.startWorkChallengeIfNecessary(mCurrentUserId, null, null));
+    }
+
+    @Test
+    public void testStartWorkChallengeIfNecessary_keyguardReturnsIntent_returnsTrue() {
+        Intent intent = new Intent("confirm_credentials");
+        when(mKeyguardManager.createConfirmDeviceCredentialIntent(any(), any(), anyInt()))
+                .thenReturn(intent);
+
+        assertTrue(mRemoteInputCallback.startWorkChallengeIfNecessary(mCurrentUserId, null, null));
+        assertTrue((intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertTrue((intent.getFlags() & Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS) != 0);
     }
 }
