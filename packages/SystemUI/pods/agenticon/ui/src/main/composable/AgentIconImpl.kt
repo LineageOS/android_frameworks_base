@@ -26,8 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
@@ -94,6 +92,7 @@ constructor(
             location = location,
             iconColor = iconColor,
             insetStart = 0.dp,
+            onAgentIconWidthChangedForStatusBar = {},
             onAgentIconBoundsChangedForExternalApp = {},
             modifier = modifier,
             imageLoader = imageLoader,
@@ -126,8 +125,6 @@ private fun AgentUi(
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
-
-    val density = LocalDensity.current
     val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val transitions = remember(isRtl) { agentIconTransitions(isRtl) }
@@ -187,22 +184,9 @@ private fun AgentUi(
                 location = location,
                 iconColor = iconColor,
                 insetStart = insetStart,
+                onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
                 onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
-                modifier =
-                    Modifier.onGloballyPositioned { coordinates ->
-                        val agentIconWidthPx = coordinates.size.width
-                        // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
-                        // model, which  means there could be a 1-frame delay between the agent icon
-                        // width changing and the rest of the status bar updating appropriately.
-                        // We've accepted this delay because `StatusBarRoot` is at a very different
-                        // level of hierarchy from `AgentIcon`, and it's infeasible to write a
-                        // custom `layout` that includes both at the moment.
-                        with(density) {
-                            onAgentIconWidthChangedForStatusBar(
-                                agentIconWidthPx.toDp() - insetStart
-                            )
-                        }
-                    },
+                modifier = Modifier,
                 imageLoader = imageLoader,
                 imageLoaderCoroutineContext = imageLoaderCoroutineContext,
             )

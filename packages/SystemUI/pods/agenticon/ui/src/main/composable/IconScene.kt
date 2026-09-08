@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -95,6 +96,7 @@ fun ContentScope.IconScene(
     location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
+    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader? = null,
@@ -105,6 +107,7 @@ fun ContentScope.IconScene(
         location = location,
         iconColor = iconColor,
         insetStart = insetStart,
+        onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
         modifier = modifier.element(AgentIconStl.Elements.Icon),
         imageLoader = imageLoader,
@@ -125,11 +128,13 @@ fun AgentIconContent(
     location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
+    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
+    val density = LocalDensity.current
     val icon = viewModel.icon
     // TODO(b/514310130): Don't transition to scene when icon is null?
     if (icon != null) {
@@ -143,6 +148,20 @@ fun AgentIconContent(
         Box(
             modifier =
                 modifier
+                    .onGloballyPositioned { coordinates ->
+                        val agentIconWidthPx = coordinates.size.width
+                        // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
+                        // model, which  means there could be a 1-frame delay between the agent icon
+                        // width changing and the rest of the status bar updating appropriately.
+                        // We've accepted this delay because `StatusBarRoot` is at a very different
+                        // level of hierarchy from `AgentIcon`, and it's infeasible to write a
+                        // custom `layout` that includes both at the moment.
+                        with(density) {
+                            onAgentIconWidthChangedForStatusBar(
+                                agentIconWidthPx.toDp() - insetStart
+                            )
+                        }
+                    }
                     .thenIf(viewModel.hasClickAction) {
                         // Maximize clickability by applying the `clickable` modifier on the large
                         // bounding box, but apply the ripple indication to just the actual icon so
