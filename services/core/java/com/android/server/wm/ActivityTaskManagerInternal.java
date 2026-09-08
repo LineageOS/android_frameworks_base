@@ -540,9 +540,6 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
     /** @see IActivityManager#notifyLockedProfile(int) */
     public abstract void notifyLockedProfile(@UserIdInt int userId);
 
-    /** @see IActivityManager#startConfirmDeviceCredentialIntent(Intent, Bundle) */
-    public abstract void startConfirmDeviceCredentialIntent(Intent intent, Bundle options);
-
     /** Writes current activity states to the proto stream. */
     public abstract void writeActivitiesToProto(ProtoOutputStream proto);
 
