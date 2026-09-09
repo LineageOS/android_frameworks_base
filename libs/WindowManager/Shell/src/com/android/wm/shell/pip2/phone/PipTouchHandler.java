@@ -1195,6 +1195,11 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
             @PipTransitionState.TransitionState int newState,
             @Nullable Bundle extra) {
         switch (newState) {
+            case PipTransitionState.SWIPING_TO_PIP:
+            case PipTransitionState.ENTERING_PIP:
+                // Register early to prevent touches from leaking to the underlying app.
+                mPipInputConsumer.registerInputConsumer();
+                break;
             case PipTransitionState.ENTERED_PIP:
                 onActivityPinned();
                 updateMovementBounds();
