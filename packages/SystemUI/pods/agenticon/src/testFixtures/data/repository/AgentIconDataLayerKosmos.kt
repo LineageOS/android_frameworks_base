@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.data.repository
 import android.content.res.mainResources
 import android.content.testableContext
 import com.android.systemui.agenticon.shared.agentIconLogger
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
@@ -39,6 +40,13 @@ val Kosmos.iconSceneRepository by Kosmos.Fixture {
     IconSceneRepository(logBuffer = agentIconLogger, timeSource = timeSource)
 }
 val Kosmos.shortWhisperSceneRepository by Kosmos.Fixture { ShortWhisperSceneRepository() }
+
+var Kosmos.agentIconUiStateRepository: AgentIconUiStateRepository by Kosmos.Fixture {
+    AgentIconUiStateRepository().apply {
+        // By default in unit tests, assume TEST surface is active so whispers can display
+        registerSurface(AgentIconLocation.TEST)
+    }
+}
 
 val Kosmos.agentEgressRepository by Kosmos.Fixture { AgentEgressRepository() }
 

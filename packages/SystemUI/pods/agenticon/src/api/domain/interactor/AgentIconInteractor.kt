@@ -24,6 +24,7 @@ import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 
 /**
  * Interactor for the agent icon state in the status bar, which shows the status of agentic
@@ -80,7 +81,7 @@ interface AgentIconInteractor {
     fun resetAndTransitionToDefaultState()
 
     /** Dismisses the current whisper and transitions to the appropriate scene. */
-    fun dismissWhisper(reason: String)
+    fun dismissWhisper(reason: WhisperDismissReason)
 
     /** Generates a new instance ID, used for tracking UI events on whispers. */
     fun generateInstanceId(): InstanceId

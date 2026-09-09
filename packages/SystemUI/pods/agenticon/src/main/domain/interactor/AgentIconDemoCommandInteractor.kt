@@ -94,6 +94,7 @@ constructor(
                                 mainContent = event.mainContent,
                                 clickAction = event.clickAction,
                                 background = event.background,
+                                instanceId = interactor.generateInstanceId(),
                             )
                         val result = interactor.publishContextualEvent(contextual)
                         logger.d({ "publish contextual: $str1\nresult=$bool1" }) {

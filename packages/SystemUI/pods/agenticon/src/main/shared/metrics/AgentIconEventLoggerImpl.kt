@@ -87,4 +87,24 @@ constructor(private val uiEventLogger: UiEventLogger, @AgentIconLog logBuffer: L
             instanceId,
         )
     }
+
+    override fun logTaskWhisperDismissed(packageName: String, instanceId: InstanceId?) {
+        logger.i({ "log task event dismissed for pkg=$str1" }) { str1 = packageName }
+        uiEventLogger.logWithInstanceId(
+            AgentIconUiEvent.AGENT_TASK_EVENT_DISMISSED,
+            /* uid= */ 0,
+            packageName,
+            instanceId,
+        )
+    }
+
+    override fun logContextualWhisperDismissed(packageName: String, instanceId: InstanceId?) {
+        logger.i({ "log contextual event dismissed for pkg=$str1" }) { str1 = packageName }
+        uiEventLogger.logWithInstanceId(
+            AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_DISMISSED,
+            /* uid= */ 0,
+            packageName,
+            instanceId,
+        )
+    }
 }

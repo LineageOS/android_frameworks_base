@@ -24,6 +24,8 @@ import com.android.systemui.agenticon.domain.interactor.AgentIconApiInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconDemoCommandInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractorImpl
+import com.android.systemui.agenticon.domain.interactor.AgentIconUiStateInteractor
+import com.android.systemui.agenticon.domain.interactor.AgentIconUiStateInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.CurrentAssistantInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractorImpl
@@ -58,6 +60,11 @@ interface AgentIconModule {
     @IntoMap
     @ClassKey(AgentIconRepository::class)
     fun bindRepositoryAsCoreStartable(impl: AgentIconRepository): CoreStartable
+
+    @Binds
+    fun bindAgentIconUiStateInteractor(
+        impl: AgentIconUiStateInteractorImpl
+    ): AgentIconUiStateInteractor
 
     @Binds
     @IntoMap

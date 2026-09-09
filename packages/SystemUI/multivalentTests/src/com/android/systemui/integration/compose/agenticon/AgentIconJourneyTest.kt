@@ -28,23 +28,32 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
+import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.shared.model.Scenes
+import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.verify
@@ -60,6 +69,14 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentIconJourneyTest : AgentIconTestBase() {
+
+    @Before
+    override fun setup() {
+        super.setup()
+        // Reset the default Kosmos fixture registration so surfaces are accurately tracked by
+        // Compose
+        kosmos.agentIconUiStateInteractor.unregisterSurface(AgentIconLocation.TEST)
+    }
 
     @Test
     fun stateTransition_idleToWorking() = kosmos.runTest {
@@ -99,6 +116,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
             )
             .assertIsDisplayed()
+        checkpoint("Initial default state")
 
         // Prepare task update with event (whisper) and new state icon.
         val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
@@ -114,6 +132,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
         // Verify whisper is displayed.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        checkpoint("Whisper displayed")
 
         // Fast-forward virtual clock past the whisper duration.
         advanceTestTime(AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds)
@@ -123,6 +142,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
+        checkpoint("New state icon displayed")
     }
 
     @Test
@@ -355,6 +375,135 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun taskWhisper_onlyIconSurfaceRegistered_neverShowsWhisperAndReportsNotShown() =
+        kosmos.runTest {
+            setupAgentIconComposer(location = AgentIconLocation.SHADE)
+            composeTestRule.waitForIdle()
+
+            val customTaskEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                    contentDescription = WHISPER_DESCRIPTION,
+                )
+            val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
+
+            val deferredResult = backgroundScope.async {
+                agentIconInteractor.setAgentTask(
+                    AgentTaskUpdateModel(state = customTaskState, event = customTaskEvent)
+                )
+            }
+            runCurrentAndIdle()
+
+            // 1. Whisper is never displayed because the registered SHADE surface only supports
+            // ICON.
+            composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+
+            // 2. The state icon IS displayed.
+            composeTestRule
+                .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+                .assertIsDisplayed()
+
+            // 3. Advance past the whisper watchdog timeout.
+            advanceTestTime(AgentIconConfig.Whisper.Task.timeout + 1.milliseconds)
+
+            // 4. setAgentTask completes, reporting state changed but event was not shown.
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
+        }
+
+    @Test
+    fun taskWhisper_surfaceUnregisteredAfterOneSecond_reportsNotShown() = kosmos.runTest {
+        setupAgentIconComposer(location = AgentIconLocation.STATUS_BAR)
+        composeTestRule.waitForIdle()
+
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                contentDescription = WHISPER_DESCRIPTION,
+            )
+        val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
+
+        val deferredResult = backgroundScope.async {
+            agentIconInteractor.setAgentTask(
+                AgentTaskUpdateModel(state = customTaskState, event = customTaskEvent)
+            )
+        }
+        runCurrentAndIdle()
+
+        // 1. Whisper initially shows.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // 2. Advance time but less than minDurationToBeConsideredShown
+        advanceTestTime(AgentIconConfig.Whisper.minDurationToBeConsideredShown / 2)
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // 3. Specifically unregister STATUS_BAR (e.g. status bar hidden) and register SHADE
+        // (which only supports ICON).
+        composeTestRule.runOnUiThread {
+            agentIconViewModel.unregisterSurface(AgentIconLocation.STATUS_BAR)
+            agentIconViewModel.registerSurface(AgentIconLocation.SHADE)
+        }
+        runCurrentAndIdle()
+
+        // 4. Whisper is no longer displayed.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+
+        // 5. Advance past the whisper watchdog timeout.
+        advanceTestTime(AgentIconConfig.Whisper.Task.defaultDuration * 2 + 2.seconds)
+
+        // 6. setAgentTask completes with wasEventShown = false because display duration was
+        // only 1s (less than the 2-second minDurationToBeConsideredShown threshold), while state
+        // changed.
+        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+        assertThat(outcome.wasStateChanged).isTrue()
+        assertThat(outcome.wasEventShown).isFalse()
+    }
+
+    @Test
+    fun taskWhisper_timeout_revertsToDefaultIcon() = kosmos.runTest {
+        setupAgentIconComposer(initialScene = Scenes.Gone)
+        composeTestRule.waitForIdle()
+
+        val taskWhisperDefaultDuration = AgentIconConfig.Whisper.Task.defaultDuration
+
+        // Verify default idle icon is shown.
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+
+        // Inject task whisper without setting active state icon.
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                contentDescription = WHISPER_DESCRIPTION,
+            )
+        setAgentTask(event = customTaskEvent, async = true)
+
+        // Verify whisper is displayed.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Advance virtual clock to safety buffer before timeout and verify whisper still persists.
+        val checkpointBeforeExpiry = taskWhisperDefaultDuration - 2.seconds
+        advanceTestTime(checkpointBeforeExpiry)
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Advance virtual clock past default duration timeout threshold.
+        val checkpointAfterExpiry = taskWhisperDefaultDuration + 1.seconds
+        advanceTestTime(checkpointAfterExpiry - checkpointBeforeExpiry)
+
+        // Verify whisper is gone and default icon is restored.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
             .assertIsDisplayed()
     }
 }

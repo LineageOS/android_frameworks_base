@@ -26,11 +26,15 @@ import com.android.systemui.statusbar.policy.fake
 import com.android.systemui.sysUICutoutProvider
 import org.mockito.kotlin.mock
 
+val Kosmos.fakeStatusBarContentInsetsProvider by Kosmos.Fixture {
+    FakeStatusBarContentInsetsProvider()
+}
+
 val Kosmos.mockStatusBarContentInsetsProvider by Kosmos.Fixture {
     mock<StatusBarContentInsetsProvider>()
 }
 
-val Kosmos.statusBarContentInsetsProvider by Kosmos.Fixture {
+val Kosmos.realStatusBarContentInsetsProvider by Kosmos.Fixture {
     StatusBarContentInsetsProviderImpl(
         applicationContext,
         configurationController.fake,
@@ -39,4 +43,8 @@ val Kosmos.statusBarContentInsetsProvider by Kosmos.Fixture {
         sysUICutoutProvider,
         Display.DEFAULT_DISPLAY,
     )
+}
+
+var Kosmos.statusBarContentInsetsProvider: StatusBarContentInsetsProvider by Kosmos.Fixture {
+    realStatusBarContentInsetsProvider
 }

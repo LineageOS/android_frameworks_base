@@ -18,9 +18,9 @@ package com.android.systemui.agenticon.domain.scheduler
 
 import com.android.systemui.agenticon.domain.scheduler.model.ItemCategory
 import com.android.systemui.agenticon.domain.scheduler.model.OverflowBehavior
-import com.android.systemui.agenticon.domain.scheduler.model.QueuePolicy
 import com.android.systemui.agenticon.domain.scheduler.model.SchedulableItem
 import com.android.systemui.agenticon.domain.scheduler.model.ScheduledEntry
+import com.android.systemui.agenticon.shared.model.AvailableUi
 import java.util.EnumMap
 
 /**
@@ -70,24 +70,25 @@ class BucketQueue {
     /**
      * Returns the highest priority entry waiting across all non-empty buckets without removing it.
      *
-     * @param isSuppressed If true, skips buckets whose [QueuePolicy.allowsSuppression] is true.
+     * @param availableUi The current maximum availableUi
      */
-    fun peekHighestPriority(isSuppressed: Boolean = false): ScheduledEntry? {
+    fun peekHighestPriority(availableUi: AvailableUi = AvailableUi.SHORT_WHISPER): ScheduledEntry? {
         return buckets.entries
             .filter { (category, deque) ->
-                deque.isNotEmpty() && (!isSuppressed || !category.queuePolicy.allowsSuppression)
+                deque.isNotEmpty() && availableUi.canDisplay(category.queuePolicy.requiredUi)
             }
             .map { it.value.first() }
             .maxByOrNull { it.priority }
     }
 
     /**
-     * Polls the highest priority entry across all non-empty buckets.
+     * Polls the highest priority entry across all non-empty buckets that can be displayed with
+     * [availableUi].
      *
-     * @param isSuppressed If true, skips buckets whose [QueuePolicy.allowsSuppression] is true.
+     * @param availableUi The current maximum availableUi
      */
-    fun pollHighestPriority(isSuppressed: Boolean = false): ScheduledEntry? {
-        val highest = peekHighestPriority(isSuppressed) ?: return null
+    fun pollHighestPriority(availableUi: AvailableUi = AvailableUi.SHORT_WHISPER): ScheduledEntry? {
+        val highest = peekHighestPriority(availableUi) ?: return null
         return buckets.getValue(highest.category).removeFirst()
     }
 

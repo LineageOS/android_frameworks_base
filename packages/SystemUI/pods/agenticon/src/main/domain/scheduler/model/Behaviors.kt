@@ -54,7 +54,7 @@ enum class InterruptionBehavior {
     REQUEUE_END,
 }
 
-/** Defines how an interrupted or suppressed event is handled upon resuming. */
+/** Defines how an interrupted item is handled upon resuming. */
 sealed interface ResumptionBehavior {
     /** The item is never resumed. */
     data object Never : ResumptionBehavior

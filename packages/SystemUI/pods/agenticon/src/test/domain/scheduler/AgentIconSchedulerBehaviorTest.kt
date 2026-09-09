@@ -21,6 +21,7 @@ package com.android.systemui.agenticon.domain.scheduler
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.scheduler.model.InsertionBehavior
 import com.android.systemui.agenticon.domain.scheduler.model.InterruptionBehavior
 import com.android.systemui.agenticon.domain.scheduler.model.ItemCategory
@@ -28,6 +29,7 @@ import com.android.systemui.agenticon.domain.scheduler.model.ResumptionBehavior
 import com.android.systemui.agenticon.domain.scheduler.model.SchedulerState
 import com.android.systemui.agenticon.domain.scheduler.model.TestSchedulableItem
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
 import com.android.systemui.coroutines.assertNotCompleted
@@ -505,7 +507,8 @@ class AgentIconSchedulerBehaviorTest : SysuiTestCase() {
         // Finish interruptor
         advanceTimeBy(interruptor.duration + 1.milliseconds)
 
-        // When activating event with ResumptionBehavior.Never and totalActiveDuration > 0, it drops
+        // When activating event with ResumptionBehavior.Never and totalActiveDuration > 0, it
+        // drops
         assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
         deferred.assertCompletedWithTrue() // Shown for 3s >= 2s
     }
@@ -695,111 +698,205 @@ class AgentIconSchedulerBehaviorTest : SysuiTestCase() {
         }
 
     // =============================================================================================
-    // 4. Suppression & Preemption Edge Cases
+    // 4. Available UI Transitions & Preemption
     // =============================================================================================
 
     @Test
-    fun suppression_unsuppressionPreemptsActiveNonSuppressibleEntryWithHigherPrioritySuppressedEntry() =
+    fun availableUi_privacyChipActive_whisperWaitsAndIconRuns_preemptsWhenChipDismissed() =
         kosmos.runTest {
-            // Start with suppression enabled
+            // Start with privacy chip active -> AvailableUi demoted to ICON
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
             runCurrent()
 
-            // Non-suppressible entry (priority 10) activates immediately while suppressed
-            val nonSuppressible =
+            // State icon (priority 10, requiredUi = ICON) activates immediately
+            val stateIcon =
                 TestSchedulableItem(
-                    name = "Non-Suppressible Icon",
-                    category = ItemCategory.STATE_ICON, // allowsSuppression = false, priority 10
+                    name = "State Icon",
+                    category = ItemCategory.STATE_ICON,
                     duration = 10.seconds,
                     interruptionBehavior = InterruptionBehavior.REQUEUE_START,
                     resumptionBehavior =
                         ResumptionBehavior.Remaining(minRemainingDuration = 1.seconds),
                 )
-            val nonSuppDeferred = underTest.schedule(nonSuppressible)
-            assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(nonSuppressible))
+            val iconDeferred = underTest.schedule(stateIcon)
+            assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(stateIcon))
 
-            // High priority suppressible entry (priority 100) scheduled while suppressed -> stays
-            // in queue
-            val highPrioritySuppressed =
+            // High priority entry (priority 100, requiredUi = SHORT_WHISPER) stays in queue
+            val highPriorityWhisper =
                 TestSchedulableItem(
-                    name = "High Priority Suppressed Whisper",
-                    category = ItemCategory.TASK_WHISPER, // allowsSuppression = true, priority 100
+                    name = "High Priority Whisper",
+                    category = ItemCategory.TASK_WHISPER,
                     duration = 5.seconds,
                 )
-            val highDeferred = underTest.schedule(highPrioritySuppressed)
+            val whisperDeferred = underTest.schedule(highPriorityWhisper)
 
-            // Non-suppressible is NOT interrupted while suppression is active
-            val firstShown = nonSuppressible.duration / 5
+            // State icon is NOT interrupted while available UI is limited to ICON
+            val firstShown = stateIcon.duration / 5
             advanceTimeBy(firstShown)
-            assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(nonSuppressible))
+            assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(stateIcon))
 
-            // UNSUPPRESSION: High priority event now visible and preempts active non-suppressible
-            // entry!
+            // Capability restored: High priority whisper preempts active icon
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
             runCurrent()
 
             assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(highPrioritySuppressed))
+                .isEqualTo(SchedulerState.Active(highPriorityWhisper))
 
             // High priority event finishes
-            advanceTimeBy(highPrioritySuppressed.duration + 1.milliseconds)
-            assertThat(highDeferred.isCompleted).isTrue()
+            advanceTimeBy(highPriorityWhisper.duration + 1.milliseconds)
+            assertThat(whisperDeferred.isCompleted).isTrue()
 
-            // Non-suppressible event resumes for remaining duration
-            assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(nonSuppressible))
+            // State icon resumes for remaining duration
+            assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(stateIcon))
 
-            advanceTimeBy(nonSuppressible.duration - firstShown + 1.milliseconds)
+            advanceTimeBy(stateIcon.duration - firstShown + 1.milliseconds)
 
-            nonSuppDeferred.assertCompletedWithTrue()
+            iconDeferred.assertCompletedWithTrue()
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
         }
 
     @Test
-    fun suppression_clearDuringSuppression_drainsQueuedAndActiveEntries_staysIdleOnUnsuppress() =
+    fun availableUi_clearDuringRestrictedUi_drainsQueuedAndActiveEntries_staysIdleOnRestoration() =
         kosmos.runTest {
-            val suppressibleEvent =
+            val whisperEvent =
                 TestSchedulableItem(
-                    name = "Suppressible Event",
-                    category = ItemCategory.TASK_WHISPER, // allowsSuppression = true
+                    name = "Whisper Event",
+                    category = ItemCategory.TASK_WHISPER,
                     duration = 5.seconds,
                 )
-            val nonSuppressibleEvent =
+            val iconEvent =
                 TestSchedulableItem(
-                    name = "Non-Suppressible Event",
-                    category = ItemCategory.STATE_ICON, // allowsSuppression = false
+                    name = "State Icon Event",
+                    category = ItemCategory.STATE_ICON,
                     duration = 5.seconds,
                 )
 
-            val suppDeferred = underTest.schedule(suppressibleEvent)
-            assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(suppressibleEvent))
+            val whisperDeferred = underTest.schedule(whisperEvent)
+            assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(whisperEvent))
 
-            // Suppress -> suppressibleEvent is paused and requeued, scheduler goes Idle
+            // availableUi drops to ICON -> whisper is interrupted and requeued, scheduler goes Idle
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
             runCurrent()
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
 
-            // Schedule non-suppressible event while suppressed -> activates
-            val nonSuppDeferred = underTest.schedule(nonSuppressibleEvent)
-            assertThat(underTest.activeState.value)
-                .isEqualTo(SchedulerState.Active(nonSuppressibleEvent))
+            // Schedule state icon while availableUi is ICON -> activates
+            val iconDeferred = underTest.schedule(iconEvent)
+            assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(iconEvent))
 
-            // Clear while suppressed
+            // Clear while availableUi is restricted
             underTest.clear()
 
-            assertThat(suppDeferred.isCompleted).isTrue()
-            assertThat(nonSuppDeferred.isCompleted).isTrue()
+            assertThat(whisperDeferred.isCompleted).isTrue()
+            assertThat(iconDeferred.isCompleted).isTrue()
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
 
-            // Unsuppress later -> Should stay Idle, no phantom entries activated
+            // Restore availableUi to SHORT_WHISPER -> Should stay Idle, no phantom entries
+            // activated
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
             runCurrent()
 
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
         }
+
+    @Test
+    fun availableUi_whisperWaiting_iconAllowed_iconSchedulesWhileWhisperWaits() = kosmos.runTest {
+        // Set availableUi to ICON (e.g. only Shade is attached)
+        agentIconUiStateInteractor.unregisterSurface(AgentIconLocation.TEST)
+        agentIconUiStateInteractor.registerSurface(AgentIconLocation.SHADE)
+        runCurrent()
+
+        val whisper =
+            TestSchedulableItem(
+                name = "Waiting Whisper",
+                category = ItemCategory.TASK_WHISPER,
+                duration = 5.seconds,
+            )
+        val icon =
+            TestSchedulableItem(
+                name = "Allowed Icon",
+                category = ItemCategory.STATE_ICON,
+                duration = 2.seconds,
+            )
+
+        val whisperDeferred = underTest.schedule(whisper)
+        val iconDeferred = underTest.schedule(icon)
+
+        // availableUi is ICON, so icon activates despite lower priority
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(icon))
+
+        advanceTimeBy(icon.duration + 1.milliseconds)
+        iconDeferred.assertCompletedWithTrue()
+
+        // After icon finishes, whisper still cannot display -> idle
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+
+        // Test surface attached (availableUi = SHORT_WHISPER) -> whisper now activates
+        agentIconUiStateInteractor.registerSurface(AgentIconLocation.TEST)
+        runCurrent()
+
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(whisper))
+        advanceTimeBy(whisper.duration + 1.milliseconds)
+        whisperDeferred.assertCompletedWithTrue()
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+    }
+
+    @Test
+    fun availableUi_none_activeIconInterrupted_requeuedAndResumedWhenAvailable() = kosmos.runTest {
+        val icon =
+            TestSchedulableItem(
+                name = "Resumable Icon",
+                category = ItemCategory.STATE_ICON,
+                duration = 10.seconds,
+                interruptionBehavior = InterruptionBehavior.REQUEUE_START,
+                resumptionBehavior = ResumptionBehavior.Remaining(minRemainingDuration = 1.seconds),
+            )
+
+        val iconDeferred = underTest.schedule(icon)
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(icon))
+
+        val firstShown = 3.seconds
+        advanceTimeBy(firstShown)
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(icon))
+
+        // No UI attached (availableUi = NONE) -> active icon interrupted, scheduler goes Idle
+        agentIconUiStateInteractor.unregisterSurface(AgentIconLocation.TEST)
+        runCurrent()
+
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+        iconDeferred.assertNotCompleted()
+
+        // While availableUi is NONE, new whisper and icon scheduled -> stay in queue
+        val queuedWhisper =
+            TestSchedulableItem(
+                name = "Queued Whisper",
+                category = ItemCategory.TASK_WHISPER,
+                duration = 5.seconds,
+            )
+        val whisperDeferred = underTest.schedule(queuedWhisper)
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+
+        // Icon-only UI attached (availableUi = ICON): icon resumes, whisper still waits
+        agentIconUiStateInteractor.registerSurface(AgentIconLocation.SHADE)
+        runCurrent()
+
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(icon))
+
+        // Icon runs remaining duration
+        advanceTimeBy(icon.duration - firstShown + 1.milliseconds)
+        iconDeferred.assertCompletedWithTrue()
+
+        // After icon finishes, whisper still cannot display
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+
+        // Test surface attached (availableUi = SHORT_WHISPER): whisper runs
+        agentIconUiStateInteractor.registerSurface(AgentIconLocation.TEST)
+        runCurrent()
+
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(queuedWhisper))
+        advanceTimeBy(queuedWhisper.duration + 1.milliseconds)
+        whisperDeferred.assertCompletedWithTrue()
+        assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
+    }
 
     // =============================================================================================
     // 5. Watchdog & Completion Signals
@@ -854,7 +951,7 @@ class AgentIconSchedulerBehaviorTest : SysuiTestCase() {
 
     @Test
     fun watchdogTimeout_queuedItem_droppedWhenTimeoutExpires() = kosmos.runTest {
-        // Keep scheduler suppressed
+        // Keep availableUi limited to ICON (whisper stays queued)
         fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
         runCurrent()
 

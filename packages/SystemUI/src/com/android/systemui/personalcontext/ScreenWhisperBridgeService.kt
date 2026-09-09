@@ -42,6 +42,7 @@ import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.shared.system.ActivityManagerWrapper
 import com.android.systemui.shared.system.TaskStackChangeListener
@@ -100,7 +101,7 @@ constructor(
             ) {
                 isImeVisible = (vis and InputMethodService.IME_VISIBLE) != 0
                 if (isImeVisible && isWhisperActive) {
-                    dismissWhisperInternal("isImeVisible")
+                    dismissWhisperInternal(WhisperDismissReason.IME_VISIBLE)
                 }
             }
         }
@@ -124,11 +125,11 @@ constructor(
                 currentTaskId != ActivityTaskManager.INVALID_TASK_ID &&
                 newTaskId != currentTaskId
         ) {
-            dismissWhisperInternal("handleTaskChange")
+            dismissWhisperInternal(WhisperDismissReason.TASK_CHANGE)
         }
     }
 
-    private fun dismissWhisperInternal(reason: String) {
+    private fun dismissWhisperInternal(reason: WhisperDismissReason) {
         if (!isWhisperActive) {
             return
         }
@@ -253,7 +254,7 @@ constructor(
 
             override fun dismissWhisper() {
                 if (isWhisperActive && isAutofillWhisper) {
-                    dismissWhisperInternal("conversationExit")
+                    dismissWhisperInternal(WhisperDismissReason.CONVERSATION_EXIT)
                 }
             }
 

@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.domain.scheduler.model
 
 import com.android.systemui.agenticon.domain.scheduler.AgentIconScheduler
 import com.android.systemui.agenticon.domain.scheduler.BucketQueue
+import com.android.systemui.agenticon.shared.model.AvailableUi
 
 /**
  * Per-category customization for internal [AgentIconScheduler] / [BucketQueue] queues.
@@ -26,20 +27,22 @@ import com.android.systemui.agenticon.domain.scheduler.BucketQueue
  * the category queues themselves.
  */
 enum class ItemCategory(val queuePolicy: QueuePolicy) {
-    TASK_WHISPER(QueuePolicy(priority = 100, capacity = 1, allowsSuppression = true)),
-    CONTEXTUAL_WHISPER(QueuePolicy(priority = 50, capacity = 1, allowsSuppression = true)),
-    STATE_ICON(QueuePolicy(priority = 10, capacity = 9, allowsSuppression = false)),
+    TASK_WHISPER(QueuePolicy(priority = 100, capacity = 1, requiredUi = AvailableUi.SHORT_WHISPER)),
+    CONTEXTUAL_WHISPER(
+        QueuePolicy(priority = 50, capacity = 1, requiredUi = AvailableUi.SHORT_WHISPER)
+    ),
+    STATE_ICON(QueuePolicy(priority = 10, capacity = 9, requiredUi = AvailableUi.ICON)),
 }
 
 /**
- * Policy defining queue capacity, priority, and overflow strategy for a specific event category
- * bucket.
+ * Policy defining queue capacity, priority, overflow strategy, and minimum required UI capability
+ * for a specific event category bucket.
  */
 data class QueuePolicy(
     val priority: Int,
     val capacity: Int,
     val onOverflow: OverflowBehavior = OverflowBehavior.DROP_START,
-    val allowsSuppression: Boolean = false,
+    val requiredUi: AvailableUi,
 )
 
 /** Overflow strategy when a bucket exceeds its capacity limit. */

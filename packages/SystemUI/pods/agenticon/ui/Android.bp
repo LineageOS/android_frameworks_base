@@ -45,6 +45,7 @@ android_library {
     libs: [
         // go/keep-sorted start
         "androidx.compose.ui_ui",
+        "androidx.lifecycle_lifecycle-common",
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
@@ -125,6 +126,9 @@ android_library {
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
         "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-runtime",
+        "androidx.lifecycle_lifecycle-runtime-compose",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon.ui_main",
         "com.android.systemui.agenticon_api",

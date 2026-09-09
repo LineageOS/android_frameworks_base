@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import com.android.systemui.agenticon.domain.interactor.agentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.agentIconLogger
@@ -36,6 +37,7 @@ val Kosmos.agentIconViewModelHelper by Kosmos.Fixture {
 val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     IconSceneViewModelImpl(
         interactor = iconSceneInteractor,
+        agentIconUiStateInteractor = agentIconUiStateInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
         egressInteractor = agentEgressInteractor,
         eventLogger = agentIconEventLogger,
@@ -58,10 +60,13 @@ val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
 val Kosmos.agentIconViewModel: AgentIconViewModel by Kosmos.Fixture {
     AgentIconViewModelImpl(
         interactor = agentIconInteractor,
+        agentIconUiStateInteractor = agentIconUiStateInteractor,
         iconSceneViewModel = iconSceneViewModelImpl,
         shortWhisperSceneViewModel = shortWhisperSceneViewModelImpl,
     )
 }
+
+var Kosmos.iconSceneViewModel: IconSceneViewModel by Kosmos.Fixture { iconSceneViewModelImpl }
 
 val Kosmos.fakeAgentIconSuppressionViewModel by Kosmos.Fixture {
     FakeAgentIconSuppressionViewModel()

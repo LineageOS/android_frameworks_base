@@ -35,6 +35,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
@@ -142,7 +143,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
         fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
 
-        underTest.dismiss(reason = "test reason")
+        underTest.dismiss(reason = WhisperDismissReason.USER_SWIPE)
 
         assertThat(fakeAgentIconInteractor.stlState.currentScene)
             .isEqualTo(AgentIconStl.Scenes.Icon)

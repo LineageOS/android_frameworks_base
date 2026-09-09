@@ -39,10 +39,11 @@ import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.dagger.qualifiers.UiBackground
@@ -60,14 +61,22 @@ constructor(
     @Composable
     override fun Content(
         viewModel: AgentIconViewModel,
+        location: AgentIconLocation,
         iconColor: Color,
         insetStart: Dp,
         onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
         onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
         modifier: Modifier,
     ) {
+        RegisterSurfaceWithLifecycle(
+            key = viewModel,
+            location = location,
+            registerSurface = viewModel::registerSurface,
+            unregisterSurface = viewModel::unregisterSurface,
+        )
         AgentUi(
             viewModel = viewModel,
+            location = location,
             iconColor = iconColor,
             insetStart = insetStart,
             onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
@@ -85,6 +94,12 @@ constructor(
         iconColor: Color,
         modifier: Modifier,
     ) {
+        RegisterSurfaceWithLifecycle(
+            key = viewModel,
+            location = location,
+            registerSurface = viewModel::registerSurface,
+            unregisterSurface = viewModel::unregisterSurface,
+        )
         AgentIconContent(
             viewModel = viewModel,
             location = location,
@@ -98,19 +113,33 @@ constructor(
     }
 }
 
+@Composable
+private fun RegisterSurfaceWithLifecycle(
+    key: Any,
+    location: AgentIconLocation,
+    registerSurface: (AgentIconLocation) -> Unit,
+    unregisterSurface: (AgentIconLocation) -> Unit,
+) {
+    DisposableEffectWithLifecycle(key, location) {
+        registerSurface(location)
+        onDispose { unregisterSurface(location) }
+    }
+}
+
 /** Renders the agent UI based on the given view model state. */
 @Composable
 private fun AgentUi(
     viewModel: AgentIconViewModel,
+    location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
     onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
-    location: AgentIconLocation = AgentIconLocation.STATUS_BAR,
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
+
     val density = LocalDensity.current
     val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl

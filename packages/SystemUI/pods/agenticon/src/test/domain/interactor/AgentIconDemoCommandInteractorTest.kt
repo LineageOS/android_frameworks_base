@@ -252,5 +252,6 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Hello")
         assertThat(shortWhisperSceneRepository.isShowingTaskWhisper).isFalse()
+        assertThat(shortWhisperSceneRepository.instanceId).isNotNull()
     }
 }

@@ -30,19 +30,27 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.AvailableUi
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.iconSceneViewModel
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
@@ -68,6 +76,104 @@ class AgentIconTest : SysuiTestCase() {
         kosmos.shortWhisperSceneInteractor = kosmos.fakeShortWhisperSceneInteractor
         kosmos.iconSceneInteractor = kosmos.fakeIconSceneInteractor
         kosmos.fakeIconSceneInteractor.icon = kosmos.defaultAgentIcon
+        // Start test with clean state (no surfaces registered)
+        kosmos.agentIconUiStateInteractor.unregisterSurface(AgentIconLocation.TEST)
+    }
+
+    @Test
+    fun content_registersAndUnregistersStatusBarSurface() = kosmos.runTest {
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+
+        composeTestRule.setContent {
+            AgentIconImpl(
+                    imageLoader = imageLoader,
+                    uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                )
+                .Content(
+                    viewModel = kosmos.agentIconViewModel,
+                    location = AgentIconLocation.STATUS_BAR,
+                    iconColor = Color.Black,
+                    insetStart = 0.dp,
+                    onAgentIconWidthChangedForStatusBar = {},
+                    onAgentIconBoundsChangedForExternalApp = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(agentIconUiStateInteractor.availableUi.value)
+            .isEqualTo(AvailableUi.SHORT_WHISPER)
+    }
+
+    @Test
+    fun content_inAlwaysComposedScene_unregistersWhenLifecycleBelowStarted() = kosmos.runTest {
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+
+        val lifecycleOwner = composeTestRule.runOnUiThread {
+            object : LifecycleOwner {
+                override val lifecycle =
+                    LifecycleRegistry(this).apply { currentState = Lifecycle.State.CREATED }
+            }
+        }
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.STATUS_BAR,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // When lifecycle is CREATED, surface is NOT registered.
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+
+        // When lifecycle becomes STARTED / RESUMED, surface registers.
+        composeTestRule.runOnUiThread {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+        }
+        composeTestRule.waitForIdle()
+        assertThat(agentIconUiStateInteractor.availableUi.value)
+            .isEqualTo(AvailableUi.SHORT_WHISPER)
+
+        // When lifecycle drops back to CREATED, surface unregisters.
+        composeTestRule.runOnUiThread {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED
+        }
+        composeTestRule.waitForIdle()
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+    }
+
+    @Test
+    fun stateIconOnlyContent_registersAndUnregistersShadeSurface() = kosmos.runTest {
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(AvailableUi.NONE)
+
+        val location = AgentIconLocation.SHADE
+        composeTestRule.setContent {
+            AgentIconImpl(
+                    imageLoader = imageLoader,
+                    uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                )
+                .StateIconOnlyContent(
+                    viewModel = kosmos.iconSceneViewModel,
+                    location = location,
+                    iconColor = Color.Black,
+                    modifier = Modifier.fillMaxSize(),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(agentIconUiStateInteractor.availableUi.value).isEqualTo(location.supportedUi)
     }
 
     @Test
@@ -82,6 +188,7 @@ class AgentIconTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -121,6 +228,7 @@ class AgentIconTest : SysuiTestCase() {
                 AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -164,6 +272,7 @@ class AgentIconTest : SysuiTestCase() {
                         )
                         .Content(
                             viewModel = kosmos.agentIconViewModel,
+                            location = AgentIconLocation.TEST,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},
@@ -205,6 +314,7 @@ class AgentIconTest : SysuiTestCase() {
                     AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
                         .Content(
                             viewModel = kosmos.agentIconViewModel,
+                            location = AgentIconLocation.TEST,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},

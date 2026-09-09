@@ -26,8 +26,10 @@ class AgentIconEventLoggerWithTracking(private val delegate: AgentIconEventLogge
     var iconClicks: Int = 0
     var taskWhispersShown: Int = 0
     var taskWhispersClicked: Int = 0
+    var taskWhispersDismissed: Int = 0
     var contextualWhispersShown: Int = 0
     var contextualWhispersClicked: Int = 0
+    var contextualWhispersDismissed: Int = 0
 
     override fun logIconClick(icon: UntrustedIconModel?) {
         iconClicks++
@@ -52,5 +54,15 @@ class AgentIconEventLoggerWithTracking(private val delegate: AgentIconEventLogge
     override fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?) {
         contextualWhispersClicked++
         delegate.logContextualWhisperClicked(packageName, instanceId)
+    }
+
+    override fun logTaskWhisperDismissed(packageName: String, instanceId: InstanceId?) {
+        taskWhispersDismissed++
+        delegate.logTaskWhisperDismissed(packageName, instanceId)
+    }
+
+    override fun logContextualWhisperDismissed(packageName: String, instanceId: InstanceId?) {
+        contextualWhispersDismissed++
+        delegate.logContextualWhisperDismissed(packageName, instanceId)
     }
 }

@@ -106,7 +106,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.clock.ClockModernizationShadeHeader
 import com.android.systemui.clock.ui.composable.Clock

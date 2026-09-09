@@ -24,6 +24,7 @@ import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
+import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 
 class FakeAgentIconInteractor : AgentIconInteractor {
     override val stlState: HoistedSceneTransitionLayoutState by lazy {
@@ -49,7 +50,7 @@ class FakeAgentIconInteractor : AgentIconInteractor {
 
     override fun resetAndTransitionToDefaultState() {}
 
-    override fun dismissWhisper(reason: String) {
+    override fun dismissWhisper(reason: WhisperDismissReason) {
         stlState.snapTo(AgentIconStl.Scenes.Icon)
     }
 

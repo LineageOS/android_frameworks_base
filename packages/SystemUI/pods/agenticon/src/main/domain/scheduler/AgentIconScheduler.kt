@@ -20,11 +20,11 @@ import com.android.systemui.Dumpable
 import com.android.systemui.agenticon.domain.scheduler.model.InsertionBehavior
 import com.android.systemui.agenticon.domain.scheduler.model.InterruptionBehavior
 import com.android.systemui.agenticon.domain.scheduler.model.ItemCategory
-import com.android.systemui.agenticon.domain.scheduler.model.QueuePolicy
 import com.android.systemui.agenticon.domain.scheduler.model.SchedulableItem
 import com.android.systemui.agenticon.domain.scheduler.model.ScheduledEntry
 import com.android.systemui.agenticon.domain.scheduler.model.SchedulerState
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
+import com.android.systemui.agenticon.shared.model.AvailableUi
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import java.io.PrintWriter
@@ -37,7 +37,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,13 +68,12 @@ class AgentIconScheduler(
     private val backgroundDispatcher: CoroutineDispatcher,
 
     /**
-     * When this flow emits true, all events whose [QueuePolicy.allowsSuppression] is true will be
-     * interrupted or deferred. Events that do not allow suppression will continue to be scheduled
-     * normally. When suppression ends, previously suppressed events might be processed in order of
-     * priority again.
+     * StateFlow emitting the currently available UI space. When this flow emits, categories
+     * requiring more UI space than [AvailableUi] allows will be interrupted.
      */
-    private val isSuppressedFlow: Flow<Boolean>,
+    private val availableUi: StateFlow<AvailableUi>,
 ) : Dumpable {
+
     private val _activeState = MutableStateFlow<SchedulerState>(SchedulerState.Idle)
 
     /**
@@ -93,11 +91,10 @@ class AgentIconScheduler(
     private var activeEntry: ScheduledEntry? = null
     private var activeTimerJob: Job? = null
     private var activeStartedAt: TimeMark? = null
-    private var isSuppressed: Boolean = false
 
     fun start() {
         backgroundScope.launch(backgroundDispatcher) {
-            isSuppressedFlow.collect { suppressed -> onSuppressionChanged(suppressed) }
+            availableUi.collect { ui -> onAvailableUiChanged(ui) }
         }
     }
 
@@ -189,7 +186,7 @@ class AgentIconScheduler(
         checkAndInterruptActiveEntry()
         if (activeEntry != null) return
 
-        val nextEntry = bucketQueue.pollHighestPriority(isSuppressed)
+        val nextEntry = bucketQueue.pollHighestPriority(availableUi.value)
         if (nextEntry == null) {
             transitionToIdle()
             return
@@ -215,7 +212,7 @@ class AgentIconScheduler(
     }
 
     private fun checkAndInterruptActiveEntry() {
-        val nextHighest = bucketQueue.peekHighestPriority(isSuppressed)
+        val nextHighest = bucketQueue.peekHighestPriority(availableUi.value)
         val current = activeEntry
 
         if (
@@ -335,26 +332,26 @@ class AgentIconScheduler(
             }
     }
 
-    private fun onSuppressionChanged(suppressed: Boolean) {
-        if (isSuppressed == suppressed) return
-        isSuppressed = suppressed
+    private fun onAvailableUiChanged(newAvailableUi: AvailableUi) {
+        val current = activeEntry
+        val activeEntryCantBeDisplayedOnAvailableUi =
+            current != null && !newAvailableUi.canDisplay(current.category.queuePolicy.requiredUi)
 
-        if (suppressed) {
-            handleSuppression()
+        if (activeEntryCantBeDisplayedOnAvailableUi) {
+            handleUnavailableUi()
         } else {
             scheduleNext()
         }
     }
 
-    private fun handleSuppression() {
+    private fun handleUnavailableUi() {
         val entry = activeEntry ?: return
-        if (!entry.queuePolicy.allowsSuppression) return
 
         activeTimerJob?.cancel()
         activeTimerJob = null
         activeEntry = null
 
-        logger.d({ "[Suppressed] Active $str1 paused, displayedSoFar=${long1}ms" }) {
+        logger.d({ "[Unavailable UI] Active $str1 interrupted, displayedSoFar=${long1}ms" }) {
             str1 = entry.item.toString()
             long1 = entry.totalActiveDuration.inWholeMilliseconds
         }
@@ -394,7 +391,7 @@ class AgentIconScheduler(
     override fun dump(pw: PrintWriter, args: Array<out String>) {
         pw.println("AgentIconScheduler:")
         pw.println("  activeState: ${_activeState.value}")
-        pw.println("  isSuppressed: $isSuppressed")
+        pw.println("  availableUi: ${availableUi.value}")
         val current = activeEntry
         if (current != null) {
             pw.println(
