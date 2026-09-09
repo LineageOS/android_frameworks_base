@@ -1572,7 +1572,7 @@ public class AgentAuthServiceTest {
     }
 
     @Test
-    public void testVerifySignatures_trustedCertificateLimitExceeded_onlyFirstFiveChecked()
+    public void testVerifySignatures_trustedCertificateLimitExceeded_onlyMaxLimitChecked()
             throws Exception {
         // Local has TEST_SIGNATURE
         final PackageInfo localPackageInfo = new PackageInfo();
@@ -1599,10 +1599,14 @@ public class AgentAuthServiceTest {
                 .build();
 
         // Mock property to contain too many hashes
-        String trustedSignersValue = "HASH1,HASH2,HASH3,HASH4,HASH5," + getHash(TEST_SIGNATURE_2);
+        final StringBuilder trustedSignersValue = new StringBuilder();
+        for (int i = 1; i <= AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES; i++) {
+            trustedSignersValue.append("HASH").append(i).append(",");
+        }
+        trustedSignersValue.append(getHash(TEST_SIGNATURE_2));
         final PackageManager.Property property = createProperty(
                 AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
-                trustedSignersValue);
+                trustedSignersValue.toString());
         when(mPackageManager.getProperty(
                 eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES),
                 eq(TEST_PACKAGE)))
@@ -1614,12 +1618,78 @@ public class AgentAuthServiceTest {
         parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
-        // Should fail because only the first 5 are checked
+        // Should fail because only the first 50 are checked
         final CrossDeviceAuthenticationException exception = assertThrows(
                 CrossDeviceAuthenticationException.class,
                 () -> callback.awaitOutcome());
         assertThat(exception.getErrorCode())
                 .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testVerifySignatures_trustedCertificateMaxLimit_upToMaxChecked_success()
+            throws Exception {
+        // Local has TEST_SIGNATURE
+        final PackageInfo localPackageInfo = new PackageInfo();
+        localPackageInfo.packageName = TEST_PACKAGE;
+        localPackageInfo.signingInfo = new SigningInfo(
+                SigningDetails.SignatureSchemeVersion.JAR,
+                List.of(TEST_SIGNATURE),
+                null,
+                null);
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
+                .thenReturn(localPackageInfo);
+
+        // Remote has TEST_SIGNATURE_2 (different key)
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder()
+                .setPackageName(TEST_PACKAGE)
+                .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
+                .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
+                .setTimestamp(Instant.now(mClock))
+                .setCallingPackageInForeground(true)
+                .setDeviceWatch(true)
+                .setDeviceSecure(true)
+                .setDeviceLocked(false)
+                .build();
+
+        // Mock trusted certificate property to contain dummy hashes followed by TEST_SIGNATURE_2
+        final StringBuilder trustedSignersValue = new StringBuilder();
+        for (int i = 1; i < AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES; i++) {
+            trustedSignersValue.append("HASH").append(i).append(",");
+        }
+        trustedSignersValue.append(getHash(TEST_SIGNATURE_2));
+        final PackageManager.Property property = createProperty(
+                AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
+                trustedSignersValue.toString());
+        when(mPackageManager.getProperty(
+                eq(AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES),
+                eq(TEST_PACKAGE)))
+                .thenReturn(property);
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        TEST_PACKAGE,
+                        createSigningDetails(List.of(TEST_SIGNATURE_2)),
+                        UserHandle.of(USER_ID));
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                        .setCallingPackage(callingPackage)
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(info.getTimestamp())
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
     }
 
 

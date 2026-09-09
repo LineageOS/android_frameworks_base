@@ -241,7 +241,7 @@ agent app on the **originating** device:
 ### Trusted Certificates (Recipient)
 
 To trust requests from originators signed with different certificates, define
-the trusted SHA-256 fingerprints (up to 5) on the agent app on the **recipient**
+the trusted SHA-256 fingerprints (up to 50) on the agent app on the **recipient**
 device:
 
 ```xml

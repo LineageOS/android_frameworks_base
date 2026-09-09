@@ -827,12 +827,18 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                 return "Trusted certificates property is empty";
             }
             final String[] trustedCerts = value.split(",");
-            if (trustedCerts.length > 5) {
+            if (trustedCerts.length > AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES) {
                 Slog.w(TAG, "Too many trusted certificates specified for " + localPackageName
-                        + ". Max allowed is 5. Only the first 5 will be checked.");
+                        + ". Max allowed is "
+                        + AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES
+                        + ". Only the first "
+                        + AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES
+                        + " will be checked.");
             }
 
-            final int limit = Math.min(trustedCerts.length, 5);
+            final int limit = Math.min(
+                    trustedCerts.length,
+                    AuthenticationPolicyManager.MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES);
             for (int i = 0; i < limit; i++) {
                 String trustedCert = trustedCerts[i];
                 String cleanTrusted = trustedCert.trim().replace(":", "").toUpperCase();
