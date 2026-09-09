@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -99,6 +100,41 @@ class LimitWidthToContainerTest : SysuiTestCase() {
                 }
             }
         }
+
+        val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val widthDp = bounds.right - bounds.left
+        // 280dp (300dp - 20dp padding) --> 200dp (container bounds left) = 80.dp
+        assertThat(widthDp).isEqualTo(80.dp)
+    }
+
+    @Test
+    fun limitWidthToContainer_initialTransitionOffset_capsWidthAtContainerBounds_rtl() {
+        val outerWidth = 300.dp
+        // Choose a right value < 300 to verify that the right value isn't taken into account
+        val containerBounds = Rect(200, 0, 290, 50)
+        var transitionOffset by mutableStateOf(50.dp)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+            ) {
+                Box(Modifier.width(outerWidth)) {
+                    Box(
+                        Modifier.padding(start = 20.dp)
+                            .align(Alignment.CenterStart)
+                            .offset(x = transitionOffset)
+                            .limitWidthToContainer(containerBounds)
+                            .width(200.dp)
+                            .testTag(TEST_TAG)
+                    )
+                }
+            }
+        }
+
+        // Simulate entrance transition settling to resting position
+        composeTestRule.runOnUiThread { transitionOffset = 0.dp }
+        composeTestRule.waitForIdle()
 
         val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val widthDp = bounds.right - bounds.left

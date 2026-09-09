@@ -58,19 +58,14 @@ private class LimitWidthToContainerNode(var containerBounds: Rect) :
     Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
 
     private var initialLeftX: Float? by mutableStateOf(null)
-    private var initialRightX: Float? by mutableStateOf(null)
 
     override fun onDetach() {
         initialLeftX = null
-        initialRightX = null
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        if (initialLeftX == null && initialRightX == null) {
-            with(coordinates.positionInRoot()) {
-                initialLeftX = x
-                initialRightX = x + coordinates.size.width
-            }
+        if (initialLeftX == null) {
+            initialLeftX = coordinates.positionInRoot().x
         }
     }
 
@@ -83,6 +78,7 @@ private class LimitWidthToContainerNode(var containerBounds: Rect) :
         val updatedConstraints =
             if (!currentContainerBounds.isEmpty) {
                 val maxAvailableWidthPx =
+                    // TODO(b/556415919) make LTR and RTL logic identical
                     if (layoutDirection == LayoutDirection.Ltr) {
                         val pLeftX = initialLeftX
                         if (pLeftX != null) {
@@ -91,12 +87,7 @@ private class LimitWidthToContainerNode(var containerBounds: Rect) :
                             constraints.maxWidth
                         }
                     } else {
-                        val pRightX = initialRightX
-                        if (pRightX != null) {
-                            maxOf(0, (pRightX - currentContainerBounds.left).roundToInt())
-                        } else {
-                            constraints.maxWidth
-                        }
+                        maxOf(0, constraints.maxWidth - currentContainerBounds.left)
                     }
                 constraints.copy(maxWidth = minOf(constraints.maxWidth, maxAvailableWidthPx))
             } else {
@@ -123,7 +114,7 @@ private class LimitWidthToContainerNode(var containerBounds: Rect) :
         return if (layoutDirection == LayoutDirection.Ltr) {
             initialLeftX?.let { maxOf(0, (bounds.right - it).roundToInt()) } ?: Int.MAX_VALUE
         } else {
-            initialRightX?.let { maxOf(0, (it - bounds.left).roundToInt()) } ?: Int.MAX_VALUE
+            Int.MAX_VALUE
         }
     }
 }
