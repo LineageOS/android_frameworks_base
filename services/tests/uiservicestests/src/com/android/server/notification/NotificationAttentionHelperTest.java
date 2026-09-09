@@ -36,8 +36,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
-import static com.android.server.notification.NotificationAttentionHelper.LIGHT_REASON_COOLDOWN;
-import static com.android.server.notification.NotificationAttentionHelper.LIGHT_REASON_OK;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_COOLDOWN;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_FLAG_SILENT;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_GROUP_ALERT;
@@ -3932,23 +3930,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({android.app.Flags.FLAG_MESSAGING_LIGHTS,
-            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
-    public void testBuzzBeepBlinkLocked_messaging_favorite_noColor() {
-        setupForFancyLights();
-        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
-                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
-                "shortcut");
-        r.setContactColor(ContactsContract.COLOR_NONE);
-        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
-
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-
-        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_notFavorite() {
         setupForFancyLights();
@@ -4116,12 +4097,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
     public void testEvaluateLatePriorityLightLocked_messaging_favorite_userPresent() {
-        Settings.Secure.putInt(
-                mContext.getContentResolver(),
-                Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                1);
-
-        initAttentionHelper();
+        setupForFancyLights();
 
         mAttentionHelper.setScreenOn(true);
         mAttentionHelper.setUserPresent(true);
@@ -4441,6 +4417,184 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // Light should turn off
         verify(mPriorityNotificationLight, times(1)).turnOff();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS,
+            android.app.Flags.FLAG_MESSAGING_LIGHTS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_contactColorDisabledForCalls() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setEnableContactColorForCalls(false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS)));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS,
+            android.app.Flags.FLAG_MESSAGING_LIGHTS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_contactColorEnabledForCalls() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setEnableContactColorForCalls(true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.RED), anyInt(), anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_MESSAGING_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_messaging_favorite_contactColorDisabledForMessages() {
+        setupForFancyLights();
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
+                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        r.setEnableContactColorForMessages(false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES)));
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_MESSAGING_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_messaging_favorite_contactColorEnabledForMessages() {
+        setupForFancyLights();
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
+                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        r.setEnableContactColorForMessages(true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(eq(Color.RED),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS,
+            android.app.Flags.FLAG_MESSAGING_LIGHTS})
+    public void testBuzzBeepBlinkLocked_incomingCall_disabledForMessages_stillLightsForCalls() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setEnableContactColorForCalls(true);
+        r.setEnableContactColorForMessages(false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.RED), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_MESSAGING_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_messaging_disabledForCalls_stillLightsForMessages() {
+        setupForFancyLights();
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
+                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        r.setEnableContactColorForMessages(true);
+        r.setEnableContactColorForCalls(false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).pulse(eq(Color.RED),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS,
+            android.app.Flags.FLAG_MESSAGING_LIGHTS})
+    public void testEvaluateLatePriorityLightLocked_incomingCall_contactColorDisabledForCalls() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setEnableContactColorForCalls(false);
+
+        mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_MESSAGING_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testEvaluateLatePriorityLightLocked_messaging_contactColorDisabledForMessages() {
+        setupForFancyLights();
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, true,
+                true, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        r.setContactColor(ContactsContract.COLOR_RED);
+        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        r.setEnableContactColorForMessages(false);
+
+        mAttentionHelper.evaluateLatePriorityLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCall_legacyColorNone_whenMessagingLightsDisabled() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_NONE);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        // For the non-messaging_lights path shouldShowPriorityLight() is NOT the method to
+        // disqualify COLOR_NONE so the result of buzzBeepBlinkLocked (and the logged value) is
+        // ALERT_BLINK / LIGHT_REASON_OK even though there is no light. So here we only verify
+        // the mock non-invocation.
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     private void setupForFancyLights() {
