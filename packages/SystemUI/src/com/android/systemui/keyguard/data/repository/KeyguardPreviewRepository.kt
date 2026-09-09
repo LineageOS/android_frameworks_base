@@ -38,6 +38,7 @@ import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewC
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_HIDE_CLOCK
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_HIGHLIGHT_QUICK_AFFORDANCES
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_HOST_TOKEN
+import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_SEED_COLOR
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_VIEW_HEIGHT
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_VIEW_WIDTH
 import dagger.assisted.Assisted
@@ -79,7 +80,8 @@ constructor(
     /** [shouldHideClock] here means that we never create and bind the clock views */
     val shouldHideClock: Boolean = request.getBoolean(KEY_HIDE_CLOCK, false)
     val wallpaperColors: WallpaperColors? = request.getParcelable(KEY_COLORS)
-
+    val seedColor: Int? =
+        if (request.containsKey(KEY_SEED_COLOR)) request.getInt(KEY_SEED_COLOR) else null
     val requestedClockSize: MutableStateFlow<ClockSizeSetting?> = MutableStateFlow(null)
 
     val overrideClockSettings: ClockSettings? = run {
@@ -89,6 +91,7 @@ constructor(
         // clock seed color handled by KeyguardPreviewRenderer.updateClockAppearance
         return@run ClockSettings(
             clockId = clockId,
+            seedColor = seedColor,
             axes =
                 ClockAxisStyle {
                     request.getBundle(KEY_CLOCK_STYLE)?.let { bundle ->

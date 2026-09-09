@@ -64,6 +64,9 @@ constructor(@Assisted private val interactor: KeyguardPreviewInteractor) {
     val wallpaperColors: WallpaperColors?
         get() = interactor.wallpaperColors
 
+    val seedColor: Int?
+        get() = interactor.seedColor
+
     fun buildPreviewConfig(): ClockPreviewConfig {
         return ClockPreviewConfig(
             isFullWidthShade = interactor.isFullWidthShade,

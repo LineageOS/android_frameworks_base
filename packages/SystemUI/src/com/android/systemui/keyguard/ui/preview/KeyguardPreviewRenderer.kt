@@ -12,7 +12,6 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
- *
  */
 
 package com.android.systemui.keyguard.ui.preview
@@ -80,6 +79,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
 import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_CLOCK_ID
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_INITIALLY_SELECTED_SLOT_ID
 import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.KeyguardIndicationController
@@ -553,27 +553,35 @@ constructor(
     }
 
     private suspend fun updateClockAppearance(clock: ClockController, resources: Resources) {
-        val colors = previewViewModel.wallpaperColors
-        if (clockRegistry.seedColor == null && colors != null) {
-            // Seed color null means users do not override any color on the clock. The default
-            // color will need to use wallpaper's extracted color and consider if the
-            // wallpaper's color is dark or light.
-            @ThemeStyle.Type
-            val style = themeStyle ?: fetchThemeStyleFromSetting().also { themeStyle = it }
-            val wallpaperColorScheme = ColorScheme(colors, false, style)
-            val lightClockColor = wallpaperColorScheme.accent1.s100
-            val darkClockColor = wallpaperColorScheme.accent2.s600
-
+        val hasClockOverride = previewViewModel.request.getString(KEY_CLOCK_ID) != null
+        if (hasClockOverride || clockRegistry.seedColor == null) {
+            val seedColor = previewViewModel.seedColor
+            val colors = previewViewModel.wallpaperColors
             // Note that when [wallpaperColors] is null, isWallpaperDark is true.
             val isWallpaperDark: Boolean =
-                (colors.colorHints.and(WallpaperColors.HINT_SUPPORTS_DARK_TEXT)) == 0
-            val theme =
-                ThemeConfig(
-                    isWallpaperDark,
-                    if (isWallpaperDark) lightClockColor else darkClockColor,
-                )
-            clock.smallClock.events.onThemeChanged(theme)
-            clock.largeClock.events.onThemeChanged(theme)
+                (colors?.colorHints?.and(WallpaperColors.HINT_SUPPORTS_DARK_TEXT)) == 0
+            if (seedColor != null) {
+                val theme = ThemeConfig(isWallpaperDark, seedColor)
+                clock.smallClock.events.onThemeChanged(theme)
+                clock.largeClock.events.onThemeChanged(theme)
+            } else if (colors != null) {
+                // Seed color null means users do not override any color on the clock. The default
+                // color will need to use wallpaper's extracted color and consider if the
+                // wallpaper's color is dark or light.
+                @ThemeStyle.Type
+                val style = themeStyle ?: fetchThemeStyleFromSetting().also { themeStyle = it }
+                val wallpaperColorScheme = ColorScheme(colors, false, style)
+                val lightClockColor = wallpaperColorScheme.accent1.s100
+                val darkClockColor = wallpaperColorScheme.accent2.s600
+
+                val theme =
+                    ThemeConfig(
+                        isWallpaperDark,
+                        if (isWallpaperDark) lightClockColor else darkClockColor,
+                    )
+                clock.smallClock.events.onThemeChanged(theme)
+                clock.largeClock.events.onThemeChanged(theme)
+            }
         }
         // In clock preview, we should have a seed color for clock
         // before setting clock to clockEventController to avoid updateColor with seedColor == null

@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.app.personalcontext.destination.LegacyCatchAllDestinationSpec;
@@ -144,7 +145,8 @@ public class ServiceClientUnderstanderTest {
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
                         AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        /* allowCatchallFallback= */ false);
         mFakeExecutor.runAll();
     }
 
@@ -255,7 +257,8 @@ public class ServiceClientUnderstanderTest {
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_OEM,
                         AccessController.ACCESS_SYSTEM_PACKAGE
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        /* allowCatchallFallback= */ false);
         mFakeExecutor.runAll();
 
         when(mAccessController.isClientAllowed(
@@ -338,6 +341,156 @@ public class ServiceClientUnderstanderTest {
     }
 
     @Test
+    public void testUnderstand_agentUnderstander_filtersCatchAllDestination() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination, whisperDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(whisperDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(catchAllDestination);
+    }
+
+    @Test
+    public void
+            testUnderstand_agent_fallbackEnabled_noWhisperOrAutofill_allowsCatchAll() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+        mServiceClientUnderstander = createServiceClientUnderstander(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                /* allowCatchallFallback= */ true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(catchAllDestination);
+    }
+
+    @Test
+    public void
+            testUnderstand_agent_fallbackEnabled_withWhisper_filtersCatchAll() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+        mServiceClientUnderstander = createServiceClientUnderstander(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                /* allowCatchallFallback= */ true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination, whisperDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(whisperDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(catchAllDestination);
+    }
+
+    @Test
+    public void
+            testUnderstand_agent_fallbackEnabled_withAutofill_filtersCatchAll() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+        mServiceClientUnderstander = createServiceClientUnderstander(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                /* allowCatchallFallback= */ true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+        final ContextDestination autofillDestination =
+                new ContextDestination(RemoteAutofillDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination, autofillDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(autofillDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(catchAllDestination);
+    }
+
+    @Test
+    public void
+            testUnderstand_agent_fallbackDisabled_noWhisperOrAutofill_filtersCatchAll() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+        mServiceClientUnderstander = createServiceClientUnderstander(
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                /* allowCatchallFallback= */ false);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).doesNotContain(catchAllDestination);
+    }
+
+    private ServiceClientUnderstander createServiceClientUnderstander(
+            @PersonalContextManager.UnderstanderType int type,
+            boolean allowCatchallFallback) {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        final ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        type,
+                        AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        allowCatchallFallback);
+        mFakeExecutor.runAll();
+        return understander;
+    }
+
+    @Test
     public void testUnderstand_oemUnderstander_filtersDestinations() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = TEST_PACKAGE_NAME;
@@ -355,7 +508,8 @@ public class ServiceClientUnderstanderTest {
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_OEM,
                         AccessController.ACCESS_SYSTEM_PACKAGE
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        /* allowCatchallFallback= */ false);
         mFakeExecutor.runAll();
 
         when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
@@ -394,6 +548,46 @@ public class ServiceClientUnderstanderTest {
     }
 
     @Test
+    public void testUnderstand_oemUnderstander_allowsCatchAllDestination() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        /* allowCatchallFallback= */ false);
+        mFakeExecutor.runAll();
+
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination catchAllDestination =
+                new ContextDestination(CatchAllDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(catchAllDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations).containsExactly(catchAllDestination);
+    }
+
+    @Test
     public void testUnderstand_unknownUnderstander_filtersDestinations() {
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = TEST_PACKAGE_NAME;
@@ -411,7 +605,8 @@ public class ServiceClientUnderstanderTest {
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
                         AccessController.ACCESS_SYSTEM_PACKAGE
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        /* allowCatchallFallback= */ false);
         mFakeExecutor.runAll();
 
         when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
@@ -467,7 +662,8 @@ public class ServiceClientUnderstanderTest {
                         mHandler,
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
-                        AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE);
+                        AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE,
+                        /* allowCatchallFallback= */ false);
 
         final BundleHint hint = new BundleHint.Builder().build();
         assertThat(understander.getInterestedHintClusters(Set.of(hint))).isNull();
@@ -503,7 +699,8 @@ public class ServiceClientUnderstanderTest {
                         mHandler,
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_OEM,
-                        AccessController.ACCESS_SYSTEM_PACKAGE);
+                        AccessController.ACCESS_SYSTEM_PACKAGE,
+                        /* allowCatchallFallback= */ false);
 
         assertThat(understander.allowBackgroundActivityStarts()).isFalse();
     }
@@ -526,7 +723,8 @@ public class ServiceClientUnderstanderTest {
                         mHandler,
                         mOperatingModeProvider,
                         PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
-                        AccessController.ACCESS_SYSTEM_PACKAGE);
+                        AccessController.ACCESS_SYSTEM_PACKAGE,
+                        /* allowCatchallFallback= */ false);
 
         assertThat(understander.allowBackgroundActivityStarts()).isTrue();
     }

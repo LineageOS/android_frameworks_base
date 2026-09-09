@@ -445,6 +445,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             mVisualizerViewHost.createVisualizerSession(
                     new ParcelUuid(client.getId()),
                     new ParcelUuid(understanderComponentId),
+                    mContext.getUser(),
                     client,
                     visualizerBinder,
                     mVisualizationEventCallback);

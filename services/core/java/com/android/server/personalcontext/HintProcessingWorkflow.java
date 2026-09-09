@@ -56,7 +56,6 @@ import java.util.function.Consumer;
 @Hide
 public final class HintProcessingWorkflow {
     private static final String TAG = "HintProcessingWorkflow";
-    private static final int WORKFLOW_TIMEOUT_MS = 5_000;
     private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
 
     public interface InsightConsumer {
@@ -73,14 +72,16 @@ public final class HintProcessingWorkflow {
             Set<ContextSurface> surfaces,
             EventListener eventListener,
             ScheduledExecutorService executor,
-            InsightConsumer insightConsumer) {
+            InsightConsumer insightConsumer,
+            long workflowTimeoutMs) {
         // Build a new workflow instance.
         final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
                 provider,
                 surfaces,
                 eventListener,
                 executor,
-                insightConsumer);
+                insightConsumer,
+                workflowTimeoutMs);
 
         // Seed it with the first round of hints.
         workflow.seedHints(initialHints);
@@ -96,25 +97,27 @@ public final class HintProcessingWorkflow {
     private final EventListener mEventListener;
     private final ScheduledExecutorService mExecutor;
     private final InsightConsumer mInsightConsumer;
+    private final long mWorkflowTimeoutMs;
     private final Map<ContextDestination, ContextSurface> mSurfaces = new HashMap<>();
     private final FragileReference<HintProcessingWorkflow> mFragileSelf =
             new FragileReference<>(this);
     private final Map<ContextSurface, InsightRenderParams> mPendingInsights = new HashMap<>();
-
 
     private HintProcessingWorkflow(
             ComponentProvider provider,
             Set<ContextSurface> surfaces,
             EventListener eventListener,
             ScheduledExecutorService executor,
-            InsightConsumer insightConsumer) {
+            InsightConsumer insightConsumer,
+            long workflowTimeoutMs) {
         mProvider = provider;
         mEventListener = eventListener != null ? eventListener : new EventListener() {};
         mExecutor = executor;
         mInsightConsumer = insightConsumer;
+        mWorkflowTimeoutMs = workflowTimeoutMs;
 
         // Auto-expire the workflow after the timeout is up.
-        mExecutor.schedule(this::expire, WORKFLOW_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        mExecutor.schedule(this::expire, mWorkflowTimeoutMs, TimeUnit.MILLISECONDS);
 
         // Build a mapping of destinations to surfaces.
         for (ContextSurface surface : surfaces) {

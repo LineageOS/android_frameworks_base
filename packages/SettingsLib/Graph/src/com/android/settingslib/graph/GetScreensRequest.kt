@@ -34,6 +34,9 @@ package com.android.settingslib.graph
  * @property onlyIncludePreferences if true, only preference relationType will be returned in screenDefinition elements
  * @property pageToken token for the next page of results.
  * @property ignorePageLimit if true, the page limit will be ignored and all results will be returned in a single page.
+ * @property includePreconditionsInstanceDataForMetadata if true, precondition instances for screen definitions
+ *   and preference access preconditions will be evaluated for metadata even when [includeDynamicData] is false.
+ * @property overwritePerScreenTimeout optional timeout in milliseconds to overwrite the default per-screen timeout.
  */
 data class GetScreensRequest(
     val includeFilters: Set<GetFilter> = emptySet(),
@@ -44,5 +47,7 @@ data class GetScreensRequest(
     val includePreconditions: Boolean = true,
     val onlyIncludePreferences: Boolean = true,
     val pageToken: String? = null,
-    val ignorePageLimit: Boolean = false
+    val ignorePageLimit: Boolean = false,
+    val includePreconditionsInstanceDataForMetadata: Boolean = false,
+    val overwritePerScreenTimeout: Int? = null,
 )

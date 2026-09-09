@@ -27,6 +27,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.shared.Flags
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract
+import dagger.Lazy
 import javax.inject.Inject
 
 /** Starts listening for broadcast events related to App Launch Quick Affordances. */
@@ -35,7 +36,8 @@ class AppLaunchQuickAffordanceCoreStartable
 @Inject
 constructor(
     private val broadcastDispatcher: BroadcastDispatcher,
-    private val appLaunchQuickAffordanceInteractor: AppLaunchQuickAffordanceInteractor,
+    // TODO(b/512530757) Lazy can be removed after flag launch
+    private val appLaunchQuickAffordanceInteractor: Lazy<AppLaunchQuickAffordanceInteractor>,
 ) : CoreStartable {
 
     override fun start() {
@@ -54,7 +56,7 @@ constructor(
                                 AppLaunchQuickAffordanceConfig.DELETE_PENDING_INTENT_EXTRA_KEY
                             )
                         if (!key.isNullOrEmpty()) {
-                            appLaunchQuickAffordanceInteractor.stageShortcutDeletion(key)
+                            appLaunchQuickAffordanceInteractor.get().stageShortcutDeletion(key)
                         }
                     }
                 }

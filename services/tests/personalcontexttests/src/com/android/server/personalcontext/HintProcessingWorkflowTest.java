@@ -62,6 +62,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -76,6 +78,8 @@ public class HintProcessingWorkflowTest {
     private HintProcessingWorkflow.InsightConsumer mInsightConsumer;
     @Mock
     private ScheduledExecutorService mInlineExecutor;
+
+    private static final long WORKFLOW_TIMEOUT_MS = 10_000L;
 
     @Before
     public void setUp() {
@@ -166,7 +170,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -187,7 +191,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         // Understanders run before refiners.
@@ -209,7 +213,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
@@ -229,7 +233,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
@@ -275,7 +279,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(
                 anyLong(), any(), eq(Set.of(destination)));
@@ -307,7 +311,13 @@ public class HintProcessingWorkflowTest {
         doReturn(Set.of(refiner1, refiner2)).when(mProvider).getRefiners();
 
         HintProcessingWorkflow.start(
-                mProvider, Set.of(hint1), emptySet(), mListener, mInlineExecutor, mInsightConsumer);
+                mProvider,
+                Set.of(hint1),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer,
+                WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
@@ -335,7 +345,7 @@ public class HintProcessingWorkflowTest {
                         emptySet(),
                         mListener,
                         mInlineExecutor,
-                        mInsightConsumer);
+                        mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
@@ -365,7 +375,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(), // No surfaces provided, so mSurfaces will not contain the destination
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
@@ -389,7 +399,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any(), any());
         verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
@@ -440,7 +450,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowStarted(
                 anyLong(), any(), eq(Set.of(destination)));
@@ -501,7 +511,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mInsightConsumer)
                 .accept(
@@ -533,7 +543,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
         verify(mInsightConsumer, never()).accept(any());
@@ -582,7 +592,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Verify workflow expired and finished immediately due to agent understander response.
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -650,7 +660,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Workflow finishes immediately with agent understander's response.
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -714,7 +724,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Since the agent understander found no insights and the refiner is pending, the workflow
         // should NOT expire immediately.
@@ -771,7 +781,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Validation error is reported.
         verify(mListener).onHintProcessingWorkflowError(anyLong(), any());
@@ -844,7 +854,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Visualizer session was found (foundInsights == true), so workflow expires immediately.
         verify(mListener).onHintProcessingWorkflowFinished(anyLong());
@@ -905,7 +915,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Since the refiner is still pending, the workflow should NOT have finished yet.
         verify(mListener, never()).onHintProcessingWorkflowFinished(anyLong());
@@ -971,7 +981,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface1, surface2),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mInsightConsumer)
                 .accept(
@@ -1028,7 +1038,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mInsightConsumer)
                 .accept(
@@ -1089,7 +1099,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mInsightConsumer)
                 .accept(
@@ -1152,7 +1162,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mListener).onHintProcessingWorkflowError(anyLong(), any());
         verify(mInsightConsumer, never()).accept(any());
@@ -1202,7 +1212,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(mInsightConsumer, never()).accept(any());
         verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
@@ -1256,7 +1266,7 @@ public class HintProcessingWorkflowTest {
                 Set.of(surface),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Verify insightConsumer received results only for the first callback execution.
         verify(mInsightConsumer, times(1))
@@ -1307,7 +1317,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Verify only newHint1 was reported to listener from the first invocation.
         verify(mListener)
@@ -1357,7 +1367,7 @@ public class HintProcessingWorkflowTest {
                         Set.of(surface),
                         mListener,
                         mInlineExecutor,
-                        mInsightConsumer);
+                        mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Force workflow to expire before callback is called.
         workflow.expire();
@@ -1408,7 +1418,7 @@ public class HintProcessingWorkflowTest {
                         emptySet(),
                         mListener,
                         mInlineExecutor,
-                        mInsightConsumer);
+                        mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         // Force workflow to expire before callback is called.
         workflow.expire();
@@ -1436,7 +1446,7 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(renderer).onHints(Set.of(hint1, hint2));
         verify(mListener).onHintsSentToComponent(anyLong(), eq(Set.of(hint1, hint2)), eq(renderer));
@@ -1458,9 +1468,29 @@ public class HintProcessingWorkflowTest {
                 emptySet(),
                 mListener,
                 mInlineExecutor,
-                mInsightConsumer);
+                mInsightConsumer, WORKFLOW_TIMEOUT_MS);
 
         verify(renderer).onHints(Set.of(initialHint));
         verify(renderer).onHints(argThat(hints -> hints.contains(refinerHint)));
+    }
+
+    @Test
+    public void testWorkflowTimeout_schedulesWithConfiguredTimeout() {
+        final long customTimeout =
+                ThreadLocalRandom.current()
+                        .nextLong(
+                                PersonalContextManagerService.DEFAULT_MIN_WORKFLOW_TIMEOUT_MS + 1L,
+                                60_000L);
+        HintProcessingWorkflow.start(
+                mProvider,
+                emptySet(),
+                emptySet(),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer,
+                customTimeout);
+
+        verify(mInlineExecutor)
+                .schedule(any(Runnable.class), eq(customTimeout), eq(TimeUnit.MILLISECONDS));
     }
 }

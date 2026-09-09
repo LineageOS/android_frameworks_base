@@ -86,6 +86,7 @@ public class LegacyFlowTest {
     private static final String TEST_UNDERSTANDER_SERVICE = "TestUnderstanderService";
     private static final String TEST_REFINER_SERVICE = "TestRefinerService";
     private static final String TEST_RENDERER_SERVICE = "TestRendererService";
+    private static final long WORKFLOW_TIMEOUT_MS = 5_000L;
 
     private Context mMockContext;
     private AccessController mAccessController;
@@ -222,7 +223,8 @@ public class LegacyFlowTest {
                 mSecretKey,
                 null,
                 mWorkflowExecutor,
-                insightConsumer);
+                insightConsumer,
+                WORKFLOW_TIMEOUT_MS);
 
         // Verify the service processed the hints synchronously
         assertThat(understandLatch.getCount()).isEqualTo(0);
@@ -296,7 +298,8 @@ public class LegacyFlowTest {
                 mSecretKey,
                 null,
                 mWorkflowExecutor,
-                insightConsumer);
+                insightConsumer,
+                WORKFLOW_TIMEOUT_MS);
 
         // Verify the service processed the hints synchronously
         assertThat(refineLatch.getCount()).isEqualTo(0);
@@ -437,7 +440,8 @@ public class LegacyFlowTest {
                                 null,
                                 mWorkflowExecutor);
                     }
-                });
+                },
+                WORKFLOW_TIMEOUT_MS);
 
         // Verify the renderer service received the insight synchronously
         assertThat(renderLatch.getCount()).isEqualTo(0);
@@ -578,7 +582,8 @@ public class LegacyFlowTest {
                                 null,
                                 mWorkflowExecutor);
                     }
-                });
+                },
+                WORKFLOW_TIMEOUT_MS);
 
         // Verify the renderer service received the insight synchronously
         assertThat(renderLatch.getCount()).isEqualTo(0);

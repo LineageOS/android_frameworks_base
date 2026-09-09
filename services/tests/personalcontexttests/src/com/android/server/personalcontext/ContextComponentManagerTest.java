@@ -45,6 +45,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.content.res.Resources;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -86,6 +87,7 @@ public class ContextComponentManagerTest {
     @Mock private UserHandle mUserHandle;
     @Mock private NotificationManager mNotificationManager;
     @Mock private UnderstanderSettings mUnderstanderSettings;
+    @Mock private Resources mResources;
 
     private OperatingModeProvider mOperatingModeProvider = new OperatingModeProvider();
 
@@ -94,6 +96,11 @@ public class ContextComponentManagerTest {
         MockitoAnnotations.initMocks(this);
         mOperatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_DEFAULT);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mContext.getResources()).thenReturn(mResources);
+        when(mResources.getBoolean(
+                com.android.internal.R.bool
+                        .config_personalContextAllowAgentCatchallFallback))
+                .thenReturn(true);
         when(mContext.getSystemService(eq(NotificationManager.class)))
                 .thenReturn(mNotificationManager);
         when(mContext.getSystemService(NotificationManager.class))

@@ -212,6 +212,7 @@ public class SurfaceEmbeddedInsightRendererTest {
                 .createVisualizerSession(
                         eq(new ParcelUuid(client.getId())),
                         any(),
+                        any(),
                         eq(client),
                         eq(mockBinder),
                         any());
@@ -232,7 +233,7 @@ public class SurfaceEmbeddedInsightRendererTest {
                 new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
 
         verify(mockHostService, never())
-                .createVisualizerSession(any(), any(), any(), any(), any());
+                .createVisualizerSession(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -308,6 +309,7 @@ public class SurfaceEmbeddedInsightRendererTest {
                 .createVisualizerSession(
                         eq(new ParcelUuid(clientId)),
                         any(),
+                        any(),
                         eq(client),
                         eq(mockBinder),
                         callbackCaptor.capture());
@@ -371,6 +373,7 @@ public class SurfaceEmbeddedInsightRendererTest {
             verify(mockHostService)
                     .createVisualizerSession(
                             eq(new ParcelUuid(clientId)),
+                            any(),
                             any(),
                             eq(client),
                             eq(mockBinder),

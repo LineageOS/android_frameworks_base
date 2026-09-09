@@ -3991,6 +3991,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             mDisplayRotation.onDisplayRemoved();
             mWmService.mAccessibilityController.onDisplayRemoved(mDisplayId);
             mWmService.mFocusNotificationController.onDisplayRemoved(mDisplayId);
+            mWmService.mSystemPerformanceHinter.onDisplayRemoved(mDisplayId);
             mRootWindowContainer.mTaskSupervisor
                     .getKeyguardController().onDisplayRemoved(this);
             mWmService.mDisplayWindowSettings.onDisplayRemoved(this);

@@ -47,7 +47,13 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
 import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
+import java.util.Base64
+import java.util.Objects
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.collections.forEach
+import kotlin.text.Charsets
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -140,6 +146,8 @@ private const val SETTING_PER_SCREEN_TIMEOUT_MS =
     "com.android.settings.APP_FUNCTION_PER_SCREEN_TIMEOUT_MS"
 private const val SETTING_MAX_EXECUTION_TIME_MS =
     "com.android.settings.APP_FUNCTION_MAX_EXECUTION_TIME_MS"
+private const val DEFAULT_LOG_APPFUNCTION_TIME = 0
+private const val SETTING_LOG_APPFUNCTION_TIME = "com.android.settings.APP_FUNCTION_LOG_TIME"
 
 /**
  * Local implementation of [CatalystV2Provider] that handles preference requests locally within the
@@ -530,14 +538,10 @@ constructor(
                 DEFAULT_MAX_PARALLELISM
             }
         val perScreenTimeout =
-            try {
-                Settings.Global.getLong(
-                    context.contentResolver,
-                    SETTING_PER_SCREEN_TIMEOUT_MS,
-                    DEFAULT_PER_SCREEN_TIMEOUT_MS,
-                ).milliseconds
-            } catch (e: Throwable) {
-                DEFAULT_PER_SCREEN_TIMEOUT_MS.milliseconds
+            if (state.request.overwritePerScreenTimeout != null) {
+                state.request.overwritePerScreenTimeout.milliseconds
+            } else {
+                getDefaultPerScreenTimeout()
             }
         val maxExecutionTime =
             try {
@@ -549,10 +553,22 @@ constructor(
             } catch (e: Throwable) {
                 DEFAULT_MAX_EXECUTION_TIME_MS.milliseconds
             }
+        val logAppFunctionTime =
+            try {
+                Settings.Global.getInt(
+                    context.contentResolver,
+                    SETTING_LOG_APPFUNCTION_TIME,
+                    DEFAULT_LOG_APPFUNCTION_TIME,
+                ) == 1
+            } catch (e: Throwable) {
+                DEFAULT_LOG_APPFUNCTION_TIME == 1
+            }
         val remainingKeys = keysToProcess.subList(startIndex, keysToProcess.size)
         val semaphore = Semaphore(maxParallelism)
         var deferredList = emptyList<Pair<String, Deferred<ScreenProcessedResult?>>>()
+        val timeLogs = ConcurrentHashMap<String, Long>()
 
+        val startTimeAll = SystemClock.elapsedRealtime()
         val timedOut =
             withTimeoutOrNull(maxExecutionTime) {
                 supervisorScope {
@@ -560,62 +576,84 @@ constructor(
                         remainingKeys.map { screenKey ->
                             screenKey to
                                 async {
-                                    semaphore.withPermit {
-                                        val tempScreens =
-                                            mutableSetOf<ScreenDefinitionResponse>()
-                                        val tempPreferences = mutableSetOf<PreferenceState>()
-                                        val tempTypeSpecs = mutableSetOf<TypeSpecState>()
-                                        val tempPreconditions =
-                                            mutableMapOf<String, PreconditionState>()
+                                    var executionTime = -1L
+                                    try {
+                                        semaphore.withPermit {
+                                            val startTime = SystemClock.elapsedRealtime()
+                                            try {
+                                                val tempScreens =
+                                                    mutableSetOf<ScreenDefinitionResponse>()
+                                                val tempPreferences =
+                                                    mutableSetOf<PreferenceState>()
+                                                val tempTypeSpecs =
+                                                    mutableSetOf<TypeSpecState>()
+                                                val tempPreconditions =
+                                                    mutableMapOf<String, PreconditionState>()
 
-                                        val result =
-                                            timeoutRunner.runWithTimeout(perScreenTimeout) {
-                                                state.processScreenKey(
-                                                    screenKey,
-                                                    tempScreens,
-                                                    tempPreferences,
-                                                    tempTypeSpecs,
-                                                    tempPreconditions,
-                                                )
-                                            }
+                                                val result =
+                                                    timeoutRunner.runWithTimeout(perScreenTimeout) {
+                                                        state.processScreenKey(
+                                                            screenKey,
+                                                            tempScreens,
+                                                            tempPreferences,
+                                                            tempTypeSpecs,
+                                                            tempPreconditions,
+                                                        )
+                                                    }
 
-                                        when (result) {
-                                            is ScreenTimeoutResult.Success -> {
-                                                if (result.value) {
-                                                    val hasFailedPrecondition =
-                                                        tempPreconditions.values.any { pState ->
-                                                            pState.instances?.any { !it.allowed } == true
-                                                        }
-                                                    screenKeyResults[screenKey] =
-                                                        if (hasFailedPrecondition) {
-                                                            SettingsApiResult.PRECONDITION_FAILED
+                                                when (result) {
+                                                    is ScreenTimeoutResult.Success -> {
+                                                        if (result.value) {
+                                                            val hasFailedPrecondition =
+                                                                tempPreconditions.values.any { pState ->
+                                                                    pState.instances?.any { !it.allowed } == true
+                                                                }
+                                                            screenKeyResults[screenKey] =
+                                                                if (hasFailedPrecondition) {
+                                                                    SettingsApiResult.PRECONDITION_FAILED
+                                                                } else {
+                                                                    SettingsApiResult.SUCCESS
+                                                                }
+                                                            ScreenProcessedResult(
+                                                                screenKey,
+                                                                tempScreens,
+                                                                tempPreferences,
+                                                                tempTypeSpecs,
+                                                                tempPreconditions,
+                                                            )
                                                         } else {
-                                                            SettingsApiResult.SUCCESS
+                                                            screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
+                                                            null
                                                         }
-                                                    ScreenProcessedResult(
-                                                        screenKey,
-                                                        tempScreens,
-                                                        tempPreferences,
-                                                        tempTypeSpecs,
-                                                        tempPreconditions,
-                                                    )
-                                                } else {
-                                                    screenKeyResults[screenKey] = SettingsApiResult.NOT_FOUND
-                                                    null
+                                                    }
+                                                    is ScreenTimeoutResult.TimedOut -> {
+                                                        Log.e(
+                                                            TAG,
+                                                            "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
+                                                        )
+                                                        if (logAppFunctionTime) {
+                                                            timeLogs[screenKey] = -1L
+                                                        }
+                                                        screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
+                                                        null
+                                                    }
+                                                    is ScreenTimeoutResult.Failure -> {
+                                                        Log.e(TAG, "Failed to process screen $screenKey", result.cause)
+                                                        screenKeyResults[screenKey] = SettingsApiResult.FAILED
+                                                        null
+                                                    }
                                                 }
+                                            } finally {
+                                                executionTime = SystemClock.elapsedRealtime() - startTime
                                             }
-                                            is ScreenTimeoutResult.TimedOut -> {
-                                                Log.e(
-                                                    TAG,
-                                                    "Timed out processing screen: $screenKey, with timeout ${perScreenTimeout.inWholeMilliseconds}ms",
-                                                )
-                                                screenKeyResults[screenKey] = SettingsApiResult.TIMEOUT
-                                                null
-                                            }
-                                            is ScreenTimeoutResult.Failure -> {
-                                                Log.e(TAG, "Failed to process screen $screenKey", result.cause)
-                                                screenKeyResults[screenKey] = SettingsApiResult.FAILED
-                                                null
+                                        }
+                                    } finally {
+                                        if (logAppFunctionTime && !timeLogs.containsKey(screenKey)) {
+                                            if (executionTime == -1L) {
+                                                Log.e(TAG, "executionTime is -1 for screen: $screenKey")
+                                                timeLogs[screenKey] = -1L
+                                            } else {
+                                                timeLogs[screenKey] = executionTime
                                             }
                                         }
                                     }
@@ -631,6 +669,17 @@ constructor(
 
         if (timedOut) {
             Log.w(TAG, "Max execution time of $maxExecutionTime exceeded.")
+        }
+
+        if (logAppFunctionTime) {
+            val totalTime = SystemClock.elapsedRealtime() - startTimeAll
+            Log.d(TAG, "AppFunction took ${totalTime}ms")
+            timeLogs.entries
+                .sortedByDescending { if (it.value == -1L) Long.MAX_VALUE else it.value }
+                .forEach { entry ->
+                    val timeStr = if (entry.value == -1L) "timed out" else "${entry.value}ms"
+                    Log.d(TAG, "Screen ${entry.key} took $timeStr")
+                }
         }
 
         for ((screenKey, deferred) in deferredList) {
@@ -674,6 +723,17 @@ constructor(
         return ProcessResult(nextIndex, lastProcessedKey)
     }
 
+    private fun getDefaultPerScreenTimeout(): Duration =
+        try {
+            Settings.Global.getLong(
+                context.contentResolver,
+                SETTING_PER_SCREEN_TIMEOUT_MS,
+                DEFAULT_PER_SCREEN_TIMEOUT_MS,
+            ).milliseconds
+        } catch (e: Throwable) {
+            DEFAULT_PER_SCREEN_TIMEOUT_MS.milliseconds
+        }
+
     private fun exceedsBinderLimitForScreens(
         screens: Set<ScreenDefinitionResponse>,
         preferences: Set<PreferenceState>,
@@ -688,7 +748,7 @@ constructor(
         request: GetScreensRequest,
         pageTypeSpecs: Set<TypeSpecState>,
     ): Set<TypeSpecState> {
-        return if (request.includeDynamicData) {
+        return if (request.includeDynamicData || request.includePreconditionsInstanceDataForMetadata) {
             pageTypeSpecs
         } else {
             pageTypeSpecs.map { it.copy(instances = emptySet()) }.toSet()
@@ -1989,9 +2049,9 @@ constructor(
         val callingUid: Int,
     ) {
         val screenCache =
-            java.util.concurrent.ConcurrentHashMap<
+            ConcurrentHashMap<
                 Pair<String, ValidatedKeyParameters>,
-                java.util.Optional<PreferenceScreenMetadata>,
+                Optional<PreferenceScreenMetadata>,
             >()
         val screenCacheMutex = Mutex()
 
@@ -2054,15 +2114,17 @@ constructor(
             targetTypeSpecs: MutableSet<TypeSpecState>,
             targetPreconditions: MutableMap<String, PreconditionState>,
         ): Boolean {
-
-            Log.d(TAG, "processing screen $screenKey")
-
             val matchingKeyFilters = includeKeyFilters.filter { it.key == screenKey }
             if (
                 matchingKeyFilters.isEmpty() &&
                     includeKeyFilters.isNotEmpty() &&
                     includeTagFilters.isEmpty()
             ) {
+                return false
+            }
+
+            val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+            if (matchingKeyExcludes.any { it.parametersMaps.isEmpty() }) {
                 return false
             }
 
@@ -2083,7 +2145,6 @@ constructor(
                 return false
             }
 
-            val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
             val matchingTagExcludes = excludeTagFilters.filter { tags.contains(it.tag) }
             val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
 
@@ -2093,7 +2154,7 @@ constructor(
 
             val preferenceRefs = mutableSetOf<PreferenceDefinitionReference>()
 
-            if (request.includePreferences || request.includePreconditions) {
+            if (request.includeDynamicData && (request.includePreferences || request.includePreconditions)) {
                 var preferenceRefsAdded = false
                 for (params in paramsToEvaluate) {
                     if (isParamExcludedForScreen(screenKey, tags, params)) {
@@ -2126,6 +2187,9 @@ constructor(
                     }
                 }
             } else {
+                if (isParamExcludedForScreen(screenKey, tags, firstParams)) {
+                    return false
+                }
                 val screenPrefRefs =
                     collectPreferencesForScreenInstance(
                         screenKey,
@@ -2136,6 +2200,16 @@ constructor(
                         targetPreconditions,
                     )
                 preferenceRefs.addAll(screenPrefRefs)
+
+                if (request.includePreconditions) {
+                    evaluateScreenPreconditions(
+                        screenKey,
+                        firstScreenMetadata,
+                        firstParams,
+                        targetTypeSpecs,
+                        targetPreconditions,
+                    )
+                }
             }
 
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
@@ -2145,7 +2219,7 @@ constructor(
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
-                    request.includeTypeSpecs,
+                    request.includeTypeSpecs || request.includePreconditionsInstanceDataForMetadata,
                 )
 
             val screenDefinition =
@@ -2159,6 +2233,21 @@ constructor(
             return true
         }
 
+        private suspend fun getFirstValidParameterFromSchema(
+            screenKey: String,
+            screenExcludes: List<GetFilter>,
+        ): ValidatedKeyParameters {
+            val schema =
+                PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
+                    ?: return ValidatedKeyParameters.EMPTY
+
+            return getParametersFromSchema(context, apiContext, screenKey).firstOrNull { validatedParams ->
+                !screenExcludes.any { filter ->
+                    filter.parametersMaps.any { it.toStringMap() == validatedParams.values }
+                }
+            } ?: schema.prepareEmpty()
+        }
+
         private suspend fun resolveParamsToEvaluateForScreen(
             screenKey: String
         ): List<ValidatedKeyParameters> {
@@ -2168,21 +2257,35 @@ constructor(
                 matchingKeyFilters.isEmpty() ||
                     matchingKeyFilters.any { filter -> filter.parametersMaps.isEmpty() }
 
-            val rawParams =
-                if (hasAllowAll) {
-                    resolveAllParamsForScreen(screenKey)
-                } else {
-                    resolveFilteredParams(screenKey, matchingKeyFilters)
-                }
-
             val screenExcludes = excludeKeyFilters.filter { it.key == screenKey }
-            return rawParams.filter { validatedParams ->
-                !screenExcludes.any { filter ->
-                    filter.parametersMaps.any { paramsMap ->
-                        paramsMap.toStringMap() == validatedParams.values
+
+            if (!hasAllowAll) {
+                val filtered = resolveFilteredParams(screenKey, matchingKeyFilters)
+                return filtered.filter { validatedParams ->
+                    !screenExcludes.any { filter ->
+                        filter.parametersMaps.any { paramsMap ->
+                            paramsMap.toStringMap() == validatedParams.values
+                        }
                     }
                 }
             }
+
+            if (!PreferenceScreenRegistry.isParameterized(context, screenKey)) {
+                return listOf(ValidatedKeyParameters.EMPTY)
+            }
+
+            if (request.includeDynamicData) {
+                return resolveAllParamsForScreen(screenKey).filter { validatedParams ->
+                    !screenExcludes.any { filter ->
+                        filter.parametersMaps.any { paramsMap ->
+                            paramsMap.toStringMap() == validatedParams.values
+                        }
+                    }
+                }
+            }
+
+            val firstValid = getFirstValidParameterFromSchema(screenKey, screenExcludes)
+            return listOf(firstValid)
         }
 
         private fun resolveFilteredParams(
@@ -2199,7 +2302,6 @@ constructor(
                 }
                 .toSet()
         }
-
 
         private suspend fun resolveAllParamsForScreen(
             screenKey: String
@@ -2245,7 +2347,7 @@ constructor(
                         } else {
                             null
                         }
-                    screenCache[cacheKey] = java.util.Optional.ofNullable(result)
+                    screenCache[cacheKey] = Optional.ofNullable(result)
                     result
                 }
             }
@@ -2257,16 +2359,13 @@ constructor(
             validatedParams: ValidatedKeyParameters,
         ): Boolean {
             val matchingKeyExcludes = excludeKeyFilters.filter { it.key == screenKey }
+            val matchingTagExcludes = excludeTagFilters.filter { tags.contains(it.tag) }
+            val matchingExcludes = matchingKeyExcludes + matchingTagExcludes
 
-            if (matchingKeyExcludes.isEmpty()) {
-                return false
-            }
-
-            return matchingKeyExcludes.any { filter ->
-                filter.parametersMaps.isEmpty() ||
-                    filter.parametersMaps.any { paramsMap ->
-                        paramsMap.toStringMap() == validatedParams.values
-                    }
+            return matchingExcludes.any { filter ->
+                filter.parametersMaps.any { paramsMap ->
+                    paramsMap.toStringMap() == validatedParams.values
+                }
             }
         }
 
@@ -2311,7 +2410,8 @@ constructor(
                                     targetTypeSpecs,
                                     typeSpecGenerator,
                                     null,
-                                    request.includeTypeSpecs,
+                                    request.includeTypeSpecs ||
+                                        request.includePreconditionsInstanceDataForMetadata,
                                 )
                             } catch (e: Throwable) {
                                 Log.e("CatalystV2Provider", "Error converting pref $prefKey to definition", e)
@@ -2405,6 +2505,7 @@ constructor(
                     screenKey,
                     prefDef.params,
                     targetPreconditions,
+                    isAccessPrecondition = true,
                 )
                 evaluateAndAccumulatePreconditions(
                     metadata.get.preconditions,
@@ -2413,6 +2514,7 @@ constructor(
                     screenKey,
                     prefDef.params,
                     targetPreconditions,
+                    isAccessPrecondition = false,
                 )
                 metadata.set?.preconditions?.let {
                     evaluateAndAccumulatePreconditions(
@@ -2422,6 +2524,7 @@ constructor(
                         screenKey,
                         prefDef.params,
                         targetPreconditions,
+                        isAccessPrecondition = false,
                     )
                 }
                 val valuePreconditions = metadata.set?.valuePreconditions
@@ -2458,7 +2561,8 @@ constructor(
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
-                    request.includeTypeSpecs,
+                    request.includeTypeSpecs ||
+                        request.includePreconditionsInstanceDataForMetadata,
                 )
 
             if (screenMetadata is PreferencesApiScreen) {
@@ -2470,6 +2574,7 @@ constructor(
                     screenKey,
                     screenParamsSchema,
                     targetPreconditions,
+                    isAccessPrecondition = true,
                 )
             }
         }
@@ -2481,13 +2586,20 @@ constructor(
             screenKey: String,
             paramsSchema: ParametersSchemaMap?,
             targetPreconditions: MutableMap<String, PreconditionState>,
+            isAccessPrecondition: Boolean = false,
         ) {
             preconditions.forEach { precondition ->
                 val id = precondition.getKey(context)
                 val def = precondition.toPrecondition(context, paramsSchema)
 
+                val shouldEvaluate =
+                    request.includePreconditions &&
+                        (request.includeDynamicData ||
+                            (request.includePreconditionsInstanceDataForMetadata &&
+                                isAccessPrecondition))
+
                 val filteredInstances =
-                    if (request.includeDynamicData && request.includePreconditions) {
+                    if (shouldEvaluate) {
                         val result = preconditionEvaluator.evaluate(precondition, opContext)
                         val evaluated =
                             PreconditionInstance(
@@ -2600,8 +2712,8 @@ constructor(
 private data class PageTokenData(val lastKey: String, val checksum: Int) {
     fun serialize(): String {
         val rawToken = "$lastKey:$checksum"
-        return java.util.Base64.getUrlEncoder()
-            .encodeToString(rawToken.toByteArray(kotlin.text.Charsets.UTF_8))
+        return Base64.getUrlEncoder()
+            .encodeToString(rawToken.toByteArray(Charsets.UTF_8))
     }
 
     companion object {
@@ -2609,8 +2721,8 @@ private data class PageTokenData(val lastKey: String, val checksum: Int) {
             return try {
                 val decoded =
                     String(
-                        java.util.Base64.getUrlDecoder().decode(token),
-                        kotlin.text.Charsets.UTF_8,
+                        Base64.getUrlDecoder().decode(token),
+                        Charsets.UTF_8,
                     )
                 val parts = decoded.split(":")
                 if (parts.size == 2) {
@@ -2629,7 +2741,7 @@ private fun calculateFiltersChecksum(
     includeFilters: Set<GetFilter>,
     excludeFilters: Set<GetFilter>,
 ): Int {
-    return java.util.Objects.hash(includeFilters, excludeFilters)
+    return Objects.hash(includeFilters, excludeFilters)
 }
 
 private fun exceedsBinderLimit(

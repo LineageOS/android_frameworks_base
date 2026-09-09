@@ -27,6 +27,7 @@ import android.os.IBinder
 import android.os.ParcelUuid
 import android.os.RemoteException
 import android.os.ResultReceiver
+import android.os.UserHandle
 import android.service.personalcontext.PersonalContextManager
 import android.service.personalcontext.embedded.IInsightSurfaceSession
 import android.service.personalcontext.embedded.IInsightVisualizer
@@ -65,14 +66,65 @@ import kotlin.math.roundToInt
  * generate [RemoteViews].
  */
 class VisualizerViewHostService
-@Inject
-constructor(
+@VisibleForTesting
+internal constructor(
     private val context: Context,
     private val personalContextManager: PersonalContextManager?,
     private val displayManager: DisplayManager,
     @Main private val mainExecutor: Executor,
     private val layoutEngine: VisualizerLayoutEngine,
+    private val injector: Injector,
 ) : Service() {
+
+    @Inject
+    constructor(
+        context: Context,
+        personalContextManager: PersonalContextManager?,
+        displayManager: DisplayManager,
+        @Main mainExecutor: Executor,
+        layoutEngine: VisualizerLayoutEngine,
+    ) : this(
+        context,
+        personalContextManager,
+        displayManager,
+        mainExecutor,
+        layoutEngine,
+        DefaultInjector(),
+    )
+
+    /** Interface to inject configuration or test dependencies. */
+    interface Injector {
+        /** Creates a [SurfaceControlViewHost] for the given window context and display. */
+        fun createSurfaceControlViewHost(context: Context, display: Display): SurfaceControlViewHost
+
+        /** Returns the [PersonalContextManager] for the specified user handle. */
+        fun getPersonalContextManager(
+            context: Context,
+            userHandle: UserHandle,
+        ): PersonalContextManager?
+    }
+
+    internal class DefaultInjector : Injector {
+        override fun createSurfaceControlViewHost(
+            context: Context,
+            display: Display,
+        ): SurfaceControlViewHost {
+            return SurfaceControlViewHost(context, display, null as IBinder?)
+        }
+
+        override fun getPersonalContextManager(
+            context: Context,
+            userHandle: UserHandle,
+        ): PersonalContextManager? {
+            return try {
+                val userContext = context.createContextAsUser(userHandle, 0)
+                userContext.getSystemService(PersonalContextManager::class.java)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed creating user context for $userHandle", e)
+                null
+            }
+        }
+    }
 
     // TODO(b/553756215): refactor this data class
     internal data class ActiveSession(
@@ -86,6 +138,7 @@ constructor(
         val understanderComponentId: UUID? = null,
         var understanderDeathRecipient: IBinder.DeathRecipient? = null,
         var clientDeathRecipient: IBinder.DeathRecipient? = null,
+        val userHandle: UserHandle,
     ) {
         val rootFrame: ViewGroup?
             get() = scvh.view as? ViewGroup
@@ -101,11 +154,6 @@ constructor(
     }
 
     @VisibleForTesting internal val activeSessions = HashMap<UUID, ActiveSession>()
-
-    @VisibleForTesting
-    internal var scvhFactory: (Context, Display) -> SurfaceControlViewHost = { context, display ->
-        SurfaceControlViewHost(context, display, null as IBinder?)
-    }
 
     override fun onBind(intent: Intent?): IBinder? {
         if (personalContextManager == null) {
@@ -132,6 +180,7 @@ constructor(
     private fun createVisualizerSessionInternal(
         clientId: UUID,
         understanderComponentId: UUID?,
+        userHandle: UserHandle,
         clientInfo: InsightSurfaceClientInfo,
         visualizerBinder: IInsightVisualizer?,
         systemServerCallback: IVisualizationEventCallback?,
@@ -150,7 +199,7 @@ constructor(
                     null,
                 )
 
-            scvh = scvhFactory(windowContext, display)
+            scvh = injector.createSurfaceControlViewHost(windowContext, display)
             val width = View.MeasureSpec.getSize(clientInfo.measureSpecWidth)
             val height = View.MeasureSpec.getSize(clientInfo.measureSpecHeight)
 
@@ -225,6 +274,7 @@ constructor(
                     understanderComponentId = understanderComponentId,
                     understanderDeathRecipient = understanderDeathRecipient,
                     clientDeathRecipient = clientDeathRecipient,
+                    userHandle = userHandle,
                 )
             scvh = null
 
@@ -325,6 +375,7 @@ constructor(
                         clientId,
                         session.clientInfo,
                         session.understanderComponentId,
+                        session.userHandle,
                         longClickAction,
                         actionType = "long click",
                     )
@@ -384,6 +435,7 @@ constructor(
         clientId: UUID,
         clientInfo: InsightSurfaceClientInfo,
         understanderComponentId: UUID?,
+        userHandle: UserHandle,
     ): RemoteViews.InteractionHandler {
         return object : RemoteViews.InteractionHandler {
             override fun onInteraction(
@@ -411,6 +463,7 @@ constructor(
                                 clientId,
                                 clientInfo,
                                 understanderComponentId,
+                                userHandle,
                                 action,
                                 actionType = "click",
                             )
@@ -431,6 +484,7 @@ constructor(
         clientId: UUID,
         clientInfo: InsightSurfaceClientInfo,
         understanderComponentId: UUID?,
+        userHandle: UserHandle,
         action: VisualizerViewAction,
         actionType: String,
     ) {
@@ -439,6 +493,7 @@ constructor(
                 reportInsightEvent(
                     this,
                     understanderComponentId,
+                    userHandle,
                     actionType,
                     InsightEvent.EVENT_USER_EGRESS_REQUESTED,
                 )
@@ -448,6 +503,7 @@ constructor(
             reportInsightEvent(
                 this,
                 understanderComponentId,
+                userHandle,
                 actionType,
                 InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
             )
@@ -484,6 +540,7 @@ constructor(
     private fun reportInsightEvent(
         insight: ContextInsight,
         understanderComponentId: UUID?,
+        userHandle: UserHandle,
         actionType: String,
         @InsightEvent.EventType eventType: Int,
     ): ContextInsight {
@@ -494,7 +551,8 @@ constructor(
                 insight
             }
         Log.d(TAG, "$actionType: $eventType event triggered, reporting directly")
-        personalContextManager?.reportInsightEvent(stampedInsight, eventType)
+        val pcm = injector.getPersonalContextManager(context, userHandle)
+        pcm?.reportInsightEvent(stampedInsight, eventType)
         return stampedInsight
     }
 
@@ -508,6 +566,7 @@ constructor(
                     clientId,
                     session.clientInfo,
                     session.understanderComponentId,
+                    session.userHandle,
                 )
             val receiver =
                 object : IRemoteViewsReceiver.Stub() {
@@ -673,17 +732,24 @@ constructor(
             override fun createVisualizerSession(
                 clientId: ParcelUuid?,
                 understanderComponentId: ParcelUuid?,
+                userHandle: UserHandle?,
                 clientInfo: InsightSurfaceClientInfo?,
                 visualizerBinder: IInsightVisualizer?,
                 systemServerCallback: IVisualizationEventCallback?,
             ) {
-                if (clientId == null || clientInfo == null) {
+                if (clientId == null || clientInfo == null || userHandle == null) {
+                    Log.w(
+                        TAG,
+                        "createVisualizerSession: missing required parameters (clientId=$clientId, " +
+                            "clientInfo=$clientInfo, userHandle=$userHandle)",
+                    )
                     return
                 }
                 mainExecutor.execute {
                     createVisualizerSessionInternal(
                         clientId.uuid,
                         understanderComponentId?.uuid,
+                        userHandle,
                         clientInfo,
                         visualizerBinder,
                         systemServerCallback,
