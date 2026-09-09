@@ -196,6 +196,8 @@ public final class NotificationAttentionHelper {
     static final int LIGHT_REASON_COOLDOWN = 205;
     static final int LIGHT_REASON_LISTENER_HINTS = 206;
     static final int LIGHT_REASON_INSISTENT_PLAYING = 207;
+    static final int LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS = 208;
+    static final int LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES = 209;
 
     @IntDef(prefix = { "LIGHT_REASON_" }, value = {
             LIGHT_REASON_OK,
@@ -219,7 +221,9 @@ public final class NotificationAttentionHelper {
             LIGHT_REASON_MESSAGING_LIGHT_DISABLED,
             LIGHT_REASON_COOLDOWN,
             LIGHT_REASON_LISTENER_HINTS,
-            LIGHT_REASON_INSISTENT_PLAYING
+            LIGHT_REASON_INSISTENT_PLAYING,
+            LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS,
+            LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface LightReason {}
@@ -1335,8 +1339,13 @@ public final class NotificationAttentionHelper {
         if (contactColor == null) {
             return mPriorityNotificationDefaultLightColor;
         }
-        if (ContactsContract.COLOR_NONE.equals(contactColor)) {
-            return null;
+        if (!messagingLights()) {
+            // Before messaging_lights added the color_flags field, COLOR_NONE was used to signal
+            // "no call light for this contact". Now we have an explicit flag so any COLOR_NONE
+            // color values are leftovers we ignore.
+            if (ContactsContract.COLOR_NONE.equals(contactColor)) {
+                return null;
+            }
         }
         return mPriorityNotificationMapContactToLightColor.getOrDefault(contactColor,
                 mPriorityNotificationDefaultLightColor);
@@ -1352,6 +1361,9 @@ public final class NotificationAttentionHelper {
                 }
             } else {
                 mPriorityNotificationLight.pulse(color, PRIORITY_LIGHT_PULSE_DURATION_MS);
+                if (DEBUG) {
+                    Slog.d(TAG, "START. startPriorityNotificationLight, pulse");
+                }
             }
         }
     }
@@ -1479,6 +1491,17 @@ public final class NotificationAttentionHelper {
                 }
             }
         }
+
+        if (messagingLights()) {
+            if (record.isRealCallIncomingNotification()
+                    && !record.getEnableContactColorForCalls()) {
+                return LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS;
+            }
+            if (record.isConversation() && !record.getEnableContactColorForMessages()) {
+                return LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES;
+            }
+        }
+
         return LIGHT_REASON_OK;
     }
 

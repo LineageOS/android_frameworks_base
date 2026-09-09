@@ -12191,12 +12191,22 @@ public class NotificationManagerService extends SystemService {
                 ZenLog.traceAlertOnUpdatedIntercept(record);
             }
 
-            if (favoritesIncomingCallLights() &&
-                    record.isRealCallIncomingNotification() &&
-                    affinityChanged &&
-                    record.isNewEnoughForAlerting(System.currentTimeMillis())) {
-                mAttentionHelper.evaluateLatePriorityLightLocked(
-                        record,
+            if (favoritesIncomingCallLights()
+                    && (android.app.Flags.messagingLights()
+                        || record.isRealCallIncomingNotification())
+                    && affinityChanged
+                    && record.isNewEnoughForAlerting(System.currentTimeMillis())) {
+                // ValidateNotificationPeople caches data per contact and clears it all on any
+                // write to CP2. Because of that, and the fact that the default (unknown) affinity
+                // is 0, it DOESN'T happen that a record can "effectively" change contact color or
+                // color usage flags in a way that is relevant for priority lights without also
+                // changing affinity in the same reconsideration...
+                // EXCEPT for this one edge case: a notification with multiple contacts can have
+                // one cached favorite and another uncached favorite with a different color. In this
+                // case the reconsideration can produce the same affinity but different flags. But
+                // given that it would mean pulsing again for the same message, we still decide to
+                // ignore that.
+                mAttentionHelper.evaluateLatePriorityLightLocked(record,
                         createAttentionSignals(record));
             }
         }

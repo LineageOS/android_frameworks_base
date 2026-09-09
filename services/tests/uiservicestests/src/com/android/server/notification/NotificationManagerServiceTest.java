@@ -21974,6 +21974,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
     public void testRankingReconsideration_notRealCallIncomingNotification() throws Exception {
         Person person = new Person.Builder().setName("caller").build();
         Notification n =
