@@ -21,6 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -1145,6 +1146,133 @@ public class ResourcesManagerTest {
             }
             ResourcesManager.setInstance(mOldResourcesManager);
         }
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRegisterResourcePaths_whenPathsAlreadyPresent_avoidsRecreation() {
+        final ArrayList<ResourcesKey> createdKeys = new ArrayList<>();
+        final ResourcesManager resourcesManager = new ResourcesManager() {
+            @Override
+            protected AssetManager createAssetManager(@NonNull ResourcesKey key) {
+                createdKeys.add(key);
+                return new AssetManager();
+            }
+
+            @Override
+            protected AssetManager createAssetManager(@NonNull final ResourcesKey key,
+                    ResourcesManager.ApkAssetsSupplier apkSupplier) {
+                return createAssetManager(key);
+            }
+
+            @Override
+            public DisplayMetrics getDisplayMetrics(int displayId, DisplayAdjustments daj) {
+                return mDisplayMetricsMap.get(displayId);
+            }
+        };
+        ResourcesManager.setInstance(resourcesManager);
+
+        try {
+            final String libPath = "/system/framework/test_lib.apk";
+            final String[] libDirs = new String[] { libPath };
+
+            // 1. Create a Resources object whose key already contains the library path
+            final Resources initialRes = resourcesManager.getResources(
+                    null, APP_ONE_RES_DIR, null, null, null, libDirs, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(initialRes);
+            final ResourcesImpl initialImpl = initialRes.getImpl();
+            assertEquals(1, createdKeys.size());
+
+            // 2. Register the shared library
+            final ApplicationInfo libInfo = new ApplicationInfo();
+            libInfo.packageName = TEST_LIB;
+            libInfo.sourceDir = libPath;
+            resourcesManager.registerResourcePaths(TEST_LIB, libInfo);
+
+            // 3. Verify the impl's hash was updated to reflect the registered library count
+            assertEquals("Hash must be updated when library path is already present",
+                    1, initialImpl.getAppliedSharedLibsHash());
+
+            // 4. Request resources again with the exact same parameters
+            final Resources subsequentRes = resourcesManager.getResources(
+                    null, APP_ONE_RES_DIR, null, null, null, libDirs, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+
+            // Must reuse the exact same ResourcesImpl without creating a new AssetManager
+            assertSame("ResourcesImpl must be reused from cache, not recreated",
+                    initialImpl, subsequentRes.getImpl());
+            assertEquals("createAssetManager must NOT have been called a second time",
+                    1, createdKeys.size());
+        } finally {
+            ResourcesManager.setInstance(mOldResourcesManager);
+        }
+    }
+
+    @Test
+    @SmallTest
+    public void testResourcesImpl_hasResourcesKeySet() {
+        final Configuration overrideConfig = new Configuration();
+        overrideConfig.orientation = Configuration.ORIENTATION_LANDSCAPE;
+
+        final Resources resources = mResourcesManager.getResources(
+                null, APP_ONE_RES_DIR, null, null, null, null, Display.DEFAULT_DISPLAY,
+                overrideConfig, CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        assertNotNull(resources);
+
+        final ResourcesImpl impl = resources.getImpl();
+        assertNotNull(impl);
+
+        final ResourcesKey key = impl.getResourcesKey();
+        assertNotNull("ResourcesImpl should have a non-null ResourcesKey", key);
+        assertEquals(APP_ONE_RES_DIR, key.mResDir);
+        assertEquals(Display.DEFAULT_DISPLAY, key.mDisplayId);
+        assertEquals(Configuration.ORIENTATION_LANDSCAPE,
+                key.mOverrideConfiguration.orientation);
+    }
+
+    @Test
+    @SmallTest
+    public void testResourcesImpl_copyConstructorPreservesResourcesKey() {
+        final Resources resources = mResourcesManager.getResources(
+                null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        final ResourcesImpl orig = resources.getImpl();
+        assertNotNull(orig.getResourcesKey());
+
+        final ResourcesImpl clone = new ResourcesImpl(orig);
+        assertEquals("Clone must retain the original ResourcesKey",
+                orig.getResourcesKey(), clone.getResourcesKey());
+    }
+
+    @Test
+    @SmallTest
+    public void testResourcesImpl_updateAppliedSharedLibsHash() {
+        final Resources resources = mResourcesManager.getResources(
+                null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        final ResourcesImpl impl = resources.getImpl();
+
+        assertEquals(0, impl.getAppliedSharedLibsHash());
+        impl.updateAppliedSharedLibsHash(3);
+        assertEquals(3, impl.getAppliedSharedLibsHash());
+    }
+
+    @Test
+    @SmallTest
+    public void testInvalidatePath_clearsResourcesKeyOnEvictedImpl() {
+        final Resources resources = mResourcesManager.getResources(
+                null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        assertNotNull(resources);
+        final ResourcesImpl impl = resources.getImpl();
+        assertNotNull("ResourcesKey should be set initially", impl.getResourcesKey());
+
+        mResourcesManager.invalidatePath(APP_ONE_RES_DIR);
+
+        assertNull("invalidatePath must clear ResourcesKey on evicted ResourcesImpl",
+                impl.getResourcesKey());
     }
 
     private static boolean containsPath(String substring, ApkAssets[] assets) {

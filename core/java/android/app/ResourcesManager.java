@@ -180,8 +180,8 @@ public class ResourcesManager {
                 return;
             }
             mSharedLibAssetsMap.put(uniqueId, sharedLibAssets);
-            appendLibAssetsLocked(sharedLibAssets);
-            Slog.v(TAG, "The following library key has been added: "
+            appendLibAssetsLocked(sharedLibAssets, mSharedLibAssetsMap.size());
+            Slog.v(TAG, "The following library key has been added: " + uniqueId + " -> "
                     + sharedLibAssets.getResourcesKey());
         }
     }
@@ -440,6 +440,7 @@ public class ResourcesManager {
                 if (key.isPathReferenced(path)) {
                     ResourcesImpl resImpl = mResourceImpls.removeAt(i).get();
                     if (resImpl != null) {
+                        resImpl.setResourcesKey(null);
                         implsToFlush.add(resImpl);
                     }
                 }
@@ -855,7 +856,6 @@ public class ResourcesManager {
 
         final DisplayMetrics displayMetrics = getDisplayMetrics(generateDisplayId(key), daj);
         final ResourcesImpl impl = new ResourcesImpl(assets, displayMetrics, config, daj, true);
-
         if (DEBUG) {
             Slog.d(TAG, "- creating impl=" + impl + " with key: " + key);
         }
@@ -927,6 +927,7 @@ public class ResourcesManager {
     @GuardedBy("mLock")
     private void addResourceImplToMapLocked(@NonNull ResourcesKey key,
             @NonNull ResourcesImpl impl) {
+        impl.setResourcesKey(key);
         if (Flags.resourcesManagerCacheLeakCleanup()) {
             mResourceImpls.put(key, new ResourcesImplWeakReference(impl, mResourcesImplQueue, key));
         } else {
@@ -938,8 +939,13 @@ public class ResourcesManager {
      * Find the ResourcesKey that this ResourcesImpl object is associated with.
      * @return the ResourcesKey or null if none was found.
      */
+    @GuardedBy("mLock")
     private @Nullable ResourcesKey findKeyForResourceImplLocked(
             @NonNull ResourcesImpl resourceImpl) {
+        final ResourcesKey key = resourceImpl.getResourcesKey();
+        if (key != null) {
+            return key;
+        }
         int refCount = mResourceImpls.size();
         for (int i = 0; i < refCount; i++) {
             WeakReference<ResourcesImpl> weakImplRef = mResourceImpls.valueAt(i);
@@ -1800,7 +1806,7 @@ public class ResourcesManager {
      * Append the newly registered shared library asset paths to all existing resources objects.
      */
     @GuardedBy("mLock")
-    private void appendLibAssetsLocked(@NonNull SharedLibraryAssets libAssets) {
+    private void appendLibAssetsLocked(@NonNull SharedLibraryAssets libAssets, int libsHash) {
         // Record the ResourcesImpl's that need updating, and what ResourcesKey they should
         // update to.
         final ArrayMap<ResourcesImpl, ResourcesKey> updatedResourceKeys = new ArrayMap<>();
@@ -1820,6 +1826,10 @@ public class ResourcesManager {
             final var newKey = createNewResourceKeyIfNeeded(key, libAssets.getResourcesKey());
             if (newKey != null) {
                 updatedResourceKeys.put(impl, newKey);
+            } else {
+                // The impl object's paths are already correct - make sure it also has
+                // the shared libs hash up to date.
+                impl.updateAppliedSharedLibsHash(libsHash);
             }
         }
         redirectAllResourcesToNewImplLocked(updatedResourceKeys);
