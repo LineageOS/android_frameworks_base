@@ -596,6 +596,7 @@ public class BaseServiceClientComponentTest {
         final TestServiceClientComponent component = createComponent();
 
         component.release();
+        mFakeExecutor.runAll();
 
         verify(mContext, never()).unbindService(any());
     }
@@ -607,8 +608,35 @@ public class BaseServiceClientComponentTest {
         connectToService(component);
 
         component.release();
+        mFakeExecutor.runAll();
 
         verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNBIND_ON_UNREGISTER)
+    public void testRelease_unbindOnUnregisterEnabled_cancelsPendingDebouncedUnbind()
+            throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        // Complete operation, scheduling debounced unbind
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Release component before debounce timeout
+        component.release();
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).unbindService(any());
+
+        // Fast forward past unbind timeout; should not unbind again
+        mTestLooper.moveTimeForward(UNBIND_TIMEOUT_MS * 2);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext, times(1)).unbindService(any());
     }
 
     @Test

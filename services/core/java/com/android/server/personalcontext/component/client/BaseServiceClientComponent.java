@@ -551,17 +551,12 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     @Override
     public void release() {
-        cancelBindingTimeout();
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, this + " service is released");
         }
 
         if (Flags.unbindOnUnregister()) {
-            if (mBindingStarted) {
-                mContext.unbindService(mServiceConnection);
-                mBindingStarted = false;
-            }
-            mClient = null;
+            forceStop();
         }
     }
 
