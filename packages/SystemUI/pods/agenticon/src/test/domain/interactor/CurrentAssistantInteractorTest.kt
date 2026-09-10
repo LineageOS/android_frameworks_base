@@ -38,6 +38,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.agentIconRepository
+import com.android.systemui.agenticon.data.repository.setAgentIconClickable
 import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.common.data.repository.fakePackageChangeRepository
@@ -100,7 +101,28 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun start_flagOn_updatesInitialState() = kosmos.runTest {
+    fun start_flagOn_updatesInitialState_notClickable() = kosmos.runTest {
+        setAgentIconClickable(false)
+        enableAgentIconSetting()
+        val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+            .thenReturn(listOf(ASSISTANT_APP_PACKAGE))
+        setUpPackageManagerForPackage(ASSISTANT_APP_PACKAGE)
+
+        underTest.start()
+
+        val defaultState = agentIconRepository.defaultState
+        assertThat(defaultState).isNotNull()
+        assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+        assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
+        assertThat(defaultState.clickAction).isNull()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagOn_updatesInitialState_clickable() = kosmos.runTest {
+        setAgentIconClickable(true)
         enableAgentIconSetting()
         val user = fakeUserRepository.getSelectedUserInfo().userHandle
 
