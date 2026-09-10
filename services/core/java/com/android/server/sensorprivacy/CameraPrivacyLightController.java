@@ -60,8 +60,8 @@ class CameraPrivacyLightController implements AppOpsManager.OnOpActiveChangedLis
     private final LightsManager mLightsManager;
     private final SensorManager mSensorManager;
 
-    private final Set<String> mActivePackages = new ArraySet<>();
-    private final Set<String> mActivePhonePackages = new ArraySet<>();
+    private final Set<Pair<String, Integer>> mActivePackages = new ArraySet<>();
+    private final Set<Pair<String, Integer>> mActivePhonePackages = new ArraySet<>();
 
     private final List<Light> mCameraLights = new ArrayList<>();
 
@@ -200,7 +200,7 @@ class CameraPrivacyLightController implements AppOpsManager.OnOpActiveChangedLis
 
     @Override
     public void onOpActiveChanged(String op, int uid, String packageName, boolean active) {
-        final Set<String> activePackages;
+        final Set<Pair<String, Integer>> activePackages;
         if (AppOpsManager.OPSTR_CAMERA.equals(op)) {
             activePackages = mActivePackages;
         } else if (AppOpsManager.OPSTR_PHONE_CALL_CAMERA.equals(op)) {
@@ -210,9 +210,9 @@ class CameraPrivacyLightController implements AppOpsManager.OnOpActiveChangedLis
         }
 
         if (active) {
-            activePackages.add(packageName);
+            activePackages.add(new Pair<>(packageName, uid));
         } else {
-            activePackages.remove(packageName);
+            activePackages.remove(new Pair<>(packageName, uid));
         }
 
         updateLightSession();
@@ -226,8 +226,21 @@ class CameraPrivacyLightController implements AppOpsManager.OnOpActiveChangedLis
 
         Set<String> exemptedPackages = PermissionManager.getIndicatorExemptedPackages(mContext);
 
-        boolean shouldSessionEnd = exemptedPackages.containsAll(mActivePackages)
-                && exemptedPackages.containsAll(mActivePhonePackages);
+        boolean shouldSessionEnd = true;
+        for (Pair<String, Integer> packageAndUid : mActivePackages) {
+            if (!exemptedPackages.contains(packageAndUid.first)) {
+                shouldSessionEnd = false;
+                break;
+            }
+        }
+        if (shouldSessionEnd) {
+            for (Pair<String, Integer> packageAndUid : mActivePhonePackages) {
+                if (!exemptedPackages.contains(packageAndUid.first)) {
+                    shouldSessionEnd = false;
+                    break;
+                }
+            }
+        }
         updateSensorListener(shouldSessionEnd);
 
         if (shouldSessionEnd) {

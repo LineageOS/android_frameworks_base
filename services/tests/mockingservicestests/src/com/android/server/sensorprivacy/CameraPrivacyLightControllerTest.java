@@ -248,6 +248,25 @@ public class CameraPrivacyLightControllerTest {
     }
 
     @Test
+    public void testWillStayOpenWhenSamePackageActiveInMultipleUids() {
+        prepareDefaultCameraPrivacyLightController();
+
+        notifyCamOpChanged(10101, "pkg1", true);
+        verify(mLightsManager, times(1)).openSession(anyInt());
+        verify(mLightsSession, times(0)).close();
+
+        notifyCamOpChanged(20101, "pkg1", true);
+        verify(mLightsManager, times(1)).openSession(anyInt());
+        verify(mLightsSession, times(0)).close();
+
+        notifyCamOpChanged(10101, "pkg1", false);
+        verify(mLightsSession, times(0)).close();
+
+        notifyCamOpChanged(20101, "pkg1", false);
+        verify(mLightsSession, times(1)).close();
+    }
+
+    @Test
     public void testWillCloseOnFinishOpForAllPackages() {
         prepareDefaultCameraPrivacyLightController();
 
