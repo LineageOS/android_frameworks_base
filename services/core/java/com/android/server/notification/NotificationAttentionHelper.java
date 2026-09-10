@@ -198,6 +198,7 @@ public final class NotificationAttentionHelper {
     static final int LIGHT_REASON_INSISTENT_PLAYING = 207;
     static final int LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS = 208;
     static final int LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES = 209;
+    static final int LIGHT_REASON_DISABLED_DND = 210;
 
     @IntDef(prefix = { "LIGHT_REASON_" }, value = {
             LIGHT_REASON_OK,
@@ -223,7 +224,8 @@ public final class NotificationAttentionHelper {
             LIGHT_REASON_LISTENER_HINTS,
             LIGHT_REASON_INSISTENT_PLAYING,
             LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS,
-            LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES
+            LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES,
+            LIGHT_REASON_DISABLED_DND
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface LightReason {}
@@ -1473,6 +1475,10 @@ public final class NotificationAttentionHelper {
             return LIGHT_REASON_CALL_LIGHT_DISABLED;
         }
         if (messagingLights()) {
+            // suppressed due to DND
+            if (record.isIntercepted()) {
+                return LIGHT_REASON_DISABLED_DND;
+            }
             if (record.isConversation() && !isFavoritesMessagingLightsEnabled(record)) {
                 return LIGHT_REASON_MESSAGING_LIGHT_DISABLED;
             }

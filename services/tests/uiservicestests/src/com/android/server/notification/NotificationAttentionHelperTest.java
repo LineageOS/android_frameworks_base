@@ -3496,6 +3496,30 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_suppressedByDnD() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setIntercepted(true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        assertThat(r.isInterruptive()).isFalse();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_DISABLED_DND)));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
     public void testBuzzBeepBlinkLocked_calls_favorite_obeysListenerHints_all() {
         setupForFancyLights();
         // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
