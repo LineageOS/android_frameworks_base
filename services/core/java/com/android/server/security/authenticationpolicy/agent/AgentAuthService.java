@@ -96,6 +96,12 @@ import java.util.function.LongSupplier;
 public class AgentAuthService implements AgentAuthServiceInternal {
     private static final String TAG = "AgentAuthService";
 
+    @VisibleForTesting static final long MAX_PARSE_CROSS_DEVICE_AUTH_RETRY_MS = 10000L;
+    @VisibleForTesting static final long PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS = 500L;
+
+    private final long mMaxParseCrossDeviceAuthRetryMs;
+    private final long mParseCrossDeviceAuthRetryIntervalMs;
+
     private final Context mContext;
     private final Clock mClock;
     private final Handler mBackgroundHandler;
@@ -120,7 +126,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     AgentAuthService(@NonNull Context context, @NonNull Clock clock) {
         this(context, /* backgroundHandler= */ null, /* handlerProvider= */ null,
-                UserManager.isHeadlessSystemUserMode(), clock);
+                clock, UserManager.isHeadlessSystemUserMode(),
+                MAX_PARSE_CROSS_DEVICE_AUTH_RETRY_MS,
+                PARSE_CROSS_DEVICE_AUTH_RETRY_INTERVAL_MS);
     }
 
     @VisibleForTesting
@@ -129,8 +137,10 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @Nullable Handler backgroundHandler,
             @Nullable Function<Integer, Handler> handlerProvider,
             @NonNull Clock clock) {
-        this(context, backgroundHandler, handlerProvider,
-                /* isHeadlessSystemUserMode= */ false, clock);
+        this(context, backgroundHandler, handlerProvider, clock,
+                /* isHeadlessSystemUserMode= */ false,
+                /* maxParseCrossDeviceAuthRetryMs= */ 0L,
+                /* parseCrossDeviceAuthRetryIntervalMs= */ 0L);
     }
 
     @VisibleForTesting
@@ -138,12 +148,16 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull Context context,
             @Nullable Handler backgroundHandler,
             @Nullable Function<Integer, Handler> handlerProvider,
+            @NonNull Clock clock,
             boolean isHeadlessSystemUserMode,
-            @NonNull Clock clock) {
+            long maxParseCrossDeviceAuthRetryMs,
+            long parseCrossDeviceAuthRetryIntervalMs) {
         mContext = context;
         mHandlerProvider = handlerProvider;
         mIsHeadlessSystemUserMode = isHeadlessSystemUserMode;
         mClock = clock;
+        mMaxParseCrossDeviceAuthRetryMs = maxParseCrossDeviceAuthRetryMs;
+        mParseCrossDeviceAuthRetryIntervalMs = parseCrossDeviceAuthRetryIntervalMs;
         mBackgroundHandler = backgroundHandler != null
                 ? backgroundHandler
                 : new Handler(BackgroundThread.getHandler().getLooper());
@@ -549,9 +563,10 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             return;
         }
 
+        final long startTimeMs = mClock.millis();
         state.postIfNeeded(s -> {
             handleParseCrossDeviceAuthenticationRequest(
-                    s, encryptedRequest, originatingPackage, extensions, callback);
+                    s, encryptedRequest, originatingPackage, extensions, callback, startTimeMs);
         });
     }
 
@@ -560,12 +575,27 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull byte[] encryptedRequest,
             @NonNull String originatingPackage,
             @NonNull CrossDeviceAuthenticationExtensions extensions,
-            @NonNull IParseCrossDeviceAuthenticationCallback callback) {
+            @NonNull IParseCrossDeviceAuthenticationCallback callback,
+            long startTimeMs) {
         try {
             final CrossDeviceAuthenticatedMessage message =
                     verifyRequestOrThrow(state, encryptedRequest, originatingPackage, extensions);
 
             callback.onSuccess(message);
+        } catch (RequestNotFoundException e) {
+            if (mClock.millis() - startTimeMs < mMaxParseCrossDeviceAuthRetryMs) {
+                state.postDelayed(s -> handleParseCrossDeviceAuthenticationRequest(
+                        s, encryptedRequest, originatingPackage, extensions, callback,
+                        startTimeMs), mParseCrossDeviceAuthRetryIntervalMs);
+                return;
+            }
+            try {
+                callback.onError(
+                        CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                        e.getMessage());
+            } catch (RemoteException re) {
+                Slog.e(TAG, "Failed to call callback onError", re);
+            }
         } catch (CrossDeviceAuthenticationException e) {
             try {
                 callback.onError(e.getErrorCode(), e.getMessage());
@@ -590,7 +620,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull byte[] encryptedRequest,
             @NonNull String originatingPackage,
             @NonNull CrossDeviceAuthenticationExtensions extensions)
-            throws CrossDeviceAuthenticationException {
+            throws CrossDeviceAuthenticationException, RequestNotFoundException {
         final UUID uuid;
         try {
             uuid = CrossDeviceAuthenticationSourceDeviceInfo.getUuidFromBytes(encryptedRequest);
@@ -602,8 +632,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
         final AgentSessionMap.Request request = state.getAgentSessionList().getRequest(uuid);
         if (request == null) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+            throw new RequestNotFoundException(
                     "Authentication request has expired or does not exist in local cache");
         }
         final CrossDeviceAuthenticationSourceDeviceInfo payload = request.getPayload();
@@ -934,6 +963,20 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     "User " + userId + " is not running or initialized");
         } catch (RemoteException re) {
             Slog.e(TAG, "Failed to call callback onError", re);
+        }
+    }
+
+    /**
+     * Internal exception thrown when an authentication request is not found in the local cache.
+     * This is retryable until the max retry duration is exceeded, at which point
+     * {@link CrossDeviceAuthenticationException#ERROR_SERIALIZATION_FAILED} is returned to callers.
+     *
+     * This can be deleted once CDM supports confirmation of the payload delivery.
+     */
+    @VisibleForTesting
+    static class RequestNotFoundException extends Exception {
+        RequestNotFoundException(@NonNull String message) {
+            super(message);
         }
     }
 
