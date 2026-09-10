@@ -327,6 +327,39 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isNull()
         }
 
+    /** Regression test b/559392342 */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun twoUsersWithSameDefault_setStateInUserAndSwitchUser_goesToDefault() = kosmos.runTest {
+        val startingUserId = currentUserId
+        val mainUserId = fakeUserRepository.mainUserId
+        assertThat(mainUserId).isNotEqualTo(startingUserId)
+        val startingUserDefaultState = package1DefaultState
+        val mainUserDefaultState = startingUserDefaultState.copy(userId = mainUserId)
+
+        enableAgentIconSetting()
+        fakeSettings.putIntForUser(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1, mainUserId)
+
+        // Start with the default state for the starting user
+        underTest.setDefaultAgentState(startingUserDefaultState)
+
+        // Set the state to a known icon (different from the default icon)
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        val update = AgentTaskUpdateModel(state = state, event = null)
+        testScope.launch { underTest.setAgentTask(update) }
+        assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+
+        // WHEN the user changes to main AND the default for the main user is set
+        fakeUserRepository.asMainUser()
+        underTest.setDefaultAgentState(mainUserDefaultState)
+
+        // THEN the repository goes back to default state
+        assertThat(iconSceneRepository.icon).isNotEqualTo(addIcon)
+        assertThat(iconSceneRepository.icon).isEqualTo(mainUserDefaultState.icon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+    }
+
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_flagOff_logsWtf() = kosmos.runTest {
