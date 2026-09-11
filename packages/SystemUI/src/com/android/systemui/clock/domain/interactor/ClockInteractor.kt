@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.icu.text.DateFormat
 import android.icu.text.DisplayContext
+import android.icu.util.TimeZone as TimeZoneIcu
 import android.provider.AlarmClock
 import com.android.systemui.clock.data.repository.ClockRepository
 import com.android.systemui.dagger.SysUISingleton
@@ -31,6 +32,7 @@ import com.android.systemui.util.time.DateFormatUtil
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +58,8 @@ constructor(
         context.getString(R.string.abbrev_wday_month_day_no_year_alarm)
     private val shorterDateFormatString = context.getString(R.string.abbrev_month_day_no_year)
 
+    private val currentTimeZone: StateFlow<TimeZone> = clockRepository.currentTimeZone
+
     val onTimeFormatChange: Flow<Unit> = clockRepository.onTimeFormatChange
     val currentTime: StateFlow<Date> = clockRepository.currentTime
     val showSeconds: StateFlow<Boolean> = clockRepository.showSeconds
@@ -74,12 +78,14 @@ constructor(
 
     /** The current formatters that can turn a current time into texts to be used on the UI. */
     private val formatters: StateFlow<ClockFormatters> =
-        combine(onTimeFormatChange, showSeconds) { _, showSeconds -> createFormatters(showSeconds) }
+        combine(onTimeFormatChange, showSeconds, currentTimeZone) { _, showSeconds, timeZone ->
+                createFormatters(showSeconds, timeZone)
+            }
             .flowOn(backgroundDispatcher)
             .stateIn(
                 scope = backgroundScope,
                 started = SharingStarted.Eagerly,
-                initialValue = createFormatters(showSeconds.value),
+                initialValue = createFormatters(showSeconds.value, currentTimeZone.value),
             )
 
     /** The current value of the texts to be used for the time on the UI. */
@@ -132,18 +138,20 @@ constructor(
         return res
     }
 
-    private fun createFormatters(showSeconds: Boolean): ClockFormatters {
+    private fun createFormatters(showSeconds: Boolean, timeZone: TimeZone): ClockFormatters {
         return ClockFormatters(
             clockTextAmPmShown =
                 createSimpleDateFormat(
-                    getClockTextFormatString(showSeconds = showSeconds, amPmShown = true)
+                    getClockTextFormatString(showSeconds = showSeconds, amPmShown = true),
+                    timeZone,
                 ),
             clockTextAmPmGone =
                 createSimpleDateFormat(
-                    getClockTextFormatString(showSeconds = showSeconds, amPmShown = false)
+                    getClockTextFormatString(showSeconds = showSeconds, amPmShown = false),
+                    timeZone,
                 ),
-            longerDate = createDateFormat(longerDateFormatString),
-            shorterDate = createDateFormat(shorterDateFormatString),
+            longerDate = createDateFormat(longerDateFormatString, timeZone),
+            shorterDate = createDateFormat(shorterDateFormatString, timeZone),
         )
     }
 
@@ -168,13 +176,19 @@ constructor(
         return formatString
     }
 
-    private fun createSimpleDateFormat(formatString: String): SimpleDateFormat {
-        return SimpleDateFormat(formatString, Locale.getDefault())
+    private fun createSimpleDateFormat(formatString: String, timeZone: TimeZone): SimpleDateFormat {
+        return SimpleDateFormat(formatString, Locale.getDefault()).apply {
+            this.timeZone = timeZone
+        }
     }
 
-    private fun createDateFormat(formatString: String?): DateFormat {
+    private fun createDateFormat(formatString: String?, timeZone: TimeZone): DateFormat {
+        val icuTimeZone =
+            TimeZoneIcu.getFrozenTimeZone(timeZone.id).takeIf { it != TimeZoneIcu.UNKNOWN_ZONE }
+                ?: TimeZoneIcu.getDefault()
         return DateFormat.getInstanceForSkeleton(formatString, Locale.getDefault()).apply {
             setContext(DisplayContext.CAPITALIZATION_FOR_STANDALONE)
+            this.timeZone = icuTimeZone
         }
     }
 }

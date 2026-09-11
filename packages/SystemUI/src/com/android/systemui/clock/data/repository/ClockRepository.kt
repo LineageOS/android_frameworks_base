@@ -35,6 +35,7 @@ import com.android.systemui.statusbar.policy.NextAlarmController
 import com.android.systemui.util.kotlin.emitOnStart
 import com.android.systemui.util.time.SystemClock
 import java.util.Date
+import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +54,7 @@ import kotlinx.coroutines.flow.stateIn
 
 interface ClockRepository {
     val currentTime: StateFlow<Date>
+    val currentTimeZone: StateFlow<TimeZone>
     val showSeconds: StateFlow<Boolean>
     val nextAlarmIntent: StateFlow<PendingIntent?>
     val onTimeFormatChange: Flow<Unit>
@@ -122,6 +124,21 @@ constructor(
                 scope = backgroundScope,
                 started = SharingStarted.Eagerly,
                 initialValue = Date(systemClock.currentTimeMillis()),
+            )
+
+    override val currentTimeZone: StateFlow<TimeZone> =
+        broadcastDispatcher
+            .broadcastFlow(
+                filter = IntentFilter(Intent.ACTION_TIMEZONE_CHANGED),
+                user = UserHandle.ALL,
+            ) { intent, _ ->
+                val tzId = intent.getStringExtra(Intent.EXTRA_TIMEZONE)
+                if (tzId != null) TimeZone.getTimeZone(tzId) else TimeZone.getDefault()
+            }
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.Eagerly,
+                initialValue = TimeZone.getDefault(),
             )
 
     /**

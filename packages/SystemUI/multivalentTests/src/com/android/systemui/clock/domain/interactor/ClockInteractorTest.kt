@@ -272,6 +272,33 @@ class ClockInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    fun formattedTexts_updatesWhenTimezoneChangedWithExtraTimezoneWithoutDefaultChange() =
+        kosmos.runTest {
+            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+            whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
+
+            val formattedClockTexts by collectLastValue(underTest.formattedClockTexts)
+            val formattedDateTexts by collectLastValue(underTest.formattedDateTexts)
+
+            assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("23:12")
+            assertThat(formattedDateTexts?.shorterDate).isEqualTo("May 8")
+            assertThat(formattedDateTexts?.longerDate).isEqualTo("Wed, May 8")
+
+            // Do not call TimeZone.setDefault(), simulating a race where ACTION_TIMEZONE_CHANGED
+            // arrives before IApplicationThread.updateTimeZone() clears TimeZone.getDefault().
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+                context,
+                Intent(Intent.ACTION_TIMEZONE_CHANGED).apply {
+                    putExtra(Intent.EXTRA_TIMEZONE, "Asia/Tokyo")
+                },
+            )
+
+            assertThat(formattedClockTexts?.clockTextAmPmShown).isEqualTo("8:12")
+            assertThat(formattedDateTexts?.shorterDate).isEqualTo("May 9")
+            assertThat(formattedDateTexts?.longerDate).isEqualTo("Thu, May 9")
+        }
+
+    @Test
     fun initialValues_areFormattedOnStartup() = kosmos.runTest {
         fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
         whenever(dateFormatUtil.is24HourFormat).thenReturn(true)

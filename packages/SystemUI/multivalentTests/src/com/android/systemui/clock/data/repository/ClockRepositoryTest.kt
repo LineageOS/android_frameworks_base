@@ -264,6 +264,22 @@ class ClockRepositoryTest : SysuiTestCase() {
         assertThat(currentTime).isEqualTo(Date(fakeSystemClock.currentTimeMillis()))
     }
 
+    @Test
+    fun currentTimeZone_timezoneChangesWithExtraTimezone_emitsTimeZoneFromIntent() =
+        kosmos.runTest {
+            val currentTimeZone by collectLastValue(underTest.currentTimeZone)
+            assertThat(currentTimeZone).isEqualTo(java.util.TimeZone.getDefault())
+
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(
+                context,
+                Intent(Intent.ACTION_TIMEZONE_CHANGED).apply {
+                    putExtra(Intent.EXTRA_TIMEZONE, "Asia/Taipei")
+                },
+            )
+
+            assertThat(currentTimeZone).isEqualTo(java.util.TimeZone.getTimeZone("Asia/Taipei"))
+        }
+
     fun onTimeFormatChange_time1224SettingChanged_emits() = kosmos.runTest {
         val onTimeFormatChange by collectValues(underTest.onTimeFormatChange)
         val initialCount = onTimeFormatChange.size
