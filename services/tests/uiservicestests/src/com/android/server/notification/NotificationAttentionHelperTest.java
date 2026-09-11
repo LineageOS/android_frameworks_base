@@ -82,9 +82,7 @@ import android.app.Person;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.content.pm.ParceledListSlice;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
@@ -94,7 +92,7 @@ import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.os.Handler;
+import android.os.Message;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -109,13 +107,14 @@ import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.telephony.TelephonyManager;
 import android.testing.TestWithLooperRule;
 import android.testing.TestableLooper;
+import android.util.LruCache;
 import android.util.Pair;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.IAccessibilityManager;
-import android.view.accessibility.IAccessibilityManagerClient;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -123,10 +122,10 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.R;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
-import com.android.internal.util.IntPair;
 import com.android.internal.util.VibrationStatsWriter;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.EventLogTags;
+import com.android.server.LocalServices;
 import com.android.server.UiServiceTestCase;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
@@ -143,6 +142,8 @@ import org.mockito.Mockito;
 import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -169,10 +170,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Mock android.media.IRingtonePlayer mRingtonePlayer;
     @Mock LogicalLight mLight;
     @Mock LogicalLight mPriorityNotificationLight;
-    @Mock
-    NotificationUsageStats mUsageStats;
-    @Mock
-    IAccessibilityManager mAccessibilityService;
     @Mock
     KeyguardManager mKeyguardManager;
     @Mock
@@ -226,12 +223,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         POLITE_VOLUME = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_notifVolumePolitePercentage) / 100f;
 
+        mContext.addMockSystemService(TelephonyManager.class, mock(TelephonyManager.class));
         mContext.addMockSystemService(Vibrator.class, mVibrator);
-        mContext.addMockSystemService(PackageManager.class, mPackageManager);
+        mContext.setMockPackageManager(mPackageManager);
         mContext.addMockSystemService(ActivityTaskManager.class, mActivityTaskManager);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)).thenReturn(false);
         when(mPackageManager.checkPermission(eq(permission.RECEIVE_EMERGENCY_BROADCAST),
                 anyString())).thenReturn(PERMISSION_DENIED);
+        mContext.addMockSystemService(UserManager.class, mUserManager);
 
         when(mAudioManager.isAudioFocusExclusive()).thenReturn(false);
         when(mAudioManager.getRingtonePlayer()).thenReturn(mRingtonePlayer);
@@ -240,19 +239,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         when(mAudioManager.getFocusRampTimeMs(anyInt(), any(AudioAttributes.class))).thenReturn(50);
         when(mAudioManager.shouldNotificationSoundPlay(any(AudioAttributes.class)))
                 .thenReturn(true);
-        when(mUsageStats.isAlertRateLimited(any())).thenReturn(false);
+        mContext.addMockSystemService(AudioManager.class, mAudioManager);
         when(mVibrator.hasFrequencyControl()).thenReturn(false);
         when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(false);
+        mContext.addMockSystemService(KeyguardManager.class, mKeyguardManager);
 
-        long serviceReturnValue = IntPair.of(
-            AccessibilityManager.STATE_FLAG_ACCESSIBILITY_ENABLED,
-            AccessibilityEvent.TYPES_ALL_MASK);
-        when(mAccessibilityService.addClient(any(), anyInt())).thenReturn(serviceReturnValue);
-        mAccessibilityManager =
-            new AccessibilityManager(mContext, Handler.getMain(), mAccessibilityService, 0,
-                true);
-        verify(mAccessibilityService).addClient(any(IAccessibilityManagerClient.class), anyInt());
-        assertTrue(mAccessibilityManager.isEnabled());
+        mAccessibilityManager = mock(AccessibilityManager.class);
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
+        mContext.addMockSystemService(AccessibilityManager.class, mAccessibilityManager);
 
         // Enable LED pulse setting by default
         Settings.System.putInt(mContext.getContentResolver(),
@@ -274,58 +268,27 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // Disable feature flags by default. Tests should enable as needed.
         mSetFlagsRule.disableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
 
-        mService = spy(new TestableNotificationManagerService(mContext,
-                TestableLooper.get(this)));
-        mService.init();
-
         initAttentionHelper();
+
+        when(mService.mUsageStats.isAlertRateLimited(any())).thenReturn(false);
 
         mChannel = new NotificationChannel("test", "test", IMPORTANCE_HIGH);
     }
 
     private void initAttentionHelper() {
-        LightsManager lightsManager = mock(LightsManager.class);
-        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_NOTIFICATIONS))).thenReturn(mLight);
-        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_ATTENTION))).thenReturn(mLight);
-        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS)))
-                .thenReturn(mPriorityNotificationLight);
-
-        NotificationManagerPrivate nmPrivate = spy(mService.mNotificationManagerPrivate);
-        doReturn(true).when(nmPrivate).hasEnabledNotificationAssistant(anyInt());
-
-        mAttentionHelper = new NotificationAttentionHelper(mContext, new Object(),
-                lightsManager, mAccessibilityManager, mPackageManager,
-                mUserManager, mUsageStats, nmPrivate,
-                mVibrationStatsWriter);
+        mService = spy(new TestableNotificationManagerService(mContext, TestableLooper.get(this)));
+        mService.setLights(mLight, mLight, mPriorityNotificationLight);
+        mService.init();
+        mAttentionHelper = mService.mAttentionHelper;
         mAttentionHelper.onSystemReady();
         mAttentionHelper.setVibratorHelper(spy(new VibratorHelper(mContext)));
-        mAttentionHelper.setAudioManager(mAudioManager);
-        mAttentionHelper.setSystemReady(true);
-        mAttentionHelper.setScreenOn(false);
-        mAttentionHelper.setAccessibilityManager(mAccessibilityManager);
-        mAttentionHelper.setKeyguardManager(mKeyguardManager);
         mAttentionHelper.setScreenOn(false);
         mAttentionHelper.setInCallStateOffHook(false);
+        mAttentionHelper.setIntelligenceEnabled(mUserId, true);
+        mAttentionHelper.setVibrationStatsWriter(mVibrationStatsWriter);
 
-        // Capture BroadcastReceiver for avalanche triggers
-        ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
-                ArgumentCaptor.forClass(BroadcastReceiver.class);
-        ArgumentCaptor<IntentFilter> intentFilterCaptor =
-                ArgumentCaptor.forClass(IntentFilter.class);
-        verify(mContext, atLeastOnce()).registerReceiverAsUser(
-                broadcastReceiverCaptor.capture(),
-                any(), intentFilterCaptor.capture(), any(), any());
-        List<BroadcastReceiver> broadcastReceivers = broadcastReceiverCaptor.getAllValues();
-        List<IntentFilter> intentFilters = intentFilterCaptor.getAllValues();
+        mAvalancheBroadcastReceiver = mAttentionHelper.mIntentReceiver;
 
-        assertThat(broadcastReceivers.size()).isAtLeast(1);
-        assertThat(intentFilters.size()).isAtLeast(1);
-        for (int i = 0; i < intentFilters.size(); i++) {
-            final IntentFilter filter = intentFilters.get(i);
-            if (filter.hasAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)) {
-                mAvalancheBroadcastReceiver = broadcastReceivers.get(i);
-            }
-        }
         assertThat(mAvalancheBroadcastReceiver).isNotNull();
     }
 
@@ -553,15 +516,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             n.flags |= Notification.FLAG_INSISTENT;
         }
 
-        Context context = spy(mContext);
-        PackageManager packageManager = spy(context.getPackageManager());
-        when(context.getPackageManager()).thenReturn(packageManager);
-        when(packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
             .thenReturn(isLeanback);
 
         StatusBarNotification sbn = new StatusBarNotification(packageName, packageName, id, mTag,
                 mUid, mPid, n, userHandle, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(context, sbn, mChannel);
+        NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
         mService.addNotification(r);
         return r;
     }
@@ -597,14 +557,11 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         builder.setGroupAlertBehavior(groupAlertBehavior);
         Notification n = builder.build();
 
-        Context context = spy(mContext);
-        PackageManager packageManager = spy(context.getPackageManager());
-        when(context.getPackageManager()).thenReturn(packageManager);
-        when(packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)).thenReturn(false);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)).thenReturn(false);
 
         StatusBarNotification sbn = new StatusBarNotification(packageName, packageName, id, mTag,
                 mUid, mPid, n, userHandle, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(context, sbn, mChannel);
+        NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
         mService.addNotification(r);
         return r;
     }
@@ -795,17 +752,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.setPackageVisibilityOverride(NotificationManager.VISIBILITY_NO_OVERRIDE);
         r.getNotification().visibility = Notification.VISIBILITY_PRIVATE;
         when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
-        AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
-        when(accessibilityManager.isEnabled()).thenReturn(true);
-        mAttentionHelper.setAccessibilityManager(accessibilityManager);
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         ArgumentCaptor<AccessibilityEvent> eventCaptor =
             ArgumentCaptor.forClass(AccessibilityEvent.class);
 
-        verify(accessibilityManager, times(1))
-            .sendAccessibilityEvent(eventCaptor.capture());
+        verify(mAccessibilityManager, times(1)).sendAccessibilityEvent(eventCaptor.capture());
 
         AccessibilityEvent event = eventCaptor.getValue();
         assertEquals(r.getNotification().publicVersion, event.getParcelableData());
@@ -817,17 +771,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.setPackageVisibilityOverride(Notification.VISIBILITY_PRIVATE);
         r.getNotification().visibility = Notification.VISIBILITY_PUBLIC;
         when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
-        AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
-        when(accessibilityManager.isEnabled()).thenReturn(true);
-        mAttentionHelper.setAccessibilityManager(accessibilityManager);
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         ArgumentCaptor<AccessibilityEvent> eventCaptor =
-            ArgumentCaptor.forClass(AccessibilityEvent.class);
+                ArgumentCaptor.forClass(AccessibilityEvent.class);
 
-        verify(accessibilityManager, times(1))
-            .sendAccessibilityEvent(eventCaptor.capture());
+        verify(mAccessibilityManager, times(1)).sendAccessibilityEvent(eventCaptor.capture());
 
         AccessibilityEvent event = eventCaptor.getValue();
         assertEquals(r.getNotification().publicVersion, event.getParcelableData());
@@ -839,17 +790,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.setPackageVisibilityOverride(NotificationManager.VISIBILITY_NO_OVERRIDE);
         r.getNotification().visibility = Notification.VISIBILITY_PUBLIC;
         when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(true);
-        AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
-        when(accessibilityManager.isEnabled()).thenReturn(true);
-        mAttentionHelper.setAccessibilityManager(accessibilityManager);
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         ArgumentCaptor<AccessibilityEvent> eventCaptor =
             ArgumentCaptor.forClass(AccessibilityEvent.class);
 
-        verify(accessibilityManager, times(1))
-            .sendAccessibilityEvent(eventCaptor.capture());
+        verify(mAccessibilityManager, times(1)).sendAccessibilityEvent(eventCaptor.capture());
 
         AccessibilityEvent event = eventCaptor.getValue();
         assertEquals(r.getNotification(), event.getParcelableData());
@@ -861,17 +809,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.setPackageVisibilityOverride(NotificationManager.VISIBILITY_NO_OVERRIDE);
         r.getNotification().visibility = Notification.VISIBILITY_PRIVATE;
         when(mKeyguardManager.isDeviceLocked(anyInt())).thenReturn(false);
-        AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
-        when(accessibilityManager.isEnabled()).thenReturn(true);
-        mAttentionHelper.setAccessibilityManager(accessibilityManager);
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         ArgumentCaptor<AccessibilityEvent> eventCaptor =
             ArgumentCaptor.forClass(AccessibilityEvent.class);
 
-        verify(accessibilityManager, times(1))
-            .sendAccessibilityEvent(eventCaptor.capture());
+        verify(mAccessibilityManager, times(1)).sendAccessibilityEvent(eventCaptor.capture());
 
         AccessibilityEvent event = eventCaptor.getValue();
         assertEquals(r.getNotification(), event.getParcelableData());
@@ -1554,7 +1499,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testRepeatedSoundOverLimitMuted() throws Exception {
-        when(mUsageStats.isAlertRateLimited(any())).thenReturn(true);
+        when(mService.mUsageStats.isAlertRateLimited(any())).thenReturn(true);
 
         NotificationRecord r = getBeepyNotification();
 
@@ -1569,7 +1514,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = getQuietNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(mUsageStats, never()).isAlertRateLimited(any());
+        verify(mService.mUsageStats, never()).isAlertRateLimited(any());
     }
 
     @Test
@@ -1578,7 +1523,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         summary.getNotification().flags |= Notification.FLAG_GROUP_SUMMARY;
 
         mAttentionHelper.buzzBeepBlinkLocked(summary, DEFAULT_SIGNALS);
-        verify(mUsageStats, never()).isAlertRateLimited(any());
+        verify(mService.mUsageStats, never()).isAlertRateLimited(any());
     }
 
     @Test
@@ -1587,7 +1532,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         summary.getNotification().flags |= Notification.FLAG_GROUP_SUMMARY;
 
         mAttentionHelper.buzzBeepBlinkLocked(summary, DEFAULT_SIGNALS);
-        verify(mUsageStats, times(1)).isAlertRateLimited(any());
+        verify(mService.mUsageStats, times(1)).isAlertRateLimited(any());
     }
 
     @Test
@@ -1826,6 +1771,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         when(resources.getBoolean(
                 com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(false);
         when(mContext.getResources()).thenReturn(resources);
+        mService = spy(new TestableNotificationManagerService(mContext, TestableLooper.get(this)));
+        mService.init();
         initAttentionHelper();
         mAttentionHelper.setPriorityNotificationLight(null);
 
@@ -2365,7 +2312,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verifyBeepUnlooped();
         verifyNeverVibrate();
-        verify(mAccessibilityService).startFlashNotificationEvent(any(), anyInt(),
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
             eq(r.getSbn().getPackageName()));
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
@@ -2379,7 +2326,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verifyNeverBeep();
         verifyVibrate();
-        verify(mAccessibilityService).startFlashNotificationEvent(any(), anyInt(),
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
             eq(r.getSbn().getPackageName()));
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
@@ -2393,7 +2340,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verifyBeepUnlooped();
         verifyDelayedVibrate(r.getVibration());
-        verify(mAccessibilityService).startFlashNotificationEvent(any(), anyInt(),
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
             eq(r.getSbn().getPackageName()));
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
@@ -2411,7 +2358,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verifyNeverBeep();
         verifyNeverVibrate();
-        verify(mAccessibilityService).startFlashNotificationEvent(any(), anyInt(),
+        verify(mAccessibilityManager).startFlashNotificationEvent(any(), anyInt(),
             eq(r.getSbn().getPackageName()));
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
@@ -2771,15 +2718,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
-
         // Grant RECEIVE_EMERGENCY_BROADCAST to notification's package
         when(mPackageManager.checkPermission(eq(permission.RECEIVE_EMERGENCY_BROADCAST),
                 eq(r.getSbn().getPackageName()))).thenReturn(PERMISSION_GRANTED);
 
-        // set up internal state
+        initAttentionHelper();
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         Mockito.reset(mRingtonePlayer);
 
@@ -3372,8 +3318,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(Flags.FLAG_NOTIFICATION_VIBRATION_IN_SOUND_URI)
     public void testVibrationStatsWriter_logWhenVibrate() {
-        mAttentionHelper = spy(mAttentionHelper);
-
         NotificationChannel ringtoneChannel =
                 new NotificationChannel("ringtone", "", IMPORTANCE_HIGH);
         ringtoneChannel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI,
@@ -3942,6 +3886,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
             android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
     public void testBuzzBeepBlinkLocked_incomingCall_favorite_noColor() {
         setupForFancyLights();
         NotificationRecord r = getIncomingCallRecord(mId, true);
@@ -4036,6 +3981,100 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         verify(mPriorityNotificationLight, never())
                 .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testEvaluateLatePriorityLightLocked_incomingCall_favoriteAndDndBypass() {
+        setupForFancyLights();
+
+        // notification arrives as not a favorite and intercepted by DND
+        Uri lookupUri = Uri.withAppendedPath(
+                ContactsContract.Contacts.CONTENT_LOOKUP_URI, "1");
+        NotificationRecord r = getIncomingCallRecord(mId, false);
+        ArrayList<String> people = new ArrayList<>();
+        people.add(lookupUri.toString());
+        r.getSbn().getNotification().extras.putStringArrayList(Notification.EXTRA_PEOPLE_LIST,
+                people);
+        r.setIntercepted(true);
+        mService.addNotification(r);
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        // after querying contacts, we know it's a favorite
+        TestContactsHelper contactsHelper = new TestContactsHelper();
+        contactsHelper.setupQueryBehavior(lookupUri, 1, "testlookupkey", true, true,
+                ContactsContract.COLOR_GREEN, ContactsContract.FLAG_COLOR_ENABLED_FOR_CALLS);
+
+        ValidateNotificationPeople vnp = new ValidateNotificationPeople();
+        vnp.initForTests(contactsHelper.getContext(), mock(NotificationUsageStats.class),
+                new LruCache<>(5));
+        RankingReconsideration rr = vnp.validatePeople(contactsHelper.getContext(), r);
+        ValidateNotificationPeople.PeopleRankingReconsideration
+                prr = (ValidateNotificationPeople.PeopleRankingReconsideration) rr;
+        prr.work();
+        Message message = new Message();
+        message.obj = prr;
+
+        // we don't need to do any setup for the DND change because the mock for
+        // ContextualModeManagerService will return 'not intercepted' by default
+
+        mService.handleRankingReconsideration(message);
+
+        // light should trigger, but only once
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.GREEN), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testEvaluateLatePriorityLightLocked_message_favoriteAndDndBypass() {
+        setupForFancyLights();
+
+        // notification arrives as not a favorite and intercepted by DND
+        Uri lookupUri = Uri.withAppendedPath(
+                ContactsContract.Contacts.CONTENT_LOOKUP_URI, "1");
+        NotificationRecord r = getConversationNotificationRecord(mId, false /* insistent */,
+                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
+                false, false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg",
+                "shortcut");
+        ArrayList<String> people = new ArrayList<>();
+        people.add(lookupUri.toString());
+        r.getSbn().getNotification().extras.putStringArrayList(Notification.EXTRA_PEOPLE_LIST,
+                people);
+        r.setIntercepted(true);
+        mService.addNotification(r);
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        // after querying contacts, we know it's a favorite
+        TestContactsHelper contactsHelper = new TestContactsHelper();
+        contactsHelper.setupQueryBehavior(lookupUri, 1, "testlookupkey", true, true,
+                ContactsContract.COLOR_GREEN, ContactsContract.FLAG_COLOR_ENABLED_FOR_MESSAGES);
+
+        ValidateNotificationPeople vnp = new ValidateNotificationPeople();
+        vnp.initForTests(contactsHelper.getContext(), mock(NotificationUsageStats.class),
+                new LruCache<>(5));
+        RankingReconsideration rr = vnp.validatePeople(contactsHelper.getContext(), r);
+        ValidateNotificationPeople.PeopleRankingReconsideration
+                prr = (ValidateNotificationPeople.PeopleRankingReconsideration) rr;
+        prr.work();
+        Message message = new Message();
+        message.obj = prr;
+
+        // we don't need to do any setup for the DND change because the mock for
+        // ContextualModeManagerService will return 'not intercepted' by default
+
+        mService.handleRankingReconsideration(message);
+
+        // light should trigger, but only once
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+        verify(mPriorityNotificationLight, times(1)).pulse(eq(Color.GREEN),
+                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
     }
 
     @Test
@@ -4676,27 +4715,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     private void verifyAccessibilityEvent(int times) {
         try {
-            if (android.view.accessibility.Flags.batchAccessibilityEvents()) {
-                mAccessibilityManager.flushBatchedEvents();
-                if (times > 0) {
-                    ArgumentCaptor<ParceledListSlice> captor =
-                            ArgumentCaptor.forClass(ParceledListSlice.class);
-                    verify(mAccessibilityService, atLeastOnce())
-                            .sendAccessibilityEvents(captor.capture(), anyInt());
-                    int total = 0;
-                    for (ParceledListSlice slice : captor.getAllValues()) {
-                        total += slice.getList().size();
-                    }
-                    assertEquals(times, total);
-                } else {
-                    verify(mAccessibilityService, never()).sendAccessibilityEvents(any(), anyInt());
-                }
-            } else {
-                verify(mAccessibilityService, times(times)).sendAccessibilityEvent(any(), anyInt());
-            }
+            verify(mAccessibilityManager, times(times)).sendAccessibilityEvent(any());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
-
 }
