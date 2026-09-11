@@ -41,7 +41,9 @@ import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.FakeImageLoader
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.graphics.imageLoader
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
@@ -64,28 +66,8 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.icon = defaultAgentIcon
         fakeIconSceneInteractor.clickIntent = null
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = imageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
+        setAgentIconContent()
 
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
         assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
 
         composeTestRule.onNode(isElement(AgentIconStl.Elements.Icon)).run {
@@ -99,28 +81,8 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.icon = defaultAgentIcon
         fakeIconSceneInteractor.clickIntent = createPendingIntent(context)
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = imageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
+        setAgentIconContent()
 
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
         assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
 
         composeTestRule.onNode(isElement(AgentIconStl.Elements.Icon)).run { assertHasClickAction() }
@@ -132,28 +94,7 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.icon = defaultAgentIcon
         fakeIconSceneInteractor.shouldPlayAnimation = false
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = imageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent()
 
         // For static icon, it is called immediately.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
@@ -174,40 +115,17 @@ class IconSceneTest : SysuiTestCase() {
             fakeIconSceneInteractor.shouldPlayAnimation = true
             fakeIconSceneInteractor.shouldLoopAnimation = false
 
-            composeTestRule.setContent {
-                Box(Modifier.size(100.dp, 100.dp)) {
-                    AgentIconImpl(
-                            imageLoader = fakeAnimatableImageLoader,
-                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                        )
-                        .Content(
-                            viewModel = agentIconViewModel,
-                            location = AgentIconLocation.TEST,
-                            iconColor = Color.Black,
-                            insetStart = 0.dp,
-                            onAgentIconWidthChangedForStatusBar = {},
-                            onAgentIconBoundsChangedForExternalApp = {},
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                }
-            }
-
-            composeTestRule.runOnUiThread {
-                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-            }
-            composeTestRule.waitForIdle()
+            setAgentIconContent(fakeAnimatableImageLoader)
 
             // Initially, animation is running, so it shouldn't be completed yet.
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
             // Advance midway through animation (500 ms) - still not completed.
-            composeTestRule.mainClock.advanceTimeBy(500)
-            composeTestRule.waitForIdle()
+            advanceTimeAndWaitForIdle(500)
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
             // Advance past animation duration (500 + 501ms > 1000ms) - completed.
-            composeTestRule.mainClock.advanceTimeBy(501)
-            composeTestRule.waitForIdle()
+            advanceTimeAndWaitForIdle(501)
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
         }
 
@@ -219,28 +137,7 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon) // Already animated once.
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAnimatableImageLoader)
 
         // It should remain true.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
@@ -255,28 +152,7 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon)
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAnimatableImageLoader)
 
         assertThat(testDrawable.startCalled).isTrue()
         assertThat(testDrawable.stopCalled).isTrue()
@@ -296,28 +172,7 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon)
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAnimatableImageLoader)
 
         assertThat(animationDrawable.currentIndex).isEqualTo(1)
     }
@@ -335,40 +190,17 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.shouldLoopAnimation = true
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAnimatableImageLoader)
 
         // Initially, animation is running, so it shouldn't be completed yet.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
         // Advance past single loop duration (4_000 ms), looping icon should still be animating.
-        composeTestRule.mainClock.advanceTimeBy(4_000)
-        composeTestRule.waitForIdle()
+        advanceTimeAndWaitForIdle(4_000)
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
         // Advance past total looping duration (60_000 ms).
-        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
-        composeTestRule.waitForIdle()
+        advanceTimeAndWaitForIdle(60_000 - 4_000 + 1)
 
         // Now it should be completed.
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
@@ -384,28 +216,7 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldLoopAnimation = true
         fakeIconSceneInteractor.onIconAnimated(defaultAgentIcon)
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAnimatableImageLoader)
 
         // When looping is true, starting again does not immediately stop/jump to last frame.
         assertThat(testDrawable.startCalled).isTrue()
@@ -422,28 +233,7 @@ class IconSceneTest : SysuiTestCase() {
             fakeIconSceneInteractor.shouldPlayAnimation = true
             fakeIconSceneInteractor.shouldLoopAnimation = false
 
-            composeTestRule.setContent {
-                Box(Modifier.size(100.dp, 100.dp)) {
-                    AgentIconImpl(
-                            imageLoader = fakeAvdImageLoader,
-                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                        )
-                        .Content(
-                            viewModel = agentIconViewModel,
-                            location = AgentIconLocation.TEST,
-                            iconColor = Color.Black,
-                            insetStart = 0.dp,
-                            onAgentIconWidthChangedForStatusBar = {},
-                            onAgentIconBoundsChangedForExternalApp = {},
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                }
-            }
-
-            composeTestRule.runOnUiThread {
-                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-            }
-            composeTestRule.waitForIdle()
+            setAgentIconContent(fakeAvdImageLoader)
 
             // Initially not completed.
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
@@ -451,10 +241,9 @@ class IconSceneTest : SysuiTestCase() {
             // The icon is only marked as having animated once after the minimum animation
             // duration for icons, which is 3s, irrespective of this icon having an animation
             // duration of 2s.
-            composeTestRule.mainClock.advanceTimeBy(
+            advanceTimeAndWaitForIdle(
                 AgentIconConfig.Icon.maxSingleLoopAnimationDuration.inWholeMilliseconds + 1
             )
-            composeTestRule.waitForIdle()
 
             // Completed after animation end.
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
@@ -469,37 +258,14 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.shouldLoopAnimation = true
 
-        composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = fakeAvdImageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
-            }
-        }
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-        }
-        composeTestRule.waitForIdle()
+        setAgentIconContent(fakeAvdImageLoader)
 
         // Advance past single loop duration (4000ms).
-        composeTestRule.mainClock.advanceTimeBy(4_000)
-        composeTestRule.waitForIdle()
+        advanceTimeAndWaitForIdle(4_000)
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
         // Advance past total looping duration (60s).
-        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
-        composeTestRule.waitForIdle()
+        advanceTimeAndWaitForIdle(60_000 - 4_000 + 1)
         assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }
 
@@ -513,42 +279,19 @@ class IconSceneTest : SysuiTestCase() {
             fakeIconSceneInteractor.shouldPlayAnimation = true
             fakeIconSceneInteractor.shouldLoopAnimation = false
 
-            composeTestRule.setContent {
-                Box(Modifier.size(100.dp, 100.dp)) {
-                    AgentIconImpl(
-                            imageLoader = fakeAnimatableImageLoader,
-                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                        )
-                        .Content(
-                            viewModel = agentIconViewModel,
-                            location = AgentIconLocation.TEST,
-                            iconColor = Color.Black,
-                            insetStart = 0.dp,
-                            onAgentIconWidthChangedForStatusBar = {},
-                            onAgentIconBoundsChangedForExternalApp = {},
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                }
-            }
-
-            composeTestRule.runOnUiThread {
-                agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
-            }
-            composeTestRule.waitForIdle()
+            setAgentIconContent(fakeAnimatableImageLoader)
 
             // Initially not completed.
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
             // Advance midway through animation (1500 ms) - still not completed.
-            composeTestRule.mainClock.advanceTimeBy(1_500)
-            composeTestRule.waitForIdle()
+            advanceTimeAndWaitForIdle(1_500)
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
 
             // Advance past animation duration (1500 + 2000ms > 3000 ms) - completed.
-            composeTestRule.mainClock.advanceTimeBy(
+            advanceTimeAndWaitForIdle(
                 AgentIconConfig.Icon.maxSingleLoopAnimationDuration.inWholeMilliseconds - 1_000
             )
-            composeTestRule.waitForIdle()
             assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
         }
 
@@ -561,15 +304,30 @@ class IconSceneTest : SysuiTestCase() {
         fakeIconSceneInteractor.shouldPlayAnimation = true
         fakeIconSceneInteractor.shouldLoopAnimation = true
 
+        setAgentIconContent(fakeAnimatableImageLoader)
+
+        // Advance past single loop duration (4000ms).
+        advanceTimeAndWaitForIdle(4_000)
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+        // Advance past total looping duration (60s).
+        advanceTimeAndWaitForIdle(60_000 - 4_000 + 1)
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
+    private fun Kosmos.setAgentIconContent(
+        imageLoader: ImageLoader = this.imageLoader,
+        location: AgentIconLocation = AgentIconLocation.TEST,
+    ) {
         composeTestRule.setContent {
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
-                        imageLoader = fakeAnimatableImageLoader,
+                        imageLoader = imageLoader,
                         uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = agentIconViewModel,
-                        location = AgentIconLocation.TEST,
+                        location = location,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -578,20 +336,14 @@ class IconSceneTest : SysuiTestCase() {
                     )
             }
         }
-
         composeTestRule.runOnUiThread {
             agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.Icon)
         }
         composeTestRule.waitForIdle()
+    }
 
-        // Advance past single loop duration (4000ms).
-        composeTestRule.mainClock.advanceTimeBy(4_000)
+    private fun advanceTimeAndWaitForIdle(millis: Long) {
+        composeTestRule.mainClock.advanceTimeBy(millis)
         composeTestRule.waitForIdle()
-        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
-
-        // Advance past total looping duration (60s).
-        composeTestRule.mainClock.advanceTimeBy(60_000 - 4_000 + 1)
-        composeTestRule.waitForIdle()
-        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }
 }
