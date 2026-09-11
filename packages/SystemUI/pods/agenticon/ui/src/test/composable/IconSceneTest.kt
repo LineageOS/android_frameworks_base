@@ -20,6 +20,9 @@ import android.graphics.drawable.AnimationDrawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertHasClickAction
@@ -47,7 +50,11 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.util.time.timeSource
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -207,7 +214,7 @@ class IconSceneTest : SysuiTestCase() {
     }
 
     @Test
-    fun icon_loopingIcon_hasAnimatedOnce_stillAnimates() = kosmos.runTest {
+    fun icon_loopingIcon_hasAnimatedOnce_doesNotAnimateAgain() = kosmos.runTest {
         val testDrawable = TestAnimatableDrawable()
         val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
         iconSceneInteractor = fakeIconSceneInteractor
@@ -218,10 +225,266 @@ class IconSceneTest : SysuiTestCase() {
 
         setAgentIconContent(fakeAnimatableImageLoader)
 
-        // When looping is true, starting again does not immediately stop/jump to last frame.
+        // When looping is true and the icon has animated once, it jumps to the last frame.
+        assertThat(testDrawable.startCalled).isTrue()
+        assertThat(testDrawable.stopCalled).isTrue()
+    }
+
+    @Test
+    fun icon_loopingIcon_elapsedTimeExceedsMaxDuration_doesNotAnimateAgain() = kosmos.runTest {
+        val testTimeSource = TestTimeSource()
+        timeSource = testTimeSource
+        val testDrawable = TestAnimatableDrawable()
+        val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+        val startTime = testTimeSource.markNow()
+        testTimeSource += AgentIconConfig.Icon.maxLoopingAnimationDuration + 1.seconds
+
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.mockStartTime = startTime
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+
+        setAgentIconContent(fakeAnimatableImageLoader, location = AgentIconLocation.TEST)
+
+        assertThat(testDrawable.startCalled).isTrue()
+        assertThat(testDrawable.stopCalled).isTrue()
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
+    @Test
+    fun icon_loopingIcon_elapsedTimeUnderMaxDuration_animatesForRemainingDuration() =
+        kosmos.runTest {
+            val testTimeSource = TestTimeSource()
+            timeSource = testTimeSource
+            val testDrawable = TestAnimatableDrawable()
+            val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+            val startTime = testTimeSource.markNow()
+            val elapsed = 5.seconds
+            testTimeSource += elapsed
+            val remainingDuration = AgentIconConfig.Icon.maxLoopingAnimationDuration - elapsed
+
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.mockStartTime = startTime
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = true
+
+            setAgentIconContent(fakeAnimatableImageLoader, location = AgentIconLocation.TEST)
+
+            // Should still be animating for remaining duration.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+            assertThat(testDrawable.startCalled).isTrue()
+            assertThat(testDrawable.stopCalled).isFalse()
+
+            // Advance past remaining duration.
+            advanceTimeAndWaitForIdle(remainingDuration.inWholeMilliseconds + 1)
+
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+            assertThat(testDrawable.stopCalled).isTrue()
+        }
+
+    /* Regression test for b/555908564 */
+    @Test
+    fun icon_loopingIcon_afterMaxDuration_openAndCloseShade_doesNotAnimateAgain() = kosmos.runTest {
+        val testDrawable = TestAnimatableDrawable()
+        val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+        iconSceneInteractor = fakeIconSceneInteractor
+        fakeIconSceneInteractor.icon = defaultAgentIcon
+        fakeIconSceneInteractor.shouldPlayAnimation = true
+        fakeIconSceneInteractor.shouldLoopAnimation = true
+
+        var isVisible by mutableStateOf(true)
+        setAgentIconContent(fakeAnimatableImageLoader, isVisible = { isVisible })
+
+        // Let the loading icon play for max duration on the Status Bar.
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
         assertThat(testDrawable.startCalled).isTrue()
         assertThat(testDrawable.stopCalled).isFalse()
+
+        advanceTimeAndWaitForIdle(
+            AgentIconConfig.Icon.maxLoopingAnimationDuration.inWholeMilliseconds + 1
+        )
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+        assertThat(testDrawable.stopCalled).isTrue()
+
+        // Open Shade: Status Bar icon un-composes completely.
+        composeTestRule.runOnUiThread { isVisible = false }
+        composeTestRule.waitForIdle()
+
+        // Advancing time while Shade is open does not trigger animation cycles.
+        advanceTimeAndWaitForIdle(
+            AgentIconConfig.Icon.maxLoopingAnimationDuration.inWholeMilliseconds + 1
+        )
+
+        testDrawable.reset()
+        assertThat(testDrawable.startCount).isEqualTo(0)
+
+        // Close Shade: Status Bar icon re-composes.
+        composeTestRule.runOnUiThread { isVisible = true }
+        composeTestRule.waitForIdle()
+
+        // On returning to Status Bar, the icon must not re-animate.
+        assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+        assertThat(testDrawable.stopCalled).isTrue()
+
+        testDrawable.reset()
+        advanceTimeAndWaitForIdle(
+            AgentIconConfig.Icon.maxLoopingAnimationDuration.inWholeMilliseconds + 1
+        )
+        assertThat(testDrawable.startCount).isEqualTo(0)
     }
+
+    @Test
+    fun icon_loopingIcon_openAndCloseShadeMidAnimation_animatesForRemainingDuration() =
+        kosmos.runTest {
+            val testTimeSource = TestTimeSource()
+            timeSource = testTimeSource
+            val testDrawable = TestAnimatableDrawable()
+            val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = true
+
+            var isVisible by mutableStateOf(true)
+            setAgentIconContent(fakeAnimatableImageLoader, isVisible = { isVisible })
+
+            // Play on Status Bar for 5 seconds.
+            val elapsed1 = 5.seconds
+            testTimeSource += elapsed1
+            advanceTimeAndWaitForIdle(elapsed1.inWholeMilliseconds)
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Open Shade mid-animation: Status Bar icon un-composes.
+            composeTestRule.runOnUiThread { isVisible = false }
+            composeTestRule.waitForIdle()
+
+            // 10 seconds pass while Shade is open.
+            val elapsed2 = 10.seconds
+            testTimeSource += elapsed2
+
+            testDrawable.reset()
+            assertThat(testDrawable.startCount).isEqualTo(0)
+
+            // Close Shade: Status Bar icon re-composes.
+            composeTestRule.runOnUiThread { isVisible = true }
+            composeTestRule.waitForIdle()
+
+            // Resumes animating on Status Bar for remaining duration (60s - 15s = 45s).
+            val remainingDuration =
+                AgentIconConfig.Icon.maxLoopingAnimationDuration - (elapsed1 + elapsed2)
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+            assertThat(testDrawable.startCalled).isTrue()
+            assertThat(testDrawable.stopCalled).isFalse()
+
+            // Advance past remaining duration: animation completes and stops.
+            advanceTimeAndWaitForIdle(remainingDuration.inWholeMilliseconds + 1)
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+            assertThat(testDrawable.stopCalled).isTrue()
+
+            testDrawable.reset()
+            advanceTimeAndWaitForIdle(
+                AgentIconConfig.Icon.maxLoopingAnimationDuration.inWholeMilliseconds + 1
+            )
+            assertThat(testDrawable.startCount).isEqualTo(0)
+        }
+
+    @Test
+    fun icon_loopingIcon_openShadeMidAnimation_animationExpiresWhileShadeOpen_doesNotRestartOnClose() =
+        kosmos.runTest {
+            val testTimeSource = TestTimeSource()
+            timeSource = testTimeSource
+            val testDrawable = TestAnimatableDrawable()
+            val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = true
+
+            var isVisible by mutableStateOf(true)
+            setAgentIconContent(fakeAnimatableImageLoader, isVisible = { isVisible })
+
+            // Play on Status Bar for 5 seconds.
+            val elapsed1 = 5.seconds
+            testTimeSource += elapsed1
+            advanceTimeAndWaitForIdle(elapsed1.inWholeMilliseconds)
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Open Shade mid-animation: Status Bar icon un-composes.
+            composeTestRule.runOnUiThread { isVisible = false }
+            composeTestRule.waitForIdle()
+
+            // Advance remaining duration while Shade is open (exceeding 60s total).
+            val remainingDuration = AgentIconConfig.Icon.maxLoopingAnimationDuration - elapsed1
+            testTimeSource += remainingDuration + 1.milliseconds
+            advanceTimeAndWaitForIdle(remainingDuration.inWholeMilliseconds + 1)
+
+            testDrawable.reset()
+            assertThat(testDrawable.startCount).isEqualTo(0)
+
+            // Close Shade: Status Bar icon re-composes.
+            composeTestRule.runOnUiThread { isVisible = true }
+            composeTestRule.waitForIdle()
+
+            // Does not restart animation on Status Bar.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+            assertThat(testDrawable.stopCalled).isTrue()
+
+            testDrawable.reset()
+            advanceTimeAndWaitForIdle(
+                AgentIconConfig.Icon.maxLoopingAnimationDuration.inWholeMilliseconds + 1
+            )
+            assertThat(testDrawable.startCount).isEqualTo(0)
+        }
+
+    @Test
+    fun icon_finiteAnimation_openShadeMidAnimation_animatesRemainingDurationAndDoesNotRestartOnClose() =
+        kosmos.runTest {
+            val testTimeSource = TestTimeSource()
+            timeSource = testTimeSource
+            val testDrawable = TestAnimatableDrawable()
+            val fakeAnimatableImageLoader = FakeImageLoader(testDrawable)
+            iconSceneInteractor = fakeIconSceneInteractor
+            fakeIconSceneInteractor.icon = defaultAgentIcon
+            fakeIconSceneInteractor.shouldPlayAnimation = true
+            fakeIconSceneInteractor.shouldLoopAnimation = false
+
+            var isVisible by mutableStateOf(true)
+            setAgentIconContent(fakeAnimatableImageLoader, isVisible = { isVisible })
+
+            // Animate midway through finite animation (1s of 3s).
+            val elapsed1 = 1.seconds
+            testTimeSource += elapsed1
+            advanceTimeAndWaitForIdle(elapsed1.inWholeMilliseconds)
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isFalse()
+
+            // Open Shade mid-animation: Status Bar icon un-composes.
+            composeTestRule.runOnUiThread { isVisible = false }
+            composeTestRule.waitForIdle()
+
+            // Advance remaining duration while Shade is open.
+            val remainingDuration = AgentIconConfig.Icon.maxSingleLoopAnimationDuration - elapsed1
+            testTimeSource += remainingDuration + 1.milliseconds
+            advanceTimeAndWaitForIdle(remainingDuration.inWholeMilliseconds + 1)
+
+            testDrawable.reset()
+            assertThat(testDrawable.startCount).isEqualTo(0)
+
+            // Close Shade: Status Bar icon re-composes.
+            composeTestRule.runOnUiThread { isVisible = true }
+            composeTestRule.waitForIdle()
+
+            // Should not re-animate on Status Bar.
+            assertThat(fakeIconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+            assertThat(testDrawable.stopCalled).isTrue()
+
+            testDrawable.reset()
+            advanceTimeAndWaitForIdle(
+                AgentIconConfig.Icon.maxSingleLoopAnimationDuration.inWholeMilliseconds + 1
+            )
+            assertThat(testDrawable.startCount).isEqualTo(0)
+        }
 
     @Test
     fun icon_animatedVectorDrawable_shouldLoopAnimationFalse_onIconAnimatedCalledAfterAnimationFinished() =
@@ -318,22 +581,25 @@ class IconSceneTest : SysuiTestCase() {
     private fun Kosmos.setAgentIconContent(
         imageLoader: ImageLoader = this.imageLoader,
         location: AgentIconLocation = AgentIconLocation.TEST,
+        isVisible: () -> Boolean = { true },
     ) {
         composeTestRule.setContent {
-            Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl(
-                        imageLoader = imageLoader,
-                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
-                    )
-                    .Content(
-                        viewModel = agentIconViewModel,
-                        location = location,
-                        iconColor = Color.Black,
-                        insetStart = 0.dp,
-                        onAgentIconWidthChangedForStatusBar = {},
-                        onAgentIconBoundsChangedForExternalApp = {},
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            if (isVisible()) {
+                Box(Modifier.size(100.dp, 100.dp)) {
+                    AgentIconImpl(
+                            imageLoader = imageLoader,
+                            uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                        )
+                        .Content(
+                            viewModel = agentIconViewModel,
+                            location = location,
+                            iconColor = Color.Black,
+                            insetStart = 0.dp,
+                            onAgentIconWidthChangedForStatusBar = {},
+                            onAgentIconBoundsChangedForExternalApp = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                }
             }
         }
         composeTestRule.runOnUiThread {
