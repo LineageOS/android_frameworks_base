@@ -25,6 +25,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.os.FactoryTest.FACTORY_TEST_LOW_LEVEL;
+import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.server.wm.ActivityStarter.Request.DEFAULT_INTENT_CREATOR_UID;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
@@ -700,10 +701,16 @@ public class ActivityStartController {
     }
 
     private boolean startExistingRecents(Intent intent, ActivityOptions options) {
+        final int launchDisplayId = options != null
+                ? options.getLaunchDisplayId() : INVALID_DISPLAY;
+        final DisplayContent dc = launchDisplayId != INVALID_DISPLAY
+                ? mService.mRootWindowContainer.getDisplayContent(launchDisplayId)
+                : mService.mRootWindowContainer.getDefaultDisplay();
+        final TaskDisplayArea tda = dc != null ? dc.getDefaultTaskDisplayArea()
+                : mService.mRootWindowContainer.getDefaultTaskDisplayArea();
         final int activityType = mService.getRecentTasks().getRecentsComponent()
                 .equals(intent.getComponent()) ? ACTIVITY_TYPE_RECENTS : ACTIVITY_TYPE_HOME;
-        final Task rootTask = mService.mRootWindowContainer.getDefaultTaskDisplayArea()
-                .getRootTask(WINDOWING_MODE_UNDEFINED, activityType);
+        final Task rootTask = tda.getRootTask(WINDOWING_MODE_UNDEFINED, activityType);
         if (rootTask == null) return false;
         final ActivityRecord r = rootTask.topRunningActivity();
         if (r == null || (r.isVisibleRequested() && rootTask.isTopRootTaskInDisplayArea())

@@ -58,8 +58,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
-
 @HardwareColors(color = "", options = {
         "*|TONAL_SPOT|#00FF00"
 })
@@ -155,8 +153,8 @@ public class ThemeBinderServiceTests {
         mUpdateExecutor = new FakeExecutorService();
         mThemeStateManager = new ThemeStateManager(context, mUpdateExecutor, mEnvironment);
         mThemeStateManager.onServicesReady();
-        mThemeStateManager.onUserStart(UserHandle.of(mUserId), true, List.of(Color.BLUE), 0.5f,
-                ThemeStyle.VIBRANT);
+        mThemeStateManager.onUserStart(UserHandle.of(mUserId), true,
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT);
         mInternal = new ThemeManagerImpl(context, themeSettingsManager,
                 mThemeStateManager, mOverlayHelper, mEnvironment, themeWallpaperManager,
                 systemPropertiesReader, mUserLifecycle, mEventObserver);
@@ -262,8 +260,8 @@ public class ThemeBinderServiceTests {
 
     @Test
     public void testThemeChangedCallback_receivesNewValue() {
-        mThemeStateManager.onUserStart(UserHandle.of(mUserId), true, List.of(Color.BLUE), 0.5f,
-                ThemeStyle.VIBRANT);
+        mThemeStateManager.onUserStart(UserHandle.of(mUserId), true,
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT);
         mUpdateExecutor.fastForwardTime(100L);
 
         final ThemeInfo[] returnedValue = {null};
@@ -277,7 +275,7 @@ public class ThemeBinderServiceTests {
         mInternal.notifyThemeChanged(mUserId);
 
         assertThat(returnedValue[0]).isNotNull();
-        assertThat(returnedValue[0].seedColors.getFirst().toArgb()).isEqualTo(Color.BLUE);
+        assertThat(returnedValue[0].seedColors.getFirst()).isEqualTo(Color.valueOf(Color.BLUE));
         assertThat(returnedValue[0].style).isEqualTo(ThemeStyle.VIBRANT);
         assertThat(returnedValue[0].contrast).isEqualTo(0.5f);
         assertThat(returnedValue[0].specVersion).isEqualTo(

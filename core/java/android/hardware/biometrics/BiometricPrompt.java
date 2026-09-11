@@ -117,6 +117,14 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Called from {@link BiometricPrompt} when authentication is successful.
          */
         void onAuthenticationSucceeded();
+        /**
+         * Called from {@link BiometricPrompt} when authentication is paused.
+         */
+        default void onAuthenticationPaused() {}
+        /**
+         * Called from {@link BiometricPrompt} when authentication is resumed.
+         */
+        default void onAuthenticationResumed() {}
     }
 
     @VisibleForTesting
@@ -1122,13 +1130,27 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             mExecutor.execute(() -> {
                 if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                     if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED) {
-                        mEmbeddedPromptCallback.onAuthenticationPaused();
+                        if (mEmbeddedPromptDelegate != null) {
+                            mEmbeddedPromptDelegate.onAuthenticationPaused();
+                        }
+                        if (mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onAuthenticationPaused();
+                        }
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED) {
-                        mEmbeddedPromptCallback.onAuthenticationResumed();
+                        if (mEmbeddedPromptDelegate != null) {
+                            mEmbeddedPromptDelegate.onAuthenticationResumed();
+                        }
+                        if (mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onAuthenticationResumed();
+                        }
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_TAPOUT) {
-                        mEmbeddedPromptCallback.onTappedOutside();
+                        if (mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onTappedOutside();
+                        }
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED) {
-                        mEmbeddedPromptCallback.onBackPressed();
+                        if (mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onBackPressed();
+                        }
                     }
                 } else {
                     mAuthenticationCallback.onSystemEvent(event);

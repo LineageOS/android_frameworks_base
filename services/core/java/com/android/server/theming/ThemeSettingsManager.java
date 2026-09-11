@@ -16,7 +16,6 @@
 
 package com.android.server.theming;
 
-import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.content.theming.FieldColorSource.VALUE_HOME_WALLPAPER;
 import static android.content.theming.FieldColorSource.VALUE_PRESET;
 
@@ -292,19 +291,16 @@ public class ThemeSettingsManager {
 
         // If the device default is "home_wallpaper", we MUST resolve the seed for this specific
         // user.
-        int requiredSeeds = mDeviceDefaultSettings.themeStyle() == ThemeStyle.CMF ? 2 : 1;
-        List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
+        ThemeSeeds.Wallpaper wallpaperSeeds = mWallpaperManager.getSeeds(userId);
+        List<Color> seeds = wallpaperSeeds.getSeedsForStyle(mDeviceDefaultSettings.themeStyle());
 
-        if (wallpaperSeeds.isEmpty()) {
+        if (seeds.isEmpty()) {
             // If wallpaper isn't ready, use the "stored" version (which uses hardcoded fallback)
             return mDeviceDefaultSettings;
         }
 
-        return ThemeSettings.createSettingsForService(
-                java.time.Instant.now(),
-                mDeviceDefaultSettings.themeStyle(),
-                true,
-                wallpaperSeeds);
+        return ThemeSettings.createSettingsForService(Instant.now(),
+                mDeviceDefaultSettings.themeStyle(), true, seeds);
     }
 
     private ThemeSettings resolveDeviceDefaultSettings() {
@@ -364,20 +360,18 @@ public class ThemeSettingsManager {
             String colorSource;
 
             if (colorSourceString.equals(VALUE_HOME_WALLPAPER)) {
-                int requiredSeeds = ThemeStyle.getRequiredSeedCount(style);
-                List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId,
-                        requiredSeeds);
-                if (wallpaperSeeds.isEmpty()) {
+                ThemeSeeds.Wallpaper wallpaperSeeds = mWallpaperManager.getSeeds(userId);
+                List<Color> seeds = wallpaperSeeds.getSeedsForStyle(style);
+                if (seeds.isEmpty()) {
                     Slog.i(TAG, "User's " + userId + " Wallpaper colors not yet available. "
                             + "Using fallback palette for HOME_WALLPAPER source.");
                     seedColors.addAll(mConfig.hardcodedFallback().seedColors());
                 } else {
-                    seedColors.addAll(wallpaperSeeds);
+                    seedColors.addAll(seeds);
                 }
                 colorSource = VALUE_HOME_WALLPAPER;
             } else {
-                String[] colorStrings = colorSourceString.split(",");
-                for (String colorStr : colorStrings) {
+                for (String colorStr : colorSourceString.split(",")) {
                     seedColors.add(Color.valueOf(Color.parseColor(colorStr.trim())));
                 }
                 colorSource = VALUE_PRESET;
@@ -469,19 +463,14 @@ public class ThemeSettingsManager {
             }
 
             if (legacyPrimary == null && VALUE_HOME_WALLPAPER.equals(colorSource)) {
-                int requiredSeeds = themeStyle == ThemeStyle.CMF ? 2 : 1;
-                List<Color> seeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
+                ThemeSeeds.Wallpaper wallpaperSeeds = mWallpaperManager.getSeeds(userId);
+                List<Color> seeds = wallpaperSeeds.getSeedsForStyle(themeStyle);
                 if (!seeds.isEmpty()) {
                     seedColors.addAll(seeds);
                 } else {
-                    if (earlyWallpaperColorsCaching()) {
-                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
-                                + "Wallpaper color missing, leaving empty.");
-                    } else {
-                        legacyPrimary = mConfig.hardcodedFallback().seedColors().getFirst();
-                        Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
-                                + "Wallpaper color missing, using fallback.");
-                    }
+                    Slog.d(TAG, "Legacy settings for user " + userId + " missing palette. "
+                            + "Wallpaper color missing, leaving empty.");
+
                 }
             }
 

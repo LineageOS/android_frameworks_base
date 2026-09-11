@@ -17,18 +17,25 @@
 package com.android.server.wm
 
 import android.app.ActivityManager
+import android.app.ActivityOptions
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.os.Binder
 import android.platform.test.annotations.Presubmit
 import androidx.test.filters.SmallTest
+import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
 import com.android.server.wm.ActivityStarter.Factory
 import com.android.window.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -177,6 +184,63 @@ class ActivityStartControllerTest : WindowTestsBase() {
     }
 
     /**
+     * Verifies that startExistingRecentsIfPossible targets the TaskDisplayArea of the display
+     * specified in ActivityOptions, moving the background home/recents task to front.
+     */
+    @Test
+    fun testStartExistingRecentsIfPossible_secondaryDisplay_movesTaskToFront() {
+        val secondaryDisplay = createNewDisplay()
+        val secondaryTda = secondaryDisplay.defaultTaskDisplayArea!!
+
+        // Create a home task on the secondary display
+        val homeTask =
+            secondaryTda.createRootTask(
+                WINDOWING_MODE_UNDEFINED,
+                ACTIVITY_TYPE_HOME,
+                true, /* onTop */
+            )
+        val homeActivity =
+            ActivityBuilder(mAtm)
+                .setTask(homeTask)
+                .setComponent(ComponentName(TEST_HOME_PACKAGE_NAME, TEST_HOME_ACTIVITY_NAME))
+                .build()
+
+        // Place an app task on top so the home task is in the background
+        val topTask =
+            secondaryTda.createRootTask(
+                WINDOWING_MODE_UNDEFINED,
+                ACTIVITY_TYPE_STANDARD,
+                true, /* onTop */
+            )
+        ActivityBuilder(mAtm).setTask(topTask).build()
+
+        // Configure caller as recents
+        val recentTasks = mAtm.recentTasks
+        spyOn(recentTasks)
+        doReturn(true).whenever(recentTasks).isCallerRecents(any())
+        doReturn(ComponentName(TEST_RECENTS_PACKAGE_NAME, TEST_RECENTS_ACTIVITY_NAME))
+            .whenever(recentTasks)
+            .recentsComponent
+
+        assertThat(secondaryTda.topRootTask).isEqualTo(topTask)
+
+        // 1. With null options (targeting default display), it returns false and leaves topTask on
+        // top
+        val defaultResult = controller.startExistingRecentsIfPossible(homeActivity.intent, null)
+        assertThat(defaultResult).isFalse()
+        assertThat(secondaryTda.topRootTask).isEqualTo(topTask)
+
+        // 2. With launchDisplayId targeting secondaryDisplay, homeTask is moved to front and
+        // returns true
+        val options =
+            ActivityOptions.makeBasic().apply { launchDisplayId = secondaryDisplay.displayId }
+        val secondaryResult =
+            controller.startExistingRecentsIfPossible(homeActivity.intent, options)
+        assertThat(secondaryResult).isTrue()
+        assertThat(secondaryTda.topRootTask).isEqualTo(homeTask)
+    }
+
+    /**
      * Re-wraps the starter to return the specified [result] and registers it to the [factory].
      */
     private fun ActivityStarter.spyAndStubExecuteResult(result: Int) {
@@ -189,5 +253,7 @@ class ActivityStartControllerTest : WindowTestsBase() {
         private const val TEST_TYPE = "testType"
         private const val TEST_HOME_ACTIVITY_NAME = "TestHomeActivity"
         private const val TEST_HOME_PACKAGE_NAME = "com.android.test.home"
+        private const val TEST_RECENTS_ACTIVITY_NAME = "TestRecentsActivity"
+        private const val TEST_RECENTS_PACKAGE_NAME = "com.android.test.recents"
     }
 }

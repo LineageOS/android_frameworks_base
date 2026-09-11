@@ -146,11 +146,15 @@ public final class AuthenticationPolicyManager {
      * <p>This property allows the target application to trust cross-device authentication requests
      * originating from applications signed with different certificates. The value should be a
      * comma-separated list of SHA-256 fingerprints of the trusted certificates and a maximum
-     * of 5 entries is supported.
+     * of 50 entries is supported.
      */
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES =
             "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
+
+    /** Maximum number of trusted certificates allowed for cross-device authentication. */
+    @Hide
+    public static final int MAX_CROSS_DEVICE_TRUSTED_CERTIFICATES = 50;
 
     /** Maximum validity interval for cross-device messages in minutes. */
     @Hide

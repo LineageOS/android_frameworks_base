@@ -909,10 +909,10 @@ public final class CachedAppOptimizerTest {
     public void zramWritebackNotInitiatedDueToSwapSize() throws Exception {
         initActivityManagerService();
         setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_ENABLED, "true", true);
-        // 200MB swap size
+        // 400MB swap size
         long[] rssAfter =
                 new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000, /*swap*/
-                        204800};
+                        409600};
         verifyZramWriteback(rssAfter, /*hasActivities*/ true, /*supportsZramOps*/ true,
                 /*shouldBeCalled*/ false);
     }
@@ -1208,10 +1208,10 @@ public final class CachedAppOptimizerTest {
         long[] rssBefore =
                 new long[]{/*totalRSS*/ 10000, /*fileRSS*/ 10000, /*anonRSS*/ 12000, /*swap*/
                         10000};
-        // Swap is 160000, which is >= default threshold 153600
+        // Swap is 350000, which is >= default threshold 307200
         long[] rssAfter =
                 new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000,
-                        /*swap*/ 160000};
+                        /*swap*/ 350000};
         int pid = 1;
         ProcessRecord processRecord = spy(makeProcessRecord(pid, 2, 3, "p1", "app1"));
         doReturn(true).when(processRecord).hasActivities();

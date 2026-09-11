@@ -28,6 +28,8 @@
         android:layout_gravity="top|start"
         android:clickable="true"
         android:focusable="true"
+        android:elevation="0dp"
+        android:stateListAnimator="@null"
         android:textColor="?android:attr/textColorPrimaryInverse"
         android:textSize="12sp"
         android:paddingHorizontal="12dp"

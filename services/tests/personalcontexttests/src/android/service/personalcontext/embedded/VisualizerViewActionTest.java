@@ -283,7 +283,7 @@ public class VisualizerViewActionTest {
     }
 
     @Test
-    public void testAttach_setsOnClickPendingIntentOnRemoteViews() {
+    public void testAttach_setsIntentsOnRemoteViews() {
         final Context context = InstrumentationRegistry.getInstrumentation().getContext();
         final VisualizerViewAction action =
                 new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
@@ -292,6 +292,7 @@ public class VisualizerViewActionTest {
         VisualizerViewAction.attach(context, mRemoteViews, viewId, action, null);
 
         verify(mRemoteViews).setOnClickPendingIntent(eq(viewId), any(PendingIntent.class));
+        verify(mRemoteViews).setOnClickFillInIntent(eq(viewId), any(Intent.class));
     }
 
     @Test

@@ -22,6 +22,7 @@ import android.content.res.Configuration
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API
+import android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE
 import android.hardware.biometrics.PromptContentViewWithMoreOptionsButton
 import android.hardware.biometrics.PromptInfo
 import android.hardware.biometrics.PromptVerticalListContentView
@@ -107,6 +108,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
 
     @Before
     fun setup() {
+        val packageManager = org.mockito.kotlin.mock<PackageManager>()
+        whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false)
+        mContext.setMockPackageManager(packageManager)
+
         displayStateRepository = FakeDisplayStateRepository()
         displayRepository = FakeDisplayRepository()
         displayStateInteractor =
@@ -252,6 +257,20 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
     @Test
     fun usePasswordCredentialAndReset() = testScope.runTest {
         useCredentialAndReset(CredentialKind.Password)
+    }
+
+    @Test
+    fun opPackageName_reflectsSetPrompt() = testScope.runTest {
+        val currentOpPackageName by collectLastValue(interactor.opPackageName)
+
+        assertThat(currentOpPackageName).isNull()
+
+        setPrompt()
+
+        assertThat(currentOpPackageName).isEqualTo(OP_PACKAGE_NAME)
+
+        interactor.resetPrompt(REQUEST_ID)
+        assertThat(currentOpPackageName).isNull()
     }
 
     @Test
@@ -741,6 +760,24 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
 
         assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
         verifyUnset()
+    }
+
+    @EnableFlags(FLAG_PROMPT_AUTH_PURPOSE)
+    @Test
+    fun authenticationPurpose_matchesRepository() = testScope.runTest {
+        val authenticationPurpose by collectLastValue(interactor.authenticationPurpose)
+        assertThat(authenticationPurpose).isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN)
+
+        val info =
+            basicPromptInfo().apply {
+                setAuthenticationPurpose(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+            }
+        setPrompt(info = info)
+
+        assertThat(authenticationPurpose).isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+
+        interactor.resetPrompt(REQUEST_ID)
+        assertThat(authenticationPurpose).isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN)
     }
 
     private fun setPrompt(

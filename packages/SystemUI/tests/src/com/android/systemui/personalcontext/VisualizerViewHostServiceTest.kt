@@ -43,6 +43,7 @@ import android.service.personalcontext.embedded.VisualizerViewAction
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.testing.TestableLooper.RunWithLooper
+import android.util.Pair
 import android.view.Display
 import android.view.SurfaceControlViewHost
 import android.view.View
@@ -93,6 +94,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     @Mock private lateinit var mockVisualizerBinder: IBinder
     @Mock private lateinit var mockClientBinder: IBinder
     @Mock private lateinit var mockRemoteViews: RemoteViews
+    @Mock private lateinit var mockRemoteResponse: RemoteViews.RemoteResponse
 
     private val executor = FakeExecutor(FakeSystemClock())
     private lateinit var service: VisualizerViewHostService
@@ -139,6 +141,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
             )
         whenever(mockScvh.view).thenReturn(FrameLayout(mContext))
         whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(View(mContext))
+        whenever(mockRemoteResponse.getLaunchOptions(any())).thenReturn(Pair(Intent(), null))
     }
 
     @Test
@@ -524,11 +527,39 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
+
+        assertThat(handled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_EGRESS_REQUESTED))
+    }
+
+    @Test
+    fun sendHints_onClickCollectionItemAction_reportsInsightEvent() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setEgressInsight(insight).build()
+        val fillInIntent = VisualizerViewAction.createIntent(action, null)
+
+        // For collection items, template PendingIntent has empty intent, fillInIntent is in
+        // RemoteResponse
+        val templatePendingIntent = mock(PendingIntent::class.java)
+        whenever(templatePendingIntent.intent).thenReturn(Intent())
+
+        val mockView = mock(View::class.java)
+        whenever(mockRemoteResponse.getLaunchOptions(any())).thenReturn(Pair(fillInIntent, null))
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled = handler!!.onInteraction(mockView, templatePendingIntent, mockRemoteResponse)
 
         assertThat(handled).isTrue()
         verify(personalContextManager)
@@ -555,11 +586,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
 
         assertThat(handled).isTrue()
         verify(personalContextManager)
@@ -587,11 +614,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
 
         assertThat(handled).isTrue()
         verify(mockEventCallback).onFeedbackRequested(clientId)
@@ -616,11 +639,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
         executor.runAllReady()
 
         assertThat(handled).isTrue()
@@ -646,11 +665,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
         executor.runAllReady()
 
         assertThat(handled).isTrue()
@@ -867,12 +882,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         // Test click interaction handler
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
-        val clickHandled =
-            handler!!.onInteraction(
-                testView,
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+        val clickHandled = handler!!.onInteraction(testView, mockPendingIntent, mockRemoteResponse)
         assertThat(clickHandled).isTrue()
         verify(personalContextManager)
             ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_EGRESS_REQUESTED))
@@ -1147,11 +1157,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
         assertThat(handler).isNotNull()
         val handled =
-            handler!!.onInteraction(
-                mock(View::class.java),
-                mockPendingIntent,
-                mock(RemoteViews.RemoteResponse::class.java),
-            )
+            handler!!.onInteraction(mock(View::class.java), mockPendingIntent, mockRemoteResponse)
 
         assertThat(handled).isTrue()
         verify(userSpecificPcm)

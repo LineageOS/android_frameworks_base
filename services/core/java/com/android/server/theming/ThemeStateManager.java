@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.stream.Collectors;
 
 /**
  * This class manages the application of theme overlays across the system for all users.
@@ -136,34 +135,20 @@ public class ThemeStateManager {
      * Called when the wallpaper colors change or user chooses a preset.
      *
      * @param userId            The ID of the user updating the theme.
-     * @param seedColor         Seed color to generate palettes.
-     * @param fromForegroundApp Boolean indicating if the event came from a foreground app.
-     */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void onSeedColorChange(int userId, int seedColor, boolean fromForegroundApp) {
-        onSeedColorChange(userId, List.of(seedColor), fromForegroundApp);
-    }
-
-    /**
-     * Called when the wallpaper colors change or user chooses a preset.
-     *
-     * @param userId            The ID of the user updating the theme.
      * @param seedColors        Seed colors to generate palettes.
      * @param fromForegroundApp Boolean indicating if the event came from a foreground app.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void onSeedColorChange(int userId, List<Integer> seedColors, boolean fromForegroundApp) {
+    public void onSeedColorChange(int userId, ThemeSeeds seedColors, boolean fromForegroundApp) {
         ThemeStatePair statePair = getState(userId);
 
         if (!fromForegroundApp && !mEnvironment.isDeviceLocked()) {
             statePair.setDeferUpdatesOnLock(true);
-            Slog.w(TAG, "Wallpaper changed from background app, deferring color change ["
-                    + seedColors.stream().map(Integer::toHexString).collect(
-                    Collectors.joining(", ")) + "]");
+            Slog.w(TAG,
+                    "Wallpaper changed from background app, deferring color change " + seedColors);
         } else if (statePair.areUpdatesDeferredOnLock()) {
-            Slog.d(TAG, "Foreground app explicitly changed color, clearing deferral. ["
-                    + seedColors.stream().map(Integer::toHexString).collect(
-                    Collectors.joining(", ")) + "]");
+            Slog.d(TAG,
+                    "Foreground app explicitly changed color, clearing deferral. " + seedColors);
             statePair.setDeferUpdatesOnLock(false);
         }
 
@@ -264,7 +249,7 @@ public class ThemeStateManager {
      * @param style      The initial style for the user's theme.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void onUserLoad(int userId, boolean isSetup, List<Integer> seedColors, float contrast,
+    public void onUserLoad(int userId, boolean isSetup, ThemeSeeds seedColors, float contrast,
             @ThemeStyle.Type Integer style) {
         synchronized (mLock) {
             Integer parentId = mEnvironment.parentOf(userId);
@@ -285,6 +270,7 @@ public class ThemeStateManager {
                 Slog.w(TAG, "ThemeStatePair already exists for user " + userId);
             } else {
                 // CASE 3: userId is a new user
+                Slog.d(TAG, "New user " + userId + " loaded.");
                 ThemeStatePair newState = new ThemeStatePair(userId, isSetup, seedColors, contrast,
                         style, mEnvironment);
                 int[] profiles = mEnvironment.getProfileIds(userId);
@@ -310,7 +296,7 @@ public class ThemeStateManager {
      * @param style      The initial style for the user's theme.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    public void onUserStart(UserHandle userHandle, boolean isSetup, List<Integer> seedColors,
+    public void onUserStart(UserHandle userHandle, boolean isSetup, ThemeSeeds seedColors,
             float contrast, @ThemeStyle.Type Integer style) {
         // Ensure state is loaded. This is idempotent.
         onUserLoad(userHandle.getIdentifier(), isSetup, seedColors, contrast, style);
@@ -361,6 +347,7 @@ public class ThemeStateManager {
         boolean shouldEvaluate = false;
 
         for (ThemeStatePair statePair : getPairsSnapshot()) {
+            Slog.d(TAG, "Evaluating user state: " + statePair);
             boolean colorsMatch = mThemeOverlayHelper.isColorSchemeApplied(mContext,
                     statePair.userId, statePair.getDarkScheme(), statePair.getLightScheme());
             boolean overlayEnabled = mThemeOverlayHelper.isOverlayEnabled(statePair.userId);

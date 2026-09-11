@@ -21,7 +21,6 @@ import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.app.Flags.dimByAppId;
-import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.app.WallpaperManager.COMMAND_REAPPLY;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.FLAG_SYSTEM;
@@ -1229,10 +1228,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     } else if (android.multiuser.Flags.neutralSpace()) {
                         // If colors are cached, internal callbacks are triggered immediately upon
                         // registering the listener, so no need to trigger them again here.
-                        notifyWallpaperColorsChangedOnDisplay(
-                                mWallpaper,
-                                displayId,
-                                /* notifyInternalListeners= */ !earlyWallpaperColorsCaching());
+                        notifyWallpaperColorsChangedOnDisplay(mWallpaper, displayId,
+                                /* notifyInternalListeners= */ false);
                     }
                 } catch (RemoteException e) {
                     Slog.w(TAG, "Failed to request wallpaper colors", e);
@@ -1618,18 +1615,16 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 Handler handler) {
             synchronized (mLock) {
                 mColorsChangedListenersInternal.put(listener, handler);
-                if (earlyWallpaperColorsCaching()) {
-                    int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
-                            : UserHandle.USER_SYSTEM;
-                    WallpaperData wallpaper = mWallpaperMap.get(userId);
-                    if (wallpaper != null && wallpaper.primaryColors != null) {
-                        final WallpaperColors cachedColors = wallpaper.primaryColors;
-                        final int which = wallpaper.mWhich;
-                        handler.post(() -> {
+                int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
+                        : UserHandle.USER_SYSTEM;
+                WallpaperData wallpaper = mWallpaperMap.get(userId);
+                if (wallpaper != null && wallpaper.primaryColors != null) {
+                    final WallpaperColors cachedColors = wallpaper.primaryColors;
+                    final int which = wallpaper.mWhich;
+                    handler.post(() -> {
                             listener.onColorsChanged(cachedColors, which,
                                     DEFAULT_DISPLAY, userId, false);
-                        });
-                    }
+                    });
                 }
             }
         }
@@ -1674,7 +1669,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
 
     void systemReady() {
         if (DEBUG) Slog.v(TAG, "systemReady");
-        if (earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
+        initializeFallbackWallpaper();
         initialize();
 
         if (com.android.window.flags.Flags.enableLatencyCriticalForWallpaperV2()) {
@@ -1853,12 +1848,10 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         errorCheck(UserHandle.USER_SYSTEM);
 
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
-            if (earlyWallpaperColorsCaching()) {
                 synchronized (mLock) {
                     getWallpaperDir(UserHandle.USER_SYSTEM).mkdirs();
                     loadSettingsLocked(UserHandle.USER_SYSTEM, FLAG_SYSTEM | FLAG_LOCK);
                 }
-            }
         } else if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
             systemReady();
         } else if (phase == SystemService.PHASE_THIRD_PARTY_APPS_CAN_START) {
@@ -4436,8 +4429,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     }
 
     private void loadSettingsLocked(int userId, int which) {
-        if (!earlyWallpaperColorsCaching()) initializeFallbackWallpaper();
-
         boolean restoreFromOld = !mWallpaperMap.contains(userId);
         WallpaperDataParser.WallpaperLoadingResult result = mWallpaperDataParser.loadSettingsLocked(
                 userId, restoreFromOld, which);

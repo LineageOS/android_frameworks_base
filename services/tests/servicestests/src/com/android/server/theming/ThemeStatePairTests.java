@@ -39,15 +39,14 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
-
 @RunWith(AndroidJUnit4.class)
 public class ThemeStatePairTests {
     private static final float CONTRAST_DEFAULT = 0.0f;
     private static final float CONTRAST_MEDIUM = 0.5f;
 
-    private static final List<Integer> SEED_COLORS_VALID = List.of(Color.BLUE, Color.CYAN);
-    private static final List<Integer> SEED_COLORS_RED = List.of(Color.RED);
+    private static final ThemeSeeds SEED_COLORS_VALID = ThemeSeeds.of(Color.valueOf(Color.BLUE),
+            Color.valueOf(Color.CYAN));
+    private static final ThemeSeeds SEED_COLORS_RED = ThemeSeeds.of(Color.valueOf(Color.RED));
 
     private static final int STYLE_VALID = ThemeStyle.TONAL_SPOT;
 
@@ -149,14 +148,16 @@ public class ThemeStatePairTests {
         ThemeStatePair.OverlaySnapshot snapshot = mStatePair.commitAndGetOverlayData();
 
         // Verify state is updated
-        assertEquals(SEED_COLORS_RED, mStatePair.getCurrentState().seedColors());
+        assertEquals(SEED_COLORS_RED, mStatePair.getCurrentState().seeds());
         assertFalse(mStatePair.shouldUpdateOverlays());
 
         // Verify snapshot contains new schemes
         assertNotEquals(initialDark, snapshot.darkScheme());
         assertNotEquals(initialLight, snapshot.lightScheme());
-        assertEquals((int) SEED_COLORS_RED.get(0), snapshot.darkScheme().getSeed());
-        assertEquals((int) SEED_COLORS_RED.get(0), snapshot.lightScheme().getSeed());
+        assertEquals(SEED_COLORS_RED.getAllSeeds().get(0).toArgb(),
+                snapshot.darkScheme().getSeed());
+        assertEquals(SEED_COLORS_RED.getAllSeeds().get(0).toArgb(),
+                snapshot.lightScheme().getSeed());
     }
 
     @Test

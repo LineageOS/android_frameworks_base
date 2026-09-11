@@ -70,8 +70,8 @@ class ThemeInitializationObserver {
                     ? intent.getData().getSchemeSpecificPart() : "null";
             final int userId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
 
-            Slog.d(TAG, "onReceive: ACTION_OVERLAY_CHANGED for package=" + changedPackage
-                    + " user=" + userId + " mWaitingForOverlay=" + mWaitingForOverlay.get());
+            Slog.d(TAG, "onReceive: ACTION_OVERLAY_CHANGED for package=" + changedPackage + " user="
+                    + userId + " mWaitingForOverlay=" + mWaitingForOverlay.get());
 
             if (!mWaitingForOverlay.get()) {
                 return;
@@ -144,7 +144,7 @@ class ThemeInitializationObserver {
 
         if (requiresWallpaper && wallpaperManagerAvailable) {
             Slog.i(TAG, "Waiting for initial wallpaper colors.");
-            // Listen for the first wallpaper color change to kick off initialization.
+            // Listen for the first wallpaper color event to kick off initialization.
             mWallpaperManager.addOnColorsChangedListener(mWallpaperListener,
                     BackgroundThread.getHandler());
 

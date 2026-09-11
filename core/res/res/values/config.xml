@@ -5886,7 +5886,7 @@
     <integer name="config_zramWritebackOomAdj">249</integer>
 
     <!-- Threshold in KB for per-process zram writeback. -->
-    <integer name="config_zramWritebackThresholdKb">153600</integer>
+    <integer name="config_zramWritebackThresholdKb">307200</integer>
 
     <!-- Max GPU memory in KB for a process to be eligible for zram writeback. -->
     <integer name="config_zramWritebackGpuMemThresholdKb">60</integer>

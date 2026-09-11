@@ -37,7 +37,7 @@ interface ISearchManager {
    @EnforcePermission("MANAGE_DEFAULT_SEARCH_ENGINE")
    void setSearchEngineRoleAvailable(boolean available, int userId);
 
-   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   @EnforcePermission(anyOf = {"OBSERVE_ROLE_HOLDERS", "MANAGE_ROLE_HOLDERS"})
    boolean isSearchEngineRoleAvailable(int userId);
 
    @EnforcePermission("MANAGE_ROLE_HOLDERS")
@@ -46,9 +46,9 @@ interface ISearchManager {
    @EnforcePermission("MANAGE_DEFAULT_SEARCH_ENGINE")
    void setUserSetupSearchEngineRoleHolder(String packageName, int userId);
 
-   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   @EnforcePermission(anyOf = {"OBSERVE_ROLE_HOLDERS", "MANAGE_ROLE_HOLDERS"})
    void addOnSearchEngineRoleAvailabilityChangedListener(in IOnSearchEngineRoleAvailabilityChangedListener listener, int userId);
 
-   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   @EnforcePermission(anyOf = {"OBSERVE_ROLE_HOLDERS", "MANAGE_ROLE_HOLDERS"})
    void removeOnSearchEngineRoleAvailabilityChangedListener(in IOnSearchEngineRoleAvailabilityChangedListener listener, int userId);
 }

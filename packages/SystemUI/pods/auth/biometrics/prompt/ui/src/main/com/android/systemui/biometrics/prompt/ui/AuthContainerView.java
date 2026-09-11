@@ -128,6 +128,8 @@ public class AuthContainerView extends LinearLayout
     private static final int ANIMATION_DURATION_SHOW_MS = 250;
     private static final int ANIMATION_DURATION_AWAY_MS = 350;
     private static final int ANIMATION_DURATION_EMBEDDED_AWAY_MS = 150;
+    private static final long SURFACE_PACKAGE_WAIT_TIMEOUT_MS = 150L;
+    private static final long SURFACE_PACKAGE_WAIT_TIMEOUT_DESKTOP_MS = 500L;
 
     private static final int STATE_UNKNOWN = 0;
     private static final int STATE_ANIMATING_IN = 1;
@@ -190,6 +192,7 @@ public class AuthContainerView extends LinearLayout
     @Nullable private byte[] mCredentialAttestation;
     private int mLastReportedWidth = -1;
     private int mLastReportedHeight = -1;
+    private boolean mEnterAnimationStarted = false;
 
     @VisibleForTesting
     final class BiometricCallback implements Spaghetti.Callback {
@@ -532,12 +535,19 @@ public class AuthContainerView extends LinearLayout
      */
     public void pauseAuthentication() {
         mContext.getMainExecutor().execute(() -> {
-            mPromptViewModel.setIsAuthenticationDelayed(true);
-            mSurfaceView.setAlpha(1.0f);
+            mPromptViewModel.pauseAuthentication();
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
                     scrollView.setVisibility(View.GONE);
+                }
+            }
+            if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
+                final boolean isDesktop = mContext.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_PC);
+                if (isDesktop && mContainerState == STATE_ANIMATING_IN && !mEnterAnimationStarted) {
+                    startEnterAnimation();
                 }
             }
         });
@@ -549,8 +559,8 @@ public class AuthContainerView extends LinearLayout
      */
     public void resumeAuthentication() {
         mContext.getMainExecutor().execute(() -> {
-            mPromptViewModel.setIsAuthenticationDelayed(false);
-            mSurfaceView.setAlpha(1.0f);
+            mPromptViewModel.resumeAuthentication();
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
@@ -567,7 +577,7 @@ public class AuthContainerView extends LinearLayout
     public void setIsAuthenticationDelayed(boolean isDelayed) {
         mContext.getMainExecutor().execute(() -> {
             mPromptViewModel.setIsAuthenticationDelayed(isDelayed);
-            mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setAlpha(getAlpha());
             if (embeddedBpApi() && isDelayed && !mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 View scrollView = mLayout.findViewById(R.id.scrollView);
                 if (scrollView != null) {
@@ -586,6 +596,9 @@ public class AuthContainerView extends LinearLayout
     public void onSurfacePackageAvailable(@Nullable SurfaceControlViewHost.SurfacePackage surfacePackage,
             int width, int height) {
         mPromptViewModel.onSurfacePackageAvailable(surfacePackage, width, height);
+        if (mContainerState == STATE_ANIMATING_IN && !mEnterAnimationStarted) {
+            startEnterAnimation();
+        }
     }
 
     /**
@@ -609,7 +622,7 @@ public class AuthContainerView extends LinearLayout
             // Reserve layout bounds for the SurfaceView, but keep invisible until the
             // SurfacePackage arrives
             mSurfaceView.setVisibility(View.INVISIBLE);
-            mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setAlpha(0f);
             EmbeddedSurfaceViewBinder.bind(
                     mLayout,
                     mSurfaceView,
@@ -645,44 +658,25 @@ public class AuthContainerView extends LinearLayout
             onDialogAnimatedIn();
         } else {
             mContainerState = STATE_ANIMATING_IN;
-            if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
-                float previousTranslationOffset =
-                        mConfig.mPromptInfo.getPreviousTranslationOffset();
-                float translationOffset = previousTranslationOffset != -1
-                        ? previousTranslationOffset : mTranslationY;
-                setY(translationOffset);
-                setAlpha(0f);
-                final long animateDuration =
-                        mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
-                postOnAnimation(() -> {
-                    animate()
-                            .alpha(1f)
-                            .translationY(0)
-                            .setDuration(animateDuration)
-                            .setInterpolator(mLinearOutSlowIn)
-                            .setListener(getJankListener(this, SHOW, animateDuration))
-                            .withEndAction(this::onDialogAnimatedIn)
-                            .start();
-                });
+            setAlpha(0f);
+            if (mSurfaceView != null) {
+                mSurfaceView.setAlpha(0f);
+            }
+            if (embeddedBpApi() && isEmbedded) {
+                // Wait for onSurfacePackageAvailable before starting entrance animation,
+                // or fallback after a timeout if the package is not available.
+                final boolean isDesktop = mContext.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_PC);
+                final long timeout = isDesktop
+                        ? SURFACE_PACKAGE_WAIT_TIMEOUT_DESKTOP_MS
+                        : SURFACE_PACKAGE_WAIT_TIMEOUT_MS;
+                postDelayed(() -> {
+                    if (mContainerState == STATE_ANIMATING_IN && !mEnterAnimationStarted) {
+                        startEnterAnimation();
+                    }
+                }, timeout);
             } else {
-                float previousTranslationOffset =
-                        mConfig.mPromptInfo.getPreviousTranslationOffset();
-                float translationOffset =
-                        previousTranslationOffset != -1 ? previousTranslationOffset : mTranslationY;
-                setY(translationOffset);
-                setAlpha(0f);
-                final long animateDuration =
-                        mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
-                postOnAnimation(() -> {
-                    animate()
-                            .alpha(1f)
-                            .translationY(0)
-                            .setDuration(animateDuration)
-                            .setInterpolator(mLinearOutSlowIn)
-                            .setListener(getJankListener(this, SHOW, animateDuration))
-                            .withEndAction(this::onDialogAnimatedIn)
-                            .start();
-                });
+                startEnterAnimation();
             }
         }
         OnBackInvokedDispatcher dispatcher = findOnBackInvokedDispatcher();
@@ -690,6 +684,54 @@ public class AuthContainerView extends LinearLayout
             dispatcher.registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, mBackCallback);
         }
+    }
+
+    private void startEnterAnimation() {
+        if (mEnterAnimationStarted || mContainerState != STATE_ANIMATING_IN) {
+            return;
+        }
+        mEnterAnimationStarted = true;
+        float previousTranslationOffset =
+                mConfig.mPromptInfo.getPreviousTranslationOffset();
+        final boolean isLandscape = mContext.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        float translationOffset =
+                (previousTranslationOffset != -1 && !isLandscape)
+                        ? previousTranslationOffset
+                        : mTranslationY;
+        setY(translationOffset);
+        setAlpha(0f);
+        if (mSurfaceView != null) {
+            mSurfaceView.setAlpha(0f);
+        }
+        final long animateDuration =
+                mConfig.mSkipAnimation ? 0 : ANIMATION_DURATION_SHOW_MS;
+        postOnAnimation(() -> {
+            animate()
+                    .alpha(1f)
+                    .translationY(0)
+                    .setDuration(animateDuration)
+                    .setInterpolator(mLinearOutSlowIn)
+                    .setListener(getJankListener(this, SHOW, animateDuration))
+                    .setUpdateListener(animation -> {
+                        if (mSurfaceView != null) {
+                            mSurfaceView.setAlpha(getAlpha());
+                        }
+                        final boolean isDesktop = mContext.getPackageManager()
+                                .hasSystemFeature(PackageManager.FEATURE_PC);
+                        final boolean shouldDim = !(embeddedBpApi()
+                                && mConfig.mPromptInfo.isEmbeddedPrompt()
+                                && !isDesktop);
+                        if (shouldDim && mWindowManager != null && getViewRootImpl() != null) {
+                            final WindowManager.LayoutParams lp =
+                                    getViewRootImpl().mWindowAttributes;
+                            lp.dimAmount = getAlpha() * BACKGROUND_DIM_AMOUNT;
+                            mWindowManager.updateViewLayout(this, lp);
+                        }
+                    })
+                    .withEndAction(this::onDialogAnimatedIn)
+                    .start();
+        });
     }
 
     private Animator.AnimatorListener getJankListener(View v, String type, long timeout) {
@@ -747,9 +789,11 @@ public class AuthContainerView extends LinearLayout
 
     @Override
     public void show(WindowManager wm) {
+        final boolean isDesktop =
+                mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
         wm.addView(this, getLayoutParams(mWindowToken, mConfig.mPromptInfo.getTitle(),
                 mPromptViewModel.getPromptKind().getValue().isCredential(),
-                mConfig.mPromptInfo.isEmbeddedPrompt()));
+                mConfig.mPromptInfo.isEmbeddedPrompt(), isDesktop));
     }
 
     private void forceExecuteAnimatedIn() {
@@ -901,8 +945,11 @@ public class AuthContainerView extends LinearLayout
             final ViewPropertyAnimator animator = animate().alpha(0f);
             final boolean isLandscape = mContext.getResources().getConfiguration().orientation
                     == Configuration.ORIENTATION_LANDSCAPE;
+            final boolean isLargeScreen = mContext.getResources().getConfiguration()
+                    .smallestScreenWidthDp >= 600;
+            final boolean isTwoPaneLandscape = !isLargeScreen && isLandscape;
             if (embeddedBpApi() && isEmbeddedPrompt && nextTranslationOffset != -1) {
-                if (isLandscape) {
+                if (isTwoPaneLandscape) {
                     float promptWidth = mSurfaceView.getWidth();
                     if (promptWidth > nextTranslationOffset) {
                         int screenWidthPx = mContext.getResources().getDisplayMetrics().widthPixels;
@@ -930,8 +977,15 @@ public class AuthContainerView extends LinearLayout
                     .setInterpolator(mLinearOutSlowIn)
                     .setListener(getJankListener(this, DISMISS, animateDuration))
                     .setUpdateListener(animation -> {
-                        mSurfaceView.setAlpha(getAlpha());
-                        if (mWindowManager != null && getViewRootImpl() != null) {
+                        if (mSurfaceView != null) {
+                            mSurfaceView.setAlpha(getAlpha());
+                        }
+                        final boolean isDesktop = mContext.getPackageManager()
+                                .hasSystemFeature(PackageManager.FEATURE_PC);
+                        final boolean shouldDim = !(embeddedBpApi()
+                                && mConfig.mPromptInfo.isEmbeddedPrompt()
+                                && !isDesktop);
+                        if (shouldDim && mWindowManager != null && getViewRootImpl() != null) {
                             final WindowManager.LayoutParams lp =
                                     getViewRootImpl().mWindowAttributes;
                             lp.dimAmount = getAlpha() * BACKGROUND_DIM_AMOUNT;
@@ -981,6 +1035,8 @@ public class AuthContainerView extends LinearLayout
         mContainerState = STATE_SHOWING;
         if (mSurfaceView != null) {
             mSurfaceView.setAlpha(1.0f);
+            mSurfaceView.setTranslationY(0f);
+            mSurfaceView.setTranslationX(0f);
             mSurfaceView.setLayerType(View.LAYER_TYPE_NONE, null);
         }
         if (mBiometricView != null) {
@@ -994,8 +1050,14 @@ public class AuthContainerView extends LinearLayout
     @VisibleForTesting
     static WindowManager.LayoutParams getLayoutParams(IBinder windowToken, CharSequence title,
             boolean isCredentialView, boolean isEmbeddedPrompt) {
+        return getLayoutParams(windowToken, title, isCredentialView, isEmbeddedPrompt, false);
+    }
+
+    @VisibleForTesting
+    static WindowManager.LayoutParams getLayoutParams(IBinder windowToken, CharSequence title,
+            boolean isCredentialView, boolean isEmbeddedPrompt, boolean isDesktop) {
         final int windowFlags;
-        if (embeddedBpApi() && isEmbeddedPrompt) {
+        if (embeddedBpApi() && isEmbeddedPrompt && !isDesktop) {
             windowFlags = WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
                     | WindowManager.LayoutParams.FLAG_SECURE
                     | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED;
@@ -1025,13 +1087,12 @@ public class AuthContainerView extends LinearLayout
         lp.setTitle("BiometricPrompt");
         lp.accessibilityTitle = isCredentialView ? " " : title;
 
-        if (embeddedBpApi() && isEmbeddedPrompt) {
-            // Dimming usually blocks touch-through in Keyguard layers
+        if (embeddedBpApi() && isEmbeddedPrompt && !isDesktop) {
+            // Dimming usually blocks touch-through in Keyguard layers on mobile
             lp.dimAmount = 0.0f;
         } else {
             lp.dimAmount = BACKGROUND_DIM_AMOUNT;
         }
-
 
         lp.token = windowToken;
         return lp;

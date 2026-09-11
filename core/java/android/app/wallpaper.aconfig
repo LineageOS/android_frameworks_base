@@ -45,16 +45,6 @@ flag {
 }
 
 flag {
-    name: "early_wallpaper_colors_caching"
-    namespace: "systemui"
-    description: "Read static wallpaper colors into cache at boot phase 500 and immediately return cached values upon registration."
-    bug: "517030098"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "dim_by_app_id"
   namespace: "systemui"
   description: "Store dim by user id + app id. Make sure that work profiles or private spaces share the same dim as their parent profile"

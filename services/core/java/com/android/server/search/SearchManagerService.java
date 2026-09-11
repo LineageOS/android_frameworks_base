@@ -459,7 +459,10 @@ public class SearchManagerService extends ISearchManager.Stub {
         }
     }
 
-    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @EnforcePermission(anyOf = {
+            android.Manifest.permission.OBSERVE_ROLE_HOLDERS,
+            android.Manifest.permission.MANAGE_ROLE_HOLDERS
+    })
     @Override
     public boolean isSearchEngineRoleAvailable(@UserIdInt int userId) {
         isSearchEngineRoleAvailable_enforcePermission();
@@ -525,7 +528,10 @@ public class SearchManagerService extends ISearchManager.Stub {
         }
     }
 
-    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @EnforcePermission(anyOf = {
+            android.Manifest.permission.OBSERVE_ROLE_HOLDERS,
+            android.Manifest.permission.MANAGE_ROLE_HOLDERS
+    })
     @Override
     public void addOnSearchEngineRoleAvailabilityChangedListener(
             @NonNull IOnSearchEngineRoleAvailabilityChangedListener listener,
@@ -546,7 +552,10 @@ public class SearchManagerService extends ISearchManager.Stub {
         }
     }
 
-    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @EnforcePermission(anyOf = {
+            android.Manifest.permission.OBSERVE_ROLE_HOLDERS,
+            android.Manifest.permission.MANAGE_ROLE_HOLDERS
+    })
     @Override
     public void removeOnSearchEngineRoleAvailabilityChangedListener(
             @NonNull IOnSearchEngineRoleAvailabilityChangedListener listener,

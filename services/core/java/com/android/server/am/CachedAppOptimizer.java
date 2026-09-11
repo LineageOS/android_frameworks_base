@@ -334,7 +334,7 @@ public class CachedAppOptimizer {
     @VisibleForTesting static final boolean DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER =
             false;
     @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS = 10 * 60;
-    @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB = 150 * 1024L;
+    @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB = 300 * 1024L;
     @VisibleForTesting static final int DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB = 60;
     @VisibleForTesting static final int DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB = 0;
     // The window length for zRAM writeback alarms to allow batching (10 minutes)

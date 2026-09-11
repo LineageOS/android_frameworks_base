@@ -448,11 +448,19 @@ internal constructor(
                     "onInteraction triggered on view=${view.id}, hasIntent=${pendingIntent.intent != null}",
                 )
                 try {
-                    val intent = pendingIntent.intent
-                    if (
-                        intent != null &&
-                            intent.hasExtra(VisualizerViewAction.EXTRA_ON_CLICK_ACTION)
-                    ) {
+                    val fillInIntent = response.getLaunchOptions(view).first
+                    val intent =
+                        when {
+                            // Check fill-in intent for collection items click actions, as one
+                            // PendingIntent is used for the whole collection.
+                            fillInIntent.hasExtra(VisualizerViewAction.EXTRA_ON_CLICK_ACTION) ->
+                                fillInIntent
+                            pendingIntent.intent?.hasExtra(
+                                VisualizerViewAction.EXTRA_ON_CLICK_ACTION
+                            ) == true -> pendingIntent.intent
+                            else -> null
+                        }
+                    if (intent != null) {
                         val action =
                             intent.getParcelableExtra(
                                 VisualizerViewAction.EXTRA_ON_CLICK_ACTION,

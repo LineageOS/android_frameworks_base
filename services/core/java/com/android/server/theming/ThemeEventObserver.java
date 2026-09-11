@@ -174,13 +174,20 @@ public class ThemeEventObserver {
             return;
         }
         if (wallpaperColors == null) {
-            Slog.d(TAG,
-                    "Wallpaper color change ignored due to WallpaperManager providing null "
-                            + "WallpaperColors");
+            Slog.d(TAG, "Wallpaper color change ignored due to WallpaperManager providing null "
+                    + "WallpaperColors");
             return;
         }
 
-        Slog.d(TAG, "User: " + userId + " changed wallpaper");
+        Slog.d(TAG,
+                "User: " + userId + "'s wallpaper colors received: primary=" + Integer.toHexString(
+                        wallpaperColors.getPrimaryColor().toArgb()) + ", secondary=" + (
+                        wallpaperColors.getSecondaryColor() != null ? Integer.toHexString(
+                                wallpaperColors.getSecondaryColor().toArgb()) : "null")
+                        + ", tertiary=" + (wallpaperColors.getTertiaryColor() != null
+                        ? Integer.toHexString(wallpaperColors.getTertiaryColor().toArgb())
+                        : "null"));
+
         mDispatcher.onWallpaperColorsChanged(userId, wallpaperColors, fromForegroundApp);
     }
 

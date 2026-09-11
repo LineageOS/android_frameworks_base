@@ -26,6 +26,14 @@ android_test {
         "FrameworksServicesTests-jni-defaults",
     ],
 
+    // Conditionally compile conversation tests
+    exclude_srcs: select(release_flag("RELEASE_CONTENTCAPTURE_FEATURE_MIGRATION"), {
+        true: [],
+        default: [
+            "src/com/android/server/contentcapture/processing/modules/conversation/**/*.java",
+            "src/com/android/server/contentcapture/processing/modules/conversation/**/*.kt",
+        ],
+    }),
     // Include all test java files.
     srcs: [
         "src/**/*.java",

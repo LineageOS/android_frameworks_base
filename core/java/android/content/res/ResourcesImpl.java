@@ -153,10 +153,15 @@ public class ResourcesImpl {
 
     // The hash that allows to detect when the shared libraries applied to this object have changed,
     // and it is outdated and needs to be replaced.
-    private final int mAppliedSharedLibsHash;
+    // Guarded by ResourcesManager.mLock
+    private int mAppliedSharedLibsHash;
     private final int[] mCachedXmlBlockCookies = new int[XML_BLOCK_CACHE_SIZE];
     private final String[] mCachedXmlBlockFiles = new String[XML_BLOCK_CACHE_SIZE];
     private final XmlBlock[] mCachedXmlBlocks = new XmlBlock[XML_BLOCK_CACHE_SIZE];
+
+    // The ResourcesKey that this ResourcesImpl was created for.
+    // Guarded by ResourcesManager.mLock
+    private ResourcesKey mResourcesKey;
 
 
     @UnsupportedAppUsage
@@ -219,6 +224,7 @@ public class ResourcesImpl {
         // We know for sure that the other assets are in use, so can't reuse the object here.
         this(orig.getAssets(), orig.getMetrics(), orig.getConfiguration(),
                 orig.getDisplayAdjustments(), false);
+        mResourcesKey = orig.mResourcesKey;
     }
 
     public ResourcesImpl(@NonNull AssetManager assets, @Nullable DisplayMetrics metrics,
@@ -248,6 +254,22 @@ public class ResourcesImpl {
 
     public DisplayAdjustments getDisplayAdjustments() {
         return mDisplayAdjustments;
+    }
+
+    /**
+     * Sets the {@link ResourcesKey} associated with this {@link ResourcesImpl}.
+     * Must be called while holding {@link ResourcesManager#mLock}.
+     */
+    public void setResourcesKey(ResourcesKey key) {
+        mResourcesKey = key;
+    }
+
+    /**
+     * Returns the {@link ResourcesKey} associated with this {@link ResourcesImpl}.
+     * Must be called while holding {@link ResourcesManager#mLock}.
+     */
+    public ResourcesKey getResourcesKey() {
+        return mResourcesKey;
     }
 
     @UnsupportedAppUsage
@@ -1568,6 +1590,16 @@ public class ResourcesImpl {
         mAssets.dump(pw, prefix + "  ");
     }
 
+    /**
+     * Updates the applied shared library hash. Must be called while holding
+     * {@link ResourcesManager#mLock}.
+     */
+    public void updateAppliedSharedLibsHash(int libsHash) {
+        if (mAppliedSharedLibsHash != libsHash) {
+            mAppliedSharedLibsHash = libsHash;
+        }
+    }
+
     public class ThemeImpl {
         // Representative estimate of native C++ Theme struct (64 bytes) plus initial style table
         // vectors in jemalloc/scudo memory buckets. Avoids JNI overhead of malloc_usable_size().
@@ -1867,6 +1899,10 @@ public class ResourcesImpl {
         }
     }
 
+    /**
+     * Returns the applied shared library hash. Must be called while holding
+     * {@link ResourcesManager#mLock}.
+     */
     public int getAppliedSharedLibsHash() {
         return mAppliedSharedLibsHash;
     }

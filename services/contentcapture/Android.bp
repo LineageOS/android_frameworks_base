@@ -10,6 +10,14 @@ package {
 filegroup {
     name: "services.contentcapture-sources",
     srcs: ["java/**/*.java"],
+    exclude_srcs: select(release_flag("RELEASE_CONTENTCAPTURE_FEATURE_MIGRATION"), {
+        true: [
+            "java/fake/com/android/server/contentcapture/processing/modules/conversation/**/*.java",
+        ],
+        default: [
+            "java/com/android/server/contentcapture/processing/modules/conversation/**/*.java",
+        ],
+    }),
     path: "java",
     visibility: ["//frameworks/base/services"],
 }
