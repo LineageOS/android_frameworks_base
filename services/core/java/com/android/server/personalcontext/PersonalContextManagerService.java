@@ -2921,7 +2921,8 @@ public class PersonalContextManagerService extends SystemService {
         public boolean isPersonalContextServiceEnabledForPackage(
                 String packageName, @UserIdInt int userId) {
             return Boolean.TRUE.equals(runBlockingOnExecutorWithResult(
-                    () -> isPersonalContextModeEnabled(packageName, Process.myUid(), userId)));
+                    () -> isEnabledForUser(userId) && isPersonalContextModeEnabled(packageName,
+                            Process.myUid(), userId)));
         }
 
         private void handleNotificationEvent(@NonNull NotificationEvent event) {

@@ -1727,6 +1727,36 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage_serviceDisabled() {
+        mService.onUserStarting(mUser1);
+        mService.onUserStarting(mUser2);
+        mBinderService.setEnabled(mMetadataUser1, false);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt())).thenReturn(
+                PackageManager.PERSONAL_CONTEXT_MODE_USER_ON);
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_1)).isFalse();
+        verify(mPackageManagerInternal, never()).getPersonalContextMode(any(), anyInt(),
+                eq(USER_ID_1));
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_2)).isTrue();
+    }
+
+    @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage_packageDisabled() {
+        mService.onUserStarting(mUser1);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt())).thenReturn(
+                PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_1)).isFalse();
+    }
+
+    @Test
     public void testLocalService_isPersonalContextServiceEnabledForPackage_exceptionCaught() {
         mService.onUserStarting(mUser1);
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
