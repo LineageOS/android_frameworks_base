@@ -89,6 +89,7 @@ import com.android.internal.logging.nano.MetricsProto;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.VibrationStatsWriter;
 import com.android.server.EventLogTags;
+import com.android.server.LocalServices;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 import com.android.server.modes.ZenLog;
@@ -109,7 +110,7 @@ import java.util.Set;
 @Hide
 public final class NotificationAttentionHelper {
     static final String TAG = "NotifAttentionHelper";
-    static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    static final boolean DEBUG = true || Log.isLoggable(TAG, Log.DEBUG);
     static final boolean DEBUG_INTERRUPTIVENESS = SystemProperties.getBoolean(
             "debug.notification.interruptiveness", false);
 
@@ -311,17 +312,17 @@ public final class NotificationAttentionHelper {
     private final int mCooldownCounterReset;
     final int mAvalancheTimeoutMillis;
 
-    public NotificationAttentionHelper(Context context, Object lock, LightsManager lightsManager,
-            AccessibilityManager accessibilityManager, PackageManager packageManager,
-            UserManager userManager, NotificationUsageStats usageStats,
+    public NotificationAttentionHelper(Context context, Object lock,
+            PackageManager packageManager,
+            NotificationUsageStats usageStats,
             NotificationManagerPrivate notificationManagerPrivate,
             VibrationStatsWriter vibrationStatsWriter) {
         mContext = context;
         mLock = lock;
         mPackageManager = packageManager;
-        mTelephonyManager = context.getSystemService(TelephonyManager.class);
-        mAccessibilityManager = accessibilityManager;
-        mUm = userManager;
+        mTelephonyManager = mContext.getSystemService(TelephonyManager.class);
+        mAccessibilityManager = mContext.getSystemService(AccessibilityManager.class);
+        mUm = mContext.getSystemService(UserManager.class);
         mNMP = notificationManagerPrivate;
         mUsageStats = usageStats;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
@@ -329,6 +330,7 @@ public final class NotificationAttentionHelper {
         mVibratorHelper = new VibratorHelper(context);
         mVibrationStatsWriter = vibrationStatsWriter;
 
+        LightsManager lightsManager = LocalServices.getService(LightsManager.class);
         mNotificationLight = lightsManager.getLight(LightsManager.LIGHT_ID_NOTIFICATIONS);
         if (favoritesIncomingCallLights() || messagingLights()) {
             mPriorityNotificationLight =
@@ -2178,7 +2180,7 @@ public final class NotificationAttentionHelper {
     }
 
     //======================  Observers  =============================
-    private final BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
+    final BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
@@ -2379,21 +2381,6 @@ public final class NotificationAttentionHelper {
     }
 
     @VisibleForTesting
-    void setSystemReady(boolean systemReady) {
-        mSystemReady = systemReady;
-    }
-
-    @VisibleForTesting
-    void setKeyguardManager(KeyguardManager keyguardManager) {
-        mKeyguardManager = keyguardManager;
-    }
-
-    @VisibleForTesting
-    void setAccessibilityManager(AccessibilityManager am) {
-        mAccessibilityManager = am;
-    }
-
-    @VisibleForTesting
     VibratorHelper getVibratorHelper() {
         return mVibratorHelper;
     }
@@ -2429,13 +2416,12 @@ public final class NotificationAttentionHelper {
     }
 
     @VisibleForTesting
-    void setAudioManager(AudioManager audioManager) {
-        mAudioManager = audioManager;
-    }
-
-    @VisibleForTesting
     void setInCallStateOffHook(boolean inCallStateOffHook) {
         mInCallStateOffHook = inCallStateOffHook;
     }
 
+    @VisibleForTesting
+    void setVibrationStatsWriter(VibrationStatsWriter writer) {
+        mVibrationStatsWriter = writer;
+    }
 }

@@ -759,6 +759,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 });
         when(mPackageManagerClient.getPackageUidAsUser(any(), anyInt())).thenReturn(mUid);
         when(mLightsManager.getLight(anyInt())).thenReturn(mock(LogicalLight.class));
+        LocalServices.removeServiceForTest(LightsManager.class);
+        LocalServices.addService(LightsManager.class, mLightsManager);
         when(mAudioManager.getRingerModeInternal()).thenReturn(AudioManager.RINGER_MODE_NORMAL);
         when(mPackageManagerClient.hasSystemFeature(FEATURE_WATCH)).thenReturn(false);
         when(mUgmInternal.newUriPermissionOwner(anyString())).thenReturn(mPermOwner);
@@ -939,7 +941,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         }
 
         mService.init(mWorkerHandler, mRankingHandler, mBroadcastsHandler, mPackageManager,
-                mPackageManagerClient, mLightsManager, mListeners,
+                mPackageManagerClient, mListeners,
                 spy(mService.new NotificationAssistants(mContext, mPackageManager)),
                 refactorModesCode() ?  null : mConditionProviders,
                 mCompanionMgr, mSnoozeHelper, mUsageStats, mPolicyFile, mRulesFile,

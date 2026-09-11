@@ -848,7 +848,8 @@ public class NotificationManagerService extends SystemService {
     NotificationAssistants mAssistants;
     private ConditionProviders mConditionProviders;
     private NotificationListenerStats mNotificationListenerStats;
-    private NotificationUsageStats mUsageStats;
+    @VisibleForTesting
+    NotificationUsageStats mUsageStats;
     private boolean mLockScreenAllowSecureNotifications = true;
     final ArrayMap<String, ArrayMap<Integer,
             RemoteCallbackList<ICallNotificationEventCallback>>>
@@ -3093,7 +3094,7 @@ public class NotificationManagerService extends SystemService {
     @VisibleForTesting
     void init(WorkerHandler handler, RankingHandler rankingHandler, Handler broadcastsHandler,
             IPackageManager packageManager, PackageManager packageManagerClient,
-            LightsManager lightsManager, NotificationListeners notificationListeners,
+            NotificationListeners notificationListeners,
             NotificationAssistants notificationAssistants, ConditionProviders conditionProviders,
             ICompanionDeviceManager companionManager, SnoozeHelper snoozeHelper,
             NotificationUsageStats usageStats, AtomicFile policyFile, AtomicFile rulesFile,
@@ -3120,8 +3121,7 @@ public class NotificationManagerService extends SystemService {
                 Settings.Global.MAX_NOTIFICATION_ENQUEUE_RATE,
                 DEFAULT_MAX_NOTIFICATION_ENQUEUE_RATE);
 
-        mAccessibilityManager =
-                (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        mAccessibilityManager = getContext().getSystemService(AccessibilityManager.class);
         mAm = am;
         mAtm = atm;
         mAtm.setBackgroundActivityStartCallback(new NotificationTrampolineCallback());
@@ -3341,8 +3341,7 @@ public class NotificationManagerService extends SystemService {
         mToastRateLimiter = toastRateLimiter;
 
         mAttentionHelper = new NotificationAttentionHelper(getContext(), mNotificationLock,
-                lightsManager, mAccessibilityManager, mPackageManagerClient, mUm,
-                usageStats, mNotificationManagerPrivate,
+                packageManagerClient, usageStats, mNotificationManagerPrivate,
                 VibrationStatsWriter.getInstance(getContext()));
 
         // register for various Intents.
@@ -3493,7 +3492,6 @@ public class NotificationManagerService extends SystemService {
 
         init(handler, new RankingHandlerWorker(mRankingThread.getLooper()), broadcastsHandler,
                 AppGlobals.getPackageManager(), getContext().getPackageManager(),
-                getLocalService(LightsManager.class),
                 new NotificationListeners(getContext(), mNotificationLock, mUserProfiles,
                         AppGlobals.getPackageManager(), mConfigurableParameters),
                 new NotificationAssistants(getContext(), AppGlobals.getPackageManager()),
@@ -12189,25 +12187,43 @@ public class NotificationManagerService extends SystemService {
 
                 // Log alert after change in intercepted state to Zen Log as well
                 ZenLog.traceAlertOnUpdatedIntercept(record);
+            } else if (android.app.Flags.messagingLights()) {
+                if (favoritesIncomingCallLights()
+                        && affinityChanged
+                        && record.isNewEnoughForAlerting(System.currentTimeMillis())) {
+                    // ValidateNotificationPeople caches data per contact and clears it all on any
+                    // write to CP2. Because of that, and the fact that the default (unknown)
+                    // affinity is 0, it DOESN'T happen that a record can "effectively" change
+                    // contact color or color usage flags in a way that is relevant for priority
+                    // lights without also changing affinity in the same reconsideration...
+                    // EXCEPT for this one edge case: a notification with multiple contacts can have
+                    // one cached favorite and another uncached favorite with a different color. In
+                    // this case the reconsideration can produce the same affinity but different
+                    // flags. But given that it would mean pulsing again for the same message, we
+                    // still decide to ignore that.
+                    mAttentionHelper.evaluateLatePriorityLightLocked(record,
+                            createAttentionSignals(record));
+                }
             }
 
-            if (favoritesIncomingCallLights()
-                    && (android.app.Flags.messagingLights()
-                        || record.isRealCallIncomingNotification())
-                    && affinityChanged
-                    && record.isNewEnoughForAlerting(System.currentTimeMillis())) {
-                // ValidateNotificationPeople caches data per contact and clears it all on any
-                // write to CP2. Because of that, and the fact that the default (unknown) affinity
-                // is 0, it DOESN'T happen that a record can "effectively" change contact color or
-                // color usage flags in a way that is relevant for priority lights without also
-                // changing affinity in the same reconsideration...
-                // EXCEPT for this one edge case: a notification with multiple contacts can have
-                // one cached favorite and another uncached favorite with a different color. In this
-                // case the reconsideration can produce the same affinity but different flags. But
-                // given that it would mean pulsing again for the same message, we still decide to
-                // ignore that.
-                mAttentionHelper.evaluateLatePriorityLightLocked(record,
-                        createAttentionSignals(record));
+            if (!android.app.Flags.messagingLights()) {
+                if (favoritesIncomingCallLights()
+                        && record.isRealCallIncomingNotification()
+                        && affinityChanged
+                        && record.isNewEnoughForAlerting(System.currentTimeMillis())) {
+                    // ValidateNotificationPeople caches data per contact and clears it all on any
+                    // write to CP2. Because of that, and the fact that the default (unknown)
+                    // affinity is 0, it DOESN'T happen that a record can "effectively" change
+                    // contact color or color usage flags in a way that is relevant for priority
+                    // lights without also changing affinity in the same reconsideration...
+                    // EXCEPT for this one edge case: a notification with multiple contacts can have
+                    // one cached favorite and another uncached favorite with a different color. In
+                    // this case the reconsideration can produce the same affinity but different
+                    // flags. But given that it would mean pulsing again for the same message, we
+                    // still decide to ignore that.
+                    mAttentionHelper.evaluateLatePriorityLightLocked(record,
+                            createAttentionSignals(record));
+                }
             }
         }
         if (changed) {

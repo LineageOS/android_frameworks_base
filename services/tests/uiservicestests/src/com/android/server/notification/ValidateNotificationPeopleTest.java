@@ -863,8 +863,10 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
     }
 
     private void setNotificationPeople(NotificationRecord r, String[] people) {
-        Bundle extras = new Bundle();
-        extras.putObject(Notification.EXTRA_PEOPLE_LIST, people);
-        r.getSbn().getNotification().extras = extras;
+        if (r.getSbn().getNotification().extras == null) {
+            r.getSbn().getNotification().extras = new Bundle();
+        }
+        r.getSbn().getNotification().extras.putStringArrayList(Notification.EXTRA_PEOPLE_LIST,
+                new ArrayList<>(Arrays.asList(people)));
     }
 }
