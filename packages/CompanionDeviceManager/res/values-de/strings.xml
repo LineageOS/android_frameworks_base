@@ -16,7 +16,7 @@
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="app_label" msgid="4470785958457506021">"Begleitgerät-Manager"</string>
+    <string name="app_label" msgid="4470785958457506021">"Companion Device Manager"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Zulassen, dass &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; auf &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; zugreifen darf?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> muss auf diesem Gerät (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>) aktiviert sein und <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> muss sich in der Nähe befinden."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Keine Geräte gefunden. Bitte versuche es später noch einmal."</string>
