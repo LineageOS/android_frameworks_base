@@ -75,11 +75,11 @@
     <string name="usb_known_interface_hid" msgid="2939700204485346562">"輸入類別裝置"</string>
     <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"鍵盤"</string>
     <string name="usb_known_interface_mouse" msgid="5497238500175192487">"滑鼠"</string>
-    <string name="usb_known_interface_physical" msgid="1313092240350103477">"實體互動類別裝置"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"物理類別裝置"</string>
     <string name="usb_known_interface_image" msgid="2225247216983311819">"影像類別裝置"</string>
     <string name="usb_known_interface_printer" msgid="2612224689542248259">"印表機類別裝置"</string>
-    <string name="usb_known_interface_storage" msgid="5201972020241555996">"高容量儲存空間類別裝置"</string>
-    <string name="usb_known_interface_hub" msgid="7837920030152283928">"中樞類別裝置"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"高容量儲存類別裝置"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"集線器類別裝置"</string>
     <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"CDC-Data 類別裝置"</string>
     <string name="usb_known_interface_smart_card" msgid="594754611248260464">"智慧型卡片類別裝置"</string>
     <string name="usb_known_interface_content_security" msgid="6815729357024820544">"內容安全性類別裝置"</string>
@@ -97,8 +97,8 @@
     <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"廠商專屬類別裝置"</string>
     <string name="usb_known_interface_composite" msgid="3532275482255609853">"USB 複合裝置"</string>
     <string name="usb_known_interface_generic" msgid="9023884745644860121">"USB 裝置"</string>
-    <string name="usb_untrusted_info_single" msgid="252845414413170903">"如果點選「允許」，請在 60 秒內登入，以表示完全信任這個 USB 裝置，不然將必須拔除再重新接上。"</string>
-    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"如果點選「允許」，請在 60 秒內登入，以表示完全信任這些 USB 裝置，不然將必須拔除再重新接上。"</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"如果點選「允許」，請在 60 秒內登入，以表示完全信任這個 USB 裝置，否則必須拔除再重新接上。"</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"如果點選「允許」，請在 60 秒內登入，以表示完全信任這些 USB 裝置，否則必須拔除再重新接上。"</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」存取人機介面裝置 (HID) 嗎？"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」需要直接存取下列 HID。請確認這是你信任的應用程式。另外請留意，一次只能有一個應用程式存取 HID。"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"拒絕"</string>
@@ -1674,7 +1674,7 @@
     <string name="wifi_wont_autoconnect_for_now" msgid="5782282612749867762">"目前不會自動連上 Wi-Fi"</string>
     <string name="see_all_networks" msgid="3773666844913168122">"查看全部"</string>
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"如要切換網路，請中斷乙太網路連線"</string>
-    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"為提升裝置的使用體驗，應用程式和服務仍可隨時掃描 Wi‑Fi 網路，即使 Wi-Fi 連線功能關閉時也一樣。你可以前往「掃描 Wi-Fi」設定進行變更。"<annotation id="link">"變更"</annotation></string>
+    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"為提升裝置的使用體驗，應用程式和服務仍可隨時掃描 Wi‑Fi 網路，即使 Wi-Fi 連線功能關閉時也一樣。你可以前往「掃描 Wi-Fi」設定變更。"<annotation id="link">"變更"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"關閉飛航模式"</string>
     <string name="accessibility_forget_wifi" msgid="6035748234395712568">"清除 Wi-Fi 網路"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"「<xliff:g id="APPNAME">%1$s</xliff:g>」想在快速設定選單新增以下設定方塊"</string>
@@ -2033,7 +2033,7 @@
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"「喜歡」意見回饋按鈕"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"「不喜歡」意見回饋按鈕"</string>
     <string name="personal_context_consent_title" msgid="8204302645857972746">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;b&gt;&lt;/b&gt;使用「主動協助」&lt;b&gt;&lt;/b&gt;嗎？"</string>
-    <string name="personal_context_consent_message" msgid="3877121845826495797">"<xliff:g id="APP_NAME">%1$s</xliff:g> 必須使用「主動協助」功能，才能適時提供個人化建議。這項功能可存取以下資訊："</string>
+    <string name="personal_context_consent_message" msgid="3877121845826495797">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」必須使用「主動協助」功能，才能適時提供個人化建議。這項功能可存取以下資訊："</string>
     <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"畫面內容"</string>
     <string name="personal_context_consent_notifications" msgid="1951858263441500361">"通知"</string>
     <string name="personal_context_consent_location" msgid="138222235708695382">"位置"</string>

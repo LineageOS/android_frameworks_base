@@ -70,31 +70,31 @@
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Рұқсат беру"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Рұқсат бермеу"</string>
     <string name="usb_known_interface_unspecified" msgid="1035089173262791037">"Белгісіз класс құрылғысы"</string>
-    <string name="usb_known_interface_audio" msgid="513319181059262602">"Аудио класының құрылғысы"</string>
-    <string name="usb_known_interface_communications" msgid="5666035798319947284">"Байланыс класының құрылғысы"</string>
-    <string name="usb_known_interface_hid" msgid="2939700204485346562">"Кіріс класының құрылғысы"</string>
-    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"Пернетақта"</string>
-    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"Тінтуір"</string>
-    <string name="usb_known_interface_physical" msgid="1313092240350103477">"Физикалық класс құрылғысы"</string>
-    <string name="usb_known_interface_image" msgid="2225247216983311819">"Сурет класының құрылғысы"</string>
-    <string name="usb_known_interface_printer" msgid="2612224689542248259">"Принтер класының құрылғысы"</string>
-    <string name="usb_known_interface_storage" msgid="5201972020241555996">"Үлкен көлемді жад класының құрылғысы"</string>
-    <string name="usb_known_interface_hub" msgid="7837920030152283928">"Хаб класының құрылғысы"</string>
+    <string name="usb_known_interface_audio" msgid="513319181059262602">"Audio класының құрылғысы"</string>
+    <string name="usb_known_interface_communications" msgid="5666035798319947284">"Communications класының құрылғысы"</string>
+    <string name="usb_known_interface_hid" msgid="2939700204485346562">"Input класының құрылғысы"</string>
+    <string name="usb_known_interface_keyboard" msgid="5233117754558201363">"Keyboard"</string>
+    <string name="usb_known_interface_mouse" msgid="5497238500175192487">"Mouse"</string>
+    <string name="usb_known_interface_physical" msgid="1313092240350103477">"Physical класының құрылғысы"</string>
+    <string name="usb_known_interface_image" msgid="2225247216983311819">"Image класының құрылғысы"</string>
+    <string name="usb_known_interface_printer" msgid="2612224689542248259">"Printer класының құрылғысы"</string>
+    <string name="usb_known_interface_storage" msgid="5201972020241555996">"Mass Storage класының құрылғысы"</string>
+    <string name="usb_known_interface_hub" msgid="7837920030152283928">"Hub класының құрылғысы"</string>
     <string name="usb_known_interface_cdc_data" msgid="4357287067665831523">"CDC-Data класының құрылғысы"</string>
-    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"Смарт карта класының құрылғысы"</string>
-    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Контент қауіпсіздігі класының құрылғысы"</string>
-    <string name="usb_known_interface_video" msgid="360033620618698953">"Бейне класының құрылғысы"</string>
-    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Веб-камера"</string>
-    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Жеке денсаулық сақтау класының құрылғысы"</string>
-    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Аудио/бейне класының құрылғысы"</string>
-    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Билборд класының құрылғысы"</string>
+    <string name="usb_known_interface_smart_card" msgid="594754611248260464">"Smart Card класының құрылғысы"</string>
+    <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Content Security класының құрылғысы"</string>
+    <string name="usb_known_interface_video" msgid="360033620618698953">"Video класының құрылғысы"</string>
+    <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Webcam"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Personal Healthcare класының құрылғысы"</string>
+    <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Audio/Video класының құрылғысы"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Billboard класының құрылғысы"</string>
     <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"USB Type-C Bridge класының құрылғысы"</string>
-    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C құрылғысы класының құрылғысы"</string>
-    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Диагностикалық құрылғы класының құрылғысы"</string>
-    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Сымсыз контроллер класының құрылғысы"</string>
+    <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C Device класының құрылғысы"</string>
+    <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Diagnostic Device класының құрылғысы"</string>
+    <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Wireless Controller класының құрылғысы"</string>
     <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"Басқа класс құрылғысы"</string>
-    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Қолданбаға арналған класс құрылғысы"</string>
-    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Жеткізушіге тән класс құрылғысы"</string>
+    <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Application Specific класының құрылғысы"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Vendor Specific класының құрылғысы"</string>
     <string name="usb_known_interface_composite" msgid="3532275482255609853">"USB құрама құрылғысы"</string>
     <string name="usb_known_interface_generic" msgid="9023884745644860121">"USB құрылғысы"</string>
     <string name="usb_untrusted_info_single" msgid="252845414413170903">"\"Рұқсат ету\" түймесін бассаңыз, осы USB құрылғысына толық сенім арту үшін 60 секунд ішінде аккаунтқа кіріңіз. Олай етпесеңіз, оны ажыратып, қайта қосуыңыз керек."</string>
@@ -1051,7 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Енді ұзақ әңгімелерді қысқаша мазмұндап, ықшам қорытындылар жасауға болады."</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Енді құрылғыңыз бен қолданбаларыңыз ұзақ әңгімелерді қысқаша мазмұндап, ықшам қорытындылар жасай алады."</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Хабарландыру ұйымдастырушысы басымдығы төмен хабарландыруларды топтап, дыбысын өшіреді. Қосымша санаттарды параметрлерден қосыңыз."</string>
-    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Маңыздылық деңгейі жоғары хабарландырулар ерекшеленеді."</string>
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"Маңызы жоғары хабарландырулар ерекшеленеді."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# хабарландыру}other{# хабарландыру}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Дайын"</string>

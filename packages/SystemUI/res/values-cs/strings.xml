@@ -1220,7 +1220,7 @@
     <string name="keyboard_shortcut_group_applications_calendar" msgid="4229602992120154157">"Kalendář"</string>
     <string name="keyboard_shortcut_group_applications_calculator" msgid="6316043911946540137">"Kalkulačka"</string>
     <string name="keyboard_shortcut_group_applications_maps" msgid="7312554713993114342">"Mapy"</string>
-    <string name="group_accessibility_toggle_bounce_keys" msgid="4183584952493519179">"Přepnout na opakovaná stisknutí"</string>
+    <string name="group_accessibility_toggle_bounce_keys" msgid="4183584952493519179">"Přepnout ignorování opakovaných stisknutí"</string>
     <string name="group_accessibility_toggle_mouse_keys" msgid="534757719357514361">"Přepnout na ovládání myši klávesnicí"</string>
     <string name="group_accessibility_toggle_sticky_keys" msgid="7722214637652104184">"Přepnout na funkci Jedním prstem"</string>
     <string name="group_accessibility_toggle_slow_keys" msgid="8569881436531795062">"Přepnout na zpomalení kláves"</string>
@@ -1327,7 +1327,7 @@
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Nezapínat"</string>
     <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Zapnout zkratku"</string>
     <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikona"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je klávesová zkratka k převrácení barev. Převrácení barev změní světlou obrazovku na tmavou. Nebo naopak změní tmavou obrazovku na světlou."</string>
-    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Zapnout klávesovou zkratku pro opakovaná stisknutí?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Zapnout klávesovou zkratku pro ignorování opakovaných stisknutí?"</string>
     <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikona"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je klávesová zkratka k použití opakovaných stisknutí. Zařízení tak bude ignorovat rychle opakovaná stisknutí stejné klávesy."</string>
     <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Zapnout klávesovou zkratku pro ovládání myši klávesnicí?"</string>
     <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikona"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> je klávesová zkratka k použití ovládání myši klávesnicí. Tato funkce vám umožní ovládat kurzor pomocí klávesnice."</string>

@@ -85,7 +85,7 @@
     <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Dispositivo di classe Sicurezza dei contenuti"</string>
     <string name="usb_known_interface_video" msgid="360033620618698953">"Dispositivo di classe Video"</string>
     <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Webcam"</string>
-    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Dispositivo di classe per la salute personale"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Dispositivo di classe Salute personale"</string>
     <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Dispositivo di classe Audio/video"</string>
     <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Dispositivo di classe Billboard"</string>
     <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"Dispositivo di classe Bridge USB Type-C"</string>
@@ -94,7 +94,7 @@
     <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Dispositivo di classe Controller wireless"</string>
     <string name="usb_known_interface_miscellaneous" msgid="6297504170097922093">"Dispositivo di classe Varie"</string>
     <string name="usb_known_interface_application_specific" msgid="9041950000169723101">"Dispositivo di classe Specifico per l\'applicazione"</string>
-    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Dispositivo di classe specifico del fornitore"</string>
+    <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Dispositivo di classe Specifico del fornitore"</string>
     <string name="usb_known_interface_composite" msgid="3532275482255609853">"Dispositivo composito USB"</string>
     <string name="usb_known_interface_generic" msgid="9023884745644860121">"Dispositivo USB"</string>
     <string name="usb_untrusted_info_single" msgid="252845414413170903">"Se fai clic su Consenti, accedi entro 60 secondi per considerare attendibile questo dispositivo USB. In caso contrario, dovrai disconnetterlo e riconnetterlo."</string>
