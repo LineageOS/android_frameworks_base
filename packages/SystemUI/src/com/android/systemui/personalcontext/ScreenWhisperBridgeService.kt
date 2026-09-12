@@ -30,6 +30,7 @@ import android.service.personalcontext.hint.HintConversionUtils
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.DisplayInsight
+import android.service.personalcontext.insight.InsightBranding
 import android.service.personalcontext.insight.NoResultInsight
 import android.service.personalcontext.insight.PromptInsight
 import android.service.personalcontext.insight.ScreenWhisperAutofillInsight
@@ -37,6 +38,7 @@ import android.service.personalcontext.insight.ScreenWhisperInsight
 import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
+import androidx.core.util.valueIterator
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
@@ -252,10 +254,20 @@ constructor(
                         trailingIcons = emptyList(),
                     )
 
+                val backgroundModel =
+                    details.backgroundIcon?.let { bgIcon ->
+                        UntrustedIconModel(
+                            icon = bgIcon,
+                            contentDescription = null,
+                            appPackageName = packageName,
+                            userId = userId,
+                        )
+                    }
+
                 val event =
                     AgentContextualEventModel(
                         mainContent = mainContent,
-                        background = null,
+                        background = backgroundModel,
                         clickAction = clickAction,
                         contentDescription = details.contentDescription,
                         attributionCallback = attributionCallback,
@@ -295,6 +307,7 @@ constructor(
         val title: String,
         val icon: Icon?,
         val contentDescription: String?,
+        val backgroundIcon: Icon? = null,
     )
 
     private fun extractDetails(contextInsight: ContextInsight?): ExtractedDetails? {
@@ -313,11 +326,20 @@ constructor(
                 else -> null
             } ?: return null
 
+        val backgroundIcon = extractBackgroundIcon(contextInsight)
+
         return ExtractedDetails(
             title = displayDetails.title.toString(),
             icon = displayDetails.icon,
             contentDescription = displayDetails.contentDescription?.toString(),
+            backgroundIcon = backgroundIcon,
         )
+    }
+
+    private fun extractBackgroundIcon(contextInsight: ContextInsight?): Icon? {
+        val icons =
+            contextInsight?.branding?.getIcons(InsightBranding.ICON_TYPE_BACKGROUND) ?: return null
+        return icons.valueIterator().asSequence().firstOrNull()
     }
 
     private fun extractDisplayDetails(
