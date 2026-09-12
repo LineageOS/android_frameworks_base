@@ -2221,7 +2221,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"As apps <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> e <xliff:g id="APP3">%3$s</xliff:g> estão protegidas com o bloqueio da app"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{As apps {app1}, {app2}, {app3} e mais # estão protegidas com o bloqueio da app}many{As apps {app1}, {app2}, {app3} e mais # estão protegidas com o bloqueio da app}other{As apps {app1}, {app2}, {app3} e mais # estão protegidas com o bloqueio da app}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Para aceder à app neste ecrã, comece por validar a sua identidade no seu outro dispositivo"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Adicionar o bloqueio de apps à app <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Adicionar o bloqueio da app a <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Para sua segurança, só pode aceder a esta app com o seu PIN"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Para sua segurança, só pode aceder a esta app com o seu padrão"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Para sua segurança, só pode aceder a esta app com a sua palavra-passe"</string>
@@ -2234,11 +2234,11 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, Desbloqueio facial ou o seu PIN"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, o Desbloqueio facial ou o seu padrão"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, o Desbloqueio facial ou a sua palavra-passe"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Com bloqueio de apps"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Com bloqueio da app"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"O conteúdo das notificações vai ser ocultado"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Os widgets e os atalhos vão ser removidos"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Os serviços e os agentes de IA que autorizou a aceder a %1$s vão continuar a poder aceder aos respetivos dados"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Adic. bloq. de apps"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Adic. bloqueio da app"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"As suas fotos ainda podem ser apresentadas noutras apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps com acesso às suas fotos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Os seus ficheiros ainda podem ser apresentados noutras apps"</string>
@@ -2247,8 +2247,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps com acesso às suas mensagens"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Ver tudo"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuar"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Já pode adicionar o bloqueio de apps a várias apps em simultâneo"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está bloqueada. Faça a gestão rápida do bloqueio de apps em qualquer altura nas Definições. Para uma segurança adicional, também pode limitar o acesso às suas apps exigindo apenas os seus dados biométricos."</string>
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Já pode adicionar o bloqueio da app a várias apps em simultâneo"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está bloqueada. Faça a gestão rápida do bloqueio da app em qualquer altura nas Definições. Para uma segurança adicional, também pode limitar o acesso às suas apps exigindo apenas os seus dados biométricos."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Retomar apps de trabalho?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Retomar"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Emergência"</string>
@@ -2295,7 +2295,7 @@
     <string name="pin_specific_target" msgid="7824671240625957415">"Fixar <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="unpin_target" msgid="3963318576590204447">"Soltar"</string>
     <string name="unpin_specific_target" msgid="3859828252160908146">"Soltar <xliff:g id="LABEL">%1$s</xliff:g>"</string>
-    <string name="app_info" msgid="6113278084877079851">"Info. da app"</string>
+    <string name="app_info" msgid="6113278084877079851">"Informações da app"</string>
     <string name="shortcut_group_a11y_title" msgid="2992150163811583865">"Segmentações de partilha direta"</string>
     <string name="suggested_apps_group_a11y_title" msgid="2804876567839501831">"Sugestões de apps"</string>
     <string name="all_apps_group_a11y_title" msgid="7020352520224108745">"Lista de apps"</string>
@@ -2817,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurança e privacidade"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"A Assistência proativa está ativada"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Está a receber sugestões personalizadas com base no que está no seu ecrã, nas notificações e na localização"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Está a receber sugestões com base nas informações que a Assistência proativa pode usar, como o que está no ecrã, as notificações e a localização"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Não mostrar novamente"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança multidispositivos"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente fidedigno multidispositivos"</string>

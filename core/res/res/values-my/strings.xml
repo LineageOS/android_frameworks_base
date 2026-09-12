@@ -686,10 +686,10 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"အနီးတစ်ဝိုက်ရှိ စက်များကြား ဆက်စပ်နေရာသတ်မှတ်ရန် အက်ပ်ကိုခွင့်ပြုသည်"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ဦးစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"အက်ပ်အား ဦစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များဖြစ်သည့် မှတ်ပုံတင်ထားသော အကူအညီများနှင့် သွားလာရာ လမ်းကြောင်းတို့ကို ရယူရန် ခွင့်ပြုသည်။"</string>
-    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC ငွေပေးချေမှုကတ် ပုံတူထုတ်လုပ်ခြင်း"</string>
-    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"အပလီကေးရှင်းများကို ‘ကတ်ပုံတူထုတ်လုပ်ခြင်း’ ဝန်ဆောင်မှုများ မှတ်ပုံတင်ရန် ခွင့်ပြုသည်။ မှတ်ပုံတင်ထားသော AID သည် ကာကွယ်ထားသော ငွေပေးချေမှု AID ဖြစ်ပါက အပလီကေးရှင်းတွင် ဤခွင့်ပြုချက်မရှိလျှင် မှတ်ပုံတင်လုပ်ငန်းစဉ်တစ်ခုလုံးကို ငြင်းပယ်ပါမည်။"</string>
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"NFC ငွေပေးချေမှုကတ် ပုံတူပြုလုပ်ခြင်း"</string>
+    <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"အပလီကေးရှင်းများကို ‘ကတ်ပုံတူပြုလုပ်ခြင်း’ ဝန်ဆောင်မှုများ စာရင်းသွင်းခွင့်ပြုသည်။ စာရင်းသွင်းထားသော AID သည် ကာကွယ်ထားသော ငွေပေးချေမှု AID ဖြစ်ပါက အပလီကေးရှင်းတွင် ဤခွင့်ပြုချက်မရှိလျှင် စာရင်းသွင်းခြင်း လုပ်ငန်းစဉ်တစ်ခုလုံးကို ငြင်းပယ်ပါမည်။"</string>
     <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"NFC ငွေပေးချေမှုကတ် ဖတ်ခြင်း"</string>
-    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"အပလီကေးရှင်းများကို ပြင်ပ NFC ကတ်များ ဖတ်ရန် ခွင့်ပြုသည်။ ကာကွယ်ထားသော ငွေပေးချေမှု AID များနှင့် ကိုက်ညီသော ‘SELECT ကွန်မန်း’ များကို ပိတ်မည်ဖြစ်ပြီး SecurityException ကို ထုတ်ပေးပါမည်။"</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"အပလီကေးရှင်းများကို ပြင်ပ NFC ကတ်များ ဖတ်ခွင့်ပြုသည်။ ကာကွယ်ထားသော ငွေပေးချေမှု AID များနှင့် ကိုက်ညီသော ‘SELECT ကွန်မန်း’ များကို ပိတ်ထားမည်ဖြစ်ပြီး SecurityException ကို ထုတ်ပေးပါမည်။"</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"Near Field Communicationအား ထိန်းချုပ်ရန်"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"အက်ပ်အား တာတို စက်ကွင်း ဆက်သွယ်ရေး (NFC) တဲဂ်များ၊ ကဒ်များ နှင့် ဖတ်ကြသူတို့နှင့် ဆက်သွယ်ပြောဆိုခွင့် ပြုသည်။"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"‘လုံခြုံရေး အစိတ်အပိုင်း’ ငွေလွှဲပြောင်းမှု အစီအစဉ်"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"အချိန်ထည့်သွင်းရန် စာသားထည့်သွင်းမှုမုဒ်သို့ ပြောင်းပါ။"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"အချိန်ထည့်သွင်းမှုအတွက် နာရီမုဒ်သို့ ပြောင်းပါ။"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"အော်တိုဖြည့် ရွေးချယ်စရာများ"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"အော်တိုဖြည့် အကြံပြုချက်"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"အော်တိုဖြည့်ရန်အတွက် သိမ်းပါ"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"အကြောင်းအရာများကို အော်တိုဖြည့်၍မရပါ"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"အော်တိုဖြည့်အကြံပြုချက် တစ်ခုမျှ မရှိပါ"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ရပါပြီ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"စက်နှင့်အချက်အလက်လုံခြုံရေး"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"‘ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ်’ ဖွင့်ထားသည်"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"သင့်စခရင်ပေါ်ရှိ အရာ၊ အကြောင်းကြားချက်၊ တည်နေရာတို့ပေါ် အခြေခံ၍ ပုဂ္ဂိုလ်ရေးသီးသန့် အကြံပြုချက်များ ရယူနေသည်"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"စခရင်ရှိအရာ၊ အကြောင်းကြားချက်၊ တည်နေရာကဲ့သို့ ‘ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ်’ က သုံးနိုင်သော အချက်အလက်ပေါ် အခြေခံ၍ ပုဂ္ဂိုလ်ရေးသီးသန့် အကြံပြုချက်ယူနေသည်"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ထပ်မပြပါနှင့်"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု အေးဂျင့်"</string>

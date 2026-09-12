@@ -1513,7 +1513,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Мобільна мережа буде недоступна, доки ви не вставите дійсну SIM-карту й не перезапустите пристрій."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"SIM-карту оператора <xliff:g id="CARRIER">%1$s</xliff:g> заблоковано"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM-карту заблоковано"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM-карту заблоковано. Щоб використовувати SIM-карту на іншому пристрої, вам знадобиться її PIN-код."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM-карту заблоковано. Для використання її на іншому пристрої потрібен PIN-код."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Переглянути PIN-код"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Готово"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM-карту додано"</string>
@@ -2325,8 +2325,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Перейти в текстовий режим, щоб ввести час."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Перейти в режим годинника, щоб ввести час."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Параметри автозаповнення"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Пропозиція автозаповнення"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Зберегти в службі Автозаповнення"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Вміст не можна заповнити автоматично"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Немає пропозицій автозаповнення"</string>
@@ -2819,7 +2818,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безпека й конфіденційність"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Проактивну допомогу ввімкнено"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Ви отримуєте персоналізовані пропозиції на основі вмісту екрана, сповіщень і геоданих"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Ви отримуєте персоналізовані пропозиції на основі інформації, яку використовує проактивна допомога, наприклад вмісту екрана, сповіщень і геоданих"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Більше не показувати"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Довіра між пристроями"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Довірчий агент для кількох пристроїв"</string>

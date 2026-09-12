@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"समय इनपुट गर्न पाठ इनपुट मोडमा स्विच गर्नुहोस्।"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"समय इनपुट गर्न घडी मोडमा स्विच गर्नुहोस्।"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"स्वतः भरणका विकल्पहरू"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"अटोफिलसम्बन्धी सुझाव"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"स्वत: भरणका लागि सेभ गर्नुहोस्‌"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"सामग्रीहरूलाई अटोफिल गर्न मिल्दैन"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"कुनै अटोफिल सुझाव छैन"</string>
@@ -2800,8 +2799,8 @@
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तपाईंको नजिकैको डिभाइसबाट सिंक गरिएको"</string>
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> सँगको कनेक्सन टुट्यो। तपाईंको कार्य अझै पनि पूरा भएको छैन।"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"तपाईंका सिंक गरिएका डिभाइसहरूमा कपी गरिएको छ"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"तपाईंको क्लिपबोर्डबाट <xliff:g id="DEVICE_NAME">%1$s</xliff:g> मा पेस्ट गरिएको"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ले तपाईंको क्लिपबोर्डमा भएको जानकारी <xliff:g id="DEVICE_NAME">%2$s</xliff:g> मा पेस्ट गरेको छ"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"तपाईंको <xliff:g id="DEVICE_NAME">%1$s</xliff:g> को क्लिपबोर्डमा भएको जानकारी पेस्ट गरिएको छ"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ले तपाईंको <xliff:g id="DEVICE_NAME">%2$s</xliff:g> को क्लिपबोर्डमा भएको जानकारी पेस्ट गरेको छ"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"स्टोरको स्थिति परिवर्तन गरिएको छ"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"यो एप स्टोर अब Android मा दर्ता गरिएको छैन। &lt;a href=%1$s&gt;थप जान्नुहोस्&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"यो एप स्टोर अब Android मा दर्ता गरिएको छैन।"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"बुझेँ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"सुरक्षा तथा गोपनीयता"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"प्रोएक्टिभ एसिस्टेन्स अन छ"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"तपाईं आफ्नो स्क्रिनमा भएका कुरा, नोटिफिकेसन र लोकेसनका आधारमा पर्सनलाइज गरिएका सुझावहरू प्राप्त गर्दै हुनुहुन्छ"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"तपाईं आफ्नो स्क्रिनमा भएका कुरा, नोटिफिकेसन र लोकेसन जस्ता प्रोएक्टिभ एसिस्टेन्सले प्रयोग गर्न सक्ने जानकारीका आधारमा पर्सनलाइज गरिएका सुझावहरू प्राप्त गर्दै हुनुहुन्छ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"फेरि नदेखाउनुहोस्"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"क्रस-डिभाइस ट्रस्ट"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"क्रस-डिभाइस ट्रस्ट एजेन्ट"</string>

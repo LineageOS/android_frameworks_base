@@ -687,7 +687,7 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite que la app determine la posición relativa con dispositivos cercanos"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Información sobre servicio de pago NFC preferido"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite que la app reciba información del servicio de pago NFC preferido, como el servicio de asistencia registrado y el destino de la ruta."</string>
-    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulación de tarjeta de pago NFC"</string>
+    <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"Emulación de tarjetas de pago NFC"</string>
     <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"Permite que las aplicaciones registren servicios de emulación de tarjetas. Si algún AID registrado es de pago protegido, se rechazará todo el registro, a menos que la aplicación tenga este permiso."</string>
     <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"Lectura de tarjetas de pago NFC"</string>
     <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"Permite que las aplicaciones lean tarjetas NFC externas. Se bloquearán los comandos SELECT que coincidan con los AID de pago protegido, y se generará una SecurityException."</string>
@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Cambia al modo de entrada de texto para ingresar la hora."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Cambia al modo de reloj para ingresar la hora."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opciones de autocompletar"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Sugerencia de autocompletar"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Guardar para Autocompletar"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"El contenido no puede autocompletarse"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"No hay sugerencias de Autocompletar"</string>
@@ -2777,7 +2776,7 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Presiona para revisar las sugerencias para mejorar la experiencia de desbloqueo"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Sin parpadeo"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Mantén presionado el botón de encendido para apagar la TV"</string>
-    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Actualización de tu madre o padre"</string>
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Tu madre o padre realizó una actualización"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Por el momento, se quitó <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ya está disponible"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"La app está en pausa"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad y privacidad"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"La Asistencia proactiva está activada"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Recibirás sugerencias personalizadas basadas en lo que aparece en tu pantalla, las notificaciones y la ubicación"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Recibirás sugerencias personalizadas según la información que usa la Asistencia proactiva, como contenido en pantalla, notificaciones y la ubicación"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No volver a mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confianza multidispositivo"</string>

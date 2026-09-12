@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Kalo te modaliteti i hyrjes së tekstit për hyrjen e kohës."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Kalo te modaliteti i orës për hyrjen e kohës."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opsionet e plotësimit automatik"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Sugjerim për plotësimin automatik"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Ruaje për \"Plotësim automatik\""</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Përmbajtjet nuk mund të plotësohen automatikisht"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Asnjë sugjerim për plotësim automatik"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"E kuptova"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Siguria dhe privatësia"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"\"Ndihma proaktive\" është aktive"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Po merr sugjerime të personalizuara bazuar në atë që është në ekranin tënd, njoftimet dhe vendndodhjen"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Po merr sugjerime të personalizuara bazuar në info. që mund të përdorë \"Ndihma proaktive\", si p.sh. gjërat në ekranin tënd, njoftimet dhe vendndodhjen"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Mos e shfaq më"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Besimi i pajisjeve të ndërlidhura"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agjenti i besimit për pajisjet e ndërlidhura"</string>

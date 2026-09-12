@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Zaman girişi için metin girişi moduna geçin."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Zaman girişi için saat moduna geçin."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Otomatik doldurma seçenekleri"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Otomatik doldurma önerisi"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Otomatik Doldurma için kaydedin"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"İçerikler otomatik doldurulamıyor"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Otomatik doldurma önerisi yok"</string>
@@ -2776,13 +2775,13 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Kilit açma deneyiminizi daha iyi hale getirmeyle ilgili ipuçlarına göz atmak için dokunun"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Yanıp sönmesin"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"TV\'yi kapatmak için güç düğmesine uzun basın"</string>
-    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Ebeveyniniz güncelleme yaptı"</string>
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Anne veya babanız güncelleme yaptı"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> şimdilik kaldırıldı"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> artık kullanılabilir"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Uygulama Duraklatıldı"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Bugün bu cihazda <xliff:g id="APP_NAME">%1$s</xliff:g> için belirlenen süre sınırına ulaştınız. Bu sınır, anne veya babanız tarafından belirlendi ve yarın sıfırlanıp tekrar başlayacak."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Uygulama sınırlamalarını göster"</string>
-    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> için <xliff:g id="TIME_LIMIT">%1$s</xliff:g> limit ayarlandı"</string>
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> için <xliff:g id="TIME_LIMIT">%1$s</xliff:g> sınır ayarlandı"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> yakında duraklatılacak"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> dk. kaldı"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Başka cihazlara yayınla"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Anladım"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Güvenlik ve gizlilik"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktif Yardım açık"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Ekranınızdaki içeriklere, bildirimlerinize ve konumunuza göre kişiselleştirilmiş öneriler alıyorsunuz"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Ekranınızdaki içerikler, bildirimler ve konum gibi Proaktif Yardım\'ın kullanabileceği bilgilere dayalı olarak kişiselleştirilmiş öneriler alıyorsunuz"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Tekrar gösterme"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cihazlar Arası Güven"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cihazlar arası güven aracısı"</string>

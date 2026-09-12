@@ -1835,7 +1835,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"連線至裝置"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"將螢幕畫面投放到裝置上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜尋裝置..."</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投放時，系統會分享你的螢幕畫面和裝置音訊，但不會分享敏感通知。請留意顯示的個人資訊。"</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投放時，系統會分享你的螢幕畫面和裝置音訊，但會排除敏感通知。請注意避免顯示個人資訊。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"設定"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"中斷連線"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"掃描中..."</string>
@@ -1858,8 +1858,8 @@
     <string name="kg_pin_instructions" msgid="7355933174673539021">"輸入 PIN"</string>
     <string name="kg_password_instructions" msgid="7179782578809398050">"輸入密碼"</string>
     <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM 卡已遭停用，必須輸入 PUK 碼才能繼續使用。詳情請洽你的電信業者。"</string>
-    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"輸入所需的 PIN 碼"</string>
-    <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"確認所需的 PIN 碼"</string>
+    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"輸入想使用的 PIN 碼"</string>
+    <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"確認想使用的 PIN 碼"</string>
     <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"正在解鎖 SIM 卡…"</string>
     <string name="kg_password_wrong_pin_code" msgid="9013856346870572451">"PIN 碼不正確。"</string>
     <string name="kg_invalid_sim_pin_hint" msgid="4821601451222564077">"請輸入 4 到 8 碼的 PIN。"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"切換至文字輸入模式來輸入時間。"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"切換至時鐘模式來輸入時間。"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"自動填入選項"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"自動填入建議"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"儲存以便用於自動填入"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"無法自動填入內容"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"沒有任何自動填入建議"</string>
@@ -2782,7 +2781,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"應用程式已暫停"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"今天在這部裝置上使用「<xliff:g id="APP_NAME">%1$s</xliff:g>」的時間已達上限。這項限制是由家長設定，將於明天重設。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看應用程式使用限制"</string>
-    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"「<xliff:g id="APP_NAME">%2$s</xliff:g>」的時間限制已設為 <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"「<xliff:g id="APP_NAME">%2$s</xliff:g>」的使用時間上限已設為 <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」即將暫停"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"還剩 <xliff:g id="TIME_LEFT">%1$d</xliff:g> 分鐘"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"投放到其他裝置"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"我知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全性與隱私權"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"「主動協助」已開啟"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"系統會根據畫面內容、通知和位置資訊提供個人化建議"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"系統會根據「主動協助」功能可用的資訊 (例如畫面內容、通知和位置資訊)，提供個人化建議"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不要再顯示"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"跨裝置信任機制"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨裝置信任的代理程式"</string>

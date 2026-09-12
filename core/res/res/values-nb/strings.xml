@@ -1511,7 +1511,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobilnettverket er utilgjengelig frem til du starter enheten på nytt med et gyldig SIM-kort."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"SIM-kortet fra <xliff:g id="CARRIER">%1$s</xliff:g> er låst"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM-kortet er låst"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM-kortet er låst. Du trenger PIN-koden for SIM-kortet for å bruke det på en annen enhet."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Du trenger PIN-koden for SIM-kortet for å bruke det på en annen enhet."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Se PIN-koden"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Ferdig"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM-kortet er lagt til"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Bytt til tekstinndatamodus for tidsinndata."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Bytt til klokkemodus for tidsinndata."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Alternativer for autofyll"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Forslag til autofyll"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Lagre for autofyll"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Innhold kan ikke fylles ut automatisk"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ingen forslag til autofyll"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Greit"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sikkerhet og personvern"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktiv hjelp er på"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Du får personlig tilpassede forslag basert på det som er på skjermen, varsler og posisjon"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Du får personlig tilpassede forslag basert på informasjon som proaktiv hjelp kan bruke, for eksempel det som er på skjermen, varsler og posisjon"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ikke vis igjen"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Tillit på flere enheter"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Pålitelig agent på flere enheter"</string>

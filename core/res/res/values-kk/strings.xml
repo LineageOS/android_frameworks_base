@@ -1511,7 +1511,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Жарамды SIM картасымен өшіріп қоспайынша, мобильдік желі қолжетімді болмайды."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> SIM картасы құлыптаулы"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM картасы құлыптаулы"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM картаңыз құлыптаулы. Оны басқа құрылғыда пайдалану үшін SIM картасының PIN коды қажет."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM құлыптаулы. Оны басқа құрылғыда пайдалану үшін PIN коды қажет."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"PIN кодын көру"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Дайын"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM картасы қосылды"</string>
@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Түсінікті"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Қауіпсіздік және құпиялық"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Проактивті көмек қосулы"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Экрандағы контентке, хабарландырулар мен локацияға сүйеніп жасалған жекелендірілген ұсыныстар алып жатырсыз."</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Экрандағы контент, хабарландырулар мен локация сияқты \"Проактивті көмек\" параметрі пайдаланатын ақпарат негізінде жекелендірілген ұсыныстар аласыз."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Қайта көрсетілмесін"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Аралық құрылғы сенімділігі"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Аралық құрылғының сенімді агенті"</string>

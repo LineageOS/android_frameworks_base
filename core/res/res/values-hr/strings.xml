@@ -1512,7 +1512,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobilna mreža bit će nedostupna do ponovnog pokretanja s umetnutim važećim SIM-om."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"SIM kartica mobilnog operatera <xliff:g id="CARRIER">%1$s</xliff:g> je zaključana"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM kartica je zaključana"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM je zaključan. Trebat će vam PIN za SIM da biste ga mogli upotrebljavati na drugom uređaju."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM je zaključan. Za upotrebu na drugom uređaju potreban je PIN za SIM."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Prikaži PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Gotovo"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM je dodan."</string>
@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Prijeđite na način unosa teksta da biste unijeli vrijeme."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Prijeđite na način rada sata da biste unijeli vrijeme."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcije automatskog popunjavanja"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Prijedlog automatskog popunjavanja"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Spremanje za Automatsko popunjavanje"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Sadržaj se ne može automatski popuniti"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nema prijedloga za automatsko popunjavanje"</string>
@@ -2777,7 +2776,7 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Dodirnite da biste pregledali savjete za lakše otključavanje"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Nema treperenja"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Dugo pritisnite tipku za uključivanje/isključivanje da biste isključili TV"</string>
-    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Ažuriranje tvog roditelja"</string>
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"Ažuriranje od tvojeg roditelja"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> sada je uklonjena"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Epizoda <xliff:g id="APP_NAME">%1$s</xliff:g> sada je dostupna"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je pauzirana"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Shvaćam"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sigurnost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivna pomoć je uključena"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dobivate personalizirane prijedloge na temelju sadržaja zaslona, obavijesti i lokacije"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Dobivate personalizirane prijedloge na temelju podataka koje proaktivna pomoć može upotrebljavati, kao što su sadržaj zaslona, obavijesti i lokacija"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovno"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Pouzdanost na različitim uređajima"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent za pouzdanost na različitim uređajima"</string>

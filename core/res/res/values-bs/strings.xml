@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Prebacite u način unosa teksta za unos vremena."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Prebacite u način rada kao sat za unos vremena."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcije za automatsko popunjavanje"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Prijedlog za automatsko popunjavanje"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Sačuvaj za automatsko popunjavanje"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Sadržaje nije moguće automatski popuniti"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nema prijedloga za automatsko popunjavanje"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Razumijem"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sigurnost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivna pomoć je uključena"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dobijate personalizirane prijedloge na osnovu sadržaja na ekranu, obavještenja i lokacije"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Dobijate personalizirane prijedloge na osnovu informacija koje proaktivna pomoć može koristiti, kao što su sadržaj na ekranu, obavještenja i lokacija"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovo"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Pouzdano na više uređaja"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Pouzdani agent na više uređaja"</string>

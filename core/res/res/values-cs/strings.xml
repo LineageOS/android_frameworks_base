@@ -1513,7 +1513,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobilní síť bude dostupná až poté, co vložíte platnou SIM kartu a restartujete zařízení."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"SIM karta <xliff:g id="CARRIER">%1$s</xliff:g> je uzamčena"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM karta je uzamčena"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM karta je uzamčena. Pokud ji budete chtít použít v jiném zařízení, budete potřebovat PIN SIM karty."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM karta je uzamčena. K použití v jiném zařízení bude potřeba PIN."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Zobrazit PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Hotovo"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM karta byla přidána"</string>
@@ -1934,7 +1934,7 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Velmi tmavé zobrazení"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Sluchové pomůcky"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Automatické kliknutí (doba setrvání)"</string>
-    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Opakovaná stisknutí"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Ignorovat opakovaná stisknutí"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Ovládání myši klávesnicí"</string>
     <string name="sticky_keys_feature_name" msgid="323974774323834008">"Jedním prstem"</string>
     <string name="slow_keys_feature_name" msgid="6745468238017597743">"Zpomalení kláves"</string>
@@ -2818,7 +2818,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Rozumím"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Zabezpečení a ochrana soukromí"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivní pomoc je zapnutá"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Zobrazují se vám personalizované návrhy na základě obsahu na obrazovce, oznámení a polohy"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Zobrazují se vám personalizované návrhy na základě informací, které může proaktivní pomoc používat, jako je obsah na obrazovce, oznámení a poloha"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Už nezobrazovat"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Důvěra mezi zařízeními"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent důvěry pro více zařízení"</string>

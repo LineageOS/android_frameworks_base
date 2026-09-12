@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"সময়ৰ ইনপুটৰ বাবে পাঠৰ ইনপুট ম\'ডলৈ যাওক।"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"সময়ৰ ইনপুটৰ বাবে ঘড়ী ম\'ডলৈ যাওক।"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"স্বয়ংপূৰ্তিৰ বিকল্পসমূহ"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"স্বয়ংক্ৰিয়ভাৱে পূৰ হোৱাৰ পৰামৰ্শ"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"পাছত স্বয়ংপূৰ্তি কৰিবলৈ ছেভ কৰক"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"সমলসমূহ স্বয়ংপূৰ্তি কৰিব নোৱাৰি"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"কোনো স্বয়ংপূৰ্তি পৰামৰ্শ নাই"</string>
@@ -2813,11 +2812,11 @@
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"বিকাশকৰ্তা %1$sএ এপৰ যিকোনো পৰ্যালোচনা, ডাউনল’ড আৰু আপডে’ট পৰিচালনা কৰে।"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"বিকাশকৰ্তাই এপৰ যিকোনো পৰ্যালোচনা, ডাউনল’ড আৰু আপডে’ট পৰিচালনা কৰে।"</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"পঞ্জীকৃত এপ্‌ ষ্ট’ৰৰ বিষয়ে &lt;a href=%1$s&gt;অধিক জানক&lt;/a&gt;"</string>
-    <string name="ras_gained_detail_terms" msgid="295051606305630418">"ষ্ট’ৰৰ চৰ্তাৱলী, নীতি আৰু সহায়"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"ষ্ট’ৰৰ চৰ্তাৱলী, নীতি আৰু সহায় চাওক"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"বুজি পালোঁ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"সুৰক্ষা আৰু গোপনীয়তা"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"সক্ৰিয় সহায় সুবিধাটো অন আছে"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"আপুনি আপোনাৰ স্ক্ৰীনত থকা সমল, জাননী, অৱস্থানৰ ওপৰত ভিত্তি কৰি ব্যক্তিগতকৃত পৰামৰ্শ লাভ কৰি আছে"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"আপুনি আপোনাৰ স্ক্ৰীনত থকা সমল, জাননী আৰু অৱস্থানৰ দৰে সক্ৰিয় সহায় সুবিধাটোৱে ব্যৱহাৰ কৰিব পৰা তথ্যৰ ওপৰত ভিত্তি কৰি ব্যক্তিগতকৃত পৰামৰ্শ লাভ কৰি আছে"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"পুনৰাই নেদেখুৱাব"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>

@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Got it"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Security and privacy"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proactive Assistance is on"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"You\'re getting personalised suggestions based on what\'s on your screen, notifications, location"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"You\'re getting personalised suggestions based on info that Proactive Assistance can use, like what\'s on your screen, notifications and location"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Don\'t show again"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cross-device trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cross-device trust agent"</string>

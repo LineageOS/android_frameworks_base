@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Cambia ao modo de introdución de texto para introducir a hora."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Cambiar ao modo de reloxo para introducir a hora."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcións de autocompletar"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Suxestión de autocompletar"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Garda a información no servizo Autocompletar"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Os contidos non se poden autocompletar"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Non hai ningunha suxestión de autocompletar"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguranza e privacidade"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Asistencia proactiva está activada"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Recibes suxestións personalizadas en función do contido da pantalla, das notificacións e da túa localización"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Recibes suxestións personalizadas en función da información que pode usar a Asistencia proactiva, como o contido da pantalla, as notificacións e a localización"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Non volver mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Axente de confianza multidispositivo"</string>
