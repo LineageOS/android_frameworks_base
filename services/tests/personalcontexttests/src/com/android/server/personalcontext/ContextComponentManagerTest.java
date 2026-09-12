@@ -58,12 +58,15 @@ import android.service.personalcontext.understander.ContextUnderstanderService;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
 import com.android.server.personalcontext.util.IntentMatcher;
+import com.android.server.statusbar.StatusBarManagerInternal;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -79,6 +82,12 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
 public class ContextComponentManagerTest {
+    private static final int TEST_USER_ID = 10;
+    private static final String TEST_PACKAGE_NAME = "test.pkg";
+    private static final String TEST_CLASS_NAME = "TestClass";
+    private static final ComponentName TEST_COMPONENT_NAME =
+            new ComponentName(TEST_PACKAGE_NAME, TEST_CLASS_NAME);
+
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private AccessController mAccessController;
@@ -105,7 +114,12 @@ public class ContextComponentManagerTest {
                 .thenReturn(mNotificationManager);
         when(mContext.getSystemService(NotificationManager.class))
                 .thenReturn(mNotificationManager);
-        when(mUserHandle.getIdentifier()).thenReturn(10);
+        when(mUserHandle.getIdentifier()).thenReturn(TEST_USER_ID);
+    }
+
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(StatusBarManagerInternal.class);
     }
 
     @Test
@@ -551,6 +565,76 @@ public class ContextComponentManagerTest {
 
         manager.notifyUnderstanderCallbacks();
         verify(callback, times(1)).onEnabledUnderstandersChanged();
+    }
+
+    @Test
+    public void testCanSetAgentTask_noUnderstanders_returnsFalse() {
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+
+        assertThat(manager.canSetAgentTask()).isFalse();
+    }
+
+    @Test
+    public void testCanSetAgentTask_nonAgentUnderstander_returnsFalse() {
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        final Understander nonAgentUnderstander = mock(Understander.class);
+        when(nonAgentUnderstander.isAgentUnderstander()).thenReturn(false);
+        when(nonAgentUnderstander.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+        manager.register(nonAgentUnderstander);
+
+        final StatusBarManagerInternal statusBar = mock(StatusBarManagerInternal.class);
+        when(statusBar.canSetAgentTask(eq(TEST_PACKAGE_NAME), anyInt())).thenReturn(true);
+        LocalServices.addService(StatusBarManagerInternal.class, statusBar);
+
+        assertThat(manager.canSetAgentTask()).isFalse();
+    }
+
+    @Test
+    public void testCanSetAgentTask_hasAgentUnderstander_statusBarNull_returnsFalse() {
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        final Understander agentUnderstander = mock(Understander.class);
+        when(agentUnderstander.isAgentUnderstander()).thenReturn(true);
+        when(agentUnderstander.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+        manager.register(agentUnderstander);
+
+        LocalServices.removeServiceForTest(StatusBarManagerInternal.class);
+
+        assertThat(manager.canSetAgentTask()).isFalse();
+    }
+
+    @Test
+    public void testCanSetAgentTask_hasAgentUnderstander_canSetAgentTaskFalse_returnsFalse() {
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        final Understander agentUnderstander = mock(Understander.class);
+        when(agentUnderstander.isAgentUnderstander()).thenReturn(true);
+        when(agentUnderstander.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+        manager.register(agentUnderstander);
+
+        final StatusBarManagerInternal statusBar = mock(StatusBarManagerInternal.class);
+        when(statusBar.canSetAgentTask(eq(TEST_PACKAGE_NAME), eq(TEST_USER_ID))).thenReturn(false);
+        LocalServices.addService(StatusBarManagerInternal.class, statusBar);
+
+        assertThat(manager.canSetAgentTask()).isFalse();
+    }
+
+    @Test
+    public void testCanSetAgentTask_hasAgentUnderstander_canSetAgentTaskTrue_returnsTrue() {
+        final ContextComponentManager manager = new ContextComponentManager(mContext,
+                mUserHandle, mOperatingModeProvider, mAccessController, mUnderstanderSettings);
+        final Understander agentUnderstander = mock(Understander.class);
+        when(agentUnderstander.isAgentUnderstander()).thenReturn(true);
+        when(agentUnderstander.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+        manager.register(agentUnderstander);
+
+        final StatusBarManagerInternal statusBar = mock(StatusBarManagerInternal.class);
+        when(statusBar.canSetAgentTask(eq(TEST_PACKAGE_NAME), eq(TEST_USER_ID))).thenReturn(true);
+        LocalServices.addService(StatusBarManagerInternal.class, statusBar);
+
+        assertThat(manager.canSetAgentTask()).isTrue();
     }
 
     private static ResolveInfo createResolveInfo(String packageName, String name) {

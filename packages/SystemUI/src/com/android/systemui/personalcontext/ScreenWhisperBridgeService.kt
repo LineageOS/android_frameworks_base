@@ -16,11 +16,11 @@
 
 package com.android.systemui.personalcontext
 
-import android.app.ActivityManager
 import android.app.ActivityTaskManager
 import android.app.Service
 import android.app.personalcontext.builtin.IScreenWhisperBridge
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback
+import android.app.personalcontext.builtin.WhisperDismissReason as AidlWhisperDismissReason
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.inputmethodservice.InputMethodService
@@ -30,6 +30,7 @@ import android.service.personalcontext.hint.HintConversionUtils
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.DisplayInsight
+import android.service.personalcontext.insight.InsightBranding
 import android.service.personalcontext.insight.NoResultInsight
 import android.service.personalcontext.insight.PromptInsight
 import android.service.personalcontext.insight.ScreenWhisperAutofillInsight
@@ -37,6 +38,7 @@ import android.service.personalcontext.insight.ScreenWhisperInsight
 import android.util.Log
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
+import androidx.core.util.valueIterator
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
@@ -45,8 +47,6 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.shared.system.ActivityManagerWrapper
-import com.android.systemui.shared.system.TaskStackChangeListener
-import com.android.systemui.shared.system.TaskStackChangeListeners
 import com.android.systemui.statusbar.CommandQueue
 import java.util.Optional
 import javax.inject.Inject
@@ -65,7 +65,6 @@ class ScreenWhisperBridgeService
 constructor(
     private val agentIconInteractor: Optional<AgentIconInteractor>,
     private val autofillManager: AutofillManager?,
-    private val taskStackChangeListeners: TaskStackChangeListeners,
     private val commandQueue: CommandQueue,
     private val activityManagerWrapper: ActivityManagerWrapper,
     @Background private val bgDispatcher: CoroutineDispatcher,
@@ -74,22 +73,9 @@ constructor(
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(bgDispatcher + serviceJob)
 
-    private var currentTaskId: Int = ActivityTaskManager.INVALID_TASK_ID
     private var isWhisperActive: Boolean = false
-    private var isAutofillWhisper: Boolean = false
     private var isImeVisible: Boolean = false
     private var currentWhisperId: Int = 0
-
-    private val taskStackListener =
-        object : TaskStackChangeListener {
-            override fun onTaskMovedToFront(taskInfo: ActivityManager.RunningTaskInfo) {
-                handleTaskChange(taskInfo.taskId)
-            }
-
-            override fun onTaskMovedToFront(taskId: Int) {
-                handleTaskChange(taskId)
-            }
-        }
 
     private val commandQueueCallbacks =
         object : CommandQueue.Callbacks {
@@ -108,25 +94,13 @@ constructor(
 
     override fun onCreate() {
         super.onCreate()
-        taskStackChangeListeners.registerTaskStackListener(taskStackListener)
         commandQueue.addCallback(commandQueueCallbacks)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        taskStackChangeListeners.unregisterTaskStackListener(taskStackListener)
         commandQueue.removeCallback(commandQueueCallbacks)
         serviceScope.cancel()
-    }
-
-    private fun handleTaskChange(newTaskId: Int) {
-        if (
-            isWhisperActive &&
-                currentTaskId != ActivityTaskManager.INVALID_TASK_ID &&
-                newTaskId != currentTaskId
-        ) {
-            dismissWhisperInternal(WhisperDismissReason.TASK_CHANGE)
-        }
     }
 
     private fun dismissWhisperInternal(reason: WhisperDismissReason) {
@@ -140,8 +114,6 @@ constructor(
     private fun resetWhisperState(whisperId: Int) {
         if (whisperId == currentWhisperId) {
             isWhisperActive = false
-            isAutofillWhisper = false
-            currentTaskId = ActivityTaskManager.INVALID_TASK_ID
         }
     }
 
@@ -188,9 +160,7 @@ constructor(
                 }
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                currentTaskId = taskId
                 isWhisperActive = true
-                isAutofillWhisper = true
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -225,9 +195,7 @@ constructor(
                 }
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                currentTaskId = taskId
                 isWhisperActive = true
-                isAutofillWhisper = false
                 val clickAction = EventClickAction.Callback {
                     try {
                         callback.onWhisperClicked()
@@ -252,9 +220,9 @@ constructor(
                 publishToAgentIcon(details, clickAction, attributionCallback, dismissCallback)
             }
 
-            override fun dismissWhisper() {
-                if (isWhisperActive && isAutofillWhisper) {
-                    dismissWhisperInternal(WhisperDismissReason.CONVERSATION_EXIT)
+            override fun dismissWhisper(reason: Int) {
+                if (isWhisperActive) {
+                    dismissWhisperInternal(toWhisperDismissReason(reason))
                 }
             }
 
@@ -286,14 +254,25 @@ constructor(
                         trailingIcons = emptyList(),
                     )
 
+                val backgroundModel =
+                    details.backgroundIcon?.let { bgIcon ->
+                        UntrustedIconModel(
+                            icon = bgIcon,
+                            contentDescription = null,
+                            appPackageName = packageName,
+                            userId = userId,
+                        )
+                    }
+
                 val event =
                     AgentContextualEventModel(
                         mainContent = mainContent,
-                        background = null,
+                        background = backgroundModel,
                         clickAction = clickAction,
                         contentDescription = details.contentDescription,
                         attributionCallback = attributionCallback,
                         instanceId = interactor.generateInstanceId(),
+                        appName = packageName,
                     )
 
                 serviceScope.launch {
@@ -304,6 +283,23 @@ constructor(
             }
         }
 
+    private fun toWhisperDismissReason(reason: Int): WhisperDismissReason {
+        return when (reason) {
+            AidlWhisperDismissReason.UNKNOWN -> WhisperDismissReason.UNKNOWN
+            AidlWhisperDismissReason.CONVERSATION_EXIT -> WhisperDismissReason.CONVERSATION_EXIT
+            AidlWhisperDismissReason.TASK_CHANGE -> WhisperDismissReason.TASK_CHANGE
+            AidlWhisperDismissReason.ACTIVITY_MOVEMENT -> WhisperDismissReason.ACTIVITY_MOVEMENT
+            AidlWhisperDismissReason.IME_VISIBLE -> WhisperDismissReason.IME_VISIBLE
+            AidlWhisperDismissReason.USER_CLICK -> WhisperDismissReason.USER_CLICK
+            AidlWhisperDismissReason.USER_SWIPE -> WhisperDismissReason.USER_SWIPE
+            AidlWhisperDismissReason.ACCESSIBILITY -> WhisperDismissReason.ACCESSIBILITY
+            else -> {
+                Log.w(TAG, "Unknown dismiss reason: $reason, defaulting to UNKNOWN")
+                WhisperDismissReason.UNKNOWN
+            }
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder {
         return binder
     }
@@ -312,6 +308,7 @@ constructor(
         val title: String,
         val icon: Icon?,
         val contentDescription: String?,
+        val backgroundIcon: Icon? = null,
     )
 
     private fun extractDetails(contextInsight: ContextInsight?): ExtractedDetails? {
@@ -330,11 +327,20 @@ constructor(
                 else -> null
             } ?: return null
 
+        val backgroundIcon = extractBackgroundIcon(contextInsight)
+
         return ExtractedDetails(
             title = displayDetails.title.toString(),
             icon = displayDetails.icon,
             contentDescription = displayDetails.contentDescription?.toString(),
+            backgroundIcon = backgroundIcon,
         )
+    }
+
+    private fun extractBackgroundIcon(contextInsight: ContextInsight?): Icon? {
+        val icons =
+            contextInsight?.branding?.getIcons(InsightBranding.ICON_TYPE_BACKGROUND) ?: return null
+        return icons.valueIterator().asSequence().firstOrNull()
     }
 
     private fun extractDisplayDetails(

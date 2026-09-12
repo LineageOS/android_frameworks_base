@@ -34,6 +34,11 @@ import java.util.Objects;
  * insight is a {@link PromptInsight}, then the understander will be asked to disambiguate the
  * insight into either a {@link DisplayInsight} or {@link ActionableInsight} on tap.
  *
+ * <p>Branding assets configured on this insight (via {@link Builder#setBranding(InsightBranding)})
+ * define the visual styling for the Screen Whisper. Specifically, an icon with
+ * {@link InsightBranding#ICON_TYPE_BACKGROUND} is used as the background drawable for the Screen
+ * Whisper UI. Branding assets on child insights are not used for Screen Whisper styling.
+ *
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
@@ -136,7 +141,12 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
             mChildInsight = requireNonNull(promptInsight);
         }
 
-        /** Sets branding to show the source of this insight. */
+        /**
+         * Sets branding to show the source of this insight.
+         *
+         * <p>An icon with {@link InsightBranding#ICON_TYPE_BACKGROUND} sets the background
+         * drawable for the Screen Whisper UI.
+         */
         @NonNull
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder setBranding(@NonNull InsightBranding branding) {

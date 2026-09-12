@@ -20,9 +20,11 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.applicationContext
 import android.graphics.drawable.Icon
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.accessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,6 +52,7 @@ import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.assertCompleted
 import com.android.systemui.coroutines.assertCompletedWithFalse
 import com.android.systemui.coroutines.assertCompletedWithTrue
@@ -62,7 +65,9 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
 import com.android.systemui.statusbar.chips.domain.interactor.fakePrivacySensitiveChipInteractor
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -188,6 +193,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN nothing is shown yet
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the default state is received
         underTest.setDefaultAgentState(package1DefaultState)
@@ -209,6 +217,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN nothing is shown yet
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the setting gets enabled
         enableAgentIconSetting()
@@ -227,12 +238,18 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setDefaultAgentState(package1DefaultState)
         disableAgentIconSetting()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN default icon changes
         underTest.setDefaultAgentState(package1DefaultStateModified)
 
         // THEN we're still in Gone because the setting is still off
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // WHEN the setting is re-enabled
         enableAgentIconSetting()
@@ -254,12 +271,18 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
             disableAgentIconSetting()
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN current assistant changes
             underTest.setDefaultAgentState(package2DefaultState)
 
             // THEN we're still in Gone because the setting is still off
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN the setting is re-enabled
             enableAgentIconSetting()
@@ -281,19 +304,61 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
             disableAgentIconSetting()
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN current assistant changes and doesn't support agent icon
             underTest.setDefaultAgentState(null)
 
             // THEN we're still in Gone because the setting is still off
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
 
             // WHEN the setting is re-enabled
             enableAgentIconSetting()
 
             // THEN we're still in Gone
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
+
+    /** Regression test b/559392342 */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun twoUsersWithSameDefault_setStateInUserAndSwitchUser_goesToDefault() = kosmos.runTest {
+        val startingUserId = currentUserId
+        val mainUserId = fakeUserRepository.mainUserId
+        assertThat(mainUserId).isNotEqualTo(startingUserId)
+        val startingUserDefaultState = package1DefaultState
+        val mainUserDefaultState = startingUserDefaultState.copy(userId = mainUserId)
+
+        enableAgentIconSetting()
+        fakeSettings.putIntForUser(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1, mainUserId)
+
+        // Start with the default state for the starting user
+        underTest.setDefaultAgentState(startingUserDefaultState)
+
+        // Set the state to a known icon (different from the default icon)
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        val update = AgentTaskUpdateModel(state = state, event = null)
+        testScope.launch { underTest.setAgentTask(update) }
+        assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+
+        // WHEN the user changes to main AND the default for the main user is set
+        fakeUserRepository.asMainUser()
+        underTest.setDefaultAgentState(mainUserDefaultState)
+
+        // THEN the repository goes back to default state
+        assertThat(iconSceneRepository.icon).isNotEqualTo(addIcon)
+        assertThat(iconSceneRepository.icon).isEqualTo(mainUserDefaultState.icon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+    }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -1003,6 +1068,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
         enableAgentIconSetting()
         assertThat(agentIconRepository.defaultState).isNull()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         underTest.setDefaultAgentState(package1DefaultState)
 
@@ -1023,6 +1091,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         assertThat(agentIconRepository.defaultState).isNull()
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
     @Test
@@ -1047,6 +1118,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // THEN we no longer show the on-demand icon OR the old default icon
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
             assertThat(agentIconRepository.defaultState).isNull()
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -1075,6 +1149,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // THEN we no longer show the on-demand whisper or icon
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
             assertThat(agentIconRepository.defaultState).isNull()
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -1224,6 +1301,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.clickAction).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingDefaultState_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1234,8 +1312,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingTask_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1250,8 +1332,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
+    /** Regression test for b/556110075. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun showingEvent_disableSetting_clearsUIAndTransitionsToGone() = kosmos.runTest {
@@ -1270,6 +1356,86 @@ class AgentIconInteractorTest : SysuiTestCase() {
         disableAgentIconSetting()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingDefaultState_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingTask_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        testScope.launch {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+        }
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
+    }
+
+    /** Regression test for b/555936366. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun showingEvent_userSwitch_clearsUIAndTransitionsToGone() = kosmos.runTest {
+        fakeUserRepository.asDefaultUser()
+        enableAgentIconSetting()
+        currentAssistantInteractor.start()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "test"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        testScope.launch {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+        }
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+        // WHEN we switch to a new user with the setting enabled but an assistant that doesn't
+        // support the agent icon feature
+        switchToMainUserWithNoAgentIconSupport()
+
+        // THEN we switch to the Gone scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
     }
 
     @Test
@@ -1405,7 +1571,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun contextualEvent_followedByTaskEventAndState_taskEventInterruptsContextual_stateDisplayedAfter() =
+    fun contextualEvent_followedByTaskEventAndStateQuickly_taskEventInterruptsContextual_thenContextualResumes_thenStateDisplayedAfter() =
         kosmos.runTest {
             enableAgentIconSetting()
             underTest.setDefaultAgentState(package1DefaultState)
@@ -1419,7 +1585,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 underTest.publishContextualEvent(contextualEvent)
             }
 
-            val initialTimeStep = AgentIconConfig.Whisper.Task.defaultDuration / 5
+            // Stay on the contextual event for less than its minimum time
+            val initialTimeStep =
+                AgentIconConfig.Whisper.Contextual.minShownDuration - 1.milliseconds
             advanceTimeBy(initialTimeStep)
 
             // WHEN a task event + state is sent while contextual event is active
@@ -1460,6 +1628,62 @@ class AgentIconInteractorTest : SysuiTestCase() {
             contextualDeferred.assertCompletedWithTrue()
 
             // THEN task state shows in Icon scene
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(deleteIcon)
+
+            // WHEN task state finishes animating
+            iconSceneRepository.onStateIconAnimationFinished(taskState.icon)
+
+            taskDeferred.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_followedByTaskEventAndStateLater_taskEventInterruptsContextual_contextualDoesNotResume_stateDisplayedAfter() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val contextualEvent =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual event text"),
+                    clickAction = EventClickAction.Callback({}),
+                )
+            val contextualDeferred = testScope.async {
+                underTest.publishContextualEvent(contextualEvent)
+            }
+
+            // Stay on the contextual event for at least its minimum time
+            val initialTimeStep =
+                AgentIconConfig.Whisper.Contextual.minShownDuration + 1.milliseconds
+            advanceTimeBy(initialTimeStep)
+
+            // WHEN a task event + state is sent while contextual event is active
+            val taskState = AgentTaskStateModel(deleteIcon, clickAction = fakeClickAction)
+            val taskEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Interrupting task event"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val taskDeferred = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = taskState, event = taskEvent))
+            }
+
+            // THEN task event is shown immediately
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Interrupting task event")
+            taskDeferred.assertNotCompleted()
+
+            // THEN contextual event is interrupted and marked as completed because it already
+            // showed for its min duration
+            contextualDeferred.assertCompletedWithTrue()
+
+            // WHEN task event finishes
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.milliseconds)
+
+            // THEN contextual whisper does NOT re-queue because it already showed for its min
+            // duration; instead, the task state shows in Icon scene
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
             assertThat(iconSceneRepository.icon).isEqualTo(deleteIcon)
 
@@ -1973,6 +2197,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN the UI immediately transitions to Gone
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // Clearing the icon is required so that shade & lockscreen don't show the icon.
+        // See b/556110075.
+        assertThat(iconSceneRepository.icon).isNull()
 
         // THEN both callbacks are completed with no state changes and no event shown
         deferredA.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
@@ -2180,7 +2407,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 )
 
-            val deferredResult = testScope.async {
+            testScope.launch {
                 underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
             }
 
@@ -2188,6 +2415,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             disableAgentIconSetting()
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            // Clearing the icon is required so that shade & lockscreen don't show the icon.
+            // See b/556110075.
+            assertThat(iconSceneRepository.icon).isNull()
         }
 
     @Test
@@ -2545,6 +2775,24 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             override fun freezeAndAnimateToCurrentState() {}
         }
+    }
+
+    private suspend fun Kosmos.switchToMainUserWithNoAgentIconSupport() {
+        val newUserHandle = fakeUserRepository.getMainUser().userHandle
+        context.prepareCreateContextAsUser(newUserHandle, applicationContext)
+        fakeSettings.putIntForUser(
+            Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+            1,
+            newUserHandle.identifier,
+        )
+        setPackageAsAssistantRoleHolderForUser(
+            packageName = "com.example.new.assistant",
+            user = newUserHandle,
+            appLabel = "New Assistant",
+            isActivityEnabled = false,
+        )
+        fakeUserRepository.asMainUser()
+        fakeExecutor.runAllReady()
     }
 
     companion object {

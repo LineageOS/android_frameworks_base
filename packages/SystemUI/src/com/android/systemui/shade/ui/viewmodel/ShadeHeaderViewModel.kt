@@ -25,7 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.IntRect
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.agenticon.ui.composable.AgentIcon
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.clock.domain.interactor.ClockInteractor
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
@@ -100,7 +100,7 @@ constructor(
     private val dualShadeEducationInteractor: DualShadeEducationInteractor,
     desktopInteractor: DesktopInteractor,
     val agentIconComposer: AgentIcon,
-    val agentIconSceneViewModel: IconSceneViewModel,
+    val agentIconViewModel: AgentIconViewModel,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {

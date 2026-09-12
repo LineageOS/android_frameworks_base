@@ -30,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
+import com.android.systemui.agenticon.domain.interactor.disableAgentIconSetting
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
@@ -173,6 +174,129 @@ class AgentIconSceneTest : AgentIconTestBase() {
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun hiddenInLockScreenStatusBar_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.Lockscreen)
+
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Lockscreen)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun hiddenInQqsHeader_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.Shade)
+
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Shade)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun hiddenInQsHeader_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.QuickSettings)
+
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.QuickSettings)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun activeTaskHiddenInLockScreenStatusBar_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.Lockscreen)
+
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun activeTaskHiddenInQqsHeader_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.Shade)
+
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
+
+    /** Regression test for b/556110075. */
+    @Test
+    fun activeTaskHiddenInQsHeader_whenSettingDisabled() = kosmos.runTest {
+        setupAgentIconOnScenes(initialScene = Scenes.QuickSettings)
+
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+
+        composeTestRule.runOnUiThread { disableAgentIconSetting() }
+        runCurrentAndIdle()
+
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
     }
 
     private suspend fun Kosmos.verifyAgentIconClickInScene(scene: SceneKey) {

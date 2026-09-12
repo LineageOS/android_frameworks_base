@@ -42,6 +42,15 @@ constructor(
     override val stlState: HoistedSceneTransitionLayoutState
         get() = interactor.stlState
 
+    override val contentDescription: String?
+        get() =
+            when (stlState.transitionState.currentScene) {
+                AgentIconStl.Scenes.ShortWhisper ->
+                    shortWhisperSceneViewModel.contentDescription?.toString()
+                AgentIconStl.Scenes.Icon -> iconSceneViewModel.contentDescription
+                else -> null
+            }
+
     override var startSideContainerBounds by mutableStateOf(Rect())
 
     override fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?) {

@@ -20,6 +20,8 @@ import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModelImpl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModelImpl
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModelImpl
 import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
 import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModelImpl
 import com.android.systemui.display.dagger.DisplayAware
@@ -32,6 +34,8 @@ interface PerDisplayAgentIconUiModule {
     @Binds
     @DisplayAware
     fun bindAgentIconViewModel(impl: AgentIconViewModelImpl): AgentIconViewModel
+
+    @Binds fun bindIconSceneViewModel(impl: IconSceneViewModelImpl): IconSceneViewModel
 
     @Binds
     fun bindShortWhisperSceneViewModel(

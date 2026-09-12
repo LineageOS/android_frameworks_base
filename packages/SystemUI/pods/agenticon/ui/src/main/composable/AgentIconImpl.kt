@@ -26,11 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,7 +47,6 @@ import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.statusbar.ui.common.composable.StatusBarDimensions
@@ -68,12 +69,7 @@ constructor(
         onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
         modifier: Modifier,
     ) {
-        RegisterSurfaceWithLifecycle(
-            key = viewModel,
-            location = location,
-            registerSurface = viewModel::registerSurface,
-            unregisterSurface = viewModel::unregisterSurface,
-        )
+        RegisterSurfaceWithLifecycle(viewModel = viewModel, location = location)
         AgentUi(
             viewModel = viewModel,
             location = location,
@@ -89,24 +85,24 @@ constructor(
 
     @Composable
     override fun StateIconOnlyContent(
-        viewModel: IconSceneViewModel,
+        viewModel: AgentIconViewModel,
         location: AgentIconLocation,
         iconColor: Color,
         modifier: Modifier,
     ) {
-        RegisterSurfaceWithLifecycle(
-            key = viewModel,
-            location = location,
-            registerSurface = viewModel::registerSurface,
-            unregisterSurface = viewModel::unregisterSurface,
-        )
+        RegisterSurfaceWithLifecycle(viewModel = viewModel, location = location)
         AgentIconContent(
-            viewModel = viewModel,
+            viewModel = viewModel.iconSceneViewModel,
             location = location,
             iconColor = iconColor,
             insetStart = 0.dp,
+            onAgentIconWidthChangedForStatusBar = {},
             onAgentIconBoundsChangedForExternalApp = {},
-            modifier = modifier,
+            modifier =
+                modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    viewModel.iconSceneViewModel.contentDescription?.let { contentDescription = it }
+                },
             imageLoader = imageLoader,
             imageLoaderCoroutineContext = uiBackgroundCoroutineContext,
         )
@@ -115,14 +111,12 @@ constructor(
 
 @Composable
 private fun RegisterSurfaceWithLifecycle(
-    key: Any,
+    viewModel: AgentIconViewModel,
     location: AgentIconLocation,
-    registerSurface: (AgentIconLocation) -> Unit,
-    unregisterSurface: (AgentIconLocation) -> Unit,
 ) {
-    DisposableEffectWithLifecycle(key, location) {
-        registerSurface(location)
-        onDispose { unregisterSurface(location) }
+    DisposableEffectWithLifecycle(viewModel, location) {
+        viewModel.registerSurface(location)
+        onDispose { viewModel.unregisterSurface(location) }
     }
 }
 
@@ -139,8 +133,6 @@ private fun AgentUi(
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
-
-    val density = LocalDensity.current
     val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val transitions = remember(isRtl) { agentIconTransitions(isRtl) }
@@ -184,7 +176,11 @@ private fun AgentUi(
     SceneTransitionLayout(
         state = viewModel.stlState,
         transitions = transitions,
-        modifier = modifier.fillMaxHeight(),
+        modifier =
+            modifier.fillMaxHeight().semantics {
+                liveRegion = LiveRegionMode.Polite
+                viewModel.contentDescription?.let { contentDescription = it }
+            },
         debugName = "AgentIcon",
         implicitTestTags = true,
     ) {
@@ -200,22 +196,9 @@ private fun AgentUi(
                 location = location,
                 iconColor = iconColor,
                 insetStart = insetStart,
+                onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
                 onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
-                modifier =
-                    Modifier.onGloballyPositioned { coordinates ->
-                        val agentIconWidthPx = coordinates.size.width
-                        // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
-                        // model, which  means there could be a 1-frame delay between the agent icon
-                        // width changing and the rest of the status bar updating appropriately.
-                        // We've accepted this delay because `StatusBarRoot` is at a very different
-                        // level of hierarchy from `AgentIcon`, and it's infeasible to write a
-                        // custom `layout` that includes both at the moment.
-                        with(density) {
-                            onAgentIconWidthChangedForStatusBar(
-                                agentIconWidthPx.toDp() - insetStart
-                            )
-                        }
-                    },
+                modifier = Modifier,
                 imageLoader = imageLoader,
                 imageLoaderCoroutineContext = imageLoaderCoroutineContext,
             )

@@ -202,12 +202,13 @@ constructor(
             if (supportsClick) newDefaultState else newDefaultState?.copy(clickAction = null)
         defaultState = resolvedDefaultState
 
-        val isSamePackage =
+        val isSamePackageAndUser =
             oldDefaultState != null &&
                 resolvedDefaultState != null &&
-                resolvedDefaultState.packageName == oldDefaultState.packageName
+                resolvedDefaultState.packageName == oldDefaultState.packageName &&
+                resolvedDefaultState.userId == oldDefaultState.userId
 
-        if (!isSamePackage) {
+        if (!isSamePackageAndUser) {
             resetAndTransitionToDefaultState()
             logDefaultStateChange(oldDefaultState, resolvedDefaultState)
         } else {
@@ -308,6 +309,7 @@ constructor(
 
     private suspend fun transitionToRestingScene() {
         if (!isAgentIconSettingEnabled || defaultState == null) {
+            iconSceneRepository.clearIcon()
             transitionToScene(AgentIconStl.Scenes.Gone)
         } else {
             transitionToScene(AgentIconStl.Scenes.Icon)

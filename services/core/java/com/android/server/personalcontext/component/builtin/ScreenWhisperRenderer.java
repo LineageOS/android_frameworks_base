@@ -21,6 +21,7 @@ import android.annotation.RequiresNoPermission;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.PendingIntent;
+import android.app.TaskStackListener;
 import android.app.appfunctions.AppFunctionException;
 import android.app.appfunctions.AppFunctionManager;
 import android.app.appfunctions.ExecuteAppFunctionRequest;
@@ -29,6 +30,7 @@ import android.app.assist.ActivityId;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
+import android.app.personalcontext.builtin.WhisperDismissReason;
 import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
 import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.app.personalcontext.insight.ContextInsightWrapper;
@@ -74,6 +76,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ActivityTaskInfo;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
@@ -82,7 +85,11 @@ import com.android.server.personalcontext.RemoteAutofillSurface;
 import com.android.server.personalcontext.ScreenWhisperSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -163,21 +170,161 @@ public final class ScreenWhisperRenderer
                 handler,
                 operatingModeProvider);
         mUser = user;
+        mExecutor = executor;
     }
 
-    /** Mints a surface that supports displaying a whisper. */
-    public ContextSurface mintWhisperSurface() {
-        return mintWhisperSurface(ActivityTaskManager.INVALID_TASK_ID);
+    private final Executor mExecutor;
+    private volatile ActivityTaskInfo mActiveActivityTask;
+    private TaskStackListener mTaskStackListener;
+    private ActivityTaskManagerInternal mAtmInternal;
+
+    @Nullable
+    private ActivityTaskManagerInternal getAtmInternal() {
+        if (mAtmInternal == null) {
+            mAtmInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
+        }
+        return mAtmInternal;
     }
 
-    /** Mints a surface that supports displaying a whisper with an associated task ID. */
-    public ContextSurface mintWhisperSurface(int taskId) {
-        return new ScreenWhisperSurface(getComponentId(), taskId);
+    private void setActiveActivityTask(ActivityTaskInfo activityTask) {
+        mExecutor.execute(() -> {
+            final ActivityTaskManagerInternal atmInternal = getAtmInternal();
+            if (atmInternal == null) {
+                return;
+            }
+            mActiveActivityTask = activityTask;
+            if (mTaskStackListener == null) {
+                mTaskStackListener =
+                        new TaskStackListener() {
+                            @Override
+                            public void onTaskStackChanged() {
+                                checkWhisperCondition();
+                            }
+                        };
+                mTaskStackListener.setIsLocal();
+                atmInternal.registerTaskStackListener(mTaskStackListener);
+            }
+        });
     }
 
-    /** Mints a surface for Screen Whisper Autofill. */
-    public ContextSurface mintAutofillSurface(AutofillId autofillId, ActivityId activityId) {
-        return new RemoteAutofillSurface(getComponentId(), autofillId, activityId);
+    @VisibleForTesting
+    @Nullable
+    ActivityTaskInfo getActiveActivityTask() {
+        return mActiveActivityTask;
+    }
+
+    @VisibleForTesting
+    @Nullable
+    TaskStackListener getTaskStackListener() {
+        return mTaskStackListener;
+    }
+
+    private void clearActiveActivityTask() {
+        mExecutor.execute(() -> {
+            mActiveActivityTask = null;
+            if (mTaskStackListener != null) {
+                mAtmInternal.unregisterTaskStackListener(mTaskStackListener);
+                mTaskStackListener = null;
+            }
+        });
+    }
+
+    @VisibleForTesting
+    void checkWhisperCondition() {
+        mExecutor.execute(() -> {
+            if (mActiveActivityTask == null) {
+                return;
+            }
+            final @Nullable @WhisperDismissReason Integer reason =
+                    shouldDismiss(
+                            mActiveActivityTask,
+                            mAtmInternal.getTopVisibleActivities());
+            if (reason != null) {
+                Slog.i(TAG, "Whisper target is no longer visibly on top. Dismissing whisper with"
+                        + " reason " + reason);
+                dismissWhisper(reason);
+            }
+        });
+    }
+
+    @VisibleForTesting
+    @Nullable
+    @WhisperDismissReason
+    Integer shouldDismiss(
+            @NonNull ActivityTaskInfo activityTask,
+            @NonNull List<ActivityAssistInfo> topActivities) {
+        if (!activityTask.hasTarget()) {
+            return null;
+        }
+        if (topActivities.isEmpty()) {
+            return activityTask.getActivityId() != null
+                    ? WhisperDismissReason.ACTIVITY_MOVEMENT
+                    : WhisperDismissReason.TASK_CHANGE;
+        }
+        return shouldDismiss(
+                activityTask.getActivityId(),
+                activityTask.getTaskId(),
+                topActivities);
+    }
+
+    @VisibleForTesting
+    @Nullable
+    @WhisperDismissReason
+    Integer shouldDismiss(
+            @Nullable ActivityId associatedActivityId,
+            int associatedTaskId,
+            @NonNull List<ActivityAssistInfo> topActivities) {
+        if (topActivities.isEmpty()) {
+            return associatedActivityId != null ? WhisperDismissReason.ACTIVITY_MOVEMENT : null;
+        }
+        final ActivityAssistInfo topActivity = topActivities.get(0);
+        if (associatedTaskId != ActivityTaskManager.INVALID_TASK_ID
+                && associatedTaskId != topActivity.getTaskId()) {
+            return WhisperDismissReason.TASK_CHANGE;
+        }
+        if (associatedActivityId != null) {
+            final IBinder shareableToken = topActivity.getShareableActivityToken();
+            if (shareableToken == null
+                    || !shareableToken.equals(associatedActivityId.getToken())) {
+                return WhisperDismissReason.ACTIVITY_MOVEMENT;
+            }
+        }
+
+        return null;
+    }
+
+    @VisibleForTesting
+    boolean isVisiblyOnTop(
+            @Nullable ActivityId associatedActivityId,
+            int associatedTaskId,
+            @NonNull List<ActivityAssistInfo> topActivities) {
+        if (topActivities.isEmpty()) {
+            return false;
+        }
+        return shouldDismiss(associatedActivityId, associatedTaskId, topActivities) == null;
+    }
+
+    @VisibleForTesting
+    boolean shouldShow(@NonNull ActivityTaskInfo activityTask) {
+        final ActivityTaskManagerInternal atmInternal = getAtmInternal();
+        if (atmInternal == null) {
+            return false;
+        }
+        return shouldDismiss(activityTask, atmInternal.getTopVisibleActivities()) == null;
+    }
+
+    /** Mints a surface that supports displaying a whisper with task and activity info. */
+    public ContextSurface mintWhisperSurface(@NonNull ActivityTaskInfo activityTaskInfo) {
+        Objects.requireNonNull(activityTaskInfo);
+        return new ScreenWhisperSurface(getComponentId(), activityTaskInfo);
+    }
+
+    /** Mints a surface for Screen Whisper Autofill with task and activity info. */
+    public ContextSurface mintAutofillSurface(
+            @NonNull AutofillId autofillId, @NonNull ActivityTaskInfo activityTaskInfo) {
+        Objects.requireNonNull(autofillId);
+        Objects.requireNonNull(activityTaskInfo);
+        return new RemoteAutofillSurface(getComponentId(), autofillId, activityTaskInfo);
     }
 
     @Override
@@ -195,19 +342,26 @@ public final class ScreenWhisperRenderer
     public void onHints(@NonNull Set<ContextHint> hints) {
         for (ContextHint hint : hints) {
             if (isConversationExitEvent(hint)) {
-                dismissWhisper();
+                dismissWhisper(WhisperDismissReason.CONVERSATION_EXIT);
                 break;
             }
         }
     }
 
-    /** Dismisses any active whisper. */
+    @Override
+    public void release() {
+        super.release();
+        clearActiveActivityTask();
+    }
+
+    /** Dismisses any active whisper with a specific reason. */
     @VisibleForTesting
-    void dismissWhisper() {
+    void dismissWhisper(@WhisperDismissReason int reason) {
+        clearActiveActivityTask();
         runWithScopedBinder(
                 (binder, opCallback) -> {
                     try {
-                        binder.dismissWhisper();
+                        binder.dismissWhisper(reason);
                     } catch (RemoteException e) {
                         Slog.e(TAG, "Failed to call dismissWhisper", e);
                     } finally {
@@ -232,30 +386,38 @@ public final class ScreenWhisperRenderer
     public void render(
             @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
         final ContextInsight insight = params.getInsight();
-        if (contextSurface.getDestination().getDestinationSpec().getClass()
-                .equals(ScreenWhisperDestinationSpec.class)) {
+
+        if (contextSurface instanceof ScreenWhisperSurface whisperSurface) {
             if (!ScreenWhisperDestinationSpec.INSTANCE.validate(
                     HintConversionUtils.toApp(insight))) {
                 Slog.w(TAG, "Dropping invalid Screen Whisper insight: " + insight);
                 return;
             }
-            final IScreenWhisperBridgeCallback clickCallback =
-                    createBridgeCallback(insight, contextSurface);
 
-            final int taskId =
-                    contextSurface instanceof ScreenWhisperSurface whisperSurface
-                            ? whisperSurface.getTaskId()
-                            : ActivityTaskManager.INVALID_TASK_ID;
+            final ActivityTaskInfo activityTask = whisperSurface.getActivityTaskInfo();
+            if (!shouldShow(activityTask)) {
+                Slog.w(TAG, "Dropping Screen Whisper insight: target is not visibly on top. "
+                        + "activity=" + activityTask.getActivityId()
+                        + ", task=" + activityTask.getTaskId());
+                return;
+            }
+
+            setActiveActivityTask(activityTask);
+
+            final IScreenWhisperBridgeCallback clickCallback =
+                    createBridgeCallback(insight, contextSurface, activityTask.getActivityId());
+
             reportInsightEvent(insight, InsightEvent.EVENT_SHOW);
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
                             binder.showWhisper(
                                     new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
-                                    taskId,
+                                    activityTask.getTaskId(),
                                     clickCallback);
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showWhisper", e);
+                            clearActiveActivityTask();
                         } finally {
                             signalCompletionQuietly(opCallback);
                         }
@@ -266,38 +428,52 @@ public final class ScreenWhisperRenderer
                 Slog.w(TAG, "Dropping invalid Remote Autofill insight: " + insight);
                 return;
             }
+
+            final ActivityTaskInfo activityTask = autofillSurface.getActivityTaskInfo();
+            if (!shouldShow(activityTask)) {
+                Slog.w(TAG, "Dropping Remote Autofill insight: target is not visibly on top. "
+                        + "activity=" + activityTask.getActivityId()
+                        + ", task=" + activityTask.getTaskId());
+                return;
+            }
+
+            setActiveActivityTask(activityTask);
+
             final IScreenWhisperBridgeCallback clickCallback =
-                    createBridgeCallback(insight, contextSurface);
+                    createBridgeCallback(insight, contextSurface, activityTask.getActivityId());
             reportInsightEvent(insight, InsightEvent.EVENT_SHOW);
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
-                            ActivityId activityId = autofillSurface.getActivityId();
                             binder.showRemoteAutofill(
                                     new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
                                     autofillSurface.getAutofillId(),
-                                    activityId.getToken(),
-                                    activityId.getTaskId(),
+                                    activityTask.getActivityToken(),
+                                    activityTask.getTaskId(),
                                     clickCallback);
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showRemoteAutofill", e);
+                            clearActiveActivityTask();
                         } finally {
                             signalCompletionQuietly(opCallback);
                         }
                     });
         } else {
-            Log.e(TAG, "Unrecognized Screen Whisper Surface");
+            Log.e(TAG, "Unrecognized Screen Whisper Surface: " + contextSurface);
         }
     }
 
     private IScreenWhisperBridgeCallback createBridgeCallback(
-            @NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+            @NonNull ContextInsight insight,
+            @NonNull ContextSurface contextSurface,
+            @Nullable ActivityId associatedActivityId) {
         return new IScreenWhisperBridgeCallback.Stub() {
             @Override
             @RequiresNoPermission
             public void onWhisperClicked() {
                 reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP);
-                ScreenWhisperRenderer.this.onWhisperClicked(insight, contextSurface);
+                ScreenWhisperRenderer.this.onWhisperClicked(
+                        insight, contextSurface, associatedActivityId);
             }
 
             @Override
@@ -314,6 +490,7 @@ public final class ScreenWhisperRenderer
             @Override
             @RequiresNoPermission
             public void onWhisperDismissed() {
+                clearActiveActivityTask();
                 reportInsightEvent(insight, InsightEvent.EVENT_HIDE);
             }
         };
@@ -338,15 +515,23 @@ public final class ScreenWhisperRenderer
         }
     }
 
+
     /**
-     * Handles a user click on a Screen Whisper insight.
+     * Handles a user click on a Screen Whisper insight with an associated activity ID.
      *
      * @param insight the insight that was clicked
      * @param contextSurface the surface context associated with the insight
+     * @param associatedActivityId the activity ID associated with the surface, or null
      */
     public void onWhisperClicked(
             @NonNull ContextInsight insight,
-            @NonNull ContextSurface contextSurface) {
+            @NonNull ContextSurface contextSurface,
+            @Nullable ActivityId associatedActivityId) {
+        ActivityId activityId = associatedActivityId;
+        if (activityId == null && mActiveActivityTask != null) {
+            activityId = mActiveActivityTask.getActivityId();
+        }
+
         ContextInsight targetInsight = insight;
         if (insight instanceof ScreenWhisperInsight whisperInsight) {
             targetInsight = whisperInsight.getChildInsight();
@@ -362,11 +547,12 @@ public final class ScreenWhisperRenderer
                 return;
             }
 
+            final ActivityId finalActivityId = activityId;
             internalService.triggerPromptDisambiguation(
                     promptInsight,
                     selectedInsight -> {
                         if (selectedInsight != null) {
-                            onWhisperClicked(selectedInsight, contextSurface);
+                            onWhisperClicked(selectedInsight, contextSurface, finalActivityId);
                         }
                     },
                     getUserHandle().getIdentifier());
@@ -403,9 +589,8 @@ public final class ScreenWhisperRenderer
             if (contextSurface instanceof RemoteAutofillSurface autofillSurface) {
                 final IAutoFillManager autoFillManager = IAutoFillManager.Stub.asInterface(
                         ServiceManager.getService(Context.AUTOFILL_SERVICE));
-                if (autoFillManager != null) {
+                if (autoFillManager != null && activityId != null) {
                     try {
-                        final ActivityId activityId = autofillSurface.getActivityId();
                         autoFillManager.autofillRemoteApp(
                                 activityId.getToken(),
                                 activityId.getTaskId(),

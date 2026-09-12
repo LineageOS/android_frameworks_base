@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +68,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
@@ -94,6 +96,7 @@ fun ContentScope.IconScene(
     location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
+    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader? = null,
@@ -104,6 +107,7 @@ fun ContentScope.IconScene(
         location = location,
         iconColor = iconColor,
         insetStart = insetStart,
+        onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
         modifier = modifier.element(AgentIconStl.Elements.Icon),
         imageLoader = imageLoader,
@@ -124,81 +128,88 @@ fun AgentIconContent(
     location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
+    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
-    val icon = viewModel.icon
-    // TODO(b/514310130): Don't transition to scene when icon is null?
-    if (icon != null) {
-        var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
-        val bounds by rememberUpdatedState(modifiableBounds)
+    // TODO(b/514310130): Don't transition to IconScene when icon is null.
+    val icon = viewModel.icon ?: return
 
-        val interactionSource = remember { MutableInteractionSource() }
-        val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
-        val iconEndPadding = dimensionResource(R.dimen.agent_icon_end_padding)
+    val density = LocalDensity.current
+    var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
+    val bounds by rememberUpdatedState(modifiableBounds)
 
-        Box(
-            modifier =
-                modifier
-                    .thenIf(viewModel.hasClickAction) {
-                        // Maximize clickability by applying the `clickable` modifier on the large
-                        // bounding box, but apply the ripple indication to just the actual icon so
-                        // that the indication is centered on the icon.
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                        ) {
-                            viewModel.launchAgentClickAction(bounds)
-                        }
+    val interactionSource = remember { MutableInteractionSource() }
+    val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
+    val iconEndPadding = dimensionResource(R.dimen.agent_icon_end_padding)
+
+    Box(
+        modifier =
+            modifier
+                .onGloballyPositioned { coordinates ->
+                    val agentIconWidthPx = coordinates.size.width
+                    // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
+                    // model, which  means there could be a 1-frame delay between the agent icon
+                    // width changing and the rest of the status bar updating appropriately.
+                    // We've accepted this delay because `StatusBarRoot` is at a very different
+                    // level of hierarchy from `AgentIcon`, and it's infeasible to write a
+                    // custom `layout` that includes both at the moment.
+                    with(density) {
+                        onAgentIconWidthChangedForStatusBar(agentIconWidthPx.toDp() - insetStart)
                     }
-                    .fillMaxHeight()
-                    .padding(start = insetStart + iconStartPadding, end = iconEndPadding)
-        ) {
-            val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
-            val touchRippleRadiusDp = (sizeDp / 2) * 1.5f
+                }
+                .thenIf(viewModel.hasClickAction) {
+                    // Maximize clickability by applying the `clickable` modifier on the large
+                    // bounding box, but apply the ripple indication to just the actual icon so
+                    // that the indication is centered on the icon.
+                    Modifier.clickable(interactionSource = interactionSource, indication = null) {
+                        viewModel.launchAgentClickAction(bounds)
+                    }
+                }
+                .fillMaxHeight()
+                .padding(start = insetStart + iconStartPadding, end = iconEndPadding)
+    ) {
+        val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
+        val touchRippleRadiusDp = (sizeDp / 2) * 1.5f
 
-            Image(
-                painter =
-                    rememberIconDrawablePainter(
-                        viewModel = viewModel,
-                        imageLoader = imageLoader,
-                        imageLoaderCoroutineContext = imageLoaderCoroutineContext,
-                        location = location,
-                    ),
-                contentDescription = icon.contentDescription,
-                colorFilter = ColorFilter.tint(iconColor),
+        Image(
+            painter =
+                rememberIconDrawablePainter(
+                    viewModel = viewModel,
+                    imageLoader = imageLoader,
+                    imageLoaderCoroutineContext = imageLoaderCoroutineContext,
+                    location = location,
+                ),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(iconColor),
+            modifier =
+                Modifier.size(sizeDp)
+                    .align(Alignment.Center)
+                    .thenIf(viewModel.hasClickAction) {
+                        Modifier.indication(
+                            interactionSource = interactionSource,
+                            indication = ripple(bounded = false, radius = touchRippleRadiusDp),
+                        )
+                    }
+                    // Invoke `onAgentIconBoundsChangedForExternalApp` on just the image so that
+                    // it's the correct size. (`IconScene` is made much larger for clickability,
+                    // so it can't be invoked there.)
+                    .onLayoutRectChanged { bounds ->
+                        val androidRectBounds = bounds.boundsInScreen.toAndroidRect()
+                        modifiableBounds = androidRectBounds
+                        onAgentIconBoundsChangedForExternalApp(androidRectBounds)
+                    },
+        )
+
+        if (viewModel.isEgressShowing) {
+            Spacer(
                 modifier =
-                    Modifier.size(sizeDp)
-                        .align(Alignment.Center)
-                        .thenIf(viewModel.hasClickAction) {
-                            Modifier.indication(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = false, radius = touchRippleRadiusDp),
-                            )
-                        }
-                        // Invoke `onAgentIconBoundsChangedForExternalApp` on just the image so that
-                        // it's the correct size. (`IconScene` is made much larger for clickability,
-                        // so it can't be invoked there.)
-                        .onLayoutRectChanged { bounds ->
-                            val androidRectBounds = bounds.boundsInScreen.toAndroidRect()
-                            modifiableBounds = androidRectBounds
-                            onAgentIconBoundsChangedForExternalApp(androidRectBounds)
-                        },
+                    Modifier.align(Alignment.TopEnd)
+                        .size(8.dp)
+                        .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape)
             )
-
-            if (viewModel.isEgressShowing) {
-                Spacer(
-                    modifier =
-                        Modifier.align(Alignment.TopEnd)
-                            .size(8.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = CircleShape,
-                            )
-                )
-            }
         }
     }
 }
@@ -245,10 +256,10 @@ private fun rememberIconDrawablePainter(
         DisposableEffect(drawable, painter, shouldLoopAnimation) {
             val loadedDrawable = drawable
             var animatedIconJob: Job? = null
-            if (
-                loadedDrawable is Animatable &&
-                    (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce)
-            ) {
+            val animate =
+                (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce) &&
+                    UntrustedIconModel.canAnimate
+            if (loadedDrawable is Animatable && animate) {
                 val animatable = loadedDrawable.toAgentIconAnimatable()
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
@@ -262,11 +273,7 @@ private fun rememberIconDrawablePainter(
                         viewModel = viewModel,
                         location = location,
                     )
-            } else if (
-                loadedDrawable is Animatable &&
-                    viewModel.iconAnimatedAtLeastOnce &&
-                    !shouldLoopAnimation
-            ) {
+            } else if (loadedDrawable is Animatable && !animate) {
                 loadedDrawable.toAgentIconAnimatable().jumpToLastFrame()
             }
             onDispose { animatedIconJob?.cancel() }

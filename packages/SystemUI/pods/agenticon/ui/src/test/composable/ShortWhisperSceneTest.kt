@@ -25,17 +25,18 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.isElement
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
@@ -45,7 +46,6 @@ import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
-import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
@@ -100,7 +100,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
 
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertHasNoClickAction()
             assertHasNoLongClickAction()
         }
@@ -136,7 +136,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertHasClickAction()
             assertHasNoLongClickAction()
 
@@ -178,7 +178,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertHasNoClickAction()
             assertHasLongClickAction()
 
@@ -186,6 +186,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         assertThat(attributionCallback.called).isTrue()
+        assertThat(fakeShortWhisperSceneInteractor.loggedLongPresses).isEqualTo(1)
     }
 
     @Test
@@ -219,7 +220,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertHasClickAction()
             assertHasLongClickAction()
 
@@ -232,8 +233,43 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         assertThat(clickCallback.called).isTrue()
+        assertThat(fakeShortWhisperSceneInteractor.loggedClicks).isEqualTo(1)
         assertThat(fakeAgentIconInteractor.stlState.currentScene)
             .isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
+    fun whisperContentDescription_setsFromViewModel() = kosmos.runTest {
+        val expectedContentDescription = "Expected whisper description"
+        fakeShortWhisperSceneInteractor.contentDescription = expectedContentDescription
+
+        composeTestRule.setContent {
+            Box(Modifier.size(400.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNode(isElement(AgentIconStl.Elements.ShortWhisper))
+            .assertContentDescriptionEquals(expectedContentDescription)
     }
 
     @Test
@@ -357,7 +393,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
 
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertExists()
             assertHasClickAction()
             assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
@@ -400,7 +436,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
 
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).run {
             assertExists()
             assertHasClickAction()
             assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))

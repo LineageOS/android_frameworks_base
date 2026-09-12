@@ -54,7 +54,7 @@ import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.composable.AgentIcon
-import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
@@ -93,7 +93,7 @@ constructor(
     private val viewModelFactory: KeyguardStatusBarViewModel.Factory,
     private val batteryViewModelFactory: BatteryViewModel.ShowPercentWhenChargingOrSetting.Factory,
     private val systemStatusIconsViewModelFactory: SystemStatusIconsViewModel.Factory,
-    private val agentIconSceneViewModel: IconSceneViewModel,
+    private val agentIconViewModel: AgentIconViewModel,
     private val agentIconComposer: AgentIcon,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(StatusBarElement()) }
@@ -107,7 +107,7 @@ constructor(
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             StatusBar(
                 viewModelFactory = viewModelFactory,
-                agentIconSceneViewModel = agentIconSceneViewModel,
+                agentIconViewModel = agentIconViewModel,
                 agentIconComposer = agentIconComposer,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -117,7 +117,7 @@ constructor(
     @Composable
     fun StatusBar(
         viewModelFactory: KeyguardStatusBarViewModel.Factory,
-        agentIconSceneViewModel: IconSceneViewModel,
+        agentIconViewModel: AgentIconViewModel,
         agentIconComposer: AgentIcon,
         modifier: Modifier = Modifier,
     ) {
@@ -207,7 +207,7 @@ constructor(
                     parentView = view,
                     context = context,
                     viewModel = viewModel,
-                    agentIconSceneViewModel = agentIconSceneViewModel,
+                    agentIconViewModel = agentIconViewModel,
                     agentIconComposer = agentIconComposer,
                 )
             },
@@ -221,7 +221,7 @@ private fun updateAgentIcon(
     parentView: View,
     context: Context,
     viewModel: KeyguardStatusBarViewModel,
-    agentIconSceneViewModel: IconSceneViewModel,
+    agentIconViewModel: AgentIconViewModel,
     agentIconComposer: AgentIcon,
 ) {
     if (!StatusBarAgentIcon.isEnabled) {
@@ -233,7 +233,7 @@ private fun updateAgentIcon(
 
     val attachedAgentIconView = placeholderView.findViewWithTag<ComposeView>(AGENT_ICON_VIEW_TAG)
 
-    if (agentIconSceneViewModel.icon != null) {
+    if (agentIconViewModel.iconSceneViewModel.icon != null) {
         if (attachedAgentIconView == null) {
             val agentIconComposeView =
                 ComposeView(context).apply {
@@ -244,7 +244,7 @@ private fun updateAgentIcon(
                         ) { tint ->
                             Box(modifier = Modifier.fillMaxHeight()) {
                                 agentIconComposer.StateIconOnlyContent(
-                                    viewModel = agentIconSceneViewModel,
+                                    viewModel = agentIconViewModel,
                                     location = AgentIconLocation.LOCK_SCREEN,
                                     iconColor = tint,
                                     modifier =

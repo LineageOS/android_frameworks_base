@@ -16,10 +16,11 @@
 
 package com.android.server.personalcontext;
 
-import android.app.assist.ActivityId;
+import android.annotation.NonNull;
 import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
 import android.view.autofill.AutofillId;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,12 +28,13 @@ import java.util.UUID;
  */
 public class RemoteAutofillSurface extends ContextSurface {
     private final AutofillId mAutofillId;
-    private final ActivityId mActivityId;
+    private final @NonNull ActivityTaskInfo mActivityTaskInfo;
 
-    public RemoteAutofillSurface(UUID componentId, AutofillId autofillId, ActivityId activityId) {
+    public RemoteAutofillSurface(
+            UUID componentId, AutofillId autofillId, @NonNull ActivityTaskInfo activityTaskInfo) {
         super(componentId, RemoteAutofillDestinationSpec.INSTANCE);
-        mAutofillId = autofillId;
-        mActivityId = activityId;
+        mAutofillId = Objects.requireNonNull(autofillId);
+        mActivityTaskInfo = Objects.requireNonNull(activityTaskInfo);
     }
 
     /** Gets the autofill ID. */
@@ -40,8 +42,9 @@ public class RemoteAutofillSurface extends ContextSurface {
         return mAutofillId;
     }
 
-    /** Gets the activity ID. */
-    public ActivityId getActivityId() {
-        return mActivityId;
+    /** Gets the {@link ActivityTaskInfo} associated with this surface. */
+    @NonNull
+    public ActivityTaskInfo getActivityTaskInfo() {
+        return mActivityTaskInfo;
     }
 }

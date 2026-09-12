@@ -62,6 +62,9 @@ constructor(
     override val instanceId: InstanceId?
         get() = repository.instanceId
 
+    override val appName: String?
+        get() = repository.appName
+
     override fun logClick() {
         agentIconRepository.defaultState?.let {
             when (repository.isShowingTaskWhisper) {
@@ -70,5 +73,15 @@ constructor(
                 null -> logger.w("attempted to log click with null isShowingTaskWhisper")
             }
         } ?: logger.w("attempted to log click with null defaultState")
+    }
+
+    override fun logLongPress() {
+        agentIconRepository.defaultState?.let {
+            when (repository.isShowingTaskWhisper) {
+                true -> logger.w("attempted to log long press on task whisper")
+                false -> eventLogger.logContextualWhisperLongPressed(it.packageName, instanceId)
+                null -> logger.w("attempted to log long press with null isShowingTaskWhisper")
+            }
+        } ?: logger.w("attempted to log long press with null defaultState")
     }
 }

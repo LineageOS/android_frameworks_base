@@ -18,27 +18,23 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.graphics.Rect
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
-import com.android.systemui.agenticon.domain.interactor.AgentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
 import kotlin.time.TimeMark
 
-// TODO(b/514312074): this should be a @PerDisplaySingleton but is currently injected in
-//  `StatusBarElementProvider` which is a @SysUISingleton
-@SysUISingleton
+@PerDisplaySingleton
 class IconSceneViewModelImpl
 @Inject
 constructor(
     private val interactor: IconSceneInteractor,
-    private val agentIconUiStateInteractor: AgentIconUiStateInteractor,
     private val egressInteractor: AgentEgressInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val eventLogger: AgentIconEventLogger,
@@ -47,6 +43,9 @@ constructor(
     private val logger = Logger(logBuffer, "IconSceneViewModel")
     override val icon: UntrustedIconModel?
         get() = interactor.icon
+
+    override val contentDescription: String?
+        get() = icon?.contentDescription
 
     override val iconAnimatedAtLeastOnce: Boolean
         get() = interactor.iconAnimatedAtLeastOnce
@@ -88,14 +87,6 @@ constructor(
         val clickIntent = interactor.clickIntent ?: return
         eventLogger.logIconClick(icon)
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
-    }
-
-    override fun registerSurface(location: AgentIconLocation) {
-        agentIconUiStateInteractor.registerSurface(location)
-    }
-
-    override fun unregisterSurface(location: AgentIconLocation) {
-        agentIconUiStateInteractor.unregisterSurface(location)
     }
 }
 

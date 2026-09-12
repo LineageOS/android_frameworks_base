@@ -60,8 +60,8 @@ object AgentIconConfig {
         object Contextual {
             val defaultDuration: Duration = 30.seconds
 
-            /** The minimum remaining duration required for this Whisper to be shown at all */
-            val minRemainingDuration: Duration = 5.seconds
+            /** The minimum remaining duration required to not reshow this after interruption */
+            val minShownDuration: Duration = 10.seconds
             val timeout: Duration = defaultDuration * 2 + 1.seconds
         }
     }

@@ -29,7 +29,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -146,10 +145,11 @@ class AgentIconAnimatedVectorDrawableTest : SysuiTestCase() {
         assertThat(fakeAvd.callbacks).isEmpty()
     }
 
-    @Ignore("TODO(b/553906938): Fix offset greater than cycle duration wrap around.")
     @Test
     fun playCycle_withOffsetGreaterThanCycleDuration_wrapsAround() = kosmos.runTest {
         // cycleDuration is 1000ms. Offset 2500ms wraps to 500ms, delaying for remaining 500ms.
+        val fakeAvd = FakeAnimatedVectorDrawable(fakeTotalDuration = 1000L)
+        val underTest = AgentIconAnimatedVectorDrawable(fakeAvd)
         var completed = false
         val job = testScope.launch {
             underTest.playCycle(startOffset = 2500.milliseconds)

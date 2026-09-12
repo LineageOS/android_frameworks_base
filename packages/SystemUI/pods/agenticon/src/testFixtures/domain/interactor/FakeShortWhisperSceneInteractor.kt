@@ -34,6 +34,17 @@ class FakeShortWhisperSceneInteractor : ShortWhisperSceneInteractor {
     override var contentDescription by mutableStateOf<String?>(null)
     override var currentTimeout by mutableStateOf<Duration?>(null)
     override var instanceId by mutableStateOf<InstanceId?>(null)
+    override var appName by mutableStateOf<String?>(null)
 
-    override fun logClick() {}
+    var loggedClicks: Int = 0
+
+    override fun logClick() {
+        loggedClicks++
+    }
+
+    var loggedLongPresses: Int = 0
+
+    override fun logLongPress() {
+        loggedLongPresses++
+    }
 }

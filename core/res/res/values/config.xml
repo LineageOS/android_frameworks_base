@@ -548,7 +548,7 @@
     <bool name="config_isAgentTaskFeatureSupported">true</bool>
 
     <!-- Whether the agent task feature supports launching elements. -->
-    <bool name="config_doesAgentTaskFeatureSupportLaunching">true</bool>
+    <bool name="config_doesAgentTaskFeatureSupportLaunching">false</bool>
 
     <!-- Whether the agent task status icon setting is enabled by default. -->
     <bool name="config_isAgentTaskSettingEnabledDefault">true</bool>

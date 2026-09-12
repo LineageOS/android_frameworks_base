@@ -16,15 +16,22 @@
 
 package com.android.systemui.statusbar.phone
 
+import android.graphics.Insets
 import com.android.systemui.kosmos.Kosmos
 import org.mockito.Mockito.mock
 
-val Kosmos.mockPhoneStatusBarViewController: PhoneStatusBarViewController by
-    Kosmos.Fixture { mock(PhoneStatusBarViewController::class.java) }
+val Kosmos.mockPhoneStatusBarViewController: PhoneStatusBarViewController by Kosmos.Fixture {
+    mock(PhoneStatusBarViewController::class.java)
+}
 
 var Kosmos.phoneStatusBarViewController by Kosmos.Fixture { mockPhoneStatusBarViewController }
 
-val Kosmos.mockPhoneStatusBarTransitions: PhoneStatusBarTransitions by
-    Kosmos.Fixture { mock(PhoneStatusBarTransitions::class.java) }
+val Kosmos.mockPhoneStatusBarTransitions: PhoneStatusBarTransitions by Kosmos.Fixture {
+    mock(PhoneStatusBarTransitions::class.java)
+}
 
 var Kosmos.phoneStatusBarTransitions by Kosmos.Fixture { mockPhoneStatusBarTransitions }
+
+fun PhoneStatusBarView.setTestInsetsFetcher(fetcher: () -> Insets) {
+    setInsetsFetcher(fetcher)
+}

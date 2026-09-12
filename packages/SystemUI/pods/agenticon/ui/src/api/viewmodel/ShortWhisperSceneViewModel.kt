@@ -18,11 +18,11 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
 import android.graphics.Rect
-import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.agenticon.ui.model.LoadedWhisperIcon
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import kotlin.time.Duration
 
@@ -34,16 +34,21 @@ interface ShortWhisperSceneViewModel {
 
     val contentDescription: CharSequence?
 
-    val attributionCallback: (() -> Unit)?
+    val hasAttributionCallback: Boolean
 
     val currentTimeout: Duration
 
     val hasClickAction: Boolean
 
+    val appName: String?
+
     /**
      * Launches the click action for the whisper, which should show the agent UI, and dismisses it.
      */
     fun launchAgentClickAction(bounds: Rect? = null)
+
+    /** Invokes the attribution callback for the whisper. */
+    fun invokeAttributionCallback()
 
     /**
      * Loads the background asset and the text color that will best contrast with it on the
@@ -63,7 +68,7 @@ interface ShortWhisperSceneViewModel {
         context: Context,
         icon: UntrustedIconModel,
         dimensions: ImageLoaderDimensions,
-    ): Drawable?
+    ): LoadedWhisperIcon?
 
     /** Dismisses any current whisper. */
     fun dismiss(reason: WhisperDismissReason)

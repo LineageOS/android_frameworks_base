@@ -21,6 +21,7 @@ import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
 import android.annotation.UserIdInt
+import android.content.pm.PackageManager
 import android.os.RemoteException
 import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
@@ -43,8 +44,10 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @SysUISingleton
 class AgentIconApiInteractor
@@ -56,6 +59,8 @@ constructor(
     private val commandQueue: CommandQueuePodInterface,
     @AgentIconLog logBuffer: LogBuffer,
     @Background private val backgroundScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+    private val packageManager: PackageManager,
 ) : CoreStartable {
     private val logger = Logger(logBuffer, tag = "ApiInteractor")
 
@@ -143,7 +148,7 @@ constructor(
         }
     }
 
-    private fun AgentTaskUpdate.toInternalModel(
+    private suspend fun AgentTaskUpdate.toInternalModel(
         packageName: String,
         @UserIdInt userId: Int,
     ): AgentTaskUpdateModel {
@@ -170,7 +175,20 @@ constructor(
         )
     }
 
-    private fun AgentTaskEvent.toInternalModel(
+    private suspend fun getAppName(packageName: String): String =
+        withContext(backgroundDispatcher) {
+            if (packageName.isEmpty()) {
+                return@withContext ""
+            }
+            try {
+                val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                packageManager.getApplicationLabel(appInfo).toString()
+            } catch (e: PackageManager.NameNotFoundException) {
+                packageName
+            }
+        }
+
+    private suspend fun AgentTaskEvent.toInternalModel(
         packageName: String,
         @UserIdInt userId: Int,
     ): AgentTaskEventModel {
@@ -209,6 +227,7 @@ constructor(
             clickAction = clickAction?.let { EventClickAction.PendingIntent(it) },
             contentDescription = contentDescription,
             instanceId = agentIconInteractor.generateInstanceId(),
+            appName = getAppName(packageName),
         )
     }
 

@@ -19,6 +19,8 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.text.TextUtils
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +36,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,14 +45,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,8 +61,6 @@ import com.android.compose.modifiers.fadedEndEdge
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
-import com.android.systemui.agenticon.ui.R
-import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
 
@@ -77,12 +75,14 @@ fun ContentScope.ShortWhisperScene(
 ) {
     val viewModel = agentIconViewModel.shortWhisperSceneViewModel
 
-    val defaultContentDescription = stringResource(R.string.whisper_default_content_description)
     val text = viewModel.mainContent?.text
     val isEmptyText = TextUtils.isEmpty(text)
 
     var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
-    val bounds by rememberUpdatedState(modifiableBounds)
+
+    val shape = MaterialTheme.shapes.extraLarge
+    val (backgroundPainter, textColor, backgroundProtectionColor, border) =
+        rememberWhisperBackground(viewModel = viewModel)
 
     Box(
         modifier =
@@ -92,50 +92,56 @@ fun ContentScope.ShortWhisperScene(
                 .limitWidthToContainer(agentIconViewModel.startSideContainerBounds)
                 // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
                 // center-aligned with the cutout.
+                .clearAndSetSemantics {
+                    contentDescription = viewModel.contentDescription?.toString() ?: ""
+
+                    if (viewModel.hasClickAction) {
+                        onClick {
+                            viewModel.launchAgentClickAction(modifiableBounds)
+                            true
+                        }
+                    }
+                    if (viewModel.hasAttributionCallback) {
+                        onLongClick {
+                            viewModel.invokeAttributionCallback()
+                            true
+                        }
+                    }
+                    this[SemanticsActions.Dismiss] =
+                        AccessibilityAction(label = null) {
+                            viewModel.dismiss(reason = WhisperDismissReason.ACCESSIBILITY)
+                            true
+                        }
+                }
                 .fillMaxHeight()
     ) {
         Box(
             modifier =
                 Modifier.height(AgentIconDimensions.WhisperHeight)
                     .align(Alignment.Center)
-                    .clip(shape = MaterialTheme.shapes.extraLarge)
-                    .testTag(ShortWhisperContent)
-                    .semantics {
-                        if (!TextUtils.isEmpty(viewModel.contentDescription)) {
-                            contentDescription = viewModel.contentDescription?.toString() ?: ""
-                        } else if (isEmptyText) {
-                            contentDescription = defaultContentDescription
-                        }
-                        this[SemanticsActions.Dismiss] =
-                            AccessibilityAction(label = null) {
-                                viewModel.dismiss(reason = WhisperDismissReason.ACCESSIBILITY)
-                                true
-                            }
-                    }
+                    .clip(shape = shape)
+                    .thenIf(border != null) { Modifier.border(border!!, shape = shape) }
                     .thenIf(viewModel.hasClickAction) {
                         Modifier.combinedClickable(
                             role = Role.Button,
-                            onClick = { viewModel.launchAgentClickAction(bounds) },
-                            onLongClick = viewModel.attributionCallback,
+                            onClick = { viewModel.launchAgentClickAction(modifiableBounds) },
+                            onLongClick =
+                                if (viewModel.hasAttributionCallback) {
+                                    { viewModel.invokeAttributionCallback() }
+                                } else null,
                         )
                     }
-                    .thenIf(!viewModel.hasClickAction && viewModel.attributionCallback != null) {
+                    .thenIf(!viewModel.hasClickAction && viewModel.hasAttributionCallback) {
                         Modifier.pointerInput(Unit) {
-                                detectLongPressGesture { viewModel.attributionCallback?.invoke() }
-                            }
-                            .semantics {
-                                onLongClick {
-                                    viewModel.attributionCallback?.invoke()
-                                    true
-                                }
-                            }
+                            detectLongPressGesture { viewModel.invokeAttributionCallback() }
+                        }
                     }
+                    .clearAndSetSemantics {}
         ) {
-            val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
             Image(
                 painter = backgroundPainter,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.matchParentSize().background(backgroundProtectionColor),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterStart,
             )
@@ -161,7 +167,7 @@ fun ContentScope.ShortWhisperScene(
                         horizontalArrangement =
                             Arrangement.spacedBy(AgentIconDimensions.WhisperSectionSpacing),
                     ) {
-                        WhisperIcons(leadingIcons, viewModel)
+                        WhisperIcons(leadingIcons, viewModel, monochromeIconColor = textColor)
 
                         if (hasText) {
                             val config = LocalConfiguration.current
@@ -185,12 +191,19 @@ fun ContentScope.ShortWhisperScene(
                                 overflow = TextOverflow.Clip,
                                 onTextLayout = { isTextOverflowing = it.hasVisualOverflow },
                                 modifier =
-                                    Modifier.weight(1f, fill = false)
+                                    Modifier
+                                        // Semantics are handled by the scene container
+                                        .clearAndSetSemantics {}
+                                        .weight(1f, fill = false)
                                         .fadedEndEdge(showFade = { isTextOverflowing }),
                             )
                         }
 
-                        WhisperIcons(trailingIcons.take(maxTrailingIcons), viewModel)
+                        WhisperIcons(
+                            trailingIcons.take(maxTrailingIcons),
+                            viewModel,
+                            monochromeIconColor = textColor,
+                        )
                     }
                 }
             }

@@ -856,13 +856,26 @@ public class PersonalContextManagerService extends SystemService {
         if (allSurfaces.isEmpty()) {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
             allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
-            if (userState.screenWhisperRenderer() != null) {
+            if (userState.screenWhisperRenderer() != null
+                    && userState.componentManager.canSetAgentTask()) {
+                final ActivityAssistInfo topAssistInfo = getTopVisibleActivityAssistInfo();
+                final int currentTopTaskId =
+                        topAssistInfo != null
+                                ? topAssistInfo.getTaskId()
+                                : ActivityTaskManager.INVALID_TASK_ID;
+                final ActivityId topActivityId =
+                        (topAssistInfo != null && topAssistInfo.getShareableActivityToken() != null)
+                                ? new ActivityId(
+                                        topAssistInfo.getTaskId(),
+                                        topAssistInfo.getShareableActivityToken())
+                                : null;
+
                 // If this is a conversation update event containing an input box autofill ID and
                 // activity ID (e.g. from the legacy ContentCapture triggering pipeline), mint
                 // a remote autofill surface for the input-anchored remote autofill UI instead
                 // of the general screen whisper surface.
                 boolean addedRemoteAutofillSurface = false;
-                int candidateTaskId = ActivityTaskManager.INVALID_TASK_ID;
+                ActivityId candidateActivityId = null;
                 for (ContextHint hint : hints) {
                     if (hint instanceof ContentCaptureConversationHint convHint
                             && convHint.getConversationEvent()
@@ -870,37 +883,48 @@ public class PersonalContextManagerService extends SystemService {
                                             .ConversationUpdateEvent updateEvent) {
                         ConversationData data = updateEvent.getConversationData();
                         if (data.getActivityId() != null) {
-                            candidateTaskId = data.getActivityId().getTaskId();
+                            candidateActivityId = data.getActivityId();
                         }
                         if (data.getInputBoxAutofillId() != null && data.getActivityId() != null) {
+                            final ActivityId associatedActivityId = data.getActivityId();
                             allSurfaces.add(
                                     userState.screenWhisperRenderer()
                                             .mintAutofillSurface(
                                                     data.getInputBoxAutofillId(),
-                                                    data.getActivityId()));
+                                                    new ActivityTaskInfo(
+                                                            associatedActivityId,
+                                                            associatedActivityId.getTaskId())));
                             addedRemoteAutofillSurface = true;
                         }
-                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                    } else if (candidateActivityId == null
                             && hint instanceof RecentViewHint recentViewHint) {
-                        candidateTaskId =
-                                deriveTaskIdFromComponent(
+                        candidateActivityId =
+                                deriveActivityIdFromComponent(
                                         recentViewHint.getSourceAppActivityComponentName());
-                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                    } else if (candidateActivityId == null
                             && hint instanceof UserInputHint userInputHint) {
-                        candidateTaskId =
-                                deriveTaskIdFromComponent(
+                        candidateActivityId =
+                                deriveActivityIdFromComponent(
                                         userInputHint.getSourceAppActivityComponentName());
-                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                    } else if (candidateActivityId == null
                             && hint instanceof AutofillInlineRequestHint autofillHint) {
-                        candidateTaskId =
-                                deriveTaskIdFromComponent(
+                        candidateActivityId =
+                                deriveActivityIdFromComponent(
                                         autofillHint.getActivityComponent());
                     }
                 }
                 if (!addedRemoteAutofillSurface) {
+                    final ActivityId associatedActivityId =
+                            candidateActivityId != null ? candidateActivityId : topActivityId;
+                    final int associatedTaskId =
+                            associatedActivityId != null
+                                    ? associatedActivityId.getTaskId()
+                                    : currentTopTaskId;
                     allSurfaces.add(
                             userState.screenWhisperRenderer()
-                                    .mintWhisperSurface(candidateTaskId));
+                                    .mintWhisperSurface(
+                                            new ActivityTaskInfo(
+                                                    associatedActivityId, associatedTaskId)));
                 }
             }
         }
@@ -928,21 +952,31 @@ public class PersonalContextManagerService extends SystemService {
         return Math.max(DEFAULT_MIN_WORKFLOW_TIMEOUT_MS, timeoutMs);
     }
 
-    private int deriveTaskIdFromComponent(@NonNull ComponentName componentName) {
+    @Nullable
+    private ActivityAssistInfo getTopVisibleActivityAssistInfo() {
         final ActivityTaskManagerInternal atmInternal =
                 LocalServices.getService(ActivityTaskManagerInternal.class);
         if (atmInternal == null) {
-            return ActivityTaskManager.INVALID_TASK_ID;
+            return null;
         }
         final List<ActivityAssistInfo> topActivities = atmInternal.getTopVisibleActivities();
-        if (topActivities != null) {
-            for (ActivityAssistInfo info : topActivities) {
-                if (componentName.equals(info.getComponentName())) {
-                    return info.getTaskId();
-                }
+        return !topActivities.isEmpty() ? topActivities.get(0) : null;
+    }
+
+    @Nullable
+    private ActivityId deriveActivityIdFromComponent(@NonNull ComponentName componentName) {
+        final ActivityTaskManagerInternal atmInternal =
+                LocalServices.getService(ActivityTaskManagerInternal.class);
+        if (atmInternal == null) {
+            return null;
+        }
+        for (ActivityAssistInfo info : atmInternal.getTopVisibleActivities()) {
+            if (componentName.equals(info.getComponentName())
+                    && info.getShareableActivityToken() != null) {
+                return new ActivityId(info.getTaskId(), info.getShareableActivityToken());
             }
         }
-        return ActivityTaskManager.INVALID_TASK_ID;
+        return null;
     }
 
     @VisibleForTesting
@@ -2178,7 +2212,8 @@ public class PersonalContextManagerService extends SystemService {
 
                         ActivityId activityId = new ActivityId(taskId, activityToken);
                         ContextSurface autofillSurface = userState.screenWhisperRenderer()
-                                .mintAutofillSurface(autofillId, activityId);
+                                .mintAutofillSurface(
+                                        autofillId, new ActivityTaskInfo(activityId, taskId));
 
                         service.startHintProcessingWorkflow(
                                 invocation.getUserId(),
