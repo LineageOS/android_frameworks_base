@@ -30,6 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
@@ -379,9 +380,13 @@ public class SurfaceEmbeddedInsightRendererTest {
                             eq(mockBinder),
                             callbackCaptor.capture());
 
-            callbackCaptor.getValue().onFeedbackRequested(new ParcelUuid(clientId));
+            final FeedbackRequest mockFeedbackRequest = mock(FeedbackRequest.class);
+            callbackCaptor
+                    .getValue()
+                    .onFeedbackRequested(new ParcelUuid(clientId), mockFeedbackRequest);
 
-            verify(mockInternalService).triggerFeedback(anyInt(), eq(mockFeedbackActivity));
+            verify(mockInternalService)
+                    .triggerFeedback(anyInt(), eq(mockFeedbackActivity), eq(mockFeedbackRequest));
         } finally {
             LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
         }

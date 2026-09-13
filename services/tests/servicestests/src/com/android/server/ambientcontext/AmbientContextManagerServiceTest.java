@@ -17,11 +17,13 @@
 package com.android.server.ambientcontext;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.app.PendingIntent;
@@ -159,6 +161,11 @@ public class AmbientContextManagerServiceTest {
             service.onServiceConnectionStatusChanged(mockBinderService, false);
             assertThat(connected[0]).isFalse();
 
+            // Initial connection should not trigger listener
+            service.onServiceConnectionStatusChanged(mockBinderService, true);
+            assertThat(connected[0]).isFalse();
+
+            // Reconnection should trigger listener
             service.onServiceConnectionStatusChanged(mockBinderService, true);
             assertThat(connected[0]).isTrue();
 
@@ -166,6 +173,42 @@ public class AmbientContextManagerServiceTest {
             service.setConnectionListener(null);
             service.onServiceConnectionStatusChanged(mockBinderService, true);
             assertThat(connected[0]).isFalse();
+        } finally {
+            service.unbind();
+        }
+    }
+
+    @SmallTest
+    @Test
+    public void testDefaultRemoteDetectionService_setConnectionListener_notifiedOnReconnection() {
+        ComponentName componentName = new ComponentName("com.example", "com.example.Service");
+        DefaultRemoteAmbientContextDetectionService service =
+                new DefaultRemoteAmbientContextDetectionService(
+                        InstrumentationRegistry.getTargetContext(), componentName, USER_ID);
+        try {
+            RemoteAmbientDetectionService.ConnectionListener mockListener =
+                    mock(RemoteAmbientDetectionService.ConnectionListener.class);
+            service.setConnectionListener(mockListener);
+
+            IAmbientContextDetectionService mockBinderService =
+                    mock(IAmbientContextDetectionService.class);
+
+            // Initial connection should not trigger listener
+            service.onServiceConnectionStatusChanged(mockBinderService, true);
+            verify(mockListener, never()).onServiceConnected();
+
+            // Reconnection should trigger listener
+            service.onServiceConnectionStatusChanged(mockBinderService, true);
+            verify(mockListener).onServiceConnected();
+
+            // Disconnect and verify no extra calls
+            service.onServiceConnectionStatusChanged(mockBinderService, false);
+            verify(mockListener).onServiceConnected();
+
+            // Clearing listener stops notifications on subsequent reconnection
+            service.setConnectionListener(null);
+            service.onServiceConnectionStatusChanged(mockBinderService, true);
+            verify(mockListener).onServiceConnected();
         } finally {
             service.unbind();
         }
@@ -232,6 +275,11 @@ public class AmbientContextManagerServiceTest {
         try {
             IAmbientContextDetectionService mockBinder =
                     mock(IAmbientContextDetectionService.class);
+            // Initial connection: does not notify master
+            defaultRemoteService.onServiceConnectionStatusChanged(mockBinder, true);
+            verify(master, never()).onRemoteServiceConnected(USER_ID);
+
+            // Reconnection: notifies master
             defaultRemoteService.onServiceConnectionStatusChanged(mockBinder, true);
             verify(master).onRemoteServiceConnected(USER_ID);
 
@@ -244,6 +292,67 @@ public class AmbientContextManagerServiceTest {
             verify(master).onRemoteServiceConnected(USER_ID); // still only 1 invocation
         } finally {
             defaultRemoteService.unbind();
+        }
+    }
+
+    @SmallTest
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void
+            testDefaultPerUserService_recreatedService_initialConnectionDoesNotTriggerRestore() {
+        Context context = InstrumentationRegistry.getTargetContext();
+        AmbientContextManagerService master =
+                spy(new TestAmbientContextManagerService(context, null));
+        Object lock = new Object();
+        DefaultAmbientContextManagerPerUserService perUserService =
+                new DefaultAmbientContextManagerPerUserService(
+                        master, lock, USER_ID,
+                        ServiceType.DEFAULT,
+                        "com.example/.TestService");
+
+        // Initial setup and connection
+        synchronized (perUserService.mLock) {
+            perUserService.ensureRemoteServiceInitiated();
+        }
+        DefaultRemoteAmbientContextDetectionService firstService =
+                (DefaultRemoteAmbientContextDetectionService) perUserService.getRemoteService();
+        IAmbientContextDetectionService mockBinder =
+                mock(IAmbientContextDetectionService.class);
+        try {
+            // Initial connection of the first instance does not trigger restore
+            firstService.onServiceConnectionStatusChanged(mockBinder, true);
+            verify(master, never()).onRemoteServiceConnected(USER_ID);
+
+            // Reconnection of the first instance triggers restore
+            firstService.onServiceConnectionStatusChanged(mockBinder, true);
+            verify(master, times(1)).onRemoteServiceConnected(USER_ID);
+
+            // Clear remote service (e.g. on package restart/update)
+            perUserService.clearRemoteService();
+            assertThat(perUserService.getRemoteService()).isNull();
+
+            // Re-initiate creates a new connector instance
+            synchronized (perUserService.mLock) {
+                perUserService.ensureRemoteServiceInitiated();
+            }
+            DefaultRemoteAmbientContextDetectionService secondService =
+                    (DefaultRemoteAmbientContextDetectionService) perUserService.getRemoteService();
+            assertThat(secondService).isNotNull();
+            assertThat(secondService).isNotSameInstanceAs(firstService);
+
+            try {
+                // Initial connection of the NEW instance must NOT trigger a second restore
+                secondService.onServiceConnectionStatusChanged(mockBinder, true);
+                verify(master, times(1)).onRemoteServiceConnected(USER_ID);
+
+                // True reconnection of the NEW instance does trigger restore
+                secondService.onServiceConnectionStatusChanged(mockBinder, true);
+                verify(master, times(2)).onRemoteServiceConnected(USER_ID);
+            } finally {
+                secondService.unbind();
+            }
+        } finally {
+            firstService.unbind();
         }
     }
 
@@ -608,18 +717,20 @@ public class AmbientContextManagerServiceTest {
         assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
         assertThat(perUserService.mRemoteService).isNull();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+        assertThat(perUserService.mRestoreDetectionCalled).isTrue();
 
         // Reset and simulate stale remote service before package update
         perUserService.mClearRemoteServiceCalled = false;
         perUserService.mEnsureInitiatedCalled = false;
+        perUserService.mRestoreDetectionCalled = false;
         perUserService.mRemoteService = staleRemoteService;
-
         synchronized (service.getLock()) {
             service.onServicePackageUpdatedLocked(USER_ID);
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
         assertThat(perUserService.mRemoteService).isNull();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+        assertThat(perUserService.mRestoreDetectionCalled).isTrue();
     }
 
     @SmallTest
@@ -645,6 +756,7 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
     }
 
     @SmallTest
@@ -676,6 +788,7 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
     }
 
     @SmallTest
@@ -707,6 +820,7 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
     }
 
     @SmallTest
@@ -732,12 +846,14 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
 
         synchronized (service.getLock()) {
             service.onServicePackageUpdatedLocked(USER_ID);
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isFalse();
         assertThat(perUserService.mEnsureInitiatedCalled).isFalse();
+        assertThat(perUserService.mRestoreDetectionCalled).isFalse();
     }
 
     @SmallTest
@@ -764,15 +880,18 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+        assertThat(perUserService.mRestoreDetectionCalled).isTrue();
 
         perUserService.mClearRemoteServiceCalled = false;
         perUserService.mEnsureInitiatedCalled = false;
+        perUserService.mRestoreDetectionCalled = false;
 
         synchronized (service.getLock()) {
             service.onServicePackageUpdatedLocked(USER_ID);
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+        assertThat(perUserService.mRestoreDetectionCalled).isTrue();
     }
 
     @SmallTest
@@ -812,6 +931,7 @@ public class AmbientContextManagerServiceTest {
         }
         assertThat(perUserService.mClearRemoteServiceCalled).isTrue();
         assertThat(perUserService.mEnsureInitiatedCalled).isTrue();
+        assertThat(perUserService.mRestoreDetectionCalled).isTrue();
     }
 
     @SmallTest

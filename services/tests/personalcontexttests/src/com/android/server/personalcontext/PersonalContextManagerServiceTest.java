@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.intThat;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
@@ -54,6 +55,7 @@ import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.insight.PromptRequest;
 import android.app.personalcontext.insight.PromptResponse;
 import android.app.personalcontext.understander.AttributionRequest;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -1725,6 +1727,36 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage_serviceDisabled() {
+        mService.onUserStarting(mUser1);
+        mService.onUserStarting(mUser2);
+        mBinderService.setEnabled(mMetadataUser1, false);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt())).thenReturn(
+                PackageManager.PERSONAL_CONTEXT_MODE_USER_ON);
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_1)).isFalse();
+        verify(mPackageManagerInternal, never()).getPersonalContextMode(any(), anyInt(),
+                eq(USER_ID_1));
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_2)).isTrue();
+    }
+
+    @Test
+    public void testLocalService_isPersonalContextServiceEnabledForPackage_packageDisabled() {
+        mService.onUserStarting(mUser1);
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt())).thenReturn(
+                PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
+
+        assertThat(
+                mLocalService.isPersonalContextServiceEnabledForPackage(mContext.getPackageName(),
+                        USER_ID_1)).isFalse();
+    }
+
+    @Test
     public void testLocalService_isPersonalContextServiceEnabledForPackage_exceptionCaught() {
         mService.onUserStarting(mUser1);
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
@@ -2344,7 +2376,7 @@ public class PersonalContextManagerServiceTest {
         PendingIntent feedbackIntent = mock(PendingIntent.class);
         when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
 
-        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent, /* feedbackRequest= */ null);
 
         assertThat(mContext.getStartedIntents()).isEmpty();
     }
@@ -2355,7 +2387,7 @@ public class PersonalContextManagerServiceTest {
         mService.onUserStarting(mUser1);
         mService.onUserUnlocked(mUser1);
 
-        mLocalService.triggerFeedback(USER_ID_1, null);
+        mLocalService.triggerFeedback(USER_ID_1, null, /* feedbackRequest= */ null);
 
         assertThat(mContext.getStartedIntents()).isEmpty();
     }
@@ -2369,7 +2401,7 @@ public class PersonalContextManagerServiceTest {
         PendingIntent feedbackIntent = mock(PendingIntent.class);
         when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
 
-        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent, /* feedbackRequest= */ null);
 
         assertThat(mContext.getStartedIntents()).hasSize(1);
         Intent intent = mContext.getStartedIntents().get(0);
@@ -2384,6 +2416,12 @@ public class PersonalContextManagerServiceTest {
                                 .EXTRA_FEEDBACK_RESULT_RECEIVER,
                         ResultReceiver.class))
                 .isNotNull();
+
+        assertThat(mContext.getStartedActivityOptions()).hasSize(1);
+        final ActivityOptions options =
+                ActivityOptions.fromBundle(mContext.getStartedActivityOptions().get(0));
+        assertThat(options.getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
     }
 
     @Test
@@ -2396,7 +2434,7 @@ public class PersonalContextManagerServiceTest {
         PendingIntent feedbackIntent = mock(PendingIntent.class);
         when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
 
-        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent, /* feedbackRequest= */ null);
 
         assertThat(mContext.getStartedIntents()).hasSize(1);
         Intent intent = mContext.getStartedIntents().get(0);
@@ -2409,7 +2447,71 @@ public class PersonalContextManagerServiceTest {
 
         receiver.send(Activity.RESULT_OK, null);
 
-        verify(feedbackIntent).send();
+        ArgumentCaptor<Intent> fillInCaptor = ArgumentCaptor.forClass(Intent.class);
+        ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(feedbackIntent).send(
+                eq(mContext),
+                eq(0),
+                fillInCaptor.capture(),
+                isNull(),
+                isNull(),
+                isNull(),
+                optionsCaptor.capture());
+        assertThat(
+                fillInCaptor.getValue().getParcelableExtra(
+                        PersonalContextManager.EXTRA_FEEDBACK_REQUEST,
+                        FeedbackRequest.class))
+                .isNull();
+        assertThat(ActivityOptions.fromBundle(optionsCaptor.getValue())
+                .getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testLocalService_triggerFeedback_withFeedbackRequest_userAgrees()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        PendingIntent feedbackIntent = mock(PendingIntent.class);
+        when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
+        FeedbackRequest feedbackRequest =
+                new FeedbackRequest(
+                        mock(android.app.personalcontext.insight.ContextInsight.class),
+                        FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
+
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent, feedbackRequest);
+
+        assertThat(mContext.getStartedIntents()).hasSize(1);
+        Intent intent = mContext.getStartedIntents().get(0);
+        ResultReceiver receiver =
+                intent.getParcelableExtra(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_FEEDBACK_RESULT_RECEIVER,
+                        ResultReceiver.class);
+        assertThat(receiver).isNotNull();
+
+        receiver.send(Activity.RESULT_OK, null);
+
+        ArgumentCaptor<Intent> fillInCaptor = ArgumentCaptor.forClass(Intent.class);
+        ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(feedbackIntent).send(
+                eq(mContext),
+                eq(0),
+                fillInCaptor.capture(),
+                isNull(),
+                isNull(),
+                isNull(),
+                optionsCaptor.capture());
+        FeedbackRequest extra =
+                fillInCaptor.getValue().getParcelableExtra(
+                        PersonalContextManager.EXTRA_FEEDBACK_REQUEST,
+                        FeedbackRequest.class);
+        assertThat(extra).isEqualTo(feedbackRequest);
+        assertThat(ActivityOptions.fromBundle(optionsCaptor.getValue())
+                .getPendingIntentBackgroundActivityStartMode())
+                .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
     }
 
     @Test
@@ -2422,7 +2524,7 @@ public class PersonalContextManagerServiceTest {
         PendingIntent feedbackIntent = mock(PendingIntent.class);
         when(feedbackIntent.getCreatorPackage()).thenReturn("com.example.app");
 
-        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent);
+        mLocalService.triggerFeedback(USER_ID_1, feedbackIntent, /* feedbackRequest= */ null);
 
         assertThat(mContext.getStartedIntents()).hasSize(1);
         Intent intent = mContext.getStartedIntents().get(0);
@@ -2683,6 +2785,7 @@ public class PersonalContextManagerServiceTest {
         }
 
         private final List<Intent> mStartedIntents = new ArrayList<>();
+        private final List<Bundle> mStartedActivityOptions = new ArrayList<>();
 
         @Override
         public void sendBroadcastAsUser(
@@ -2694,6 +2797,16 @@ public class PersonalContextManagerServiceTest {
         @Override
         public void startActivityAsUser(Intent intent, UserHandle user) {
             mStartedIntents.add(intent);
+        }
+
+        @Override
+        public void startActivityAsUser(Intent intent, Bundle options, UserHandle user) {
+            mStartedIntents.add(intent);
+            mStartedActivityOptions.add(options);
+        }
+
+        public List<Bundle> getStartedActivityOptions() {
+            return mStartedActivityOptions;
         }
 
         public List<Intent> getBroadcastIntents() {

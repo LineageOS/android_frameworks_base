@@ -44,6 +44,12 @@ final class DefaultRemoteAmbientContextDetectionService
 
     @Nullable
     private volatile ConnectionListener mConnectionListener;
+    // Tracks whether this connector instance has connected before. When shouldDeferUnbindOnCrash()
+    // is true, ServiceConnector.binderDied() clears mService and only calls dispatchOnBinderDied(),
+    // so no onServiceConnectionStatusChanged(service, false) is delivered before the rebind.
+    // Therefore, "second connect" rather than "connect after disconnect" is the signal
+    // for reconnection.
+    private volatile boolean mConnectedBefore;
 
     DefaultRemoteAmbientContextDetectionService(Context context, ComponentName serviceName,
             int userId) {
@@ -82,9 +88,13 @@ final class DefaultRemoteAmbientContextDetectionService
     protected void onServiceConnectionStatusChanged(
             @NonNull IAmbientContextDetectionService service, boolean isConnected) {
         Slog.d(TAG, "onServiceConnectionStatusChanged: isConnected = " + isConnected);
-        ConnectionListener listener = mConnectionListener;
-        if (isConnected && listener != null) {
-            listener.onServiceConnected();
+        if (isConnected) {
+            boolean isReconnection = mConnectedBefore;
+            mConnectedBefore = true;
+            ConnectionListener listener = mConnectionListener;
+            if (isReconnection && listener != null) {
+                listener.onServiceConnected();
+            }
         }
     }
 

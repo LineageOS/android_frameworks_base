@@ -24,6 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.bluetooth.BluetoothDevice;
 import android.content.AttributionSource;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
@@ -78,6 +79,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
             new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                     .build();
+
+    // Max timeout to wait for volume applied callback on LE Audio devices before releasing focus
+    private static final int LE_AUDIO_FOCUS_TEARDOWN_TIMEOUT_MS = 3000;
 
     private final String mShortId;
     private final Object mLock = new Object();
@@ -171,6 +175,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     @GuardedBy("mLock")
     private Optional<IAudioModeSession.Route> mAppliedRoute = Optional.empty();
+
+    @GuardedBy("mLock")
+    private boolean mIsCloseFinalized = false;
 
     /**
      * Called from broker when the available routes to route communication to changes (output
@@ -535,14 +542,17 @@ public class AudioModeSession extends IAudioModeSession.Stub
     @PermissionManuallyEnforced
     public void close() {
         final CompletableFuture<Void> modeTeardownFuture;
+        final boolean isLeAudio;
         synchronized (mLock) {
             if (mIsClosed) {
                 return;
             }
             mIsClosed = true;
+            isLeAudio = isLeAudio();
             logEvent("close: actual=" + formatAttribution(mAttributionSource)
                     + " onBehalfOf=" + formatAttribution(mClientAttribution)
-                    + " token=" + mCallback.asBinder());
+                    + " token=" + mCallback.asBinder()
+                    + " isLeAudio=" + isLeAudio);
             try {
                 mCallback.asBinder().unlinkToDeath(this, 0);
             } catch (NoSuchElementException e) {
@@ -562,10 +572,46 @@ public class AudioModeSession extends IAudioModeSession.Stub
             logEventW("close: mode teardown future completed with exception or timeout ("
                     + e.getMessage() + ")");
         } finally {
-            synchronized (mLock) {
-                updateAudioFocus();
-                dispatchRemote(() -> mCallback.onClosed());
+            if (isLeAudio) {
+                logEvent("close: waiting for volume applied callback (timeout: "
+                        + LE_AUDIO_FOCUS_TEARDOWN_TIMEOUT_MS + "ms)");
+                mDeviceBroker.postModeSessionCloseTimeout(
+                        this, LE_AUDIO_FOCUS_TEARDOWN_TIMEOUT_MS);
+            } else {
+                finalizeClose();
             }
+        }
+    }
+
+    /*package*/ void finalizeClose() {
+        synchronized (mLock) {
+            if (mIsCloseFinalized) {
+                return;
+            }
+            mIsCloseFinalized = true;
+            logEvent("finalizeClose: releasing audio focus");
+            updateAudioFocus();
+            dispatchRemote(() -> mCallback.onClosed());
+        }
+    }
+
+    @VisibleForTesting
+    /*package*/ boolean isLeAudio() {
+        synchronized (mLock) {
+            return mDeviceBroker.isBluetoothLeAudioActive()
+                    || mDeviceBroker.isBluetoothLeAudioRequested();
+        }
+    }
+
+    /*package*/ boolean matchesLeAudioDevice(@Nullable BluetoothDevice device) {
+        if (device == null) {
+            return false;
+        }
+        synchronized (mLock) {
+            return mAppliedRoute.or(() -> mRequestedRoute)
+                    .map(r -> r.output != null
+                            && Objects.equals(r.output.address, device.getAddress()))
+                    .orElse(false);
         }
     }
 

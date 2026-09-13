@@ -311,7 +311,10 @@ public class AmbientContextManagerService extends
                 if (service.setUpServiceIfNeeded()) {
                     if (hasClientRequestsForUser(userId)) {
                         service.clearRemoteService();
-                        service.ensureRemoteServiceInitiated();
+                        // Restore is issued synchronously and queued by ServiceConnector
+                        // until onServiceConnected(). restoreDetection() will call
+                        // ensureRemoteServiceInitiated() to create the new connector.
+                        restorePreviouslyEnabledClients(userId);
                     }
                 }
             }

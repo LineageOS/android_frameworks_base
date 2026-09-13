@@ -21,6 +21,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHeadset
 import android.bluetooth.BluetoothLeAudio
 import android.bluetooth.BluetoothProfile
+import android.bluetooth.BluetoothVolumeControl
 import android.content.AttributionSource
 import android.content.Context
 import android.content.Intent
@@ -42,6 +43,7 @@ import org.mockito.ArgumentMatchers.argThat
 import org.mockito.Mockito.after
 import org.mockito.Mockito.timeout
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
@@ -316,6 +318,70 @@ class BtHelperTest {
         mBtHelper.removeInBandRingtonePolicyAsync(mTestDevice, BluetoothProfile.HEADSET, onRemove)
 
         verify(onRemove, timeout(2000)).run()
+    }
+
+    // --- BluetoothVolumeControl Profile Tests ---
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun onBtProfileConnected_volumeControl_registersCallbackAndPostsVolumeApplied() {
+        val volumeControl = mock<BluetoothVolumeControl>()
+        val captor = argumentCaptor<BluetoothVolumeControl.Callback>()
+
+        mBtHelper.onBtProfileConnected(BluetoothProfile.VOLUME_CONTROL, volumeControl)
+
+        verify(volumeControl).registerCallback(any<Executor>(), captor.capture())
+
+        val testVolume = 15
+        val testDevice: BluetoothDevice = mock {
+            on { address } doReturn "00:11:22:33:44:55"
+        }
+        captor.firstValue.onDeviceVolumeChanged(testDevice, testVolume)
+
+        verify(mBroker).postBluetoothDeviceVolumeApplied(testDevice, testVolume)
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun onBtProfileDisconnected_volumeControl_unregistersCallback() {
+        val volumeControl = mock<BluetoothVolumeControl>()
+        val captor = argumentCaptor<BluetoothVolumeControl.Callback>()
+
+        mBtHelper.onBtProfileConnected(BluetoothProfile.VOLUME_CONTROL, volumeControl)
+        verify(volumeControl).registerCallback(any<Executor>(), captor.capture())
+
+        mBtHelper.onBtProfileDisconnected(BluetoothProfile.VOLUME_CONTROL)
+
+        verify(volumeControl).unregisterCallback(captor.firstValue)
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun onBtProfileConnected_volumeControl_unregistersPreviousProxyWhenReplaced() {
+        val oldVolumeControl = mock<BluetoothVolumeControl>()
+        val newVolumeControl = mock<BluetoothVolumeControl>()
+        val captorOld = argumentCaptor<BluetoothVolumeControl.Callback>()
+
+        mBtHelper.onBtProfileConnected(BluetoothProfile.VOLUME_CONTROL, oldVolumeControl)
+        verify(oldVolumeControl).registerCallback(any<Executor>(), captorOld.capture())
+
+        mBtHelper.onBtProfileConnected(BluetoothProfile.VOLUME_CONTROL, newVolumeControl)
+
+        verify(oldVolumeControl).unregisterCallback(captorOld.firstValue)
+        verify(newVolumeControl).registerCallback(
+            any<Executor>(),
+            any<BluetoothVolumeControl.Callback>()
+        )
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "BluetoothAdapter not supported on Ravenwood")
+    fun onBtProfileConnected_volumeControl_invalidProxy_ignored() {
+        val invalidProxy = mock<BluetoothProfile>()
+
+        mBtHelper.onBtProfileConnected(BluetoothProfile.VOLUME_CONTROL, invalidProxy)
+
+        verify(mBroker, never()).postBluetoothDeviceVolumeApplied(any(), any())
     }
 
     private fun hasIntent(state: Int): Intent? {

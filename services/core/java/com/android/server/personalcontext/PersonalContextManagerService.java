@@ -34,6 +34,7 @@ import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.understander.AttributionRequest;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -1726,7 +1727,8 @@ public class PersonalContextManagerService extends SystemService {
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     private void handleTriggerFeedback(
             @UserIdInt int userId,
-            @NonNull PendingIntent feedbackIntent) {
+            @NonNull PendingIntent feedbackIntent,
+            @NonNull FeedbackRequest feedbackRequest) {
         if (!Flags.surfaceBasedWorkflows()) {
             Slog.w(TAG, "Cannot trigger feedback: surface_based_workflows flag is disabled");
             return;
@@ -1748,6 +1750,10 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
+        final ActivityOptions options = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+
         Slog.i(TAG, "Launching feedbackActivity");
 
         final ResultReceiver resultReceiver = new ResultReceiver(null) {
@@ -1759,8 +1765,20 @@ public class PersonalContextManagerService extends SystemService {
                     mExecutor.execute(() -> {
                         try {
                             Binder.withCleanCallingIdentity(() -> {
+                                final Intent fillInIntent = new Intent();
+                                fillInIntent.putExtra(
+                                        PersonalContextManager.EXTRA_FEEDBACK_REQUEST,
+                                        feedbackRequest);
+
                                 try {
-                                    feedbackIntent.send();
+                                    feedbackIntent.send(
+                                            getContext(),
+                                            0,
+                                            fillInIntent,
+                                            /* onFinished= */ null,
+                                            /* handler= */ null,
+                                            /* requiredPermission= */ null,
+                                            options.toBundle());
                                 } catch (PendingIntent.CanceledException e) {
                                     Slog.e(TAG, "Failed to launch feedback activity", e);
                                 }
@@ -1780,7 +1798,8 @@ public class PersonalContextManagerService extends SystemService {
                         .createRequestFeedbackConfirmationIntent(
                                 getContext(), targetPackage, resultReceiver);
         Binder.withCleanCallingIdentity(() ->
-                getContext().startActivityAsUser(intent, UserHandle.of(userId)));
+                getContext().startActivityAsUser(
+                        intent, options.toBundle(), UserHandle.of(userId)));
     }
     private void reloadComponentsFromPackage(String packageName, int userId) {
         // Reload components for this package to apply new filter
@@ -2902,7 +2921,8 @@ public class PersonalContextManagerService extends SystemService {
         public boolean isPersonalContextServiceEnabledForPackage(
                 String packageName, @UserIdInt int userId) {
             return Boolean.TRUE.equals(runBlockingOnExecutorWithResult(
-                    () -> isPersonalContextModeEnabled(packageName, Process.myUid(), userId)));
+                    () -> isEnabledForUser(userId) && isPersonalContextModeEnabled(packageName,
+                            Process.myUid(), userId)));
         }
 
         private void handleNotificationEvent(@NonNull NotificationEvent event) {
@@ -3174,9 +3194,10 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void triggerFeedback(
                 @UserIdInt int userId,
-                @NonNull PendingIntent feedbackIntent) {
+                @NonNull PendingIntent feedbackIntent,
+                @NonNull FeedbackRequest feedbackRequest) {
             if (Flags.surfaceBasedWorkflows()) {
-                runOnExecutor(() ->handleTriggerFeedback(userId, feedbackIntent));
+                runOnExecutor(() ->handleTriggerFeedback(userId, feedbackIntent, feedbackRequest));
             }
         }
     }

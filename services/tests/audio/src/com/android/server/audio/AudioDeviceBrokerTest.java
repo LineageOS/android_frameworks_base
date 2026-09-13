@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -576,5 +577,48 @@ public class AudioDeviceBrokerTest {
         mAudioDeviceBroker.addDisabledCallRoutingDevice(identity);
         mAudioDeviceBroker.clearDisabledCallRoutingDevices();
         assertTrue(mAudioDeviceBroker.getDisabledCallRoutingDevices().isEmpty());
+    }
+
+    @Test
+    public void testPostBluetoothDeviceVolumeApplied_matchingSession_finalizesClose() {
+        AudioModeSession mockSession = mock(AudioModeSession.class);
+        when(mockSession.matchesLeAudioDevice(mFakeBtDevice)).thenReturn(true);
+
+        mAudioDeviceBroker.postModeSessionCloseTimeout(mockSession, 3000);
+        mAudioDeviceBroker.postBluetoothDeviceVolumeApplied(mFakeBtDevice, 100);
+
+        verify(mockSession, timeout(1000)).finalizeClose();
+    }
+
+    @Test
+    public void testPostBluetoothDeviceVolumeApplied_mismatchedSession_doesNotFinalizeClose() {
+        AudioModeSession mockSession = mock(AudioModeSession.class);
+        when(mockSession.matchesLeAudioDevice(mFakeBtDevice)).thenReturn(false);
+
+        mAudioDeviceBroker.postModeSessionCloseTimeout(mockSession, 3000);
+        mAudioDeviceBroker.postBluetoothDeviceVolumeApplied(mFakeBtDevice, 100);
+
+        verify(mockSession, after(300).never()).finalizeClose();
+    }
+
+    @Test
+    public void testPostBluetoothDeviceVolumeApplied_noWaitingSessions_noOp() {
+        mAudioDeviceBroker.postBluetoothDeviceVolumeApplied(mFakeBtDevice, 100);
+    }
+
+    @Test
+    public void testPostModeSessionCloseTimeout_timeoutFires_finalizesClose() {
+        AudioModeSession mockSession = mock(AudioModeSession.class);
+        when(mockSession.getShortId()).thenReturn("testSession");
+
+        mAudioDeviceBroker.postModeSessionCloseTimeout(mockSession, 50);
+
+        verify(mockSession, timeout(1000)).finalizeClose();
+    }
+
+    @Test
+    public void testIsBluetoothLeAudioActive() {
+        assertFalse(mAudioDeviceBroker.isBluetoothLeAudioActive());
+        assertFalse(mAudioDeviceBroker.isBluetoothBleHeadsetActive());
     }
 }

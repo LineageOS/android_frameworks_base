@@ -17,6 +17,7 @@
 package com.android.server.audio
 
 import android.content.AttributionSource
+import android.bluetooth.BluetoothDevice
 import android.media.AudioDeviceAttributes.ROLE_OUTPUT
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -273,6 +274,120 @@ class AudioModeSessionTest {
                 any(),
                 any(),
             )
+    }
+
+    @Test
+    fun close_withLeAudio_delaysAudioFocusAbandonmentUntilVolumeApplied() {
+        whenever(mDeviceBroker.isBluetoothLeAudioActive()).thenReturn(true)
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        clearInvocations(mAudioService, mDeviceBroker, mCallback)
+
+        session.close()
+
+        verify(mDeviceBroker).removeAudioModeSession(session)
+        verify(mDeviceBroker).postModeSessionCloseTimeout(eq(session), eq(3000))
+        verify(mAudioService).setModeForSession(eq(MODE_NORMAL), eq(mCallbackBinder), any())
+        // Audio focus and onClosed should NOT be called synchronously
+        verify(mAudioService, never())
+            .abandonAudioFocusForModeSession(any(), any(), any(), any())
+        verify(mCallback, never()).onClosed()
+
+        // Volume applied callback arrives from BT stack via finalizeClose
+        session.finalizeClose()
+
+        verify(mCallback).onClosed()
+        verify(mAudioService)
+            .abandonAudioFocusForModeSession(
+                eq(mAttributionSource),
+                eq(mCallbackBinder),
+                any(),
+                any(),
+            )
+    }
+
+    @Test
+    fun close_withLeAudio_timeoutAbandonsFocus() {
+        whenever(mDeviceBroker.isBluetoothLeAudioActive()).thenReturn(true)
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        clearInvocations(mAudioService, mDeviceBroker, mCallback)
+
+        session.close()
+
+        verify(mDeviceBroker).postModeSessionCloseTimeout(eq(session), eq(3000))
+        verify(mAudioService, never())
+            .abandonAudioFocusForModeSession(any(), any(), any(), any())
+        verify(mCallback, never()).onClosed()
+
+        // 3s timeout fires on broker handler
+        session.finalizeClose()
+
+        verify(mCallback).onClosed()
+        verify(mAudioService)
+            .abandonAudioFocusForModeSession(
+                eq(mAttributionSource),
+                eq(mCallbackBinder),
+                any(),
+                any(),
+            )
+    }
+
+    @Test
+    fun close_withLeAudio_duplicateFinalizeCalls_idempotent() {
+        whenever(mDeviceBroker.isBluetoothLeAudioActive()).thenReturn(true)
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        clearInvocations(mAudioService, mDeviceBroker, mCallback)
+
+        session.close()
+
+        // Coordinated set: first callback arrives
+        session.finalizeClose()
+        // Coordinated set: second callback arrives
+        session.finalizeClose()
+        // Timeout fires afterwards
+        session.finalizeClose()
+
+        verify(mCallback, times(1)).onClosed()
+        verify(mAudioService, times(1))
+            .abandonAudioFocusForModeSession(
+                eq(mAttributionSource),
+                eq(mCallbackBinder),
+                any(),
+                any(),
+            )
+    }
+
+    @Test
+    fun matchesLeAudioDevice_matchingAddress_returnsTrue() {
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        val matchingDevice: BluetoothDevice = mock {
+            on { address } doReturn "ble_address"
+        }
+        assertThat(session.matchesLeAudioDevice(matchingDevice)).isTrue()
+    }
+
+    @Test
+    fun matchesLeAudioDevice_mismatchedAddress_returnsFalse() {
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        val otherDevice: BluetoothDevice = mock {
+            on { address } doReturn "other_address"
+        }
+        assertThat(session.matchesLeAudioDevice(otherDevice)).isFalse()
+    }
+
+    @Test
+    fun matchesLeAudioDevice_nullDevice_returnsFalse() {
+        val session = createSessionWithDevices(listOf(mBleHeadset))
+        assertThat(session.matchesLeAudioDevice(null)).isFalse()
+    }
+
+    @Test
+    fun matchesLeAudioDevice_nonLeRoute_returnsFalse() {
+        whenever(mDeviceBroker.isBluetoothLeAudioActive()).thenReturn(true)
+        val session = createSessionWithDevices(listOf(mSpeaker))
+        val device: BluetoothDevice = mock {
+            on { address } doReturn "speaker_address"
+        }
+        assertThat(session.matchesLeAudioDevice(device)).isFalse()
     }
 
     @Test
@@ -631,7 +746,11 @@ class AudioModeSessionTest {
 
     @Test
     fun defaultRouting_ScoFailure_fallsBackToEarpiece() {
-        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece, mScoHeadset), autoFulfill = false)
+        val session =
+            createSessionWithDevices(
+                listOf(mSpeaker, mEarpiece, mScoHeadset),
+                autoFulfill = false,
+            )
         // Default routing is BT SCO (highest priority)
         val defaultReqId = verifySetCommDevice(mScoHeadset)
         clearInvocations(mDeviceBroker, mCallback)

@@ -725,6 +725,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableSceneContainer
     fun dozeAmount_updatedByAodTransitionWhenAodEnabled() = testScope.runTest {
         val dozeAmount by collectLastValue(underTest.dozeAmount)
 
@@ -750,6 +751,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableSceneContainer
     fun dozeAmount_updatedByDozeTransitionWhenAodDisabled() = testScope.runTest {
         val dozeAmount by collectLastValue(underTest.dozeAmount)
 
@@ -773,6 +775,143 @@ class KeyguardInteractorTest : SysuiTestCase() {
         sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 1f, FINISHED))
         assertThat(dozeAmount).isEqualTo(0f)
     }
+
+    @Test
+    @EnableSceneContainer
+    fun dozeAmount_sceneContainer_updatedByAodTransitionWhenAodEnabled() = testScope.runTest {
+        val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+        keyguardRepository.setAodAvailable(true)
+
+        sendTransitionStep(TransitionStep(to = AOD, value = 0f, transitionState = STARTED))
+        assertThat(dozeAmount).isEqualTo(0f)
+
+        sendTransitionStep(TransitionStep(to = AOD, value = 0.5f, transitionState = RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(to = AOD, value = 1f, transitionState = FINISHED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0f, STARTED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0.5f, RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 1f, FINISHED))
+        assertThat(dozeAmount).isEqualTo(0f)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun dozeAmount_sceneContainer_updatedByDozeTransitionWhenAodDisabled() = testScope.runTest {
+        val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+        keyguardRepository.setAodAvailable(false)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 0f, transitionState = STARTED))
+        assertThat(dozeAmount).isEqualTo(0f)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 0.5f, transitionState = RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 1f, transitionState = FINISHED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0f, STARTED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0.5f, RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 1f, FINISHED))
+        assertThat(dozeAmount).isEqualTo(0f)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun dozeAmount_sceneContainer_returnsOneWhenDozingAndTransitioningBetweenOccludedAndLockscreen() =
+        testScope.runTest {
+            val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+            keyguardRepository.setAodAvailable(true)
+            sendTransitionStep(TransitionStep(to = AOD, value = 0.5f, transitionState = RUNNING))
+            assertThat(dozeAmount).isEqualTo(0.5f)
+
+            transitionState.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Occluded,
+                    toScene = Scenes.Lockscreen,
+                    currentScene = flowOf(Scenes.Lockscreen),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            runCurrent()
+            assertThat(dozeAmount).isEqualTo(1f)
+
+            transitionState.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Lockscreen,
+                    toScene = Scenes.Occluded,
+                    currentScene = flowOf(Scenes.Occluded),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            runCurrent()
+            assertThat(dozeAmount).isEqualTo(1f)
+
+            transitionState.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+            runCurrent()
+            assertThat(dozeAmount).isEqualTo(0.5f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun dozeAmount_sceneContainer_doesNotReturnOneWhenNotDozingAndTransitioningBetweenOccludedAndLockscreen() =
+        testScope.runTest {
+            val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+            keyguardRepository.setAodAvailable(true)
+            sendTransitionStep(TransitionStep(to = AOD, value = 0f, transitionState = STARTED))
+            assertThat(dozeAmount).isEqualTo(0f)
+
+            transitionState.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Occluded,
+                    toScene = Scenes.Lockscreen,
+                    currentScene = flowOf(Scenes.Lockscreen),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            runCurrent()
+            assertThat(dozeAmount).isEqualTo(0f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun dozeAmount_sceneContainer_doesNotReturnOneWhenTransitioningBetweenOtherScenes() =
+        testScope.runTest {
+            val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+            keyguardRepository.setAodAvailable(true)
+            sendTransitionStep(TransitionStep(to = AOD, value = 0.5f, transitionState = RUNNING))
+            assertThat(dozeAmount).isEqualTo(0.5f)
+
+            transitionState.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Gone,
+                    toScene = Scenes.Lockscreen,
+                    currentScene = flowOf(Scenes.Lockscreen),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            runCurrent()
+            assertThat(dozeAmount).isEqualTo(0.5f)
+        }
 
     @Test
     fun primaryBouncerShowing_initialValueFalse() = testScope.runTest {

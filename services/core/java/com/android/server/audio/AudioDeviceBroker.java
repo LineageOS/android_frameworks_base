@@ -793,8 +793,14 @@ public class AudioDeviceBroker {
         return isDeviceActiveForCommunication(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
     }
 
-    private boolean isBluetoothBleHeadsetActive() {
+    /*package*/ boolean isBluetoothBleHeadsetActive() {
         return isDeviceActiveForCommunication(AudioDeviceInfo.TYPE_BLE_HEADSET);
+    }
+
+    /*package*/ boolean isBluetoothLeAudioActive() {
+        return isBluetoothBleHeadsetActive()
+                || isBluetoothBleSpeakerActive()
+                || isBluetoothBleHearingAidActive();
     }
 
     private boolean isBluetoothBleSpeakerActive() {
@@ -2383,6 +2389,28 @@ public class AudioDeviceBroker {
                         break;
                     }
 
+                case MSG_L_FINALIZE_MODE_SESSION_CLOSE: {
+                    AudioModeSession session = (AudioModeSession) msg.obj;
+                    boolean wasWaiting;
+                    synchronized (mSessionsWaitingForVolumeLock) {
+                        wasWaiting = mSessionsWaitingForVolume.remove(session);
+                    }
+                    if (wasWaiting) {
+                        Slog.w(TAG, "MSG_L_FINALIZE_MODE_SESSION_CLOSE: timed out waiting for"
+                                + " volume callback for session " + session.getShortId()
+                                + ", releasing audio focus now");
+                    }
+                    session.finalizeClose();
+                    break;
+                }
+
+                case MSG_IL_BT_DEVICE_VOLUME_APPLIED: {
+                    BluetoothDevice device = (BluetoothDevice) msg.obj;
+                    int volume = msg.arg1;
+                    onBluetoothDeviceVolumeApplied(device, volume);
+                    break;
+                }
+
                 default:
                     Slog.wtf(TAG, "Invalid message " + msg.what);
             }
@@ -2467,6 +2495,8 @@ public class AudioDeviceBroker {
     private static final int MSG_L_SET_COMMUNICATION_DEVICE_FOR_SESSION = 67;
     private static final int MSG_L_REMOVE_MODE_SESSION = 68;
     private static final int MSG_I_BROADCAST_MODE_SESSIONS_DEVICE_RESTORE = 69;
+    private static final int MSG_L_FINALIZE_MODE_SESSION_CLOSE = 70;
+    private static final int MSG_IL_BT_DEVICE_VOLUME_APPLIED = 71;
 
     private static boolean isMessageHandledUnderWakelock(int msgId) {
         switch(msgId) {
@@ -3254,6 +3284,52 @@ public class AudioDeviceBroker {
 
     public void removeAudioModeSession(AudioModeSession session) {
         sendLMsgNoDelay(MSG_L_REMOVE_MODE_SESSION, SENDMSG_QUEUE, session);
+    }
+
+    private final Object mSessionsWaitingForVolumeLock = new Object();
+    @GuardedBy("mSessionsWaitingForVolumeLock")
+    private final Set<AudioModeSession> mSessionsWaitingForVolume = new HashSet<>();
+
+    /** Post timeout action to finalize mode session close if volume callback does not arrive. */
+    public void postModeSessionCloseTimeout(AudioModeSession session, int timeoutMs) {
+        synchronized (mSessionsWaitingForVolumeLock) {
+            mSessionsWaitingForVolume.add(session);
+        }
+        sendLMsg(MSG_L_FINALIZE_MODE_SESSION_CLOSE, SENDMSG_QUEUE, session, timeoutMs);
+    }
+
+    /** Called from BtHelper when volume was confirmed applied on a BT device. */
+    /*package*/ void postBluetoothDeviceVolumeApplied(BluetoothDevice device, int volume) {
+        sendILMsgNoDelay(MSG_IL_BT_DEVICE_VOLUME_APPLIED, SENDMSG_QUEUE, volume, device);
+    }
+
+    private void onBluetoothDeviceVolumeApplied(BluetoothDevice device, int volume) {
+        List<AudioModeSession> matchingSessions = new ArrayList<>();
+        synchronized (mSessionsWaitingForVolumeLock) {
+            if (mSessionsWaitingForVolume.isEmpty()) {
+                Slog.d(TAG, "onBluetoothDeviceVolumeApplied: no sessions waiting, device="
+                        + device + " volume=" + volume);
+                return;
+            }
+            for (AudioModeSession session : mSessionsWaitingForVolume) {
+                if (session.matchesLeAudioDevice(device)) {
+                    matchingSessions.add(session);
+                }
+            }
+            mSessionsWaitingForVolume.removeAll(matchingSessions);
+        }
+        if (matchingSessions.isEmpty()) {
+            Slog.d(TAG, "onBluetoothDeviceVolumeApplied: volume=" + volume + " applied on device="
+                    + device + ", but no matching waiting sessions found");
+            return;
+        }
+        Slog.i(TAG, "onBluetoothDeviceVolumeApplied: volume=" + volume + " applied on device="
+                + device + ", releasing audio focus for " + matchingSessions.size()
+                + " session(s)");
+        for (AudioModeSession session : matchingSessions) {
+            mBrokerHandler.removeEqualMessages(MSG_L_FINALIZE_MODE_SESSION_CLOSE, session);
+            session.finalizeClose();
+        }
     }
 
     public void pauseAudioModeSession(AudioModeSession session, boolean isPaused) {
