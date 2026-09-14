@@ -1657,17 +1657,7 @@ class BroadcastController {
             Slog.v(TAG_BROADCAST, "Enqueueing broadcast: " + intent.getAction()
                     + " replacePending=" + replacePending);
         }
-        if (registeredReceivers != null && broadcastAllowList != null) {
-            // if a uid whitelist was provided, remove anything in the application space that wasn't
-            // in it.
-            for (int i = registeredReceivers.size() - 1; i >= 0; i--) {
-                final int owningAppId = UserHandle.getAppId(registeredReceivers.get(i).owningUid);
-                if (owningAppId >= Process.FIRST_APPLICATION_UID
-                        && Arrays.binarySearch(broadcastAllowList, owningAppId) < 0) {
-                    registeredReceivers.remove(i);
-                }
-            }
-        }
+        filterReceiversByAllowList(registeredReceivers, broadcastAllowList);
 
         int NR = registeredReceivers != null ? registeredReceivers.size() : 0;
 
@@ -2161,17 +2151,26 @@ class BroadcastController {
                 }
             }
         }
+        filterReceiversByAllowList(receivers, broadcastAllowList);
+        return receivers;
+    }
+
+    @VisibleForTesting
+    static void filterReceiversByAllowList(
+            @Nullable List<?> receivers,
+            @Nullable int[] broadcastAllowList) {
         if (receivers != null && broadcastAllowList != null) {
             for (int i = receivers.size() - 1; i >= 0; i--) {
-                final int receiverAppId = UserHandle.getAppId(
-                        receivers.get(i).activityInfo.getUid());
-                if (receiverAppId >= Process.FIRST_APPLICATION_UID
-                        && Arrays.binarySearch(broadcastAllowList, receiverAppId) < 0) {
+                final int uid = BroadcastRecord.getReceiverUid(receivers.get(i));
+                final int owningAppId = UserHandle.getAppId(uid);
+                final int baseAppId = Process.isPrivateComputeCoreUid(owningAppId)
+                        ? Process.getAppUidForPrivateComputeCoreUid(owningAppId) : owningAppId;
+                if (baseAppId >= Process.FIRST_APPLICATION_UID
+                        && Arrays.binarySearch(broadcastAllowList, baseAppId) < 0) {
                     receivers.remove(i);
                 }
             }
         }
-        return receivers;
     }
 
     private void checkBroadcastFromSystem(Intent intent, ProcessRecord callerApp,
