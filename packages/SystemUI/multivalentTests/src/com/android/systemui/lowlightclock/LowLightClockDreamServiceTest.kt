@@ -17,6 +17,7 @@ package com.android.systemui.lowlightclock
 
 import android.animation.ValueAnimator
 import android.testing.TestableLooper.RunWithLooper
+import android.view.WindowManager
 import android.widget.TextClock
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,6 +106,28 @@ class LowLightClockDreamServiceTest : SysuiTestCase() {
     }
 
     @Test
+    fun testSetScreenBrightnessWhenDbmNotSupported() = kosmos.runTest {
+        whenever(displayController.isDisplayBrightnessModeSupported()).thenReturn(false)
+        underTest.onAttachedToWindow()
+        underTest.onDreamingStarted()
+
+        assertThat(dreamServiceDelegate.fake.screenBrightness).isEqualTo(0f)
+        assertThat(dreamServiceDelegate.fake.dozeScreenBrightness).isEqualTo(0f)
+    }
+
+    @Test
+    fun testResetScreenBrightnessOnDreamingStoppedWhenDbmNotSupported() = kosmos.runTest {
+        whenever(displayController.isDisplayBrightnessModeSupported()).thenReturn(false)
+        underTest.onAttachedToWindow()
+        underTest.onDreamingStarted()
+        underTest.onDreamingStopped()
+
+        assertThat(dreamServiceDelegate.fake.screenBrightness)
+            .isEqualTo(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+        assertThat(dreamServiceDelegate.fake.dozeScreenBrightness!!.isNaN()).isTrue()
+    }
+
+    @Test
     fun testClearDbmState() = kosmos.runTest {
         whenever(displayController.isDisplayBrightnessModeSupported()).thenReturn(true)
 
@@ -187,18 +210,20 @@ class LowLightClockDreamServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun testSetScreenBrightnessWhenDisplayControllerIsNull() = kosmos.runTest {
-        val underTestWithoutController =
-            LowLightClockDreamServiceImpl(
-                dreamServiceDelegate,
-                chargingStatusProvider,
-                animationProvider,
-                lowLightTransitionCoordinator,
-                Optional.empty(),
-            )
-        underTestWithoutController.onAttachedToWindow()
-        underTestWithoutController.onDreamingStarted()
+    fun testSetScreenBrightnessAndDozeScreenBrightnessWhenDisplayControllerIsNull() =
+        kosmos.runTest {
+            val underTestWithoutController =
+                LowLightClockDreamServiceImpl(
+                    dreamServiceDelegate,
+                    chargingStatusProvider,
+                    animationProvider,
+                    lowLightTransitionCoordinator,
+                    Optional.empty(),
+                )
+            underTestWithoutController.onAttachedToWindow()
+            underTestWithoutController.onDreamingStarted()
 
-        assertThat(dreamServiceDelegate.fake.screenBrightness).isEqualTo(0f)
-    }
+            assertThat(dreamServiceDelegate.fake.screenBrightness).isEqualTo(0f)
+            assertThat(dreamServiceDelegate.fake.dozeScreenBrightness).isEqualTo(0f)
+        }
 }

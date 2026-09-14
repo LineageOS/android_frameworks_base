@@ -30,6 +30,8 @@ interface DreamServiceDelegate {
 
     fun setScreenBrightness(brightness: Float)
 
+    fun setDozeScreenBrightness(brightness: Float)
+
     fun onWakeUp()
 
     fun finish()

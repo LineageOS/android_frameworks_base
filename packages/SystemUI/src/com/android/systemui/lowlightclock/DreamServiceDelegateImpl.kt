@@ -49,6 +49,10 @@ class DreamServiceDelegateImpl(
         dreamService.setScreenBrightness(brightness)
     }
 
+    override fun setDozeScreenBrightness(brightness: Float) {
+        dreamService.setDozeScreenBrightness(brightness)
+    }
+
     override fun onWakeUp() {
         dreamService.onWakeUp()
     }

@@ -29,6 +29,9 @@ class FakeDreamServiceDelegate : DreamServiceDelegate {
     var screenBrightness: Float? = null
         private set
 
+    var dozeScreenBrightness: Float? = null
+        private set
+
     var finished: Boolean = false
         private set
 
@@ -45,6 +48,10 @@ class FakeDreamServiceDelegate : DreamServiceDelegate {
 
     override fun setScreenBrightness(brightness: Float) {
         screenBrightness = brightness
+    }
+
+    override fun setDozeScreenBrightness(brightness: Float) {
+        dozeScreenBrightness = brightness
     }
 
     override fun onWakeUp() {}

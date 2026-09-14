@@ -17,8 +17,10 @@ package com.android.systemui.lowlightclock
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.os.PowerManager
 import android.util.Log
 import android.view.View
+import android.view.WindowManager
 import android.widget.TextClock
 import android.widget.TextView
 import com.android.dream.lowlight.LowLightTransitionCoordinator
@@ -72,8 +74,9 @@ constructor(
             Log.v(TAG, "setting dim brightness state")
             displayController?.setDisplayBrightnessModeEnabled(true)
         } else {
-            Log.v(TAG, "dim brightness not supported. setting screen brightness to minimum")
+            Log.v(TAG, "dim brightness not supported. setting screen brightness & doze to minimum")
             delegate.setScreenBrightness(0f)
+            delegate.setDozeScreenBrightness(0f)
         }
     }
 
@@ -81,6 +84,10 @@ constructor(
         if (isDimBrightnessSupported) {
             Log.v(TAG, "clearing dim brightness state")
             displayController?.setDisplayBrightnessModeEnabled(false)
+        } else {
+            Log.v(TAG, "clearing minimum screen brightness & doze state")
+            delegate.setScreenBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
+            delegate.setDozeScreenBrightness(PowerManager.BRIGHTNESS_INVALID_FLOAT)
         }
     }
 

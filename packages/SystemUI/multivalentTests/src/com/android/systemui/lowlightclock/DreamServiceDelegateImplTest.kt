@@ -82,6 +82,13 @@ class DreamServiceDelegateImplTest : SysuiTestCase() {
     }
 
     @Test
+    fun testSetDozeScreenBrightness() {
+        val doze = 0.5f
+        underTest.setDozeScreenBrightness(doze)
+        verify(dreamService).setDozeScreenBrightness(doze)
+    }
+
+    @Test
     fun testWakeUp() {
         underTest.onWakeUp()
         verify(dreamService).onWakeUp()
