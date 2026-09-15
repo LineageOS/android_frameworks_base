@@ -231,6 +231,10 @@ public class DesktopModeVisualIndicator {
             // Small tablet regions can only be enabled only when app handle is shown
             return false;
         }
+        final boolean desktopSupported = desktopState.isDesktopModeSupportedOnDisplay(displayId);
+        if (!desktopSupported) {
+            return true;
+        }
         Display display = displayController.getDisplay(displayId);
         DisplayLayout displayLayout = displayController.getDisplayLayout(displayId);
         if (displayLayout == null) return false;
