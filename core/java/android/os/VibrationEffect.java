@@ -1708,7 +1708,8 @@ public abstract class VibrationEffect implements Parcelable {
          * <p><b>Fallback Support:</b> If the envelope is created using
          * {@link WaveformEnvelopeBuilder}, fallback support is <b>not</b> provided. If the device
          * does not support the envelope, the entire vibration effect may fail to play. Envelopes
-         * created using {@link BasicEnvelopeBuilder} or {@link Envelope.BeatingEnvelopeBuilder}
+         * created using {@link BasicEnvelopeBuilder}
+         * {@if (flag(Flags.FLAG_BEATING_EFFECT_API)) {or {@link Envelope.BeatingEnvelopeBuilder}}}
          * will have fallback support.
          *
          * @param startTimeMillis The time in milliseconds from the start of the composition
@@ -1720,7 +1721,8 @@ public abstract class VibrationEffect implements Parcelable {
          *                                  haptic elements.
          */
         @NonNull
-        @SuppressWarnings("MissingGetterMatchingBuilder")
+        @SuppressWarnings({"MissingGetterMatchingBuilder", "InvalidInlineTag",
+                "UnrecognisedJavadocTag"})
         public Builder addEnvelope(@DurationMillisLong long startTimeMillis,
                 @NonNull Envelope envelope) {
             Objects.requireNonNull(envelope);
