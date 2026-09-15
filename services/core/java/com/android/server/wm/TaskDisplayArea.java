@@ -362,14 +362,17 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         //
         // Displays with {@code mDontMoveToTop} property set to {@code true} won't be
         // allowed to top neither.
-        // Another scenario is to not move display to top when SecondaryDisplayLauncher
-        // (non-default display home launcher) is moved to top. That said, if the home launcher
-        // is being moved to top based on user action, the display would be moved to top as
-        // a result of input actions, and this check would be no-op.
+        // Another scenario is to not move display to top when external display home launcher
+        // is the top activity and the external display supports desktop mode. In this case,
+        // displays are "connected" (either in projected / extended mode). Therefore focus
+        // should not jump from just starting a launcher.
+        // That said, if the home launcher received user actions (e.g. tap / click), display
+        // would be moved to top as a result of intentional action, and this check would be no-op.
         final boolean preventSecondaryHomeMovingDisplayToTop =
                 Flags.preventSecondaryHomeMovingDisplayToTop()
                         && child.isActivityTypeHome()
-                        && !mDisplayContent.isDefaultDisplay;
+                        && !mDisplayContent.isDefaultDisplay
+                        && mDisplayContent.isEligibleForDesktopMode();
         if ((!mDisplayContent.isTrusted()
                 || mDisplayContent.mDontMoveToTop
                 || preventSecondaryHomeMovingDisplayToTop)

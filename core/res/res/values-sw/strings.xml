@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Nimeelewa"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Usalama na faragha"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Umewasha Usaidizi Unaojituma"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Unapata mapendekezo yaliyowekewa mapendeleo kulingana na maudhui yaliyo katika skrini yako, arifa na data ya mahali ulipo"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Unapata mapendekezo yaliyowekewa mapendeleo kulingana na maelezo ambayo Usaidizi Unaojituma unaweza kutumia kama vile mahali, arifa na maudhui kwenye skrini yako"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Usionyeshe tena"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Kuaminika kwa Kifaa Kilichounganishwa Kwingine"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Kipengele cha kutathmini hali ya kuaminika kwa kifaa kilichounganishwa kwingine"</string>

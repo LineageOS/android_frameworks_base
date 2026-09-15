@@ -29,6 +29,7 @@ object AgentIconStl {
     object Elements {
         val Icon = ElementKey("Icon")
         val ShortWhisper = ElementKey("ShortWhisper")
+        val ShortWhisperContent = ElementKey("ShortWhisperContent")
     }
 
     object CujTags {

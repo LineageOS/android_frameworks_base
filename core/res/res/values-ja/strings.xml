@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"時刻をテキストで入力するモードに切り替えます。"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"時刻を時計で入力するモードに切り替えます。"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"自動入力のオプション"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"自動入力の候補"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"保存して自動入力で使用"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"コンテンツを自動入力できません"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"自動入力の候補なし"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"セキュリティとプライバシー"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"先回りアシストは ON になっています"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"画面に表示されている内容、通知、位置情報に基づいてパーソナライズされた提案が表示されます"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"画面に表示されている内容、通知、位置情報など、先回りアシストが使用できる情報に基づいてパーソナライズされた提案が表示されます"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"次回から表示しない"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"クロスデバイス トラスト"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"クロスデバイス信頼エージェント"</string>

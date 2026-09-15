@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"වේලා ආදානය සඳහා ආදාන ප්‍රකාරය වෙත මාරු වෙන්න."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"වේලා ආදානය සඳහා ඔරලෝසු ප්‍රකාරය වෙත මාරු වෙන්න."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ස්වයංක්‍රිය පිරවුම් විකල්ප"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ස්වයං පිරවුම් යෝජනාව"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ස්වයං පිරවුම සඳහා සුරකින්න"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"අන්තර්ගතය ස්වයං පිරවුම් කළ නොහැකිය"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ස්වයං පිරවුම් යෝජනා නැත"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"තේරුණා"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ආරක්ෂාව සහ පෞද්ගලිකත්වය"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"පූර්වසක්‍රිය සහය ක්‍රියාත්මකයි"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ඔබේ තිරයේ ඇති දේ, දැනුම්දීම්, ස්ථානය මත පදනම්ව ඔබට පෞද්ගලීකරණය කළ යෝජනා ලැබේ"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ඔබේ තිරයේ ඇති දේ, දැනුම්දීම් සහ ස්ථානය වැනි, පූර්වසක්‍රිය සහය භාවිත කළ හැකි තතු මත පදනම්ව ඔබට පුද්ගලීකරණය කළ යෝජනා ලැබේ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"නැවත නොපෙන්වන්න"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"හරස් උපාංග විශ්වාසය"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"හරස්-උපාංග විශ්වාස නියෝජිතයා"</string>

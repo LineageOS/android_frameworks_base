@@ -373,7 +373,7 @@
     <string name="permgroupdesc_contacts" msgid="2001771388402758264">"ଆପଣଙ୍କର କଣ୍ଟାକ୍ଟକୁ ଆକ୍ସେସ କରେ ଏବଂ ଏହି ଡିଭାଇସରେ କଣ୍ଟାକ୍ଟଗୁଡ଼ିକୁ ସେଭ କରିପାରୁଥିବା ଆପଣଙ୍କର ଆକାଉଣ୍ଟଗୁଡ଼ିକର ତାଲିକା ଦେଖାଏ"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"ଲୋକେସନ"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"ଏହି ଡିଭାଇସ୍‌ର ଲୋକେସନ୍‍ ଆକ୍ସେସ୍‍ କରେ"</string>
-    <string name="permgrouplab_calendar" msgid="6426860926123033230">"Calendar"</string>
+    <string name="permgrouplab_calendar" msgid="6426860926123033230">"କେଲେଣ୍ଡର"</string>
     <string name="permgroupdesc_calendar" msgid="6762751063361489379">"ଆପଣଙ୍କ କ୍ୟାଲେଣ୍ଡର୍‍ ଆକ୍ସେସ୍‍ କରେ"</string>
     <string name="permgrouplab_sms" msgid="795737735126084874">"SMS"</string>
     <string name="permgroupdesc_sms" msgid="5726462398070064542">"SMS ମେସେଜ୍‍ ପଠାନ୍ତୁ ଓ ଦେଖନ୍ତୁ"</string>
@@ -383,11 +383,11 @@
     <string name="permgroupdesc_readMediaAural" msgid="7565467343667089595">"ଆପଣଙ୍କ ଡିଭାଇସରେ ମ୍ୟୁଜିକ ଏବଂ ଅଡିଓକୁ ଆକ୍ସେସ କରନ୍ତୁ"</string>
     <string name="permgrouplab_readMediaVisual" msgid="4724874717811908660">"ଫଟୋ ଏବଂ ଭିଡିଓ"</string>
     <string name="permgroupdesc_readMediaVisual" msgid="4080463241903508688">"ଆପଣଙ୍କ ଡିଭାଇସରେ ଫଟୋ ଏବଂ ଭିଡିଓଗୁଡ଼ିକୁ ଆକ୍ସେସ କରନ୍ତୁ"</string>
-    <string name="permgrouplab_microphone" msgid="2480597427667420076">"Microphone"</string>
+    <string name="permgrouplab_microphone" msgid="2480597427667420076">"ମାଇକ୍ରୋଫୋନ"</string>
     <string name="permgroupdesc_microphone" msgid="1047786732792487722">"ଅଡିଓ ରେକର୍ଡ କରେ"</string>
     <string name="permgrouplab_activityRecognition" msgid="3324466667921775766">"ଶାରୀରିକ କାର୍ଯ୍ୟକଳାପ"</string>
     <string name="permgroupdesc_activityRecognition" msgid="4725624819457670704">"ଆପଣଙ୍କ ଶାରୀରିକ କାର୍ଯ୍ୟକଳାପ ଆକ୍ସେସ୍ କରନ୍ତୁ"</string>
-    <string name="permgrouplab_camera" msgid="9090413408963547706">"Camera"</string>
+    <string name="permgrouplab_camera" msgid="9090413408963547706">"କେମେରା"</string>
     <string name="permgroupdesc_camera" msgid="7585150538459320326">"ଫଟୋ ନିଏ ଓ ଭିଡିଓ ରେକର୍ଡ କରେ"</string>
     <string name="permgrouplab_nearby_devices" msgid="5529147543651181991">"ଆଖପାଖର ଡିଭାଇସଗୁଡ଼ିକ"</string>
     <string name="permgroupdesc_nearby_devices" msgid="3213561597116913508">"ଆଖପାଖର ଡିଭାଇସଗୁଡ଼ିକୁ ଖୋଜି ସଂଯୋଗ କରନ୍ତୁ"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"ସମୟ ଇନପୁଟ୍‍ ପାଇଁ ଟେକ୍ସଟ୍‍ ଇନପୁଟ୍‌କୁ ବଦଳାନ୍ତୁ।"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"ସମୟ ଇନପୁଟ୍‍ ପାଇଁ ଘଣ୍ଟା ମୋଡ୍‌କୁ ବଦଳାନ୍ତୁ।"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ଅଟୋଫିଲ୍‍ ବିକଳ୍ପ"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ଅଟୋଫିଲ ପରାମର୍ଶ"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ଅଟୋଫିଲ୍‍ ପାଇଁ ସେଭ୍‍ କରନ୍ତୁ"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"କଣ୍ଟେଣ୍ଟ ଅଟୋଫିଲ୍‍ କରାଯାଇ ପାରିବ ନାହିଁ"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"କୌଣସି ଅଟୋଫିଲ୍‍ ପରାମର୍ଶ ନାହିଁ"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ବୁଝିଗଲି"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ସିକ୍ୟୁରିଟି ଏବଂ ଗୋପନୀୟତା"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଚାଲୁ ଅଛି"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ଆପଣଙ୍କ ସ୍କ୍ରିନରେ କଣ ଅଛି, ବିଜ୍ଞପ୍ତି, ଲୋକେସନ ଆଧାରରେ ଆପଣ ପର୍ସନାଲାଇଜ କରାଯାଇଥିବା ପରାମର୍ଶଗୁଡ଼ିକ ପାଉଛନ୍ତି"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ଆପଣଙ୍କ ସ୍କ୍ରିନରେ କଣ ଅଛି, ବିଜ୍ଞପ୍ତି ଏବଂ ଲୋକେସନ ପରି ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ବ୍ୟବହାର କରିପାରୁଥିବା ସୂଚନା ଆଧାରରେ ଆପଣ ପର୍ସନାଲାଇଜ୍ଡ ପରାମର୍ଶଗୁଡ଼ିକ ପାଉଛନ୍ତି"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ପୁଣି ଦେଖାନ୍ତୁ ନାହିଁ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ ପରିବେଶ"</string>

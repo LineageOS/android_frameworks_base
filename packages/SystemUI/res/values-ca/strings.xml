@@ -85,7 +85,7 @@
     <string name="usb_known_interface_content_security" msgid="6815729357024820544">"Dispositiu de la classe de seguretat del contingut"</string>
     <string name="usb_known_interface_video" msgid="360033620618698953">"Dispositiu de classe de vídeo"</string>
     <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Càmera web"</string>
-    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Dispositiu de classe de sanitat personal"</string>
+    <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Dispositiu de classe d\'assistència sanitària personal"</string>
     <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Dispositiu de classe d\'àudio o vídeo"</string>
     <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Dispositiu de classe Billboard"</string>
     <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"Dispositiu de classe de pont USB tipus C"</string>
@@ -97,8 +97,8 @@
     <string name="usb_known_interface_vendor_specific" msgid="8067816310377439334">"Dispositiu de classe específica del proveïdor"</string>
     <string name="usb_known_interface_composite" msgid="3532275482255609853">"Dispositiu compost USB"</string>
     <string name="usb_known_interface_generic" msgid="9023884745644860121">"Dispositiu USB"</string>
-    <string name="usb_untrusted_info_single" msgid="252845414413170903">"Si fas clic a Permet, inicia la sessió en un termini de 60 segons perquè es confiï completament en aquest dispositiu USB. En cas contrari, hauràs de desconnectar-lo i tornar-lo a connectar."</string>
-    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"Si fas clic a Permet, inicia la sessió en un termini de 60 segons perquè es confiï completament en aquests dispositius USB. En cas contrari, hauràs de desconnectar-los i tornar-los a connectar."</string>
+    <string name="usb_untrusted_info_single" msgid="252845414413170903">"Si fas clic a Permet, inicia la sessió abans de 60 segons per confiar plenament en aquest dispositiu USB. En cas contrari, hauràs de desconnectar-lo i tornar-lo a connectar."</string>
+    <string name="usb_untrusted_info_multi" msgid="1537014761386733972">"Si fas clic a Permet, inicia la sessió abans de 60 segons per confiar plenament en aquests dispositius USB. En cas contrari, hauràs de desconnectar-los i tornar-los a connectar."</string>
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Vols permetre que <xliff:g id="APP_NAME">%1$s</xliff:g> accedeixi a un dispositiu d\'interfície humana (HID)?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> necessita accés directe al HID següent. Assegura\'t que confies en aquesta aplicació. Tingues en compte que només una aplicació pot accedir al teu HID alhora."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Denega"</string>

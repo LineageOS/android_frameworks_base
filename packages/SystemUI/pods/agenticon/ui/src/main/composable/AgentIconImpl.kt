@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
@@ -133,9 +134,19 @@ private fun AgentUi(
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ) {
+    val density = LocalDensity.current
     val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val transitions = remember(isRtl) { agentIconTransitions(isRtl) }
+    val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
+    val effectiveIconStart = insetStart + iconStartPadding
+    val whisperStartPadding =
+        (effectiveIconStart - AgentIconDimensions.WhisperStartOffset).coerceAtLeast(16.dp)
+    val iconSizeDp = with(density) { AgentIconDimensions.IconSize.toDp() }
+    val iconCenterX = effectiveIconStart + (iconSizeDp / 2)
+    val transitions =
+        remember(isRtl, iconCenterX) {
+            agentIconTransitions(isRtl = isRtl, fallbackIconCenterX = iconCenterX)
+        }
 
     // TODO(b/514310130): Move this logic into interactor instead of using callback lambda
     val isIdleOnGone = viewModel.stlState.isIdle(AgentIconStl.Scenes.Gone)
@@ -220,10 +231,6 @@ private fun AgentUi(
                         ),
                 ),
         ) {
-            val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
-            val whisperStartPadding =
-                (insetStart + iconStartPadding - AgentIconDimensions.WhisperStartOffset)
-                    .coerceAtLeast(0.dp)
             ShortWhisperScene(
                 agentIconViewModel = viewModel,
                 modifier = Modifier.padding(start = whisperStartPadding),
@@ -237,6 +244,7 @@ object AgentIconDimensions {
     // to be readable for users that increase their font size (but not display size).
     val IconSize = 20.sp
     val WhisperHeight = StatusBarDimensions.ChipHeight
+    val WhisperInitialSize = 14.dp
     val IconInWhisperSize = 20.dp
 
     /** Offset of the Agent Icon from the Small Whisper inset. */

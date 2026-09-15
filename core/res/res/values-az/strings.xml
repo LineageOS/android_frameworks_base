@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Zamanı daxil etmək üçün mətnlə daxiletmə rejiminə keçin"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Zamanı daxil etmək üçün saat rejiminə keçin"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Avtodoldurma seçimləri"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Avtodoldurma təklifi"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Avtodoldurma üçün yadda saxlayın"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Kontentlər avtomatik olaraq doldurula bilməz"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Avtomatik doldurma təklifi yoxdur"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Anladım"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Təhlükəsizlik və məxfilik"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktiv yardım aktivdir"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Ekranda göstərilən kontent, bildirişlər və məkan əsasında fərdiləşdirilmiş təkliflər əldə edirsiniz"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Proaktiv yardımın istifadə edə biləcəyi məlumatlar (məsələn, ekranda göstərilən kontent, bildirişlər və məkan) əsasında fərdiləşdirilmiş təkliflər əldə edirsiniz"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Bir daha göstərilməsin"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cihazlararası inam"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cihazlararası inam agenti"</string>

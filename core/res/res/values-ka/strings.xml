@@ -2799,8 +2799,8 @@
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"სინქრონიზებულია თქვენი ახლომახლო მოწყობილობიდან"</string>
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-თან კავშირი გაწყდა. თქვენი დავალება კვლავ მიმდინარეობს."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"კოპირებულია თქვენს სინქრონიზებულ მოწყობილობებზე"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%1$s</xliff:g>-ზე"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ზე"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"ჩასმულია თქვენი <xliff:g id="DEVICE_NAME">%1$s</xliff:g>-ის გაცვლის ბუფერიდან"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g>-მა ჩასვა თქვენი <xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ის გაცვლის ბუფერიდან"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"მაღაზიის სტატუსი შეიცვალა"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ეს აპების მაღაზია აღარ არის რეგისტრირებული Android-ში. &lt;a href=%1$s&gt;შეიტყვეთ მეტი&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ეს აპების მაღაზია აღარ არის რეგისტრირებული Android-ში."</string>
@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"გასაგებია"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"უსაფრთხოება და კონფიდენციალურობა"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"პროაქტიური დახმარება ჩართულია"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"თქვენ იღებთ პერსონალიზებულ შემოთავაზებებს თქვენს ეკრანზე არსებული ინფორმაციის, შეტყობინებებისა და მდებარეობის მიხედვით"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"პერსონალიზებული შემოთავაზებები ეფუძნება პროაქტიური დახმარების მიერ გამოყენებულ ინფორმაციას: ეკრანზე არსებულ კონტენტს, შეტყობინებებსა და მდებარეობას."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"აღარ მაჩვენო"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"მოწყობილობათშორისი ნდობა"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"მოწყობილობათშორისი ნდობის აგენტი"</string>

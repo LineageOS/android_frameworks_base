@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Selge"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Turvalisus ja privaatsus"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Ennetav abi on sisse lülitatud"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Saate isikupärastatud soovitusi, mis põhinevad teie ekraanil kuvataval sisul, märguannetel ja asukohal."</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Saate isikupärastatud soovitusi, mis põhinevad teabel, mida ennetav abi saab kasutada, näiteks ekraanil kuvataval sisul, märguannetel ja asukohal."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ära enam näita"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Seadmeülene usaldus"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Seadmeülene usaldusväärne agent"</string>

@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Lai ievadītu laiku, ieslēdziet teksta ievades režīmu."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Lai ievadītu laiku, ieslēdziet pulksteņa režīmu."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Automātiskās aizpildes opcijas"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Automātiskās aizpildes ieteikums"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Saglabāt automātiskajai aizpildei"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Saturu nevar automātiski aizpildīt."</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nav automātiskās aizpildes ieteikumu"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Labi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Drošība un konfidencialitāte"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktīva palīdzība ir ieslēgta"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Jūs saņemat personalizētus ieteikumus, pamatojoties uz ekrānā redzamo saturu, paziņojumiem un atrašanās vietu"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Jūs saņemat personalizētus ieteikumus, pamatojoties uz informāciju, ko var izmantot funkcija “Proaktīva palīdzība”, piemēram, ekrānā redzamo saturu, paziņojumiem un atrašanās vietu"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Vairs nerādīt"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Vairāku ierīču uzticamība"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Vairāku ierīču uzticamības pārbaudes programma"</string>

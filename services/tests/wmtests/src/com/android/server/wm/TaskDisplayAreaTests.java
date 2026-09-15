@@ -350,6 +350,7 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
         final DisplayContent secondDisplay = createNewDisplay();
         spyOn(secondDisplay);
         doReturn(true).when(secondDisplay).isTrusted();
+        doReturn(true).when(secondDisplay).isEligibleForDesktopMode();
         secondDisplay.mDontMoveToTop = false;
 
         final Task homeRootTask = createTask(secondDisplay, WINDOWING_MODE_FULLSCREEN,
@@ -377,6 +378,7 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
         final DisplayContent secondDisplay = createNewDisplay();
         spyOn(secondDisplay);
         doReturn(true).when(secondDisplay).isTrusted();
+        doReturn(true).when(secondDisplay).isEligibleForDesktopMode();
         secondDisplay.mDontMoveToTop = false;
 
         final Task homeRootTask = createTask(secondDisplay, WINDOWING_MODE_FULLSCREEN,

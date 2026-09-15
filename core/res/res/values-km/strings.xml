@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"យល់ហើយ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"សន្តិសុខ និងឯកជនភាព"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ជំនួយរហ័សត្រូវបានបើក"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"អ្នកកំពុងទទួលបានការណែនាំដែលមានលក្ខណៈផ្ទាល់ខ្លួនដោយផ្អែកលើអ្វីដែលមាននៅលើអេក្រង់ ការជូនដំណឹង ទីតាំងរបស់អ្នក"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"អ្នកកំពុងទទួលបានការណែនាំដែលមានលក្ខណៈផ្ទាល់ខ្លួនដោយផ្អែកលើព័ត៌មានដែលជំនួយរហ័សអាចប្រើ ដូចជាអ្វីដែលមាននៅលើអេក្រង់ ការជូនដំណឹង និងទីតាំងរបស់អ្នក"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"កុំបង្ហាញទៀត"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ការជឿទុកចិត្តឆ្លងកាត់ឧបករណ៍"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ភ្នាក់ងារ​ទុកចិត្តឆ្លងកាត់ឧបករណ៍"</string>

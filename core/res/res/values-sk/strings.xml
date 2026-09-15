@@ -1597,7 +1597,7 @@
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Klepnutím vyberte jazyk a rozloženie"</string>
     <string name="fast_scroll_alphabet" msgid="8854435958703888376">" AÁÄBCČDĎDZDŽEÉFGHCHIÍJKLĽMNŇOÓÔPRŔSŠTŤUÚVWXYÝZŽ"</string>
     <string name="fast_scroll_numeric_alphabet" msgid="2529539945421557329">" 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"</string>
-    <string name="alert_windows_notification_channel_group_name" msgid="6063891141815714246">"Zobrazenie cez iné aplikácie"</string>
+    <string name="alert_windows_notification_channel_group_name" msgid="6063891141815714246">"Zobrazovanie cez iné aplikácie"</string>
     <string name="alert_windows_notification_channel_name" msgid="3437528564303192620">"<xliff:g id="NAME">%s</xliff:g> sa zobrazuje cez iné aplikácie"</string>
     <string name="alert_windows_notification_title" msgid="6331662751095228536">"Aplikácia <xliff:g id="NAME">%s</xliff:g> sa zobrazuje nad inými aplikáciami"</string>
     <string name="alert_windows_notification_message" msgid="6538171456970725333">"Ak nechcete, aby aplikácia <xliff:g id="NAME">%s</xliff:g> používala túto funkciu, klepnutím otvorte nastavenia a vypnite ju."</string>
@@ -2325,8 +2325,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Ak chcete zadať čas, prepnite na textový režim vstupu"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Ak chcete zadať čas, prepnite na režim hodín."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Možnosti automatického dopĺňania"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Návrh automatického dopĺňania"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Uložiť do Automatického dopĺňania"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Obsah nie je možné automaticky vyplniť"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Žiadne návrhy automatického dopĺňania"</string>
@@ -2819,7 +2818,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Dobre"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Zabezpečenie a ochrana súkromia"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktívna pomoc je zapnutá"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dostávate prispôsobené návrhy na základe obsahu obrazovky, upozornení a polohy"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Dostávate prispôsobené návrhy na základe informácií, ktoré môže proaktívna pomoc používať, napríklad obsahu obrazovky, upozornení a polohy"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Nabudúce nezobrazovať"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Dôvera pre viacero zariadení"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent dôvery pre viacero zariadení"</string>

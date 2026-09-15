@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Pređite u režim unosa teksta radi unosa vremena."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Pređite u režim sata radi unosa vremena."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opcije automatskog popunjavanja"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Predlog za automatsko popunjavanje"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Sačuvajte za automatsko popunjavanje"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Sadržaj ne može automatski da se popuni"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nema automatski popunjenih predloga"</string>
@@ -2802,7 +2801,7 @@
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Veza sa uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g> je prekinuta. Zadatak je još u toku."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano je na sinhronizovane uređaje"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Nalepljeno iz privremene memorije na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je nalepila podatke iz privremene memorije na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je nalepila podatke iz privremene memorije sa: <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status prodavnice je promenjen"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ova prodavnica aplikacija više nije registrovana na Android-u. &lt;a href=%1$s&gt;Saznajte više&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ova prodavnica aplikacija više nije registrovana na Android-u."</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Važi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Bezbednost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivna pomoć je uključena"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dobijate personalizovane predloge na osnovu sadržaja ekrana, obaveštenja i lokacije"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Dobijate personalizovane predloge na osnovu informacija koje proaktivna pomoć može da koristi, poput sadržaja ekrana, obaveštenja i lokacije"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovo"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Poverenje između uređaja"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Pouzdani agent na više uređaja"</string>

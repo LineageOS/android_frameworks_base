@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"ಸಮಯವನ್ನು ನಮೂದಿಸಲು ಪಠ್ಯದ ನಮೂನೆಗೆ ಬದಲಿಸಿ."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"ಸಮಯವನ್ನು ನಮೂದಿಸಲು ಗಡಿಯಾರದ ನಮೂನೆಗೆ ಬದಲಿಸಿ."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ಸ್ವಯಂತುಂಬುವಿಕೆ ಆಯ್ಕೆಗಳು"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ಆಟೋಫಿಲ್ ಸಲಹೆ"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ಸ್ವಯಂ ಭರ್ತಿಗಾಗಿ ಸೇವ್ ಮಾಡಿ"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"ವಿಷಯಗಳು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಭರ್ತಿಯಾಗಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ಸ್ವಯಂಭರ್ತಿ ಸಲಹೆಗಳಿಲ್ಲ"</string>
@@ -2801,7 +2800,7 @@
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ಗೆ ಕನೆಕ್ಷನ್ ಕಡಿತಗೊಂಡಿದೆ. ನಿಮ್ಮ ಕಾರ್ಯವು ಇನ್ನೂ ಪ್ರಗತಿಯಲ್ಲಿದೆ."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ನಿಮ್ಮ ಸಿಂಕ್ ಮಾಡಲಾದ ಸಾಧನಗಳಿಗೆ ಕಾಪಿ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಅನ್ನು <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಲಾಗಿದೆ"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ನಲ್ಲಿ ನಿಮ್ಮ ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ನಿಂದ ಪೇಸ್ಟ್ ಮಾಡಿದೆ"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ಸ್ಟೋರ್ ಸ್ಥಿತಿ ಬದಲಾಗಿದೆ"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್ನು ಮುಂದೆ Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗುವುದಿಲ್ಲ. &lt;a href=%1$s&gt;ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್ನು ಮುಂದೆ Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗುವುದಿಲ್ಲ."</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ಅರ್ಥವಾಯಿತು"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ಭದ್ರತೆ ಮತ್ತು ಗೌಪ್ಯತೆ"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಆನ್ ಆಗಿದೆ"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮೇಲಿರುವ ವಿಷಯ, ನೋಟಿಫಿಕೇಶನ್‌ಗಳು, ಸ್ಥಳದ ಆಧಾರದ ಮೇಲೆ ನೀವು ವೈಯಕ್ತೀಕರಿಸಿದ ಸಲಹೆಗಳನ್ನು ಪಡೆಯುತ್ತಿದ್ದೀರಿ"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮೇಲಿರುವ ವಿಷಯ, ನೋಟಿಫಿಕೇಶನ್‌ಗಳು, ಸ್ಥಳದಂತಹ ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಬಳಸಬಹುದಾದ ಮಾಹಿತಿಯ ಆಧಾರದ ಮೇಲೆ ನೀವು ವೈಯಕ್ತೀಕರಿಸಿದ ಸಲಹೆ ಪಡೆಯುತ್ತಿದ್ದೀರಿ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ಮತ್ತೊಮ್ಮೆ ತೋರಿಸಬೇಡಿ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹತೆ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹ ಏಜೆಂಟ್"</string>

@@ -2799,7 +2799,7 @@
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तुमच्या जवळपासच्या डिव्हाइसवरून सिंक केले आहे"</string>
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> शी कनेक्शन तुटले. तुमची टास्क अजून प्रगतीपथावर आहे."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"तुमच्या सिंक केलेल्या डिव्हाइसवर कॉपी केले आहे"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> रोजी तुमच्या क्लिपबोर्डवरून पेस्ट केले आहे"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> वर तुमच्या क्लिपबोर्डवरून पेस्ट केले आहे"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> वर तुमच्या क्लिपबोर्डवरून <xliff:g id="APP_NAME">%1$s</xliff:g> पेस्ट केले आहे"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"स्टोअरचे स्टेटस बदलले आहे"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"हे ॲप स्टोअर यापुढे Android वर नोंदणीकृत असणार नाही. &lt;a href=%1$s&gt;अधिक जाणून घ्या&lt;/a&gt;"</string>
@@ -2809,14 +2809,14 @@
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"बंद करा"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"हे ॲप स्टोअर आता नोंदणीकृत ॲप स्टोअर आहे"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"हे ॲप स्टोअर Android वर नोंदणीकृत असून तुमच्या डिव्हाइसवर ॲप्स इंस्टॉल व व्यवस्थापित करू शकते"</string>
-    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"कोणतीही ॲप परीक्षणे, डाउनलोड आणि अपडेट डेव्हलपरद्वारे व्यवस्थापित केली जातात, %1$s."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"कोणतीही ॲप परीक्षणे, डाउनलोड आणि अपडेट %1$s डेव्हलपरद्वारे व्यवस्थापित केली जातात."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ॲपची कोणतीही परीक्षणे, डाउनलोड आणि अपडेट डेव्हलपरद्वारे व्यवस्थापित केली जातात."</string>
     <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"नोंदणी केलेल्या ॲप स्टोअरविषयी &lt;a href=%1$s&gt;अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <string name="ras_gained_detail_terms" msgid="295051606305630418">"स्टोअरच्या अटी, धोरणे आणि सपोर्ट"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"स्टोअरच्या अटी, धोरणे आणि सपोर्ट पहा"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"समजले"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"सुरक्षा आणि गोपनीयता"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"प्रोअ‍ॅक्टिव्ह साहाय्य सुरू आहे"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"तुम्हाला तुमच्या स्क्रीनवरील गोष्टी, नोटिफिकेशन, स्थान यांच्या आधारावर पर्सनलाइझ केलेल्या सूचना मिळत आहेत"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"प्रोॲक्टिव्ह साहाय्य वापरू शकते अशा माहितीच्या आधारे तुम्हाला पर्सनलाइझ केलेल्या सूचना मिळत आहेत, जसे की तुमच्या स्क्रीनवर काय आहे, नोटिफिकेशन आणि स्थान"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"पुन्हा दाखवू नका"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"क्रॉस-डिव्हाइस विश्वास"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"क्रॉस-डिव्हाइस विश्वसनीय एजंट"</string>

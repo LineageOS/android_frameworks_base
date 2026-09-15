@@ -179,7 +179,7 @@
     <string name="wifi_calling_off_summary" msgid="5626710010766902560">"Desaktibatuta"</string>
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"Deitu wifi bidez"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"Deitu sare mugikorraren bidez"</string>
-    <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Wifi-sarea soilik"</string>
+    <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Wifi bidez soilik"</string>
     <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
     <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ −%s"</string>
     <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Ordua idazteko, aldatu testua idazteko modura."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Aldatu erloju modura ordua zehazteko."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Betetze automatikoaren aukerak"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Automatikoki betetzeko iradokizuna"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Gorde betetze automatikoarekin erabiltzeko"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Ezin dira bete automatikoki eremuak"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ez dago automatikoki betetzeko iradokizunik"</string>
@@ -2798,7 +2797,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Ez molestatzeko moduaren sinkronizazioa"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ez molestatzeko modua"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Inguruko gailu batetik sinkronizatuta"</string>
-    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Galdu egin da <xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailuarekiko konexioa. Zeregina abian da oraindik."</string>
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailuarekiko konexioa galdu da. Zeregina abian da oraindik."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopiatu da gailu sinkronizatuetan"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Arbeleko edukia <xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailuan itsatsi da"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioak arbeleko edukia <xliff:g id="DEVICE_NAME">%2$s</xliff:g> gailuan itsatsi du"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ados"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurtasuna eta pribatutasuna"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Laguntza proaktiboa aktibatuta dago"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Pantailako edukiaren, jakinarazpenen eta kokapenaren arabera pertsonalizatutako iruzkinak jasotzen dituzu"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Laguntza proaktiboak erabil dezakeen informazioarekin (pantailan dagoena, jakinarazpenak kokapena…) pertsonalizatutako iradokizunak jasotzen dituzu"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ez erakutsi berriro"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Gailuarteko fidagarritasuna"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Gailuarteko fidagarritasun-agentea"</string>

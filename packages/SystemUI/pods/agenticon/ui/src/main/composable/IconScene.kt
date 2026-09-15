@@ -74,6 +74,7 @@ import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -109,7 +110,7 @@ fun ContentScope.IconScene(
         insetStart = insetStart,
         onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
-        modifier = modifier.element(AgentIconStl.Elements.Icon),
+        modifier = modifier.element(AgentIconStl.Elements.Icon).fillMaxHeight(),
         imageLoader = imageLoader,
         imageLoaderCoroutineContext = imageLoaderCoroutineContext,
     )
@@ -256,9 +257,19 @@ private fun rememberIconDrawablePainter(
         DisposableEffect(drawable, painter, shouldLoopAnimation) {
             val loadedDrawable = drawable
             var animatedIconJob: Job? = null
+            val targetIcon = viewModel.icon
+            val totalDuration =
+                if (shouldLoopAnimation) {
+                    AgentIconConfig.Icon.maxLoopingAnimationDuration
+                } else {
+                    AgentIconConfig.Icon.maxSingleLoopAnimationDuration
+                }
+            val startTime = viewModel.getOrSetAnimationStartTime()
+            val remainingDuration = totalDuration - startTime.elapsedNow()
             val animate =
-                (shouldLoopAnimation || !viewModel.iconAnimatedAtLeastOnce) &&
-                    UntrustedIconModel.canAnimate
+                UntrustedIconModel.canAnimate &&
+                    !viewModel.iconAnimatedAtLeastOnce &&
+                    remainingDuration > Duration.ZERO
             if (loadedDrawable is Animatable && animate) {
                 val animatable = loadedDrawable.toAgentIconAnimatable()
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
@@ -268,6 +279,7 @@ private fun rememberIconDrawablePainter(
                         scope = scope,
                         animatable = animatable,
                         shouldLoopAnimation = shouldLoopAnimation,
+                        animationDuration = remainingDuration,
                         tag = tag,
                         view = view,
                         viewModel = viewModel,
@@ -275,6 +287,12 @@ private fun rememberIconDrawablePainter(
                     )
             } else if (loadedDrawable is Animatable && !animate) {
                 loadedDrawable.toAgentIconAnimatable().jumpToLastFrame()
+                if (!viewModel.iconAnimatedAtLeastOnce) {
+                    // If the icon is mounted late after its timeout window has already elapsed or
+                    // if UntrustedIconModel.canAnimate is false, mark onIconAnimated to ensure
+                    // the interactor (and repository) know the icon has finished animating.
+                    viewModel.onIconAnimated(targetIcon, location)
+                }
             }
             onDispose { animatedIconJob?.cancel() }
         }
@@ -293,15 +311,13 @@ private fun startAnimatedIconJob(
     scope: CoroutineScope,
     animatable: AgentIconAnimatable,
     shouldLoopAnimation: Boolean,
+    animationDuration: Duration,
     tag: String,
     view: View,
     viewModel: IconSceneViewModel,
     location: AgentIconLocation,
 ): Job {
     val targetIcon = viewModel.icon
-    val animationDuration =
-        if (shouldLoopAnimation) AgentIconConfig.Icon.maxLoopingAnimationDuration
-        else AgentIconConfig.Icon.maxSingleLoopAnimationDuration
     return scope.launch {
         try {
             withTimeoutOrNull(animationDuration) {
@@ -324,8 +340,9 @@ private fun startAnimatedIconJob(
                     }
                 }
             }
-        } finally {
+            animatable.jumpToLastFrame()
             viewModel.onIconAnimated(targetIcon, location)
+        } finally {
             animatable.stop()
         }
     }

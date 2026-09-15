@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"«دستیاری پیش‌کنشی» روشن است"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"پیشنهادهای شخصی‌سازی‌شده‌ای را براساس محتوای صفحه‌نمایش، اعلان‌ها، و مکانتان دریافت می‌کنید"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"پیشنهادهای شخصی‌سازی‌شده‌ای براساس اطلاعاتی که «دستیاری پیش‌کنشی» می‌تواند استفاده کند (مانند محتوای روی صفحه‌نمایش، اعلان‌ها، و مکان) دریافت می‌کنید"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"معتبر بین‌دستگاهی"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"عامل معتبر بین‌دستگاهی"</string>

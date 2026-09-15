@@ -689,7 +689,7 @@
     <string name="permlab_nfcPaymentAidCE" msgid="5958691119762675031">"ການຈຳລອງບັດຈ່າຍເງິນ NFC"</string>
     <string name="permdesc_nfcPaymentAidCE" msgid="2795659963268074056">"ອະນຸຍາດໃຫ້ແອັບພລິເຄຊັນລົງທະບຽນບໍລິການການຈຳລອງບັດ. ຫາກ AID ໃດກໍຕາມທີ່ລົງທະບຽນໄວ້ເປັນ AID ການຈ່າຍເງິນທີ່ໄດ້ຮັບການປົກປ້ອງ, ລະບົບຈະປະຕິເສດການລົງທະບຽນທັງໝົດ ເວັ້ນແຕ່ວ່າແອັບພລິເຄຊັນຈະມີການອະນຸຍາດນີ້."</string>
     <string name="permlab_nfcPaymentAidReader" msgid="7198223649424474259">"ການອ່ານບັດຈ່າຍເງິນ NFC"</string>
-    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"ອະນຸຍາດໃຫ້ແອັບພລິເຄຊັນອ່ານບັດ NFC ພາຍນອກ. ລະບົບຈະບລັອກຄຳສັ່ງ SELECT ທີ່ກົງກັບ AID ການຈ່າຍເງິນທີ່ໄດ້ຮັບການປົກປ້ອງ ແລະ ຈະສະແດງ SecurityException."</string>
+    <string name="permdesc_nfcPaymentAidReader" msgid="8755321263842707354">"ອະນຸຍາດໃຫ້ແອັບພລິເຄຊັນອ່ານບັດ NFC ພາຍນອກ. ລະບົບຈະບລັອກຄຳສັ່ງ SELECT ທີ່ກົງກັບ AID ການຈ່າຍເງິນທີ່ໄດ້ຮັບການປົກປ້ອງ ແລະ ຈະສົ່ງຂໍ້ຍົກເວັ້ນ SecurityException."</string>
     <string name="permlab_nfc" msgid="1904455246837674977">"ຄວບຄຸມ Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ອະນຸຍາດໃຫ້ແອັບຯຕິດຕໍ່ສື່ສານກັບປ້າຍກຳກັບ, ບັດ ແລະໂຕອ່ານຂອງການສື່ສານໄລຍະສັ້ນ (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"ເຫດການທຸລະກໍາອົງປະກອບຄວາມປອດໄພ"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"ສະຫຼັບໄປໃຊ້ໂໝດປ້ອນຂໍ້ຄວາມສຳລັບການປ້ອນເວລາ."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"ສະຫຼັບໄປໃຊ້ໂໝດໂມງສຳລັບການປ້ອນເວລາ."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"ຕົວເລືອກການຕື່ມຂໍ້ມູນອັດຕະໂນມັດ"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ການແນະນຳການຕື່ມຂໍ້ມູນອັດຕະໂນມັດ"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"ບັນທຶກໄວ້ຕື່ມຂໍ້ມູນອັດຕະໂນມັດ"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"ບໍ່ສາມາດຕື່ມຂໍ້ມູນເນື້ອຫາອັດຕະໂນມັດໄດ້"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ບໍ່ມີການຕື່ມຂໍ້ມູນອັດຕະໂນມັດ"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ເຂົ້າໃຈແລ້ວ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ຄວາມປອດໄພ ແລະ ຄວາມເປັນສ່ວນຕົວ"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດເປີດຢູ່"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ທ່ານຈະໄດ້ຮັບຄຳແນະນຳທີ່ປັບແຕ່ງສ່ວນຕົວໂດຍອີງຕາມຂໍ້ມູນຢູ່ໜ້າຈໍຂອງທ່ານ, ການແຈ້ງເຕືອນ, ສະຖານທີ່"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ທ່ານຈະໄດ້ຮັບຄຳແນະນຳທີ່ປັບແຕ່ງສ່ວນຕົວໂດຍອີງຕາມຂໍ້ມູນທີ່ການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດສາມາດໃຊ້ໄດ້ ເຊັ່ນ: ຂໍ້ມູນຢູ່ໜ້າຈໍຂອງທ່ານ, ການແຈ້ງເຕືອນ ແລະ ສະຖານທີ່"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ບໍ່ຕ້ອງສະແດງອີກ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ຄວາມໜ້າເຊື່ອຖືຂ້າມອຸປະກອນ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ຕົວແທນທີ່ເຊື່ອຖືໄດ້ແບບຂ້າມອຸປະກອນ"</string>

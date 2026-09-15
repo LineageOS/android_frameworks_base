@@ -87,8 +87,8 @@
     <string name="usb_known_interface_webcam" msgid="4930845898428577277">"Žiniatinklio kamera"</string>
     <string name="usb_known_interface_personal_healthcare" msgid="213370761006758629">"Asmeninės sveikatos priežiūros klasės įrenginys"</string>
     <string name="usb_known_interface_audio_video" msgid="6854923290961152660">"Garso / vaizdo klasės įrenginys"</string>
-    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"Billboard klasės įrenginys"</string>
-    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"„Type-C\" USB Bridge klasės įrenginys"</string>
+    <string name="usb_known_interface_billboard" msgid="4534985275144384707">"„Billboard“ klasės įrenginys"</string>
+    <string name="usb_known_interface_type_c_bridge" msgid="5390386202297080931">"„Type-C\" USB „Bridge“ klasės įrenginys"</string>
     <string name="usb_known_interface_i3c" msgid="6988226247116701003">"I3C įrenginio klasės įrenginys"</string>
     <string name="usb_known_interface_diagnostic" msgid="4626208918783965837">"Diagnostikos įrenginio klasės įrenginys"</string>
     <string name="usb_known_interface_wireless_controller" msgid="7403868014520758210">"Belaidžio valdiklio klasės įrenginys"</string>

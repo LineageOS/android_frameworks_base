@@ -16,6 +16,8 @@
 
 package com.android.compose.animation.scene
 
+import androidx.compose.animation.core.AnimationVector4D
+import androidx.compose.animation.core.TwoWayConverter
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -221,6 +223,22 @@ data class Scale(val scaleX: Float, val scaleY: Float, val pivot: Offset = Offse
         val Default = Scale(1f, 1f, Offset.Unspecified)
         val Zero = Scale(0f, 0f, Offset.Zero)
         val Unspecified = Scale(Float.MAX_VALUE, Float.MAX_VALUE, Offset.Unspecified)
+
+        val VectorConverter: TwoWayConverter<Scale, AnimationVector4D> =
+            TwoWayConverter(
+                convertToVector = { scale ->
+                    val pivot =
+                        if (scale.pivot == Offset.Unspecified) Offset(0.5f, 0.5f) else scale.pivot
+                    AnimationVector4D(scale.scaleX, scale.scaleY, pivot.x, pivot.y)
+                },
+                convertFromVector = { vector ->
+                    Scale(
+                        scaleX = vector.v1,
+                        scaleY = vector.v2,
+                        pivot = Offset(vector.v3, vector.v4),
+                    )
+                },
+            )
     }
 }
 

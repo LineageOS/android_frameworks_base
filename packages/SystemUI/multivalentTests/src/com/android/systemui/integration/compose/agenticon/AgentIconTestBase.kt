@@ -17,6 +17,7 @@
 package com.android.systemui.integration.compose.agenticon
 
 import android.graphics.drawable.Icon
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
@@ -78,6 +80,13 @@ open class AgentIconTestBase : IntegrationTestBase() {
             userId = 0, // Use 0 as these tests will always run in user 0.
         )
 
+    protected open val newTaskEvent =
+        AgentTaskEventModel(
+            mainContent =
+                EventMainContentModel(text = WHISPER_TEXT, leadingIcons = listOf(customStateIcon)),
+            contentDescription = WHISPER_DESCRIPTION,
+        )
+
     @Before
     open fun setup() {
         // Set device to LOCKED to prevent automatic transition to Gone scene.
@@ -99,6 +108,20 @@ open class AgentIconTestBase : IntegrationTestBase() {
     private fun Kosmos.initAgentIconTest(initialScene: SceneKey) {
         agentIconUiDispatcher = Dispatchers.Main
         initialSceneKey = initialScene
+
+        if (initialScene == Scenes.Lockscreen) {
+            fakeKeyguardRepository.setKeyguardShowing(true)
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+        } else {
+            // Set Lockscreen unlocked.
+            fakeKeyguardRepository.setKeyguardShowing(false)
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(
+                    isUnlocked = true,
+                    deviceUnlockSource = DeviceUnlockSource.BouncerInput,
+                )
+        }
 
         composeTestRule.runOnUiThread {
             setAgentIconSupported(true)
@@ -149,8 +172,8 @@ open class AgentIconTestBase : IntegrationTestBase() {
             val context = LocalContext.current
             val statusBarHeight =
                 with(LocalDensity.current) { SystemBarUtils.getStatusBarHeight(context).toDp() }
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().height(statusBarHeight)) {
+            Column(Modifier.fillMaxSize().background(Color.Black)) {
+                Box(Modifier.fillMaxWidth().height(statusBarHeight).background(Color.Black)) {
                     StatusBarRoot(agentIconComposer = agentIconComposer)
                 }
                 sceneContainerSetup.Content(Modifier.weight(1f))

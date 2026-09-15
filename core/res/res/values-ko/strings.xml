@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"시간 입력을 위해 텍스트 입력 모드로 전환합니다."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"시간 입력을 위해 시계 모드로 전환합니다."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"자동완성 옵션"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"자동 완성 추천"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"자동완성에 저장"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"콘텐츠를 자동완성할 수 없습니다."</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"자동완성 추천 없음"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"확인"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"보안 및 개인 정보 보호"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"능동적 지원 사용 중"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"화면에 표시된 내용, 알림, 위치를 기반으로 맞춤 추천을 받고 있습니다."</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"화면에 표시된 내용, 알림, 위치 등 능동적 지원에서 사용할 수 있는 정보를 기반으로 맞춤 추천을 받고 있습니다."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"다시 표시하지 않음"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"교차 기기 Trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"교차 기기 Trust Agent"</string>

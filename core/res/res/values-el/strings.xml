@@ -1511,7 +1511,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"Το δίκτυο κινητής τηλεφωνίας δεν θα είναι διαθέσιμο μέχρι να κάνετε επανεκκίνηση με μια έγκυρη SIM."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"Η κάρτα SIM <xliff:g id="CARRIER">%1$s</xliff:g> είναι κλειδωμένη"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"Η κάρτα SIM είναι κλειδωμένη"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Η SIM είναι κλειδωμένη. Θα χρειαστείτε το PIN της SIM για να τη χρησιμοποιήσετε σε άλλη συσκευή."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Η SIM είναι κλειδωμένη. Θα χρειαστείτε το PIN για χρήση σε άλλη συσκευή."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"Προβολή PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Τέλος"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Η SIM προστέθηκε"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Κάντε εναλλαγή στη λειτουργία εισαγωγής κειμένου, για την εισαγωγή της ώρας."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Κάντε εναλλαγή στη λειτουργία ρολογιού, για την εισαγωγή της ώρας."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Επιλογές αυτόματης συμπλήρωσης"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Πρόταση αυτόματης συμπλήρωσης"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Αποθήκευση για Αυτόματη Συμπλήρωση"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Δεν είναι δυνατή η αυτόματη συμπλήρωση των περιεχομένων"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Δεν υπάρχουν προτάσεις αυτόματης συμπλήρωσης"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Το κατάλαβα"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Ασφάλεια και απόρρητο"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Η Προνοητική Υποστήριξη είναι ενεργή"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Λαμβάνετε εξατομικευμένες προτάσεις με βάση το περιεχόμενο της οθόνης, τις ειδοποιήσεις και την τοποθεσία σας"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Εξατομικευμένες προτάσεις βάσει πληροφοριών που μπορεί να χρησιμοποιήσει η Προνοητική Υποστήριξη, όπως περιεχόμενο οθόνης, ειδοποιήσεις και τοποθεσία"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Να μην εμφανιστεί ξανά"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Εμπιστοσύνη πολλών συσκευών"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Παράγοντας εμπιστοσύνης πολλών συσκευών"</string>

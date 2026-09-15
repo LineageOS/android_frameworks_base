@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Időbevitelhez váltson szövegbeviteli módba."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Időbevitelhez váltson óramódba."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Az automatikus kitöltés beállítási lehetőségei"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Automatikus kitöltési javaslat"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Mentés az Automatikus kitöltéshez"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"A tartalmakat nem lehet automatikusan kitölteni"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Nincsenek automatikus kitöltési javaslatok"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Értem"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Biztonság és adatvédelem"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"A proaktív segítség be van kapcsolva"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Személyre szabott javaslatokat kap a képernyőn megjelenő tartalmak, az értesítések és a hely alapján."</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Személyre szabott javaslatokat kap a proaktív segítség által használható információk, így a képernyőn megjelenő tartalmak, az értesítések és a hely alapján."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne jelenjen meg újra"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Többeszközös trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Többeszközös trust agent komponens"</string>

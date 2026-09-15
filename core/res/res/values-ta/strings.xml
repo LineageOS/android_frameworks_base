@@ -1511,7 +1511,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"நீங்கள் சரியான சிம்முடன் மீண்டும் தொடங்கும் வரை மொபைல் நெட்வொர்க் கிடைக்காது."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> சிம் கார்டு பூட்டப்பட்டுள்ளது"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"சிம் கார்டு பூட்டப்பட்டுள்ளது"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"உங்கள் சிம் பூட்டப்பட்டுள்ளது. வேறு சாதனத்தில் அதைப் பயன்படுத்த சிம் பின் தேவை."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"சிம் பூட்டப்பட்டுள்ளது. வேறு சாதனத்தில் பயன்படுத்த சிம் பின் தேவை."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"பின்னைக் காட்டு"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"முடிந்தது"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"சிம் சேர்க்கப்பட்டது"</string>
@@ -2220,7 +2220,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g>, <xliff:g id="APP3">%3$s</xliff:g> ஆகியவை ஆப்ஸ் பூட்டு மூலம் பாதுகாக்கப்படுகின்றன"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{ஆப்ஸ் பூட்டு மூலம் {app1}, {app2}, {app3} மற்றும் # பிற ஆப்ஸ் பாதுகாக்கப்படுகின்றன}other{ஆப்ஸ் பூட்டு மூலம் {app1}, {app2}, {app3} மற்றும் # பிற ஆப்ஸ் பாதுகாக்கப்படுகின்றன}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"இந்த டிஸ்பிளேயில் ஆப்ஸை அணுக, முதலில் உங்கள் மற்றொரு சாதனத்தில் இது நீங்கள்தான் என்பதை உறுதிப்படுத்தவும்"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு ஆப்ஸ் பூட்டைச் சேர்க்கவா?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு பூட்டைச் சேர்க்கவா?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"உங்கள் பாதுகாப்பிற்காக, பின் மூலம் நீங்கள் மட்டுமே இந்த ஆப்ஸை அணுக முடியும்"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"உங்கள் பாதுகாப்பிற்காக, பேட்டர்ன் மூலம் நீங்கள் மட்டுமே இந்த ஆப்ஸை அணுக முடியும்"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"உங்கள் பாதுகாப்பிற்காக, கடவுச்சொல் மூலம் நீங்கள் மட்டுமே இந்த ஆப்ஸை அணுக முடியும்"</string>
@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"உரை உள்ளீட்டிற்காக, கடிகாரப் பயன்முறைக்கு மாற்றும்."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"நேர உள்ளீட்டிற்காக, கடிகாரப் பயன்முறைக்கு மாற்றும்."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"தன்னிரப்பி விருப்பங்கள்"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"தானியங்கு நிரப்பல் பரிந்துரை"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"தன்னிரப்பியில் சேமி"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"உள்ளடக்கத்தைத் தானாக நிரப்ப முடியவில்லை"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"தன்னிரப்பிப் பரிந்துரைகள் இல்லை"</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"சரி"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"பாதுகாப்பும் தனியுரிமையும்"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"முன்கூட்டிய உதவி ஆன் செய்யப்பட்டுள்ளது"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"உங்கள் திரையில் உள்ளவை, அறிவிப்புகள், இருப்பிடம் ஆகியவற்றின் அடிப்படையில் பிரத்தியேகப் பரிந்துரைகளைப் பெறுகிறீர்கள்"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"திரையில் உள்ளவை, அறிவிப்புகள், இருப்பிடம் போன்ற முன்கூட்டிய உதவி பயன்படுத்தக்கூடிய தகவல்களின் அடிப்படையில் பிரத்தியேகமான பரிந்துரைகளைப் பெறுகிறீர்கள்"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"மீண்டும் காட்டாதே"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"பன்முகச் சாதனத்திற்கான நம்பிக்கை"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"பன்முகச் சாதனத்திற்கான நம்பகமான ஏஜெண்ட்"</string>

@@ -2221,7 +2221,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> e <xliff:g id="APP3">%3$s</xliff:g> estão protegidos com o recurso de bloqueio de app"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} e mais # app estão protegidos com o recurso de bloqueio de app}one{{app1}, {app2}, {app3} e mais # app estão protegidos com o recurso de bloqueio de app}many{{app1}, {app2}, {app3} e mais # de apps estão protegidos com o recurso de bloqueio de app}other{{app1}, {app2}, {app3} e mais # apps estão protegidos com o recurso de bloqueio de app}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Para acessar o app nesta tela, confirme sua identidade no outro dispositivo"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Ativar bloqueio de app para o <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Ativar o bloqueio de app para o <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Para sua segurança, só você pode acessar este app usando o seu PIN"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Para sua segurança, só você pode acessar este app usando o seu padrão"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Para sua segurança, só você pode acessar este app usando sua senha"</string>
@@ -2231,13 +2231,13 @@
     <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"Para sua segurança, só você pode acessar este app usando o desbloqueio facial ou o seu PIN"</string>
     <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"Para sua segurança, só você pode acessar este app usando o desbloqueio facial ou o seu padrão"</string>
     <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"Para sua segurança, só você pode acessar este app usando o desbloqueio facial ou sua senha"</string>
-    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Para sua segurança, só você pode acessar este app usando o desbloqueio por impressão digital, o desbloqueio facial ou o seu PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Para sua segurança, só você pode acessar este app usando o desbloqueio facial, por impressão digital ou com seu PIN"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Para sua segurança, só você pode acessar este app usando o desbloqueio por impressão digital, o desbloqueio facial ou o seu padrão"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Para sua segurança, só você pode acessar este app usando o desbloqueio por impressão digital, o desbloqueio facial ou sua senha"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Com bloqueio de app"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Com o bloqueio de app"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"O conteúdo das notificações ficará oculto"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgets e atalhos serão removidos"</string>
-    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Os serviços e agentes de IA que você permitiu acessar o app %1$s ainda poderão acessar os dados dele"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Os serviços e agentes de IA que você permitiu acessar o app %1$s ainda poderão consultar os dados dele"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Bloquear app"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Suas fotos ainda podem aparecer em outros apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps com acesso às suas fotos"</string>
@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Alterne para o modo de entrada de texto para informar o horário."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Alterne para o modo de relógio para informar o horário."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Opções de preenchimento automático"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"Sugestão de preenchimento automático"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"Salvar no Preenchimento automático"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"Não é possível preencher os conteúdos automaticamente"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Sem sugestões de preenchimento automático"</string>
@@ -2799,10 +2798,10 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronização do modo Não Perturbe"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Não perturbe"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sincronizado com seu dispositivo por perto"</string>
-    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"A conexão com o <xliff:g id="DEVICE_NAME">%1$s</xliff:g> foi perdida. Sua tarefa ainda está em andamento."</string>
+    <string name="computer_control_text_disconnected" msgid="1387340843566753727">"A conexão com o dispositivo (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>) foi perdida. Sua tarefa ainda está em andamento."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado para os dispositivos sincronizados"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Colado da área de transferência em <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"O app <xliff:g id="APP_NAME">%1$s</xliff:g> colou conteúdo da sua área de transferência em <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"O app <xliff:g id="APP_NAME">%1$s</xliff:g> colou conteúdo da área de transferência em <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"O status da app store mudou"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta app store não está mais registrada no Android. &lt;a href=%1$s&gt;Saiba mais&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Esta app store não está mais registrada no Android."</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurança e privacidade"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"A Assistência Proativa está ativada"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Você recebe sugestões personalizadas com base no que é exibido na sua tela, nas notificações e na localização"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Você está recebendo sugestões personalizadas com base em informações que a Assistência Proativa pode usar, como o que é exibido na sua tela, notificações e localização"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Não mostrar de novo"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança entre dispositivos"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confiança entre dispositivos"</string>

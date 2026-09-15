@@ -26,18 +26,29 @@ import android.graphics.drawable.Drawable
  * A test [Drawable] implementing [Animatable] that records whether [start] and [stop] were called.
  */
 class TestAnimatableDrawable : Drawable(), Animatable {
-    var startCalled = false
+    var startCount = 0
         private set
 
-    var stopCalled = false
+    var stopCount = 0
         private set
+
+    val startCalled: Boolean
+        get() = startCount > 0
+
+    val stopCalled: Boolean
+        get() = stopCount > 0
+
+    fun reset() {
+        startCount = 0
+        stopCount = 0
+    }
 
     override fun start() {
-        startCalled = true
+        startCount++
     }
 
     override fun stop() {
-        stopCalled = true
+        stopCount++
     }
 
     override fun isRunning(): Boolean = false

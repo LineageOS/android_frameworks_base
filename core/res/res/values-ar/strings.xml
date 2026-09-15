@@ -2327,8 +2327,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"يُرجى التبديل إلى وضع إدخال النص لإدخال الوقت."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"يُرجى التبديل إلى وضع الساعة لإدخال الوقت."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"خيارات الملء التلقائي"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"اقتراح الملء التلقائي"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"حفظ المعلومات للملء التلقائي لاحقًا"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"يتعذر إجراء ملء تلقائي للمحتويات"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"لا توجد اقتراحات للملء التلقائي"</string>
@@ -2780,7 +2779,7 @@
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"يمكنك النقر لمراجعة النصائح من أجل تحسين تجربة فتح القفل"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"عدم تشغيل الوميض"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"يُرجى الضغط مع الاستمرار على زر التشغيل لإطفاء التلفزيون"</string>
-    <string name="supervision_policy_update_title" msgid="2830968628290430982">"تحديث من أحد الوالدين"</string>
+    <string name="supervision_policy_update_title" msgid="2830968628290430982">"تعديل من أحد الوالدين"</string>
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"تمت إزالة \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" الآن"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"أصبح \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" متاحًا الآن"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"التطبيق متوقف مؤقتًا"</string>
@@ -2821,7 +2820,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"حسنًا"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"الأمان والخصوصية"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"الإعداد \"المساعدة الاستباقية\" مفعَّل"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"ستظهر لك اقتراحات مخصّصة استنادًا إلى المحتوى المعروض على شاشتك والإشعارات وموقعك الجغرافي"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ستظهر لك اقتراحات مخصّصة استنادًا إلى المعلومات التي يمكن أن تستخدمها ميزة \"المساعدة الاستباقية\"، مثل المحتوى المعروض على شاشتك والإشعارات وموقعك الجغرافي"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"عدم الإظهار مرة أخرى"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"خدمة معتمَدة تعمل على أجهزة متعددة"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"وكيل معتمَد يعمل على أجهزة متعددة"</string>

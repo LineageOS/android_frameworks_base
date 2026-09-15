@@ -73,7 +73,9 @@ var Kosmos.iconSceneInteractor: IconSceneInteractor by Kosmos.Fixture {
     IconSceneInteractorImpl(repository = iconSceneRepository)
 }
 
-val Kosmos.fakeIconSceneInteractor by Kosmos.Fixture { FakeIconSceneInteractor() }
+val Kosmos.fakeIconSceneInteractor by Kosmos.Fixture {
+    FakeIconSceneInteractor(timeSource = timeSource)
+}
 
 val Kosmos.realShortWhisperSceneInteractor by Kosmos.Fixture {
     ShortWhisperSceneInteractorImpl(

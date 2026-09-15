@@ -44,6 +44,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.composable.AgentIcon
@@ -85,7 +86,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class StatusBarRootTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     @get:Rule val composeTestRule = createComposeRule()
 

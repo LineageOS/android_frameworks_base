@@ -1512,7 +1512,7 @@
     <string name="sim_removed_message" msgid="8469588437451533845">"‏הרשת הסלולרית לא תהיה זמינה עד שתבוצע הפעלה מחדש עם כרטיס SIM חוקי."</string>
     <string name="sim_protection_title" msgid="1157118234001018076">"‏כרטיס ה-SIM של <xliff:g id="CARRIER">%1$s</xliff:g> נעול"</string>
     <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"‏כרטיס ה-SIM נעול"</string>
-    <string name="sim_protection_notification_text" msgid="2869735217400160800">"‏כרטיס ה-SIM שלך נעול. כדי להשתמש בו במכשיר אחר, צריך למלא את הקוד הסודי של הכרטיס."</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"‏כדי להשתמש בכרטיס ה-SIM במכשיר אחר, צריך להזין את הקוד הסודי שלו."</string>
     <string name="sim_protection_view_pin" msgid="7225702397892970166">"מה הקוד הסודי?"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"סיום"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"‏נוסף כרטיס SIM"</string>
@@ -2324,8 +2324,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"מעבר לשיטת קלט טקסט כדי להזין את השעה"</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"מעבר למצב שעון לצורך הזנת השעה"</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"אפשרויות מילוי אוטומטי"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"הצעה למילוי אוטומטי"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"שמירה לצורך מילוי אוטומטי"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"לא ניתן למלא את התוכן באופן אוטומטי"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"אין הצעות של מילוי אוטומטי"</string>
@@ -2818,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"הבנתי"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"אבטחה ופרטיות"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"התכונה \"הצעות שימושיות\" מופעלת"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"מוצגות לך הצעות בהתאמה אישית על סמך התוכן במסך, ההתראות והמיקום שלך"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"מוצגות לך הצעות בהתאמה אישית על סמך מידע שהתכונה \"הצעות שימושיות\" יכולה להשתמש בו, כמו התוכן במסך, ההתראות והמיקום שלך"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"לא להציג את זה שוב"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"מהימנות בין מכשירים"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"סביבה אמינה בין מכשירים"</string>

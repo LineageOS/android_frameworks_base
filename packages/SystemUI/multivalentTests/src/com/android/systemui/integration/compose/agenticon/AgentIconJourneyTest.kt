@@ -121,6 +121,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
         // Prepare task update with event (whisper) and new state icon.
         val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
+        // TODO(b/556596262): Improve the test readability in setting up Agent Icon Event.
         val customTaskEvent =
             AgentTaskEventModel(
                 mainContent = EventMainContentModel(text = WHISPER_TEXT),

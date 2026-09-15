@@ -2323,8 +2323,7 @@
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"સમય દાખલ કરવા માટે ટેક્સ્ટ ઇનપુટ મોડમાં સ્વિચ કરો."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"સમય દાખલ કરવા માટે ઘડિયાળ મોડમાં સ્વિચ કરો."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"સ્વતઃભરણના વિકલ્પો"</string>
-    <!-- no translation found for autofill_inline_suggestion_accessibility_title (3171291379447577972) -->
-    <skip />
+    <string name="autofill_inline_suggestion_accessibility_title" msgid="3171291379447577972">"ઑટોમૅટિક રીતે ભરવાની સુવિધાનું સૂચન"</string>
     <string name="autofill_save_accessibility_title" msgid="1523225776218450005">"સ્વતઃભરણ માટે સાચવો"</string>
     <string name="autofill_error_cannot_autofill" msgid="6528827648643138596">"કન્ટેન્ટ સ્વતઃ ભરી શકાતું નથી"</string>
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"સ્વતઃભરણ વિશે કોઈ સૂચન નથી"</string>
@@ -2801,7 +2800,7 @@
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> સાથેનું કનેક્શન ગુમાવ્યું. તમારા કાર્ય પર હજી પણ પ્રક્રિયા થઈ રહી છે."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"તમારા સિંક કરેલા ડિવાઇસ પર કૉપિ કરવામાં આવી"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> પર તમારા ક્લિપબોર્ડ પરથી પેસ્ટ કરવામાં આવ્યું"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> પર તમારા ક્લિપબોર્ડ પરથી <xliff:g id="APP_NAME">%1$s</xliff:g> પેસ્ટ કરવામાં આવ્યું"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> પર તમારા ક્લિપબોર્ડ પરથી <xliff:g id="APP_NAME">%1$s</xliff:g> દ્વારા પેસ્ટ કરવામાં આવ્યું"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"સ્ટોરનું સ્ટેટસ બદલ્યું"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"આ ઍપ સ્ટોર હવે Android સાથે રજિસ્ટર થયેલો નથી. &lt;a href=%1$s&gt;વધુ જાણો&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"આ ઍપ સ્ટોર હવે Android સાથે રજિસ્ટર થયેલો નથી."</string>
@@ -2817,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"સમજાઈ ગયું"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"સુરક્ષા અને પ્રાઇવસી"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"પ્રોઍક્ટિવ આસિસ્ટન્સ ચાલુ છે"</string>
-    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"તમારી સ્ક્રીન પર શું છે, નોટિફિકેશન, લોકેશનના આધારે તમને મનગમતા બનાવેલા સૂચનો મળી રહ્યાં છે"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"તમને પ્રોઍક્ટિવ આસિસ્ટન્સ ઉપયોગ કરી શકે તેવી માહિતીના આધારે મનગમતા બનાવેલા સૂચનો મળી રહ્યાં છે, જેમ કે તમારી સ્ક્રીન પર શું છે, નોટિફિકેશન અને લોકેશન"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ફરી બતાવશો નહીં"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ક્રૉસ-ડિવાઇસ ટ્રસ્ટ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ક્રૉસ-ડિવાઇસ ટ્રસ્ટ એજન્ટ"</string>

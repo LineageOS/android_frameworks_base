@@ -1051,7 +1051,7 @@
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"現在系統可撮要較長的對話，方便你快速掌握重點"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"現在裝置和應用程式可摘要較長的對話，方便你快速掌握重點"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"「通知整理工具」會將優先順序較低的通知分類，並設定為靜音。前往「設定」新增更多分類。"</string>
-    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"系統會突顯先程度較高的通知。"</string>
+    <string name="notification_onboarding_highlights_message" msgid="5851876442209920274">"系統會突顯優先度較高的通知。"</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# 則通知}other{# 則通知}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>，<xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"完成"</string>
