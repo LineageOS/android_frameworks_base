@@ -23,5 +23,6 @@ enum class VolumePanelGlobalStateChangedSource {
     SETTINGS_BUTTON,
     DIALOG_DISMISSED,
     OUTPUT_SWITCHER,
+    DEVICE_LOCKED,
     TEST,
 }
