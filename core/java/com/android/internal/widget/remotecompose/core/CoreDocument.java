@@ -91,7 +91,7 @@ public class CoreDocument implements Serializable {
 
     // We also keep a more fine-grained BUILD number, exposed as
     // ID_API_LEVEL = DOCUMENT_API_LEVEL + BUILD
-    static final float BUILD = 0.1f;
+    static final float BUILD = 0.2f;
 
     private static final boolean UPDATE_VARIABLES_BEFORE_LAYOUT = false;
 
@@ -113,6 +113,7 @@ public class CoreDocument implements Serializable {
     private static final int DEFAULT_FEATURE_PRIORITY_FIX = 1;
     private static final int DEFAULT_FEATURE_LT_RESIZE = 1;
     private static final int DEFAULT_FEATURE_ARRAY_LISTENERS = 1;
+    private static final int DEFAULT_FEATURE_DISALLOW_INTERCEPT_TOUCH = 1;
     public static final int OPTIMIZATION_NONE = 0;
     public static final int OPTIMIZATION_MEASURE_CACHE = 1;
     public static final int OPTIMIZATION_LAYOUT_BOUNDARIES = 2;
@@ -859,6 +860,9 @@ public class CoreDocument implements Serializable {
         }
         if (featureId == Header.FEATURE_ARRAY_LISTENERS) {
             return useFeature(featureId, DEFAULT_FEATURE_ARRAY_LISTENERS);
+        }
+        if (featureId == Header.FEATURE_DISALLOW_INTERCEPT_TOUCH) {
+            return useFeature(featureId, DEFAULT_FEATURE_DISALLOW_INTERCEPT_TOUCH);
         }
         return useFeature(featureId, 0);
     }
@@ -1848,6 +1852,55 @@ public class CoreDocument implements Serializable {
         boolean hasComponentsTouchListeners =
                 mRootLayoutComponent != null && mRootLayoutComponent.getHasTouchListeners();
         return hasComponentsTouchListeners || !mTouchListeners.isEmpty();
+    }
+
+    /**
+     * Returns true if there are active applied touch operations (e.g. scroll or drag).
+     *
+     * @return true if there are applied touch operations
+     */
+    public boolean hasAppliedTouchOperations() {
+        return !mAppliedTouchOperations.isEmpty() || !mTouchListeners.isEmpty();
+    }
+
+    /**
+     * Returns true if any active applied touch operation can consume horizontal drag.
+     *
+     * @return true if horizontal scrolling or drag is supported
+     */
+    public boolean canScrollHorizontally() {
+        if (!mTouchListeners.isEmpty()) {
+            return true;
+        }
+        for (Component component : mAppliedTouchOperations) {
+            if (component.hasHorizontalScroll()) {
+                return true;
+            }
+            if (!component.hasVerticalScroll()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns true if any active applied touch operation can consume vertical drag.
+     *
+     * @return true if vertical scrolling or drag is supported
+     */
+    public boolean canScrollVertically() {
+        if (!mTouchListeners.isEmpty()) {
+            return true;
+        }
+        for (Component component : mAppliedTouchOperations) {
+            if (component.hasVerticalScroll()) {
+                return true;
+            }
+            if (!component.hasHorizontalScroll()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // TODO support velocity estimate support, support regions

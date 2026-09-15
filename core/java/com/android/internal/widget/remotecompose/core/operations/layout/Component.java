@@ -41,7 +41,9 @@ import com.android.internal.widget.remotecompose.core.operations.layout.measure.
 import com.android.internal.widget.remotecompose.core.operations.layout.measure.ComponentMeasurePool;
 import com.android.internal.widget.remotecompose.core.operations.layout.measure.Measurable;
 import com.android.internal.widget.remotecompose.core.operations.layout.measure.MeasurePass;
+import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ComponentModifiers;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.LayoutComputeOperation;
+import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ScrollModifierOperation;
 import com.android.internal.widget.remotecompose.core.operations.paint.PaintBundle;
 import com.android.internal.widget.remotecompose.core.operations.utilities.StringSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
@@ -112,6 +114,54 @@ public class Component extends PaintOperation
     @NonNull
     public ArrayList<Operation> getList() {
         return mList;
+    }
+
+    /**
+     * Returns true if this component has horizontal scroll enabled.
+     *
+     * @return true if horizontal scroll is enabled
+     */
+    public boolean hasHorizontalScroll() {
+        for (Operation op : mList) {
+            if (op instanceof ScrollModifierOperation) {
+                if (((ScrollModifierOperation) op).isHorizontalScroll()) {
+                    return true;
+                }
+            } else if (op instanceof ComponentModifiers) {
+                if (((ComponentModifiers) op).hasHorizontalScroll()) {
+                    return true;
+                }
+            } else if (op instanceof Component) {
+                if (((Component) op).hasHorizontalScroll()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns true if this component has vertical scroll enabled.
+     *
+     * @return true if vertical scroll is enabled
+     */
+    public boolean hasVerticalScroll() {
+        for (Operation op : mList) {
+            if (op instanceof ScrollModifierOperation) {
+                if (((ScrollModifierOperation) op).isVerticalScroll()) {
+                    return true;
+                }
+            } else if (op instanceof ComponentModifiers) {
+                if (((ComponentModifiers) op).hasVerticalScroll()) {
+                    return true;
+                }
+            } else if (op instanceof Component) {
+                if (((Component) op).hasVerticalScroll()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public float getX() {
