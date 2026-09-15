@@ -137,6 +137,12 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
 
     // Touch state
     private PipTouchState mTouchState;
+    /**
+     * Whether the active touch gesture was consumed by a menu child view on ACTION_DOWN,
+     * signifying that the ongoing gesture is isolated to the menu and should not trigger
+     * PiP dragging.
+     */
+    private boolean mTouchConsumedByMenu;
     private final FloatingContentCoordinator mFloatingContentCoordinator;
     private PipMotionHelper mMotionHelper;
     private PipTouchGesture mGesture;
@@ -536,6 +542,9 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
         }
 
         MotionEvent ev = (MotionEvent) inputEvent;
+        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+            mTouchConsumedByMenu = false;
+        }
         if (!mPipBoundsState.isStashed() && mPipResizeGestureHandler.willStartResizeGesture(ev)) {
             // Initialize the touch state for the gesture, but immediately reset to invalidate the
             // gesture
@@ -574,30 +583,44 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
 
         boolean shouldDeliverToMenu = mMenuState != MENU_STATE_NONE
                 || mMenuController.hasOverlayActions();
-        if (ev.getAction() == MotionEvent.ACTION_MOVE) {
+        if (mTouchConsumedByMenu) {
+            shouldDeliverToMenu &= true;
+        } else if (ev.getAction() == MotionEvent.ACTION_MOVE) {
             shouldDeliverToMenu &= !mTouchState.isDragging();
         } else if (ev.getAction() == MotionEvent.ACTION_CANCEL) {
             shouldDeliverToMenu &= !mTouchState.startedDragging() && !mTouchState.isDragging();
         }
         shouldDeliverToMenu &= !mPipBoundsState.isStashed();
 
+        // Ephemeral (per-event) state indicating if the individual touch event (DOWN, MOVE, UP)
+        // was handled by the menu.
+        // Relationship with mTouchConsumedByMenu:
+        // - menuConsumed determines if a single event is consumed.
+        // - mTouchConsumedByMenu latches this on ACTION_DOWN to lock the entire gesture into the
+        //   menu, preventing any PiP dragging on subsequent MOVE events until release or cancel.
         boolean menuConsumed = false;
         if (shouldDeliverToMenu) {
             final MotionEvent cloneEvent = MotionEvent.obtain(ev);
             // Send the cancel event and cancel menu timeout if it starts to drag.
-            if (mTouchState.startedDragging()) {
+            if (mTouchState.startedDragging() && !mTouchConsumedByMenu) {
                 cloneEvent.setAction(MotionEvent.ACTION_CANCEL);
                 mMenuController.pokeMenu();
             }
 
             menuConsumed = mMenuController.handlePointerEvent(cloneEvent);
             cloneEvent.recycle();
+
+            if (ev.getAction() == MotionEvent.ACTION_DOWN && menuConsumed) {
+                mTouchConsumedByMenu = true;
+            }
         }
 
-        if (menuConsumed) {
+        if (menuConsumed || mTouchConsumedByMenu) {
             if (ev.getAction() == MotionEvent.ACTION_UP
                     || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 mTouchState.reset();
+                mPipDismissTargetHandler.cleanUpDismissTarget();
+                mTouchConsumedByMenu = false;
             }
             return true;
         }
@@ -1124,9 +1147,10 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
 
     private boolean isDismissTargetEnabled(MotionEvent ev) {
         // Only allow dismiss target to be shown and enabled on touch screen and stylus input
-        return !mPipDesktopState.isDraggingPipAcrossDisplaysEnabled()
+        return (!mPipDesktopState.isDraggingPipAcrossDisplaysEnabled()
                 || ev.getSource() == InputDevice.SOURCE_TOUCHSCREEN
-                || ev.getSource() == InputDevice.SOURCE_STYLUS;
+                || ev.getSource() == InputDevice.SOURCE_STYLUS)
+                && !mTouchConsumedByMenu;
     }
 
     /**
@@ -1195,6 +1219,11 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
             @PipTransitionState.TransitionState int newState,
             @Nullable Bundle extra) {
         switch (newState) {
+            case PipTransitionState.SWIPING_TO_PIP:
+            case PipTransitionState.ENTERING_PIP:
+                // Register early to prevent touches from leaking to the underlying app.
+                mPipInputConsumer.registerInputConsumer();
+                break;
             case PipTransitionState.ENTERED_PIP:
                 onActivityPinned();
                 updateMovementBounds();

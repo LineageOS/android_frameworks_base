@@ -540,6 +540,31 @@ class PipTouchHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleTouchEvent_menuConsumed_isolatesGestureAndCleansUp() {
+        // Setup menu controller to consume the DOWN touch event
+        whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
+        whenever(mockMenuPhoneController.handlePointerEvent(any())).thenReturn(true)
+
+        val downEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+        assertTrue(pipTouchHandler.handleTouchEvent(downEvent))
+        downEvent.recycle()
+
+        // Move event should be delivered to the menu, and should not show the dismiss target
+        val moveEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 120f, 120f, 0)
+        assertTrue(pipTouchHandler.handleTouchEvent(moveEvent))
+        moveEvent.recycle()
+        verify(mockPipDismissTargetHandler, never()).showDismissTargetMaybe()
+
+        // Up event should trigger reset and clean up dismiss target
+        val upEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_UP, 120f, 120f, 0)
+        assertTrue(pipTouchHandler.handleTouchEvent(upEvent))
+        upEvent.recycle()
+
+        verify(pipTouchState).reset()
+        verify(mockPipDismissTargetHandler).cleanUpDismissTarget()
+    }
+
+    @Test
     @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
     fun updateMovementBounds_withOverlayActions_doesNotFitMenu() {
         whenever(mockMenuPhoneController.hasOverlayActions()).thenReturn(true)
@@ -603,6 +628,56 @@ class PipTouchHandlerTest : ShellTestCase() {
         listener.onPipShowMenu()
 
         verify(mockMenuPhoneController).showMenu(any(), any(), any(), eq(true))
+    }
+
+    @Test
+    fun transitionState_swipingToPip_registersInputConsumerEarly() {
+        pipTouchHandler.onPipTransitionStateChanged(
+            PipTransitionState.UNDEFINED,
+            PipTransitionState.SWIPING_TO_PIP,
+            null,
+        )
+        // Verified invariant: InputConsumer is registered early at the start of the transition
+        // (SWIPING_TO_PIP)
+        // so that touch does not leak to the underlying app when entering PiP.
+        verify(mockPipInputConsumer).registerInputConsumer()
+    }
+
+    @Test
+    fun transitionState_enteringPip_registersInputConsumerEarly() {
+        pipTouchHandler.onPipTransitionStateChanged(
+            PipTransitionState.SCHEDULED_ENTER_PIP,
+            PipTransitionState.ENTERING_PIP,
+            null,
+        )
+        // Verified invariant: InputConsumer is also registered early on in-app ENTERING_PIP.
+        verify(mockPipInputConsumer).registerInputConsumer()
+    }
+
+    @Test
+    fun transitionState_exitedPip_unregistersInputConsumer() {
+        pipTouchHandler.onPipTransitionStateChanged(
+            PipTransitionState.ENTERED_PIP,
+            PipTransitionState.EXITED_PIP,
+            null,
+        )
+
+        // Verified invariant: InputConsumer is cleanly unregistered on exit
+        // so that expanding to fullscreen does not swallow touches or freeze UI.
+        verify(mockPipInputConsumer).unregisterInputConsumer()
+        verify(pipTouchState).setAllowInputEvents(false)
+    }
+
+    @Test
+    fun handleTouchEvent_duringTransition_whenInputEventsNotAllowed_consumesAndDrops() {
+        whenever(pipTouchState.allowInputEvents).thenReturn(false)
+        val realEvent = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+
+        val consumed = pipTouchHandler.handleTouchEvent(realEvent)
+
+        assertTrue(consumed)
+        verify(mockMenuPhoneController, never()).handlePointerEvent(any())
+        realEvent.recycle()
     }
 
     private companion object {

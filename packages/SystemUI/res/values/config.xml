@@ -1337,4 +1337,7 @@
 
     <!-- The package name authorized to publish origin hints for remote app autofill actions. -->
     <string name="config_autofillRemoteAppOriginPackage" translatable="false">android</string>
+
+    <!-- The widget feature flags declared by the people space widget. -->
+    <integer name="people_space_widget_features">1</integer> <!-- reconfigurable -->
 </resources>

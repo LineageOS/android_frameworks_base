@@ -294,4 +294,7 @@
 
     <!-- Do not show the bug report button in power menu on keyguard on desktop. -->
     <bool name="config_showGlobalActionsDialogBugReportButtonOnKeyguard">false</bool>
+
+    <!-- The widget feature flags declared by the people space widget. -->
+    <integer name="people_space_widget_features">3</integer> <!-- reconfigurable|hide_from_picker -->
 </resources>
