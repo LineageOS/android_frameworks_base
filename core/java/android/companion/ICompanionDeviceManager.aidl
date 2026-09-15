@@ -215,6 +215,9 @@ interface ICompanionDeviceManager {
     @EnforcePermission("MANAGE_COMPANION_DEVICES")
     boolean isDevicePresent(in int associationId);
 
+    @PermissionManuallyEnforced
+    boolean isDevicePresentByProtocol(in int associationId, in int protocol);
+
     void requestDeviceTrustPairing(int associationId,
         in OutOfBandPairingRequest requestOobPairing, in int[] trustTypes,
         in ITrustPairingCallback callback);
