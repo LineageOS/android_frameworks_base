@@ -124,6 +124,10 @@ object BiometricViewSizeBinder {
         val panelOutlineProvider =
             object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
+                    if (!isLargeScreen && currentView == BiometricPromptView.CREDENTIAL) {
+                        outline.setRect(0, 0, view.width, view.height)
+                        return
+                    }
                     val isLargeScreenOrDesktop =
                         isDesktop || view.resources.configuration.smallestScreenWidthDp >= 600
                     if (currentView == BiometricPromptView.FALLBACK && !isLargeScreenOrDesktop) {
@@ -1069,12 +1073,13 @@ object BiometricViewSizeBinder {
                             nextConstraintSet.setMargin(R.id.panel, ConstraintSet.TOP, 0)
                         }
 
-                        // Handle fullscreen credential and fallback on non-large screens (e.g.
-                        // landscape)
+                        // Legacy XML credential views (Automotive/Watch) always require
+                        // fullscreen constraints regardless of PromptPosition.Bottom, while
+                        // fallback views only go fullscreen on non-bottom positions.
                         if (
                             !isLargeScreen &&
-                                currentState.position != PromptPosition.Bottom &&
-                                (isCredential || isFallback)
+                                (isCredential ||
+                                    (isFallback && currentState.position != PromptPosition.Bottom))
                         ) {
                             nextConstraintSet.connect(
                                 R.id.panel,
