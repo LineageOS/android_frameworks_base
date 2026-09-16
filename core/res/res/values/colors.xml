@@ -851,15 +851,15 @@
     <!-- Background color for Quick Settings tiles when they are in the inactive (off) state in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_inactive_light">#2F3035</color>
     <!-- Base layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_0_light">#D9E2FF</color>
+    <color name="system_surface_effect_0_light">#80D9E2FF</color>
     <!-- Solid color fallback for unsupported devices that cannot render the blurred surface effect in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_0_fallback_light">#C0C6DC</color>
     <!-- Second layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_1_light">#FAF8FE</color>
+    <color name="system_surface_effect_1_light">#8AFAF8FE</color>
     <!-- Third layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_2_light">#FFFFFF</color>
+    <color name="system_surface_effect_2_light">#52FFFFFF</color>
     <!-- Fourth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_3_light">#4B5D8B</color>
+    <color name="system_surface_effect_3_light">#264B5D8B</color>
     <!-- Fifth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_4_light">#B3112650</color>
     <!-- Dynamic base container color for themed app icons in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
@@ -909,15 +909,15 @@
     <!-- Background color for Quick Settings tiles when they are in the inactive (off) state in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_inactive_dark">#2F3035</color>
     <!-- Base layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_0_dark">#223050</color>
+    <color name="system_surface_effect_0_dark">#80223050</color>
     <!-- Solid color fallback for unsupported devices that cannot render the blurred surface effect in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_0_fallback_dark">#2A3042</color>
     <!-- Second layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_1_dark">#121317</color>
+    <color name="system_surface_effect_1_dark">#8A121317</color>
     <!-- Third layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_2_dark">#D9E2FF</color>
+    <color name="system_surface_effect_2_dark">#26D9E2FF</color>
     <!-- Fourth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
-    <color name="system_surface_effect_3_dark">#D9E2FF</color>
+    <color name="system_surface_effect_3_dark">#1AD9E2FF</color>
     <!-- Fifth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_effect_4_dark">#D9C6D4FC</color>
     <!-- Dynamic base container color for themed app icons in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
