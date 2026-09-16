@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
@@ -38,7 +39,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -152,10 +153,7 @@ const val SHOW_DEBUG_TEXT = false
 fun DebugText(text: MutableState<String>) {
     if (SHOW_DEBUG_TEXT) {
         Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(0.5.dp, color = Color.Yellow)
-                .padding(2.dp),
+            modifier = Modifier.fillMaxWidth().border(0.5.dp, color = Color.Yellow).padding(2.dp),
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Medium,
             fontSize = 9.sp,
@@ -166,12 +164,7 @@ fun DebugText(text: MutableState<String>) {
 }
 
 @Composable
-fun Telemetry(
-    universe: Universe,
-    showControls: Boolean = true,
-    haloEnabled: Boolean = false,
-    onHaloToggle: () -> Unit = {},
-) {
+fun Telemetry(universe: Universe, showControls: Boolean) {
     var topVisible by remember { mutableStateOf(false) }
     var bottomVisible by remember { mutableStateOf(false) }
 
@@ -201,16 +194,12 @@ fun Telemetry(
 
     BoxWithConstraints(
         modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(6.dp)
-                .windowInsetsPadding(WindowInsets.safeContent)
+            Modifier.fillMaxSize().padding(6.dp).windowInsetsPadding(WindowInsets.safeContent)
     ) {
         val wide = maxWidth > maxHeight
         Column(
             modifier =
-                Modifier
-                    .align(if (wide) Alignment.BottomEnd else Alignment.BottomStart)
+                Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomStart)
                     .fillMaxWidth(if (wide) 0.45f else 1.0f)
         ) {
             val autopilotEnabled = universe.ship.autopilot?.enabled == true
@@ -263,22 +252,6 @@ fun Telemetry(
                 }
 
                 if (showControls) {
-                    AnimatedVisibility(
-                        visible = bottomVisible,
-                        enter = flickerFadeInAfterDelay(500),
-                    ) {
-                        ConsoleButton(
-                            textStyle = textStyle,
-                            color = Colors.Console,
-                            bgColor = if (haloEnabled) Colors.Autopilot else Color.Transparent,
-                            borderColor = Colors.Console,
-                            text = "HALO",
-                            modifier = Modifier.offset(x = 1.dp), // sloppy border-collapse
-                        ) {
-                            onHaloToggle()
-                        }
-                    }
-
                     AnimatedVisibility(
                         visible = bottomVisible,
                         enter = flickerFadeInAfterDelay(500),
@@ -352,14 +325,8 @@ class MainActivity : ComponentActivity() {
     private var notifier: UniverseProgressNotifier? = null
     private var foldState = mutableStateOf<FoldingFeature?>(null)
 
-    private var haloEnabled = mutableStateOf(true)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // chatty logs, useful for observing the different ways the activity is launched
-        // (PlatLogoActivity, agent icon, longpress power...)
-        Log.v("Landroid.MainActivity", "intent: ${intent.toUri(0)}")
 
         onWindowLayoutInfoChange()
 
@@ -381,7 +348,7 @@ class MainActivity : ComponentActivity() {
         universe.add(autopilot)
         autopilot.enabled = false
 
-        notifier = UniverseProgressNotifier(this, universe, haloEnabled.value)
+        notifier = UniverseProgressNotifier(this, universe)
 
         setContent {
             Spaaaace(modifier = Modifier.fillMaxSize(), u = universe, foldState = foldState)
@@ -416,15 +383,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            Telemetry(
-                universe = universe,
-                showControls = true,
-                haloEnabled = haloEnabled.value,
-                onHaloToggle = {
-                    haloEnabled.value = !haloEnabled.value
-                    notifier?.haloEnabled = haloEnabled.value
-                },
-            )
+            Telemetry(universe, true)
         }
     }
 
@@ -454,7 +413,7 @@ fun MainActivityPreview() {
 
     Spaaaace(modifier = Modifier.fillMaxSize(), universe)
     DebugText(DEBUG_TEXT)
-    Telemetry(universe, true, haloEnabled = true)
+    Telemetry(universe, true)
 }
 
 @Composable
@@ -487,7 +446,7 @@ fun FlightStick(
                                 onStickChanged(target.value - origin.value)
                             } while (
                                 !event.changes.any { it.isConsumed } &&
-                                event.changes.count { it.pressed } == 1
+                                    event.changes.count { it.pressed } == 1
                             )
 
                             // ACTION_UP / CANCEL
