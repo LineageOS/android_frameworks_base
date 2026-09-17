@@ -64,6 +64,12 @@ class AppOpsUidStateTrackerImpl implements AppOpsUidStateTracker {
     private static final String LOG_TAG = AppOpsUidStateTrackerImpl.class.getSimpleName();
     private static final int EVENT_LOG_SIZE = 2000;
 
+    /**
+     * How long a widget tap keeps its provider eligible for while-in-use access. Matches the
+     * default settle times AppOps already applies to foreground state transitions.
+     */
+    private static final long APP_WIDGET_VISIBLE_TIMEOUT_MILLIS = 5 * 1000L;
+
     private final DelayableExecutor mExecutor;
     private final Clock mClock;
     private ActivityManagerInternal mActivityManagerInternal;
@@ -75,6 +81,7 @@ class AppOpsUidStateTrackerImpl implements AppOpsUidStateTracker {
     private SparseIntArray mPendingCapability = new SparseIntArray();
     private SparseBooleanArray mAppWidgetVisible = new SparseBooleanArray();
     private SparseBooleanArray mPendingAppWidgetVisible = new SparseBooleanArray();
+    private SparseLongArray mAppWidgetVisibleExpiryTime = new SparseLongArray();
     private SparseLongArray mPendingCommitTime = new SparseLongArray();
 
     private ArrayMap<UidStateChangedCallback, Executor>
@@ -212,7 +219,44 @@ class AppOpsUidStateTrackerImpl implements AppOpsUidStateTracker {
             mPendingAppWidgetVisible.put(uid, visible);
 
             commitUidPendingState(uid);
+
+            if (visible) {
+                // The host is only required to be TOP at the instant of the tap, and nothing
+                // obliges it to ever call stopListening() or setAppWidgetHidden(). Without a
+                // deadline the provider would keep while-in-use access indefinitely, so bound
+                // the grant explicitly.
+                mAppWidgetVisibleExpiryTime.put(uid,
+                        mClock.elapsedRealtime() + APP_WIDGET_VISIBLE_TIMEOUT_MILLIS);
+                mExecutor.executeDelayed(PooledLambda.obtainRunnable(
+                                AppOpsUidStateTrackerImpl::expireAppWidgetVisible, this, uid),
+                        APP_WIDGET_VISIBLE_TIMEOUT_MILLIS + 1);
+            } else {
+                mAppWidgetVisibleExpiryTime.delete(uid);
+            }
         }
+    }
+
+    /**
+     * Revokes the while-in-use window granted by a widget tap once it has expired. Committing
+     * the change through {@link #commitUidPendingState} means in-flight foreground ops are torn
+     * down through the same path as any other uid state change.
+     */
+    private void expireAppWidgetVisible(int uid) {
+        long expiryTime = mAppWidgetVisibleExpiryTime.get(uid, 0);
+        if (expiryTime == 0) {
+            // Visibility was already revoked explicitly.
+            return;
+        }
+        if (mClock.elapsedRealtime() < expiryTime) {
+            // A later tap extended the window, and scheduled its own expiry.
+            return;
+        }
+        mAppWidgetVisibleExpiryTime.delete(uid);
+        if (!mAppWidgetVisible.get(uid, false)) {
+            return;
+        }
+        mPendingAppWidgetVisible.put(uid, false);
+        commitUidPendingState(uid);
     }
 
     @Override
@@ -377,6 +421,7 @@ class AppOpsUidStateTrackerImpl implements AppOpsUidStateTracker {
             mUidStates.delete(uid);
             mCapability.delete(uid);
             mAppWidgetVisible.delete(uid);
+            mAppWidgetVisibleExpiryTime.delete(uid);
             for (int i = 0; i < mUidStateChangedCallbacks.size(); i++) {
                 UidStateChangedCallback cb = mUidStateChangedCallbacks.keyAt(i);
                 Executor executor = mUidStateChangedCallbacks.valueAt(i);

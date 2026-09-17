@@ -65,6 +65,9 @@ public class AppOpsUidStateTrackerTest {
 
     private static final int UID = 10001;
 
+    /** Mirrors AppOpsUidStateTrackerImpl.APP_WIDGET_VISIBLE_TIMEOUT_MILLIS. */
+    private static final long APP_WIDGET_VISIBLE_TIMEOUT_MILLIS = 5 * 1000L;
+
     // An op code that's not location/cam/mic so that we can test the code for evaluating mode
     // without a specific capability associated with it.
     public static final int OP_NO_CAPABILITIES = OP_WIFI_SCAN;
@@ -481,6 +484,68 @@ public class AppOpsUidStateTrackerTest {
         assertEquals(MODE_ALLOWED, mIntf.evalMode(UID, OP_FINE_LOCATION, MODE_FOREGROUND));
         assertEquals(MODE_ALLOWED,
                 mIntf.evalMode(UID, OP_RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO, MODE_FOREGROUND));
+    }
+
+    @Test
+    public void testVisibleAppWidget_expiresAfterTimeout() {
+        procStateBuilder(UID)
+                .backgroundState()
+                .update();
+
+        SparseArray<String> appPackageNames = new SparseArray<>();
+        appPackageNames.put(UID, "");
+        mIntf.updateAppWidgetVisibility(appPackageNames, true);
+        assertForeground(UID);
+
+        mClock.advanceTime(APP_WIDGET_VISIBLE_TIMEOUT_MILLIS - 1);
+        assertForeground(UID);
+
+        // The grant must lapse on its own. Nothing here calls stopListening() or kills the
+        // process, which are the only two things that used to revoke it.
+        mClock.advanceTime(2);
+        assertBackground(UID);
+        assertEquals(MODE_IGNORED, mIntf.evalMode(UID, OP_FINE_LOCATION, MODE_FOREGROUND));
+    }
+
+    @Test
+    public void testVisibleAppWidget_repeatedTapExtendsWindow() {
+        procStateBuilder(UID)
+                .backgroundState()
+                .update();
+
+        SparseArray<String> appPackageNames = new SparseArray<>();
+        appPackageNames.put(UID, "");
+        mIntf.updateAppWidgetVisibility(appPackageNames, true);
+
+        mClock.advanceTime(APP_WIDGET_VISIBLE_TIMEOUT_MILLIS - 1);
+        mIntf.updateAppWidgetVisibility(appPackageNames, true);
+
+        // The first tap's expiry is now due, but the second tap extended the window, so it must
+        // not revoke early.
+        mClock.advanceTime(2);
+        assertForeground(UID);
+
+        mClock.advanceTime(APP_WIDGET_VISIBLE_TIMEOUT_MILLIS);
+        assertBackground(UID);
+    }
+
+    @Test
+    public void testVisibleAppWidget_expiryNotifiesObservers() {
+        procStateBuilder(UID)
+                .backgroundState()
+                .update();
+
+        UidStateChangedCallback cb = addUidStateChangeCallback();
+
+        SparseArray<String> appPackageNames = new SparseArray<>();
+        appPackageNames.put(UID, "");
+        mIntf.updateAppWidgetVisibility(appPackageNames, true);
+        Mockito.clearInvocations(cb);
+
+        mClock.advanceTime(APP_WIDGET_VISIBLE_TIMEOUT_MILLIS + 1);
+
+        // Observers have to be told, otherwise already-running while-in-use ops would keep going.
+        verify(cb).onUidStateChanged(eq(UID), eq(UID_STATE_BACKGROUND), eq(true));
     }
 
     @Test
