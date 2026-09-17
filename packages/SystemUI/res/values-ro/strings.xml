@@ -608,7 +608,7 @@
     <string name="quick_settings_screen_capture_label" msgid="4400625606618045690">"Captură de ecran"</string>
     <string name="quick_settings_screen_record_start" msgid="1574725369331638985">"Începe"</string>
     <string name="quick_settings_screen_record_stop" msgid="8087348522976412119">"Oprește"</string>
-    <string name="qs_record_issue_label" msgid="8166290137285529059">"Problemă legată de înregistrare"</string>
+    <string name="qs_record_issue_label" msgid="8166290137285529059">"Înregistrează o problemă"</string>
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Începe"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Oprește"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Raport de eroare"</string>
