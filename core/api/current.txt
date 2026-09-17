@@ -10943,8 +10943,8 @@ package android.app.personalcontext {
     field public static final int DESTINATION_AUGMENTED_AUTOFILL = 16; // 0x10
     field public static final int DESTINATION_EMBEDDED = 32; // 0x20
     field public static final int DESTINATION_NOTIFICATION = 2; // 0x2
-    field public static final int DESTINATION_REMOTE_AUTOFILL = 8; // 0x8
-    field public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int DESTINATION_REMOTE_AUTOFILL = 8; // 0x8
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
     field public static final int DESTINATION_UNIVERSAL = 1; // 0x1
     field public static final int DESTINATION_UNKNOWN = 0; // 0x0
     field public static final String EXTRA_FEEDBACK_REQUEST = "android.app.personalcontext.extra.FEEDBACK_REQUEST";
@@ -11422,27 +11422,27 @@ package android.app.personalcontext.insight {
     method @NonNull public android.app.personalcontext.insight.RemoteAppFunctionAction build();
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public final class ScreenWhisperAutofillInsight extends android.app.personalcontext.insight.ContextInsight {
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class ScreenWhisperAutofillInsight extends android.app.personalcontext.insight.ContextInsight {
     method @NonNull public android.app.personalcontext.insight.ContextInsight getChildInsight();
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ScreenWhisperAutofillInsight.Builder {
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class ScreenWhisperAutofillInsight.Builder {
     ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.ActionableInsight);
     ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.DisplayInsight);
     ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.PromptInsight);
     method @NonNull public android.app.personalcontext.insight.ScreenWhisperAutofillInsight build();
-    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.app.personalcontext.insight.ScreenWhisperAutofillInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperAutofillInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public final class ScreenWhisperInsight extends android.app.personalcontext.insight.ContextInsight {
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class ScreenWhisperInsight extends android.app.personalcontext.insight.ContextInsight {
     method @NonNull public android.app.personalcontext.insight.ContextInsight getChildInsight();
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ScreenWhisperInsight.Builder {
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class ScreenWhisperInsight.Builder {
     ctor public ScreenWhisperInsight.Builder(@NonNull android.app.personalcontext.insight.ActionableInsight);
     ctor public ScreenWhisperInsight.Builder(@NonNull android.app.personalcontext.insight.PromptInsight);
     method @NonNull public android.app.personalcontext.insight.ScreenWhisperInsight build();
-    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.app.personalcontext.insight.ScreenWhisperInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class TextClassificationInsight extends android.app.personalcontext.insight.ContextInsight {

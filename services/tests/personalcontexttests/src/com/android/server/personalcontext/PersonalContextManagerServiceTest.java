@@ -1319,6 +1319,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testPublishRemoteAutofillHint() throws Exception {
         mockScreenWhisperBridgeService();
         mService.onUserStarting(mUser1);
@@ -1354,6 +1355,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void
             testPublishTriggeringHint_conversationUpdateEvent_routesToRemoteAutofillDestination()
                     throws Exception {
@@ -1419,6 +1421,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void
             testPublishTriggeringHint_recentViewHint_derivesTaskIdAndMintsScreenWhisperSurface()
                     throws Exception {
@@ -1479,6 +1482,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void
             testPublishTriggeringHint_noAgentUnderstander_prunesScreenWhisperAndAutofillSurfaces()
             throws Exception {
@@ -1543,6 +1547,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void
             testPublishTriggeringHint_canSetAgentTaskFalse_prunesScreenWhisperAndAutofillSurfaces()
             throws Exception {
