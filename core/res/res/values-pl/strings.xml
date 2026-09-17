@@ -1837,7 +1837,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Połącz z urządzeniem"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Prześlij treści z ekranu na urządzenie"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Szukam urządzeń…"</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Podczas przesyłania ekran i dźwięk z urządzenia będą udostępniane, z wyjątkiem poufnych powiadomień. Zachowaj ostrożność podczas wyświetlania danych osobowych."</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Podczas przesyłania będą udostępniane ekran i dźwięk z urządzenia, z wyjątkiem poufnych powiadomień. Pamiętaj, aby nie pokazywać danych osobowych."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Ustawienia"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Rozłącz"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skanuję..."</string>

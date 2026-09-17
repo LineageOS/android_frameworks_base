@@ -1836,7 +1836,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Conectar ao dispositivo"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Transmitir tela para dispositivo"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Procurando dispositivos…"</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Durante a transmissão, a tela e o áudio do dispositivo serão compartilhados, exceto as notificações sensíveis. Tenha cuidado ao exibir informações pessoais."</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Durante a transmissão, a tela e o áudio do dispositivo serão compartilhados, exceto as notificações sensíveis. Cuidado ao mostrar informações pessoais."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Configurações"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desconectar"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Verificando..."</string>

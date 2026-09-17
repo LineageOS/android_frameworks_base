@@ -1546,7 +1546,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"無須許可"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"這可能需要付費"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"確定"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"正在透過 USB 充電"</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"正在透過 USB 為這部裝置充電"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"正在透過 USB 為連接的裝置充電"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"已開啟 USB 檔案傳輸模式"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"已開啟 USB PTP 模式"</string>
