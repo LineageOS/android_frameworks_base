@@ -802,8 +802,8 @@ public class PersonalContextManagerServiceTest {
         final int expectedPermissionFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION;
         verify(mAccessController)
                 .enforcePermissions(
-                        anyInt(),
-                        anyInt(),
+                        eq(Binder.getCallingPid()),
+                        eq(Binder.getCallingUid()),
                         intThat(flags ->
                                 (flags & expectedPermissionFlags) == expectedPermissionFlags));
 
