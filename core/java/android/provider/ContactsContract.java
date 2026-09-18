@@ -993,6 +993,13 @@ public final class ContactsContract {
          */
         @Hide
         String COLOR = "color";
+
+        /**
+         * Flags applicable to a contact's color.
+         * <p>Type: INTEGER</p>
+         */
+        @Hide
+        String COLOR_FLAGS = "color_flags";
     }
 
     /**
@@ -1043,6 +1050,23 @@ public final class ContactsContract {
 
     @Hide
     public static final String COLOR_TEAL = "teal";
+
+    /**
+     * List of available flags to associate with a contact color.
+     */
+    @Hide
+    @IntDef(flag = true, prefix = "FLAG_", value = {
+            FLAG_COLOR_ENABLED_FOR_CALLS,
+            FLAG_COLOR_ENABLED_FOR_MESSAGES,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ContactColorFlags {}
+
+    @Hide
+    public static final int FLAG_COLOR_ENABLED_FOR_CALLS = 1 << 0;
+
+    @Hide
+    public static final int FLAG_COLOR_ENABLED_FOR_MESSAGES = 1 << 1;
 
     /**
      * Columns of {@link ContactsContract.Contacts} that refer to intrinsic
