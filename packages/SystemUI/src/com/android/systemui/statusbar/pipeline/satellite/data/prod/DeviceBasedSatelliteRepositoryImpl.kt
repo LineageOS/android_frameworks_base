@@ -28,7 +28,6 @@ import android.telephony.satellite.SatelliteModemStateCallback
 import android.telephony.satellite.SatelliteProvisionStateCallback
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
@@ -48,6 +47,7 @@ import com.android.systemui.statusbar.pipeline.satellite.shared.model.SatelliteC
 import com.android.systemui.util.kotlin.getOrNull
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.time.SystemClock
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.util.Optional
 import java.util.function.Consumer
 import javax.inject.Inject
@@ -284,7 +284,13 @@ constructor(
                 awaitClose {
                     if (registered) {
                         logBuffer.i { "unRegisterForCommunicationAccessStateChanged" }
-                        sm.unregisterForCommunicationAccessStateChanged(callback)
+                        try {
+                            sm.unregisterForCommunicationAccessStateChanged(callback)
+                        } catch (_: IllegalStateException) {
+                            // Nothing to do here. It seems that telephony process crashed, let's
+                            // just log it
+                            logBuffer.w { "unregisterForCommunicationAccessStateChanged failed" }
+                        }
                     }
                 }
             }
@@ -343,7 +349,13 @@ constructor(
                 awaitClose {
                     if (registered) {
                         logBuffer.i { "unregisterForSupportedStateChanged" }
-                        satelliteManager.unregisterForSupportedStateChanged(callback)
+                        try {
+                            satelliteManager.unregisterForSupportedStateChanged(callback)
+                        } catch (_: IllegalStateException) {
+                            // Nothing to do here. It seems that telephony process crashed, let's
+                            // just log it
+                            logBuffer.w { "unregisterForSupportedStateChanged failed" }
+                        }
                     }
                 }
             }
@@ -386,7 +398,13 @@ constructor(
                 awaitClose {
                     if (registered) {
                         logBuffer.i { "unregisterForProvisionStateChanged" }
-                        sm.unregisterForProvisionStateChanged(callback)
+                        try {
+                            sm.unregisterForProvisionStateChanged(callback)
+                        } catch (_: IllegalStateException) {
+                            // Nothing to do here. It seems that telephony process crashed, let's
+                            // just log it
+                            logBuffer.w { "unregisterForProvisionStateChanged failed" }
+                        }
                     }
                 }
             }
@@ -445,7 +463,17 @@ constructor(
                     logBuffer.e("error registering for modem state", e)
                 }
 
-                awaitClose { if (registered) sm.unregisterForModemStateChanged(cb) }
+                awaitClose {
+                    if (registered) {
+                        try {
+                            sm.unregisterForModemStateChanged(cb)
+                        } catch (_: IllegalStateException) {
+                            // Nothing to do here. It seems that telephony process crashed, let's
+                            // just log it
+                            logBuffer.w { "unregisterForModemStateChanged failed" }
+                        }
+                    }
+                }
             }
             .flowOn(bgDispatcher)
 
@@ -479,8 +507,14 @@ constructor(
 
                 awaitClose {
                     if (registered) {
-                        sm.unregisterForNtnSignalStrengthChanged(cb)
-                        logBuffer.i { "Unregistered for signal strength successfully" }
+                        try {
+                            sm.unregisterForNtnSignalStrengthChanged(cb)
+                            logBuffer.i { "Unregistered for signal strength successfully" }
+                        } catch (_: IllegalStateException) {
+                            // Nothing to do here. It seems that telephony process crashed, let's
+                            // just log it
+                            logBuffer.w { "unregisterForNtnSignalStrengthChanged failed" }
+                        }
                     }
                 }
             }
@@ -540,5 +574,8 @@ constructor(
 
         private fun LogBuffer.e(message: String, exception: Throwable? = null) =
             this.log(tag = TAG, level = LogLevel.ERROR, message = message, exception = exception)
+
+        private fun LogBuffer.w(initializer: MessageInitializer = {}, printer: MessagePrinter) =
+            this.log(TAG, LogLevel.WARNING, initializer, printer)
     }
 }

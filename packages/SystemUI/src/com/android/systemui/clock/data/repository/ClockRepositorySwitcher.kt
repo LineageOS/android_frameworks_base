@@ -23,6 +23,7 @@ import com.android.systemui.demomode.domain.interactor.DemoModeInteractor
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.mapDirect
 import java.util.Date
+import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +53,15 @@ constructor(
         activeRepo
             .flatMapLatest { it.currentTime }
             .stateIn(scope, SharingStarted.WhileSubscribed(), clockRepositoryImpl.currentTime.value)
+
+    override val currentTimeZone: StateFlow<TimeZone> =
+        activeRepo
+            .flatMapLatest { it.currentTimeZone }
+            .stateIn(
+                scope,
+                SharingStarted.WhileSubscribed(),
+                clockRepositoryImpl.currentTimeZone.value,
+            )
 
     override val showSeconds: StateFlow<Boolean> =
         activeRepo

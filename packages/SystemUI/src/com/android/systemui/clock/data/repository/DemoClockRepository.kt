@@ -26,6 +26,7 @@ import com.android.systemui.util.time.DateFormatUtil
 import com.android.systemui.util.time.SystemClock
 import java.util.Calendar
 import java.util.Date
+import java.util.TimeZone
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -83,6 +84,7 @@ constructor(
         return calendar.time
     }
 
+    override val currentTimeZone: StateFlow<TimeZone> = MutableStateFlow(TimeZone.getDefault())
     override val showSeconds: StateFlow<Boolean> = MutableStateFlow(false)
     override var nextAlarmIntent: StateFlow<PendingIntent?> = MutableStateFlow(null)
     override val onTimeFormatChange: Flow<Unit> = emptyFlow()

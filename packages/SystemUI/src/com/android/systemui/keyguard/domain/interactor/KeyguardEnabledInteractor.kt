@@ -17,6 +17,8 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.SceneKey
 import com.android.internal.widget.LockPatternUtils
 import com.android.systemui.CoreStartable
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
@@ -32,7 +34,7 @@ import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
-import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.shared.model.isKeyguardScene
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.sample
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -91,15 +93,21 @@ constructor(
 
     /**
      * Whether the keyguard is enabled for the current user. Since there is no way to listen for
-     * events when this changes, check any time the device is going to lockscreen or switching
-     * users.
+     * events when this changes, check any time the device is on or going to a keyguard scene or
+     * switching users.
      */
     private val isKeyguardEnabledForUser: Flow<Boolean> =
         selectedUserInteractor.selectedUser.flatMapLatestConflated { selectedUser ->
             sceneInteractor
                 .get()
                 .transitionStateFlow
-                .map { it.isTransitioning(to = Scenes.Lockscreen) }
+                .map {
+                    when (it) {
+                        is ObservableTransitionState.Idle -> it.currentScene.isKeyguardScene()
+                        is ObservableTransitionState.Transition ->
+                            (it.toContent as? SceneKey)?.isKeyguardScene() == true
+                    }
+                }
                 .distinctUntilChanged()
                 .map { !lockPatternUtils.isLockScreenDisabled(selectedUser) }
         }

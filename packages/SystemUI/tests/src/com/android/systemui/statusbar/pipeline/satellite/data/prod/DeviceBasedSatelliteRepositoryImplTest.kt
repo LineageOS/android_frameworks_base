@@ -88,281 +88,269 @@ class DeviceBasedSatelliteRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun nullSatelliteManager_usesDefaultValues() =
-        testScope.runTest {
-            setupDefaultRepo()
-            underTest =
-                DeviceBasedSatelliteRepositoryImpl(
-                    Optional.empty(),
-                    telephonyManager,
-                    dispatcher,
-                    testScope.backgroundScope,
-                    logBuffer = FakeLogBuffer.Factory.create(),
-                    verboseLogBuffer = FakeLogBuffer.Factory.create(),
-                    systemClock,
-                    context.resources,
-                )
+    fun nullSatelliteManager_usesDefaultValues() = testScope.runTest {
+        setupDefaultRepo()
+        underTest =
+            DeviceBasedSatelliteRepositoryImpl(
+                Optional.empty(),
+                telephonyManager,
+                dispatcher,
+                testScope.backgroundScope,
+                logBuffer = FakeLogBuffer.Factory.create(),
+                verboseLogBuffer = FakeLogBuffer.Factory.create(),
+                systemClock,
+                context.resources,
+            )
 
-            val connectionState by collectLastValue(underTest.connectionState)
-            val strength by collectLastValue(underTest.signalStrength)
-            val allowed by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        val connectionState by collectLastValue(underTest.connectionState)
+        val strength by collectLastValue(underTest.signalStrength)
+        val allowed by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
 
-            assertThat(connectionState).isEqualTo(SatelliteConnectionState.Off)
-            assertThat(strength).isEqualTo(0)
-            assertThat(allowed).isFalse()
-        }
-
-    @Test
-    fun connectionState_mapsFromSatelliteModemState() =
-        testScope.runTest {
-            setupDefaultRepo()
-            val latest by collectLastValue(underTest.connectionState)
-            runCurrent()
-            val callback =
-                withArgCaptor<SatelliteModemStateCallback> {
-                    verify(satelliteManager).registerForModemStateChanged(any(), capture())
-                }
-
-            // Mapping from modem state to SatelliteConnectionState is rote, just run all of the
-            // possibilities here
-
-            // Off states
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_OFF)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Off)
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_UNAVAILABLE)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Off)
-
-            // On states
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_IDLE)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.On)
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_LISTENING)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.On)
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_NOT_CONNECTED)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.On)
-
-            // Connected states
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_CONNECTED)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_DATAGRAM_RETRYING)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
-
-            // Unknown states
-            callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_UNKNOWN)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Unknown)
-            // Garbage value (for completeness' sake)
-            callback.onSatelliteModemStateChanged(123456)
-            assertThat(latest).isEqualTo(SatelliteConnectionState.Unknown)
-        }
+        assertThat(connectionState).isEqualTo(SatelliteConnectionState.Off)
+        assertThat(strength).isEqualTo(0)
+        assertThat(allowed).isFalse()
+    }
 
     @Test
-    fun signalStrength_readsSatelliteManagerState() =
-        testScope.runTest {
-            setupDefaultRepo()
-            val latest by collectLastValue(underTest.signalStrength)
-            runCurrent()
-            val callback =
-                withArgCaptor<NtnSignalStrengthCallback> {
-                    verify(satelliteManager).registerForNtnSignalStrengthChanged(any(), capture())
-                }
+    fun connectionState_mapsFromSatelliteModemState() = testScope.runTest {
+        setupDefaultRepo()
+        val latest by collectLastValue(underTest.connectionState)
+        runCurrent()
+        val callback =
+            withArgCaptor<SatelliteModemStateCallback> {
+                verify(satelliteManager).registerForModemStateChanged(any(), capture())
+            }
 
-            assertThat(latest).isEqualTo(0)
+        // Mapping from modem state to SatelliteConnectionState is rote, just run all of the
+        // possibilities here
 
-            callback.onNtnSignalStrengthChanged(NtnSignalStrength(1))
-            assertThat(latest).isEqualTo(1)
+        // Off states
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_OFF)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Off)
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_UNAVAILABLE)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Off)
 
-            callback.onNtnSignalStrengthChanged(NtnSignalStrength(2))
-            assertThat(latest).isEqualTo(2)
+        // On states
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_IDLE)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.On)
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_LISTENING)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.On)
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_NOT_CONNECTED)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.On)
 
-            callback.onNtnSignalStrengthChanged(NtnSignalStrength(3))
-            assertThat(latest).isEqualTo(3)
+        // Connected states
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_CONNECTED)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_DATAGRAM_RETRYING)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Connected)
 
-            callback.onNtnSignalStrengthChanged(NtnSignalStrength(4))
-            assertThat(latest).isEqualTo(4)
-        }
-
-    @Test
-    fun isSatelliteAllowed_listensToSatelliteManagerCallback() =
-        testScope.runTest {
-            setupDefaultRepo()
-
-            val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
-            runCurrent()
-
-            val callback =
-                withArgCaptor<SatelliteCommunicationAccessStateCallback> {
-                    verify(satelliteManager)
-                        .registerForCommunicationAccessStateChanged(any(), capture())
-                }
-
-            // WHEN satellite manager says it's not available
-            callback.onAccessAllowedStateChanged(false)
-
-            // THEN it's not!
-            assertThat(latest).isFalse()
-
-            // WHEN satellite manager says it's changed to available
-            callback.onAccessAllowedStateChanged(true)
-
-            // THEN it is!
-            assertThat(latest).isTrue()
-        }
+        // Unknown states
+        callback.onSatelliteModemStateChanged(SATELLITE_MODEM_STATE_UNKNOWN)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Unknown)
+        // Garbage value (for completeness' sake)
+        callback.onSatelliteModemStateChanged(123456)
+        assertThat(latest).isEqualTo(SatelliteConnectionState.Unknown)
+    }
 
     @Test
-    fun isSatelliteAllowed_falseWhenErrorOccurs() =
-        testScope.runTest {
-            setupDefaultRepo()
+    fun signalStrength_readsSatelliteManagerState() = testScope.runTest {
+        setupDefaultRepo()
+        val latest by collectLastValue(underTest.signalStrength)
+        runCurrent()
+        val callback =
+            withArgCaptor<NtnSignalStrengthCallback> {
+                verify(satelliteManager).registerForNtnSignalStrengthChanged(any(), capture())
+            }
 
-            // GIVEN SatelliteManager gon' throw exceptions when we ask to register the callback
-            doThrow(RuntimeException("Test exception"))
-                .`when`(satelliteManager)
-                .registerForCommunicationAccessStateChanged(any(), any())
+        assertThat(latest).isEqualTo(0)
 
-            // WHEN the latest value is requested (and thus causes an exception to be thrown)
-            val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        callback.onNtnSignalStrengthChanged(NtnSignalStrength(1))
+        assertThat(latest).isEqualTo(1)
 
-            // THEN the value is just false, and we didn't crash!
-            assertThat(latest).isFalse()
-        }
+        callback.onNtnSignalStrengthChanged(NtnSignalStrength(2))
+        assertThat(latest).isEqualTo(2)
 
-    @Test
-    fun isSatelliteAllowed_reRegistersOnTelephonyProcessCrash() =
-        testScope.runTest {
-            setupDefaultRepo()
-            val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
-            runCurrent()
+        callback.onNtnSignalStrengthChanged(NtnSignalStrength(3))
+        assertThat(latest).isEqualTo(3)
 
-            val callback =
-                withArgCaptor<SatelliteCommunicationAccessStateCallback> {
-                    verify(satelliteManager)
-                        .registerForCommunicationAccessStateChanged(any(), capture())
-                }
-
-            val telephonyCallback =
-                MobileTelephonyHelpers.getTelephonyCallbackForType<
-                    TelephonyCallback.RadioPowerStateListener
-                >(
-                    telephonyManager
-                )
-
-            // GIVEN satellite is currently provisioned
-            callback.onAccessAllowedStateChanged(true)
-
-            assertThat(latest).isTrue()
-
-            // WHEN a crash event happens (detected by radio state change)
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
-            runCurrent()
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
-            runCurrent()
-
-            // THEN listener is re-registered
-            verify(satelliteManager, times(2))
-                .registerForCommunicationAccessStateChanged(any(), any())
-        }
+        callback.onNtnSignalStrengthChanged(NtnSignalStrength(4))
+        assertThat(latest).isEqualTo(4)
+    }
 
     @Test
-    fun satelliteProvisioned_notSupported_defaultFalse() =
-        testScope.runTest {
-            // GIVEN satellite is not supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
+    fun isSatelliteAllowed_listensToSatelliteManagerCallback() = testScope.runTest {
+        setupDefaultRepo()
 
-            assertThat(underTest.isSatelliteProvisioned.value).isFalse()
-        }
+        val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        runCurrent()
 
-    @Test
-    fun satelliteProvisioned_supported_defaultFalse() =
-        testScope.runTest {
-            // GIVEN satellite is supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = true)
+        val callback =
+            withArgCaptor<SatelliteCommunicationAccessStateCallback> {
+                verify(satelliteManager)
+                    .registerForCommunicationAccessStateChanged(any(), capture())
+            }
 
-            // THEN default provisioned state is false
-            assertThat(underTest.isSatelliteProvisioned.value).isFalse()
-        }
+        // WHEN satellite manager says it's not available
+        callback.onAccessAllowedStateChanged(false)
 
-    @Test
-    fun satelliteProvisioned_returnsException_defaultsToFalse() =
-        testScope.runTest {
-            // GIVEN satellite is supported on device
-            doAnswer {
-                    val callback: OutcomeReceiver<Boolean, SatelliteException> =
-                        it.getArgument(1) as OutcomeReceiver<Boolean, SatelliteException>
-                    callback.onResult(true)
-                }
-                .whenever(satelliteManager)
-                .requestIsSupported(any(), any())
+        // THEN it's not!
+        assertThat(latest).isFalse()
 
-            // GIVEN satellite returns an error when asked if provisioned
-            doAnswer {
-                    val receiver = it.arguments[1] as OutcomeReceiver<Boolean, SatelliteException>
-                    receiver.onError(SatelliteException(SATELLITE_RESULT_ERROR))
-                    null
-                }
-                .whenever(satelliteManager)
-                .requestIsProvisioned(any(), any<OutcomeReceiver<Boolean, SatelliteException>>())
+        // WHEN satellite manager says it's changed to available
+        callback.onAccessAllowedStateChanged(true)
 
-            // GIVEN we've been up long enough to start querying
-            systemClock.setUptimeMillis(Process.getStartUptimeMillis() + MIN_UPTIME)
-
-            underTest =
-                DeviceBasedSatelliteRepositoryImpl(
-                    Optional.of(satelliteManager),
-                    telephonyManager,
-                    dispatcher,
-                    testScope.backgroundScope,
-                    logBuffer = FakeLogBuffer.Factory.create(),
-                    verboseLogBuffer = FakeLogBuffer.Factory.create(),
-                    systemClock,
-                    context.resources,
-                )
-
-            // WHEN we try to check for provisioned status
-            val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
-
-            // THEN well, first we don't throw...
-            // AND THEN we assume that it's not provisioned
-            assertThat(provisioned).isFalse()
-        }
+        // THEN it is!
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun satelliteProvisioned_throwsWhenQuerying_defaultsToFalse() =
-        testScope.runTest {
-            // GIVEN satellite is supported on device
-            doAnswer {
-                    val callback: OutcomeReceiver<Boolean, SatelliteException> =
-                        it.getArgument(1) as OutcomeReceiver<Boolean, SatelliteException>
-                    callback.onResult(true)
-                }
-                .whenever(satelliteManager)
-                .requestIsSupported(any(), any())
+    fun isSatelliteAllowed_falseWhenErrorOccurs() = testScope.runTest {
+        setupDefaultRepo()
 
-            // GIVEN satellite throws when asked if provisioned
-            whenever(satelliteManager.requestIsProvisioned(any(), any()))
-                .thenThrow(SecurityException())
+        // GIVEN SatelliteManager gon' throw exceptions when we ask to register the callback
+        doThrow(RuntimeException("Test exception"))
+            .`when`(satelliteManager)
+            .registerForCommunicationAccessStateChanged(any(), any())
 
-            // GIVEN we've been up long enough to start querying
-            systemClock.setUptimeMillis(Process.getStartUptimeMillis() + MIN_UPTIME)
+        // WHEN the latest value is requested (and thus causes an exception to be thrown)
+        val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
 
-            underTest =
-                DeviceBasedSatelliteRepositoryImpl(
-                    Optional.of(satelliteManager),
-                    telephonyManager,
-                    dispatcher,
-                    testScope.backgroundScope,
-                    logBuffer = FakeLogBuffer.Factory.create(),
-                    verboseLogBuffer = FakeLogBuffer.Factory.create(),
-                    systemClock,
-                    context.resources,
-                )
+        // THEN the value is just false, and we didn't crash!
+        assertThat(latest).isFalse()
+    }
 
-            // WHEN we try to check for provisioned status
-            val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
+    @Test
+    fun isSatelliteAllowed_reRegistersOnTelephonyProcessCrash() = testScope.runTest {
+        setupDefaultRepo()
+        val latest by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        runCurrent()
 
-            // THEN well, first we don't throw...
-            // AND THEN we assume that it's not provisioned
-            assertThat(provisioned).isFalse()
-        }
+        val callback =
+            withArgCaptor<SatelliteCommunicationAccessStateCallback> {
+                verify(satelliteManager)
+                    .registerForCommunicationAccessStateChanged(any(), capture())
+            }
+
+        val telephonyCallback =
+            MobileTelephonyHelpers.getTelephonyCallbackForType<
+                TelephonyCallback.RadioPowerStateListener
+            >(
+                telephonyManager
+            )
+
+        // GIVEN satellite is currently provisioned
+        callback.onAccessAllowedStateChanged(true)
+
+        assertThat(latest).isTrue()
+
+        // WHEN a crash event happens (detected by radio state change)
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
+        runCurrent()
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
+        runCurrent()
+
+        // THEN listener is re-registered
+        verify(satelliteManager, times(2)).registerForCommunicationAccessStateChanged(any(), any())
+    }
+
+    @Test
+    fun satelliteProvisioned_notSupported_defaultFalse() = testScope.runTest {
+        // GIVEN satellite is not supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
+
+        assertThat(underTest.isSatelliteProvisioned.value).isFalse()
+    }
+
+    @Test
+    fun satelliteProvisioned_supported_defaultFalse() = testScope.runTest {
+        // GIVEN satellite is supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = true)
+
+        // THEN default provisioned state is false
+        assertThat(underTest.isSatelliteProvisioned.value).isFalse()
+    }
+
+    @Test
+    fun satelliteProvisioned_returnsException_defaultsToFalse() = testScope.runTest {
+        // GIVEN satellite is supported on device
+        doAnswer {
+                val callback: OutcomeReceiver<Boolean, SatelliteException> =
+                    it.getArgument(1) as OutcomeReceiver<Boolean, SatelliteException>
+                callback.onResult(true)
+            }
+            .whenever(satelliteManager)
+            .requestIsSupported(any(), any())
+
+        // GIVEN satellite returns an error when asked if provisioned
+        doAnswer {
+                val receiver = it.arguments[1] as OutcomeReceiver<Boolean, SatelliteException>
+                receiver.onError(SatelliteException(SATELLITE_RESULT_ERROR))
+                null
+            }
+            .whenever(satelliteManager)
+            .requestIsProvisioned(any(), any<OutcomeReceiver<Boolean, SatelliteException>>())
+
+        // GIVEN we've been up long enough to start querying
+        systemClock.setUptimeMillis(Process.getStartUptimeMillis() + MIN_UPTIME)
+
+        underTest =
+            DeviceBasedSatelliteRepositoryImpl(
+                Optional.of(satelliteManager),
+                telephonyManager,
+                dispatcher,
+                testScope.backgroundScope,
+                logBuffer = FakeLogBuffer.Factory.create(),
+                verboseLogBuffer = FakeLogBuffer.Factory.create(),
+                systemClock,
+                context.resources,
+            )
+
+        // WHEN we try to check for provisioned status
+        val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
+
+        // THEN well, first we don't throw...
+        // AND THEN we assume that it's not provisioned
+        assertThat(provisioned).isFalse()
+    }
+
+    @Test
+    fun satelliteProvisioned_throwsWhenQuerying_defaultsToFalse() = testScope.runTest {
+        // GIVEN satellite is supported on device
+        doAnswer {
+                val callback: OutcomeReceiver<Boolean, SatelliteException> =
+                    it.getArgument(1) as OutcomeReceiver<Boolean, SatelliteException>
+                callback.onResult(true)
+            }
+            .whenever(satelliteManager)
+            .requestIsSupported(any(), any())
+
+        // GIVEN satellite throws when asked if provisioned
+        whenever(satelliteManager.requestIsProvisioned(any(), any())).thenThrow(SecurityException())
+
+        // GIVEN we've been up long enough to start querying
+        systemClock.setUptimeMillis(Process.getStartUptimeMillis() + MIN_UPTIME)
+
+        underTest =
+            DeviceBasedSatelliteRepositoryImpl(
+                Optional.of(satelliteManager),
+                telephonyManager,
+                dispatcher,
+                testScope.backgroundScope,
+                logBuffer = FakeLogBuffer.Factory.create(),
+                verboseLogBuffer = FakeLogBuffer.Factory.create(),
+                systemClock,
+                context.resources,
+            )
+
+        // WHEN we try to check for provisioned status
+        val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
+
+        // THEN well, first we don't throw...
+        // AND THEN we assume that it's not provisioned
+        assertThat(provisioned).isFalse()
+    }
 
     @Test
     fun satelliteProvisioned_supported_provisioned_queriesInitialStateBeforeCallbacks() =
@@ -435,236 +423,275 @@ class DeviceBasedSatelliteRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun satelliteProvisioned_supported_tracksCallback_reRegistersOnCrash() =
-        testScope.runTest {
-            // GIVEN satellite is supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = true)
+    fun satelliteProvisioned_supported_tracksCallback_reRegistersOnCrash() = testScope.runTest {
+        // GIVEN satellite is supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = true)
 
-            val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
+        val provisioned by collectLastValue(underTest.isSatelliteProvisioned)
 
-            runCurrent()
+        runCurrent()
 
-            val callback =
-                withArgCaptor<SatelliteProvisionStateCallback> {
-                    verify(satelliteManager).registerForProvisionStateChanged(any(), capture())
-                }
-            val telephonyCallback =
-                MobileTelephonyHelpers.getTelephonyCallbackForType<
-                    TelephonyCallback.RadioPowerStateListener
-                >(
-                    telephonyManager
-                )
+        val callback =
+            withArgCaptor<SatelliteProvisionStateCallback> {
+                verify(satelliteManager).registerForProvisionStateChanged(any(), capture())
+            }
+        val telephonyCallback =
+            MobileTelephonyHelpers.getTelephonyCallbackForType<
+                TelephonyCallback.RadioPowerStateListener
+            >(
+                telephonyManager
+            )
 
-            // GIVEN satellite is currently provisioned
-            callback.onSatelliteProvisionStateChanged(true)
+        // GIVEN satellite is currently provisioned
+        callback.onSatelliteProvisionStateChanged(true)
 
-            assertThat(provisioned).isTrue()
+        assertThat(provisioned).isTrue()
 
-            // WHEN a crash event happens (detected by radio state change)
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
-            runCurrent()
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
-            runCurrent()
+        // WHEN a crash event happens (detected by radio state change)
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
+        runCurrent()
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
+        runCurrent()
 
-            // THEN listeners are re-registered
-            verify(satelliteManager, times(2)).registerForProvisionStateChanged(any(), any())
-            // AND the state is queried again
-            verify(satelliteManager, times(2)).requestIsProvisioned(any(), any())
-        }
-
-    @Test
-    fun satelliteNotSupported_listenersAreNotRegistered() =
-        testScope.runTest {
-            // GIVEN satellite is not supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
-
-            // WHEN data is requested from the repo
-            val connectionState by collectLastValue(underTest.connectionState)
-            val signalStrength by collectLastValue(underTest.signalStrength)
-
-            // THEN the manager is not asked for the information, and default values are returned
-            verify(satelliteManager, never()).registerForModemStateChanged(any(), any())
-            verify(satelliteManager, never()).registerForNtnSignalStrengthChanged(any(), any())
-        }
+        // THEN listeners are re-registered
+        verify(satelliteManager, times(2)).registerForProvisionStateChanged(any(), any())
+        // AND the state is queried again
+        verify(satelliteManager, times(2)).requestIsProvisioned(any(), any())
+    }
 
     @Test
-    fun satelliteSupported_registersCallbackForStateChanges() =
-        testScope.runTest {
-            // GIVEN a supported satellite manager.
-            setupDefaultRepo()
-            runCurrent()
+    fun satelliteNotSupported_listenersAreNotRegistered() = testScope.runTest {
+        // GIVEN satellite is not supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
 
-            // THEN the repo registers for state changes of satellite support
-            verify(satelliteManager, times(1)).registerForSupportedStateChanged(any(), any())
-        }
+        // WHEN data is requested from the repo
+        val connectionState by collectLastValue(underTest.connectionState)
+        val signalStrength by collectLastValue(underTest.signalStrength)
 
-    @Test
-    fun satelliteNotSupported_registersCallbackForStateChanges() =
-        testScope.runTest {
-            // GIVEN satellite is not supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
-
-            runCurrent()
-            // THEN the repo registers for state changes of satellite support
-            verify(satelliteManager, times(1)).registerForSupportedStateChanged(any(), any())
-        }
+        // THEN the manager is not asked for the information, and default values are returned
+        verify(satelliteManager, never()).registerForModemStateChanged(any(), any())
+        verify(satelliteManager, never()).registerForNtnSignalStrengthChanged(any(), any())
+    }
 
     @Test
-    fun satelliteSupportedStateChangedCallbackThrows_doesNotCrash() =
-        testScope.runTest {
-            // GIVEN, satellite manager throws when registering for supported state changes
-            whenever(satelliteManager.registerForSupportedStateChanged(any(), any()))
-                .thenThrow(IllegalStateException())
+    fun satelliteSupported_registersCallbackForStateChanges() = testScope.runTest {
+        // GIVEN a supported satellite manager.
+        setupDefaultRepo()
+        runCurrent()
 
-            // GIVEN a supported satellite manager.
-            setupDefaultRepo()
-            runCurrent()
-
-            // THEN a listener for satellite supported changed can attempt to register,
-            // with no crash
-            verify(satelliteManager).registerForSupportedStateChanged(any(), any())
-        }
+        // THEN the repo registers for state changes of satellite support
+        verify(satelliteManager, times(1)).registerForSupportedStateChanged(any(), any())
+    }
 
     @Test
-    fun satelliteSupported_supportIsLost_unregistersListeners() =
-        testScope.runTest {
-            // GIVEN a supported satellite manager.
-            setupDefaultRepo()
-            runCurrent()
+    fun satelliteNotSupported_registersCallbackForStateChanges() = testScope.runTest {
+        // GIVEN satellite is not supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
 
-            val callback =
-                withArgCaptor<Consumer<Boolean>> {
-                    verify(satelliteManager).registerForSupportedStateChanged(any(), capture())
-                }
-
-            // WHEN data is requested from the repo
-            val connectionState by collectLastValue(underTest.connectionState)
-            val signalStrength by collectLastValue(underTest.signalStrength)
-
-            // THEN the listeners are registered
-            verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
-            verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
-
-            // WHEN satellite support turns off
-            callback.accept(false)
-            runCurrent()
-
-            // THEN listeners are unregistered
-            verify(satelliteManager, times(1)).unregisterForModemStateChanged(any())
-            verify(satelliteManager, times(1)).unregisterForNtnSignalStrengthChanged(any())
-        }
+        runCurrent()
+        // THEN the repo registers for state changes of satellite support
+        verify(satelliteManager, times(1)).registerForSupportedStateChanged(any(), any())
+    }
 
     @Test
-    fun satelliteNotSupported_supportShowsUp_registersListeners() =
-        testScope.runTest {
-            // GIVEN satellite is not supported
-            setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
-            runCurrent()
+    fun satelliteSupportedStateChangedCallbackThrows_doesNotCrash() = testScope.runTest {
+        // GIVEN, satellite manager throws when registering for supported state changes
+        whenever(satelliteManager.registerForSupportedStateChanged(any(), any()))
+            .thenThrow(IllegalStateException())
 
-            val callback =
-                withArgCaptor<Consumer<Boolean>> {
-                    verify(satelliteManager).registerForSupportedStateChanged(any(), capture())
-                }
+        // GIVEN a supported satellite manager.
+        setupDefaultRepo()
+        runCurrent()
 
-            // WHEN data is requested from the repo
-            val connectionState by collectLastValue(underTest.connectionState)
-            val signalStrength by collectLastValue(underTest.signalStrength)
-
-            // THEN the listeners are not yet registered
-            verify(satelliteManager, times(0)).registerForModemStateChanged(any(), any())
-            verify(satelliteManager, times(0)).registerForNtnSignalStrengthChanged(any(), any())
-
-            // WHEN satellite support turns on
-            callback.accept(true)
-            runCurrent()
-
-            // THEN listeners are registered
-            verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
-            verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
-        }
+        // THEN a listener for satellite supported changed can attempt to register,
+        // with no crash
+        verify(satelliteManager).registerForSupportedStateChanged(any(), any())
+    }
 
     @Test
-    fun repoDoesNotCheckForSupportUntilMinUptime() =
-        testScope.runTest {
-            // GIVEN we init 100ms after sysui starts up
-            setUpRepo(uptime = 100, satMan = satelliteManager, satelliteSupported = true)
+    fun satelliteSupported_supportIsLost_unregistersListeners() = testScope.runTest {
+        // GIVEN a supported satellite manager.
+        setupDefaultRepo()
+        runCurrent()
 
-            // WHEN data is requested
-            val connectionState by collectLastValue(underTest.connectionState)
-            val signalStrength by collectLastValue(underTest.signalStrength)
+        val callback =
+            withArgCaptor<Consumer<Boolean>> {
+                verify(satelliteManager).registerForSupportedStateChanged(any(), capture())
+            }
 
-            // THEN we have not yet talked to satellite manager, since we are well before MIN_UPTIME
-            Mockito.verifyNoMoreInteractions(satelliteManager)
+        // WHEN data is requested from the repo
+        val connectionState by collectLastValue(underTest.connectionState)
+        val signalStrength by collectLastValue(underTest.signalStrength)
+        val satelliteAllowed by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        val satelliteProvisioned by collectLastValue(underTest.isSatelliteProvisioned)
 
-            // WHEN enough time has passed
-            systemClock.advanceTime(MIN_UPTIME)
-            runCurrent()
+        runCurrent() // start lazy collections
 
-            // THEN we finally register with the satellite manager
-            verify(satelliteManager).registerForModemStateChanged(any(), any())
-        }
+        // THEN the listeners are registered
+        verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForCommunicationAccessStateChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForProvisionStateChanged(any(), any())
 
-    @Test
-    fun telephonyCrash_repoReregistersConnectionStateListener() =
-        testScope.runTest {
-            setupDefaultRepo()
+        // WHEN satellite support turns off
+        callback.accept(false)
+        runCurrent()
 
-            // GIVEN connection state is requested
-            val connectionState by collectLastValue(underTest.connectionState)
-
-            runCurrent()
-
-            val telephonyCallback =
-                MobileTelephonyHelpers.getTelephonyCallbackForType<
-                    TelephonyCallback.RadioPowerStateListener
-                >(
-                    telephonyManager
-                )
-
-            // THEN listener is registered once
-            verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
-
-            // WHEN a crash event happens (detected by radio state change)
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
-            runCurrent()
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
-            runCurrent()
-
-            // THEN listeners are unregistered and re-registered
-            verify(satelliteManager, times(1)).unregisterForModemStateChanged(any())
-            verify(satelliteManager, times(2)).registerForModemStateChanged(any(), any())
-        }
+        // THEN listeners are unregistered
+        verify(satelliteManager, times(1)).unregisterForModemStateChanged(any())
+        verify(satelliteManager, times(1)).unregisterForNtnSignalStrengthChanged(any())
+        verify(satelliteManager, times(1)).unregisterForCommunicationAccessStateChanged(any())
+        verify(satelliteManager, times(1)).unregisterForProvisionStateChanged(any())
+    }
 
     @Test
-    fun telephonyCrash_repoReregistersSignalStrengthListener() =
-        testScope.runTest {
-            setupDefaultRepo()
+    fun satelliteSupported_supportIsLost_unregistersListenersCrashes_noCrash() = testScope.runTest {
+        // GIVEN a supported satellite manager.
+        setupDefaultRepo()
+        runCurrent()
 
-            // GIVEN signal strength is requested
-            val signalStrength by collectLastValue(underTest.signalStrength)
+        val callback =
+            withArgCaptor<Consumer<Boolean>> {
+                verify(satelliteManager).registerForSupportedStateChanged(any(), capture())
+            }
 
-            runCurrent()
+        // WHEN data is requested from the repo
+        val connectionState by collectLastValue(underTest.connectionState)
+        val signalStrength by collectLastValue(underTest.signalStrength)
+        val satelliteAllowed by collectLastValue(underTest.isSatelliteAllowedForCurrentLocation)
+        val satelliteProvisioned by collectLastValue(underTest.isSatelliteProvisioned)
 
-            val telephonyCallback =
-                MobileTelephonyHelpers.getTelephonyCallbackForType<
-                    TelephonyCallback.RadioPowerStateListener
-                >(
-                    telephonyManager
-                )
+        runCurrent() // start lazy collections
 
-            // THEN listeners are registered the first time
-            verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
+        // THEN the listeners are registered
+        verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForCommunicationAccessStateChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForProvisionStateChanged(any(), any())
 
-            // WHEN a crash event happens (detected by radio state change)
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
-            runCurrent()
-            telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
-            runCurrent()
+        whenever(satelliteManager.unregisterForModemStateChanged(any()))
+            .thenThrow(IllegalStateException())
+        whenever(satelliteManager.unregisterForNtnSignalStrengthChanged(any()))
+            .thenThrow(IllegalStateException())
+        whenever(satelliteManager.unregisterForCommunicationAccessStateChanged(any()))
+            .thenThrow(IllegalStateException())
+        whenever(satelliteManager.unregisterForProvisionStateChanged(any()))
+            .thenThrow(IllegalStateException())
 
-            // THEN listeners are unregistered and re-registered
-            verify(satelliteManager, times(1)).unregisterForNtnSignalStrengthChanged(any())
-            verify(satelliteManager, times(2)).registerForNtnSignalStrengthChanged(any(), any())
-        }
+        // WHEN satellite support turns off
+        callback.accept(false)
+        runCurrent()
+
+        // THEN nothing crashes
+    }
+
+    @Test
+    fun satelliteNotSupported_supportShowsUp_registersListeners() = testScope.runTest {
+        // GIVEN satellite is not supported
+        setUpRepo(uptime = MIN_UPTIME, satMan = satelliteManager, satelliteSupported = false)
+        runCurrent()
+
+        val callback =
+            withArgCaptor<Consumer<Boolean>> {
+                verify(satelliteManager).registerForSupportedStateChanged(any(), capture())
+            }
+
+        // WHEN data is requested from the repo
+        val connectionState by collectLastValue(underTest.connectionState)
+        val signalStrength by collectLastValue(underTest.signalStrength)
+
+        // THEN the listeners are not yet registered
+        verify(satelliteManager, times(0)).registerForModemStateChanged(any(), any())
+        verify(satelliteManager, times(0)).registerForNtnSignalStrengthChanged(any(), any())
+
+        // WHEN satellite support turns on
+        callback.accept(true)
+        runCurrent()
+
+        // THEN listeners are registered
+        verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
+        verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
+    }
+
+    @Test
+    fun repoDoesNotCheckForSupportUntilMinUptime() = testScope.runTest {
+        // GIVEN we init 100ms after sysui starts up
+        setUpRepo(uptime = 100, satMan = satelliteManager, satelliteSupported = true)
+
+        // WHEN data is requested
+        val connectionState by collectLastValue(underTest.connectionState)
+        val signalStrength by collectLastValue(underTest.signalStrength)
+
+        // THEN we have not yet talked to satellite manager, since we are well before MIN_UPTIME
+        Mockito.verifyNoMoreInteractions(satelliteManager)
+
+        // WHEN enough time has passed
+        systemClock.advanceTime(MIN_UPTIME)
+        runCurrent()
+
+        // THEN we finally register with the satellite manager
+        verify(satelliteManager).registerForModemStateChanged(any(), any())
+    }
+
+    @Test
+    fun telephonyCrash_repoReregistersConnectionStateListener() = testScope.runTest {
+        setupDefaultRepo()
+
+        // GIVEN connection state is requested
+        val connectionState by collectLastValue(underTest.connectionState)
+
+        runCurrent()
+
+        val telephonyCallback =
+            MobileTelephonyHelpers.getTelephonyCallbackForType<
+                TelephonyCallback.RadioPowerStateListener
+            >(
+                telephonyManager
+            )
+
+        // THEN listener is registered once
+        verify(satelliteManager, times(1)).registerForModemStateChanged(any(), any())
+
+        // WHEN a crash event happens (detected by radio state change)
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
+        runCurrent()
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
+        runCurrent()
+
+        // THEN listeners are unregistered and re-registered
+        verify(satelliteManager, times(1)).unregisterForModemStateChanged(any())
+        verify(satelliteManager, times(2)).registerForModemStateChanged(any(), any())
+    }
+
+    @Test
+    fun telephonyCrash_repoReregistersSignalStrengthListener() = testScope.runTest {
+        setupDefaultRepo()
+
+        // GIVEN signal strength is requested
+        val signalStrength by collectLastValue(underTest.signalStrength)
+
+        runCurrent()
+
+        val telephonyCallback =
+            MobileTelephonyHelpers.getTelephonyCallbackForType<
+                TelephonyCallback.RadioPowerStateListener
+            >(
+                telephonyManager
+            )
+
+        // THEN listeners are registered the first time
+        verify(satelliteManager, times(1)).registerForNtnSignalStrengthChanged(any(), any())
+
+        // WHEN a crash event happens (detected by radio state change)
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_ON)
+        runCurrent()
+        telephonyCallback.onRadioPowerStateChanged(TelephonyManager.RADIO_POWER_OFF)
+        runCurrent()
+
+        // THEN listeners are unregistered and re-registered
+        verify(satelliteManager, times(1)).unregisterForNtnSignalStrengthChanged(any())
+        verify(satelliteManager, times(2)).registerForNtnSignalStrengthChanged(any(), any())
+    }
 
     private fun setUpRepo(
         uptime: Long = MIN_UPTIME,
