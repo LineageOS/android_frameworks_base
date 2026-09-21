@@ -97,6 +97,7 @@ import com.android.server.lights.LogicalLight;
 import com.android.server.modes.ZenLog;
 
 import org.lineageos.internal.notification.LedValues;
+import org.lineageos.internal.notification.LightsCapabilities;
 import org.lineageos.internal.notification.LineageNotificationLights;
 
 import java.io.PrintWriter;
@@ -268,6 +269,8 @@ public final class NotificationAttentionHelper {
     private LogicalLight mNotificationLight;
     private LogicalLight mPriorityNotificationLight;
 
+    private final int mFlashMode;
+
     boolean mHasNotificationLight;
     private final boolean mEnableNotificationAccessibilityEvents;
 
@@ -342,6 +345,11 @@ public final class NotificationAttentionHelper {
             mPriorityNotificationLight =
                     lightsManager.getLight(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS);
         }
+
+        mFlashMode = LightsCapabilities.supports(context,
+                LightsCapabilities.LIGHTS_BREATHING_LED)
+                        ? LogicalLight.LIGHT_FLASH_HARDWARE
+                        : LogicalLight.LIGHT_FLASH_TIMED;
 
         Resources resources = context.getResources();
         mHasNotificationLight =
@@ -1349,8 +1357,8 @@ public final class NotificationAttentionHelper {
         if (ledValues.getOnMs() == 1 && ledValues.getOffMs() == 0) {
             mNotificationLight.setColor(ledValues.getColor());
         } else {
-            mNotificationLight.setFlashing(ledValues.getColor(),
-                    LogicalLight.LIGHT_FLASH_TIMED, ledValues.getOnMs(), ledValues.getOffMs());
+            mNotificationLight.setFlashing(ledValues.getColor(), mFlashMode, ledValues.getOnMs(),
+                    ledValues.getOffMs());
         }
     }
 
