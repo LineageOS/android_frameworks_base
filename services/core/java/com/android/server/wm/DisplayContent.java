@@ -1852,6 +1852,12 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         if (prevDc == this) {
             return;
         }
+        final WindowState win = token.getTopChild();
+        if (win != null && win.isPresentation()
+                && !mWmService.mPresentationController.canPresent(win, this)) {
+            Slog.w(TAG_WM, "reParentWindowToken: cannot present on display " + getDisplayId());
+            return;
+        }
         if (prevDc != null) {
             if (prevDc.mTokenMap.remove(token.token) != null && token.asActivityRecord() == null) {
                 // Removed the token from the map, but made sure it's not an app token before

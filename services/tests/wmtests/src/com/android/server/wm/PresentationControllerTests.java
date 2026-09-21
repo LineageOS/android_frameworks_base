@@ -46,6 +46,7 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.IWindow;
 import android.view.View;
@@ -314,6 +315,111 @@ public class PresentationControllerTests extends WindowTestsBase {
         waitHandlerIdle(window.mWmService.mAtmService.mH);
         assertNull(window.mTransitionController.getCollectingTransition());
         assertTrue(window.isVisible());
+    }
+
+    @Test
+    public void testPresentationDisplayMoved() {
+        final DisplayContent dc1 = createPresentationDisplay();
+        final DisplayContent dc2 = createPresentationDisplay();
+        final int uid = Process.myUid();
+
+        final ActivityRecord hostActivity = createActivityRecord(mDisplayContent);
+        hostActivity.getTask().effectiveUid = uid;
+
+        final WindowState window = addPresentationWindow(uid, dc1.mDisplayId);
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        dc2.reParentWindowToken(window.mToken);
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        window.mToken.removeImmediately();
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        // Verify that target display can accept new presentations (no DoS).
+        addPresentationWindow(uid, dc2.mDisplayId);
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+    }
+
+    @Test
+    public void testPresentationDisplayMoved_targetDisplayAlreadyHasPresentation_stopsReparent() {
+        final DisplayContent dc1 = createPresentationDisplay();
+        final DisplayContent dc2 = createPresentationDisplay();
+        final int uid = Process.myUid();
+
+        final ActivityRecord hostActivity = createActivityRecord(mDisplayContent);
+        hostActivity.getTask().effectiveUid = uid;
+
+        final WindowState window1 = addPresentationWindow(uid, dc1.mDisplayId);
+        final WindowState window2 = addPresentationWindow(uid, dc2.mDisplayId);
+
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        // Moving window1 to dc2 (which already has window2) should stop reparenting.
+        dc2.reParentWindowToken(window1.mToken);
+        assertEquals(dc1, window1.getDisplayContent());
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        // Removing window1 should clear dc1's tracking.
+        window1.mToken.removeImmediately();
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        // Removing window2 should clear dc2's tracking.
+        window2.mToken.removeImmediately();
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+    }
+
+    @Test
+    public void testPresentationDisplayMoved_cannotPresent_removesPresentation() {
+        final DisplayContent dc1 = createPresentationDisplay();
+        final DisplayContent dc2 = createNewDisplay();
+        final Display dc2Display = dc2.getDisplay();
+        spyOn(dc2Display);
+        doReturn(false).when(dc2Display).isPublicPresentation();
+        final int uid = Process.myUid();
+
+        final ActivityRecord hostActivity = createActivityRecord(mDisplayContent);
+        hostActivity.getTask().effectiveUid = uid;
+
+        final WindowState window = addPresentationWindow(uid, dc1.mDisplayId);
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+
+        // Simulating display change to a display where it cannot present.
+        window.mToken.onDisplayChanged(dc2);
+        waitHandlerIdle(window.mWmService.mAtmService.mH);
+
+        assertTrue(window.mRemoveOnExit);
+        window.mToken.removeImmediately();
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        addPresentationWindow(uid, dc1.mDisplayId);
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+    }
+
+    @Test
+    public void testPrivatePresentationDisplayMoved_overwritesTracking() {
+        final DisplayContent dc1 = createPrivatePresentationDisplay();
+        final DisplayContent dc2 = createPrivatePresentationDisplay();
+        final int uid = Process.myUid();
+
+        final WindowState window1 = addPrivatePresentationWindow(uid, dc1.mDisplayId);
+        final WindowState window2 = addPrivatePresentationWindow(uid, dc2.mDisplayId);
+
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
+
+        // Moving window1 to dc2 (which already has window2) is allowed for private presentations
+        // and should overwrite dc2's tracking.
+        dc2.reParentWindowToken(window1.mToken);
+        assertEquals(dc2, window1.getDisplayContent());
+        assertFalse(mWm.mPresentationController.isPresentationVisible(dc1.mDisplayId));
+        assertTrue(mWm.mPresentationController.isPresentationVisible(dc2.mDisplayId));
     }
 
     @Test

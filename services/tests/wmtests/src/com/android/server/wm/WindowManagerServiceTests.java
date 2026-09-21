@@ -45,6 +45,8 @@ import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG;
 import static android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
+import static android.view.WindowManager.LayoutParams.TYPE_PRESENTATION;
+import static android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION;
 import static android.view.WindowManager.LayoutParams.TYPE_SCREENSHOT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
 import static android.view.flags.Flags.FLAG_SENSITIVE_CONTENT_APP_PROTECTION;
@@ -2081,6 +2083,133 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         // Reparenting the WindowToken also requests a traversal.
         verify(mWm.mWindowPlacerLocked, times(2)).requestTraversal();
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_presentationToNonPresentationDisplay_fails() {
+        final DisplayContent presentationDc = createNewDisplay();
+        final Display presentationDisplay = presentationDc.getDisplay();
+        spyOn(presentationDisplay);
+        doReturn(true).when(presentationDisplay).isPublicPresentation();
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_PRESENTATION,
+                presentationDc);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        final Display targetDisplay = targetDc.getDisplay();
+        spyOn(targetDisplay);
+        doReturn(false).when(targetDisplay).isPublicPresentation();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isFalse();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(presentationDc);
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_privatePresentationToNonPrivateDisplay_fails() {
+        final DisplayContent privateDc = createNewDisplay();
+        spyOn(privateDc);
+        doReturn(true).when(privateDc).isPrivate();
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_PRIVATE_PRESENTATION,
+                privateDc);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isFalse();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(privateDc);
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_presentationToDisplayWithPresentation_fails() {
+        final DisplayContent presentationDc = createNewDisplay();
+        final Display presentationDisplay = presentationDc.getDisplay();
+        spyOn(presentationDisplay);
+        doReturn(true).when(presentationDisplay).isPublicPresentation();
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_PRESENTATION,
+                presentationDc);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        final Display targetDisplay = targetDc.getDisplay();
+        spyOn(targetDisplay);
+        doReturn(true).when(targetDisplay).isPublicPresentation();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+
+        spyOn(mWm.mPresentationController);
+        doReturn(false).when(mWm.mPresentationController).canPresent(any(), eq(targetDc),
+                eq(TYPE_PRESENTATION), anyInt());
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isFalse();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(presentationDc);
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_privatePresentationToPrivateDisplay_succeeds() {
+        final DisplayContent privateDc = createNewDisplay();
+        spyOn(privateDc);
+        doReturn(true).when(privateDc).isPrivate();
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_PRIVATE_PRESENTATION,
+                privateDc);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        spyOn(targetDc);
+        doReturn(true).when(targetDc).isPrivate();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+
+        spyOn(mWm.mPresentationController);
+        doReturn(true).when(mWm.mPresentationController).canPresent(any(), eq(targetDc),
+                eq(TYPE_PRIVATE_PRESENTATION), anyInt());
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isTrue();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(targetDc);
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_noAccessToDisplay_fails() {
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_NOTIFICATION_SHADE,
+                mDisplayContent);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+        spyOn(targetDc);
+        doReturn(false).when(targetDc).hasAccess(anyInt());
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isFalse();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(mDisplayContent);
+    }
+
+    @Test
+    public void reparentWindowContextToDisplayArea_presentationToPresentationDisplay_succeeds() {
+        final DisplayContent presentationDc = createNewDisplay();
+        final Display presentationDisplay = presentationDc.getDisplay();
+        spyOn(presentationDisplay);
+        doReturn(true).when(presentationDisplay).isPublicPresentation();
+        final WindowToken windowToken = createTestClientWindowToken(TYPE_PRESENTATION,
+                presentationDc);
+        final int targetDisplayId = 1;
+        final DisplayContent targetDc = createNewDisplay();
+        final Display targetDisplay = targetDc.getDisplay();
+        spyOn(targetDisplay);
+        doReturn(true).when(targetDisplay).isPublicPresentation();
+        setupReparentWindowContextToDisplayAreaTest(windowToken, targetDc, targetDisplayId);
+
+        spyOn(mWm.mPresentationController);
+        doReturn(true).when(mWm.mPresentationController).canPresent(any(), eq(targetDc),
+                eq(TYPE_PRESENTATION), anyInt());
+
+        assertThat(mWm.reparentWindowContextToDisplayArea(mAppThread, windowToken.token,
+                targetDisplayId)).isTrue();
+
+        assertThat(windowToken.getDisplayContent()).isEqualTo(targetDc);
     }
 
     @Test

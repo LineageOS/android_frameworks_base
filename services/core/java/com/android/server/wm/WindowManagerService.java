@@ -3432,6 +3432,26 @@ public class WindowManagerService extends IWindowManager.Stub
         // If the WindowContext associate a WindowToken created by the WindowContext, reparent the
         // WindowToken as well.
         final WindowToken token = container != null ? container.asWindowToken() : null;
+        final int type = token != null ? token.windowType
+                : mWindowContextListenerController.getWindowType(clientToken);
+        final WindowState win = token != null ? token.getTopChild() : null;
+
+        if (!display.hasAccess(callingUid)) {
+            ProtoLog.w(WM_ERROR,
+                    "reparentWindowContextToDisplay: Attempted to reparent to a display for which"
+                            + " the application does not have access: %d. Aborting.",
+                    display.getDisplayId());
+            return false;
+        }
+
+        if ((type == TYPE_PRESENTATION || type == TYPE_PRIVATE_PRESENTATION)
+                && !mPresentationController.canPresent(win, display, type, callingUid)) {
+            ProtoLog.w(WM_ERROR,
+                    "reparentWindowContextToDisplay: Attempted to reparent presentation window to a"
+                            + " non-suitable display. Aborting.");
+            return false;
+        }
+
         // TODO(b/404532651): Checks if we should reparent system managed WindowToken as well.
         if (token != null && token.isFromClient()) {
             final int displayId = display.getDisplayId();
