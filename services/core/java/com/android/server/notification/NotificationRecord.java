@@ -16,6 +16,7 @@
 package com.android.server.notification;
 
 import static android.app.Flags.highlightsSectionUi;
+import static android.app.Flags.messagingLights;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationChannel.USER_LOCKED_IMPORTANCE;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
@@ -2238,6 +2239,17 @@ public final class NotificationRecord {
      * Whether this notification is a conversation notification.
      */
     public boolean isConversation() {
+        return isConversation(false);
+    }
+
+    /**
+     * Whether this notification is a conversation notification.
+     *
+     * If allowAffiliateSummaries is true, summaries of any style that have been posted to a
+     * conversation notificationchannel are considered conversations, assuming they don't have
+     * other disqualifying characteristics
+     */
+    public boolean isConversation(boolean allowAffiliateSummaries) {
         Notification notification = getNotification();
         // user kicked it out of convo space
         if (mChannel.isDemoted() || mAppDemotedFromConvo) {
@@ -2252,6 +2264,15 @@ public final class NotificationRecord {
             // is right
             if (mPkgAllowedAsConvo && mTargetSdkVersion < Build.VERSION_CODES.R
                     && Notification.CATEGORY_MESSAGE.equals(getNotification().category)) {
+                return true;
+            }
+
+            if (messagingLights()
+                    && allowAffiliateSummaries
+                    && getSbn().getNotification().isGroupSummary()
+                    && mChannel.isConversation()
+                    && mHasSentValidMsg
+                    && mShortcutInfo != null) {
                 return true;
             }
             return false;
