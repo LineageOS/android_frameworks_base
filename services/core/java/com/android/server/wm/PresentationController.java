@@ -25,6 +25,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.display.DisplayManager;
 import android.util.SparseArray;
+import android.view.Display;
 import android.view.WindowManager.LayoutParams.WindowType;
 
 import com.android.internal.protolog.ProtoLog;
@@ -202,21 +203,48 @@ class PresentationController implements DisplayManager.DisplayListener {
         win.mWmService.mDisplayManagerInternal.onPresentation(displayId, /*isShown=*/ true);
 
         final WindowContainerListener presentationWindowListener = new WindowContainerListener() {
+            private int mDisplayId = displayId;
+
             @Override
-            public void onRemoved() {
-                if (!hasPresentationWindow(displayId)) {
-                    ProtoLog.e(WM_ERROR, "Failed to remove presentation on"
-                            + "non-presenting display %d: %s", displayId, win);
+            public void onDisplayChanged(@NonNull DisplayContent dc) {
+                final int newDisplayId = dc.getDisplayId();
+                if (mDisplayId == newDisplayId) {
                     return;
                 }
-                final Presentation presentation = mPresentations.get(displayId);
+                final Presentation presentation = mPresentations.get(mDisplayId);
+                if (presentation == null || presentation.mWin != win) {
+                    return;
+                }
+                if (!canPresent(win, dc)) {
+                    removePresentation(mDisplayId, "cannot present on display " + newDisplayId);
+                    return;
+                }
+                mPresentations.remove(mDisplayId);
+                win.mWmService.mDisplayManagerInternal.onPresentation(mDisplayId,
+                        /*isShown=*/ false);
+                mPresentations.put(newDisplayId, presentation);
+                win.mWmService.mDisplayManagerInternal.onPresentation(newDisplayId,
+                        /*isShown=*/ true);
+                mDisplayId = newDisplayId;
+            }
+
+            @Override
+            public void onRemoved() {
+                if (!hasPresentationWindow(mDisplayId)) {
+                    ProtoLog.e(WM_ERROR, "Failed to remove presentation on"
+                            + " non-presenting display %d: %s", mDisplayId, win);
+                    return;
+                }
+                final Presentation presentation = mPresentations.get(mDisplayId);
                 win.mToken.unregisterWindowContainerListener(presentation.mPresentationListener);
                 if (presentation.mHostTask != null) {
                     presentation.mHostTask.unregisterWindowContainerListener(
                             presentation.mHostTaskListener);
                 }
-                mPresentations.remove(displayId);
-                win.mWmService.mDisplayManagerInternal.onPresentation(displayId, false /*isShown*/);
+                mPresentations.remove(mDisplayId);
+                win.mWmService.mDisplayManagerInternal.onPresentation(mDisplayId,
+                        /*isShown=*/ false);
+                mDisplayId = Display.INVALID_DISPLAY;
             }
         };
         win.mToken.registerWindowContainerListener(presentationWindowListener);
