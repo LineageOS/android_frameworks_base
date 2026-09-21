@@ -604,7 +604,7 @@ public final class NotificationAttentionHelper {
                         Settings.Secure.getIntForUser(
                                 mContext.getContentResolver(),
                                 Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                FAVORITE_LIGHT_SETTING_VALUE_ON,
+                                FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                 UserHandle.USER_CURRENT)
                                 != FAVORITE_LIGHT_SETTING_VALUE_OFF;
                 boolean favoritesMessagingLightsForWorkEnabled = false;
@@ -614,7 +614,7 @@ public final class NotificationAttentionHelper {
                             Settings.Secure.getIntForUser(
                                     mContext.getContentResolver(),
                                     Settings.Secure.LIGHT_ANIMATION_FAVORITE_MESSAGES_ENABLED,
-                                    FAVORITE_LIGHT_SETTING_VALUE_ON,
+                                    FAVORITE_LIGHT_SETTING_VALUE_OFF,
                                     mCurrentWorkProfileId)
                                     != FAVORITE_LIGHT_SETTING_VALUE_OFF;
                 } else {
