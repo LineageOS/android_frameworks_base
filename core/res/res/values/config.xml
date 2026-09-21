@@ -545,7 +545,7 @@
     <bool name="config_fullscreenRequestSupported">true</bool>
 
     <!-- Whether the agent task status icon feature is supported by this device configuration. -->
-    <bool name="config_isAgentTaskFeatureSupported">true</bool>
+    <bool name="config_isAgentTaskFeatureSupported">false</bool>
 
     <!-- Whether the agent task feature supports launching elements. -->
     <bool name="config_doesAgentTaskFeatureSupportLaunching">false</bool>
