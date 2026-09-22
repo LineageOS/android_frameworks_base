@@ -16,8 +16,11 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
@@ -38,6 +41,7 @@ import java.util.UUID;
  * the {@link Builder} or use {@link InsightFilter#REQUIRE_RENDER_TOKEN} if your
  * renderer should only ever be invoked with a {@link android.service.personalcontext.RenderToken}.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightFilter implements Parcelable {
     /**

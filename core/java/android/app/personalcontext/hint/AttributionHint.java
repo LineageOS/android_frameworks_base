@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.personalcontext.insight.ContextInsight;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.os.Bundle;
@@ -32,6 +35,7 @@ import android.service.personalcontext.Flags;
  *
  * This contains a single {@link ContextInsight} for which attribution information should be shown.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class AttributionHint extends ContextHint {
     private static final String KEY_INSIGHT = "insight";

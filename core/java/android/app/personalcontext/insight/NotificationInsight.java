@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -42,6 +45,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.hint.NotificationHint for information about the notification
  * that this insight will be attached to.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class NotificationInsight extends ContextInsight {
     private static final String KEY_INSIGHTS = "insights";

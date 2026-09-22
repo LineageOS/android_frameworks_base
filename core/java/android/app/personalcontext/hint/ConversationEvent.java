@@ -16,6 +16,8 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.CurrentTimeMillisLong;
@@ -24,6 +26,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -49,6 +52,7 @@ import java.util.Objects;
  * <p>When the conversation is exited, a single {@link ConversationExitEvent} will be sent,
  * after which no other events will be sent for that conversation.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ConversationEvent {
     private static final String TAG = "ConversationEvent";

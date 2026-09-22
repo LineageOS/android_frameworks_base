@@ -16,12 +16,15 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.personalcontext.Token;
 import android.content.ComponentName;
 import android.os.Bundle;
@@ -38,6 +41,7 @@ import java.util.Objects;
  *
  * <p>This data originates from the Android Content Capture framework.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class RecentViewHint extends ContextHint {
     private static final String KEY_CAPTURED_TEXTS = "key_captured_texts";

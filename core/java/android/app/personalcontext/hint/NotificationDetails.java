@@ -16,6 +16,8 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
@@ -23,6 +25,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.annotation.SystemApi;
 import android.app.Notification;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,6 +35,7 @@ import android.service.personalcontext.Flags;
 import java.util.Objects;
 
 /** Details of a notification. */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class NotificationDetails implements Parcelable {
     private final @NonNull Notification mNotification;

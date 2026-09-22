@@ -16,6 +16,8 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.ColorInt;
@@ -25,6 +27,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.annotation.SystemApi;
 import android.graphics.drawable.Icon;
 import android.os.BadParcelableException;
 import android.os.Parcel;
@@ -49,6 +52,7 @@ import java.util.Set;
  * background) and positions.
  */
 
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightBranding implements Parcelable {
     @Hide

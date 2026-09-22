@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -37,6 +40,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.hint.TextClassificationHint for information about a text
  *     classification request.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class TextClassificationInsight extends ContextInsight {
     private static final String KEY_ACTION_DETAILS = "key_action_details";

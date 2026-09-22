@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.personalcontext.Token;
 import android.content.ComponentName;
 import android.os.Bundle;
@@ -35,6 +38,7 @@ import java.util.Objects;
  * A hint that provides information about the text a user is actively typing or entering into an
  * input field.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class UserInputHint extends ContextHint {
     private static final String KEY_USER_INPUT_TEXT = "key_user_input_text";

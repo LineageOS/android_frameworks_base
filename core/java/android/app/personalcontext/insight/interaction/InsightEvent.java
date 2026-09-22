@@ -16,9 +16,12 @@
 
 package android.app.personalcontext.insight.interaction;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.SystemApi;
 import android.app.personalcontext.RenderToken;
 import android.app.personalcontext.insight.ContextInsight;
 import android.app.personalcontext.insight.ContextInsightWrapper;
@@ -36,6 +39,7 @@ import java.util.UUID;
 /**
  * Provides information about an event that occurred on an insight.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightEvent implements Parcelable {
     // TODO(b/516534291): Make this public.

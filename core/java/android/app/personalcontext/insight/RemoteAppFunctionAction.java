@@ -16,9 +16,12 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -33,6 +36,7 @@ import java.util.Objects;
  * and fulfilled by {@link InsightRendererService} instances that live within trusted UI components
  * like SysUI & Recents.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
 public final class RemoteAppFunctionAction implements Parcelable {
 

@@ -16,6 +16,8 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
@@ -23,6 +25,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.personalcontext.RenderToken;
 import android.app.personalcontext.Token;
 import android.os.Bundle;
@@ -58,6 +61,7 @@ import java.util.UUID;
  *
  * @see BundleHint for a general-purpose hint container.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextHint {
     private static final String TAG = "ContextHint";

@@ -16,9 +16,12 @@
 
 package android.app.personalcontext.understander;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,6 +42,7 @@ import java.util.Objects;
  *
  * @see ContextUnderstanderService
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
 public final class RegistrationRequest implements Parcelable {
 

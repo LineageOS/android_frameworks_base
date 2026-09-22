@@ -16,6 +16,8 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
@@ -44,6 +46,7 @@ import java.util.Objects;
  * such as the app's {@link ComponentName}, the conversation title, the text in the input box, and
  * whether the keyboard is visible.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class ConversationData implements Parcelable {
 

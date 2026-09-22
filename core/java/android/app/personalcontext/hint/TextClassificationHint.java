@@ -15,10 +15,13 @@
  */
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.app.personalcontext.Token;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -31,6 +34,7 @@ import androidx.annotation.NonNull;
 import java.util.Objects;
 
 /** A hint that contains a text classification request from selected text. */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public class TextClassificationHint extends ContextHint {
     @NonNull private final TextClassification.Request mTextClassificationRequest;
