@@ -125,7 +125,12 @@ import com.android.modules.utils.testing.TestableDeviceConfig.TestableDeviceConf
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.PersonalContextManagerService.AccessControllerFactory;
 import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
+import com.android.server.personalcontext.PersonalContextManagerService.EmbeddedInsightRendererFactory;
+import com.android.server.personalcontext.PersonalContextManagerService.ShellInjector;
+import com.android.server.personalcontext.PersonalContextManagerService.SurfaceEmbeddedInsightRendererFactory;
+import com.android.server.personalcontext.PersonalContextManagerService.UnderstanderSettingsFactory;
 import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
@@ -138,7 +143,6 @@ import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.function.ThrowingRunnable;
@@ -158,6 +162,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ScheduledExecutorService;
 
 @SmallTest
 @RunWith(Parameterized.class)
@@ -257,6 +262,7 @@ public class PersonalContextManagerServiceTest {
         // By Default, allow all behavior through
         when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(true);
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
+        when(mAccessController.isUnderstanderComponentAllowed(any(), anyInt())).thenReturn(true);
         when(mOperationGovernor.checkHintLimitAndRecord(anyInt())).thenReturn(true);
 
         mContext.getTestablePermissions()
@@ -279,17 +285,68 @@ public class PersonalContextManagerServiceTest {
                 spy(
                         new PersonalContextManagerService(
                                 mContext,
-                                TestExecutorUtil.buildInlineExecutor(),
-                                (userContext,
-                                        mOperatingModeProvider,
-                                        mAccessController,
-                                        executor) -> mEmbeddedInsightRenderer,
-                                (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
-                                (context, eventListener, user) -> mAccessController,
-                                mPackageMonitorProxy,
-                                userId -> mUnderstanderSettings,
-                                mOperationGovernor,
-                                mShellInjector));
+                                new PersonalContextManagerService.Injector() {
+                                    @Override
+                                    public ScheduledExecutorService getExecutor() {
+                                        return TestExecutorUtil.buildInlineExecutor();
+                                    }
+
+                                    @Override
+                                    public RoleManager getRoleManager() {
+                                        return mRoleManager;
+                                    }
+
+                                    @Override
+                                    public EmbeddedInsightRendererFactory
+                                            getEmbeddedInsightRendererFactory() {
+                                        return (userContext,
+                                                operatingModeProvider,
+                                                accessController,
+                                                executor) -> mEmbeddedInsightRenderer;
+                                    }
+
+                                    @Override
+                                    public SurfaceEmbeddedInsightRendererFactory
+                                            getSurfaceEmbeddedInsightRendererFactory() {
+                                        return (userContext, executor) ->
+                                                mSurfaceEmbeddedInsightRenderer;
+                                    }
+
+                                    @Override
+                                    public AccessControllerFactory getAccessControllerFactory() {
+                                        return (context, eventListener, user,
+                                                understanderAllowlistManager) -> mAccessController;
+                                    }
+
+                                    @Override
+                                    public PackageMonitorProxy getPackageMonitorProxy() {
+                                        return mPackageMonitorProxy;
+                                    }
+
+                                    @Override
+                                    public UnderstanderSettingsFactory
+                                            getUnderstanderSettingsFactory() {
+                                        return userId -> mUnderstanderSettings;
+                                    }
+
+                                    @Override
+                                    public UnderstanderAllowlistManager
+                                            getUnderstanderAllowlistManager() {
+                                        return new UnderstanderAllowlistManager(
+                                                mContext, getExecutor());
+                                    }
+
+                                    @Override
+                                    public OperationGovernor getOperationGovernor() {
+                                        return mOperationGovernor;
+                                    }
+
+                                    @Override
+                                    public ShellInjector getShellInjector() {
+                                        return mShellInjector;
+                                    }
+                                }));
+
 
         mLocalService = mService.new LocalService();
 
@@ -1858,6 +1915,44 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_notAllowed_doesNotEnable() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        doReturn(false).when(mService).isUnderstanderComponentAllowed(
+                eq(USER_ID_1),
+                eq(componentName),
+                eq(PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        verify(mUnderstanderSettings, never()).setUnderstanderEnabled(
+                any(), anyInt(), any(Boolean.class));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_notAllowed_allowsDisabling() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        doReturn(false).when(mService).isUnderstanderComponentAllowed(
+                eq(USER_ID_1),
+                eq(componentName),
+                eq(PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                false);
+
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                eq(componentName), eq(PersonalContextManager.UNDERSTANDER_TYPE_AGENT), eq(false));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testSetUnderstanderEnabled_secondaryUser_usesTargetUserPackageManager()
             throws Exception {
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
@@ -1941,6 +2036,34 @@ public class PersonalContextManagerServiceTest {
                 mBinderService.getEnabledUnderstanders(mMetadataUser1);
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_binderCall() {
+        mService.onUserStarting(mUser1);
+        final ComponentName comp = new ComponentName(TEST_ASSISTANT_PACKAGE, "Service");
+
+        doReturn(true).when(mService).isUnderstanderComponentAllowed(
+                USER_ID_1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        assertThat(mBinderService.isUnderstanderComponentAllowed(
+                mMetadataUser1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .isTrue();
+
+        doReturn(false).when(mService).isUnderstanderComponentAllowed(
+                USER_ID_1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+        assertThat(mBinderService.isUnderstanderComponentAllowed(
+                mMetadataUser1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_flagDisabled_throwsException() {
+        final ComponentName comp = new ComponentName("test.pkg", "Service");
+        assertThrows(UnsupportedOperationException.class,
+                () -> mBinderService.isUnderstanderComponentAllowed(
+                        mMetadataUser1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
     }
 
     @Test
@@ -2653,6 +2776,71 @@ public class PersonalContextManagerServiceTest {
         final List<ComponentName> components = componentManager.getUnderstanders().stream()
                 .map(Understander::getComponentName).toList();
         assertThat(components).doesNotContain(componentName);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testOnAllowedUnderstandersChanged_reloadsComponentsForUser() throws Exception {
+        final ComponentName componentName = new ComponentName(
+                TEST_ASSISTANT_PACKAGE, "AssistantUnderstander");
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(List.of(TEST_ASSISTANT_PACKAGE));
+
+        mEnabledUnderstanders.add(new UnderstanderSettings.EnabledUnderstander(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
+
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final ContextComponentManager componentManager =
+                mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(componentManager).isNotNull();
+        assertThat(componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList()).contains(componentName);
+
+        // Clear enabled understanders so reload will update componentManager
+        mEnabledUnderstanders.clear();
+
+        mService.onAllowedUnderstandersChanged(USER_ID_1);
+
+        assertThat(componentManager.getUnderstanders().stream()
+                .map(Understander::getComponentName).toList()).doesNotContain(componentName);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_unknownUser_returnsFalse() {
+        final ComponentName comp = new ComponentName(TEST_ASSISTANT_PACKAGE, "Service");
+        assertThat(mService.isUnderstanderComponentAllowed(
+                999, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_delegatesToAccessController() {
+        mService.onUserStarting(mUser1);
+        final ComponentName comp = new ComponentName(TEST_ASSISTANT_PACKAGE, "Service");
+
+        when(mAccessController.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .thenReturn(true);
+        assertThat(mService.isUnderstanderComponentAllowed(
+                USER_ID_1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .isTrue();
+
+        when(mAccessController.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .thenReturn(false);
+        assertThat(mService.isUnderstanderComponentAllowed(
+                USER_ID_1, comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT))
+                .isFalse();
     }
 
     private static void assertSecureSetting(Context context, String key, int value) {

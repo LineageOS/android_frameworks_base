@@ -44,8 +44,8 @@ import com.android.internal.annotations.GuardedBy;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -85,6 +85,13 @@ public final class AllowlistManager {
     @FlaggedApi(android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final int ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION = 8;
 
+    /**
+     * An allowlist ID representing the agent understanders that can participate in personal context
+     * on device.
+     */
+    @Hide
+    public static final int ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS = 9;
+
     @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
@@ -95,6 +102,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
             ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
+            ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AllowlistId {}
@@ -131,6 +139,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_REGISTERED_STORE,
             ALLOWLIST_ID_SEARCH_ENGINE,
             ALLOWLIST_ID_COMPANION_CROSS_DEVICE_AUTHENTICATION,
+            ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS,
     };
 
     @Hide
@@ -140,6 +149,7 @@ public final class AllowlistManager {
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_APP_FUNCTION, true);
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_REGISTERED_STORE, true);
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_SEARCH_ENGINE, true);
+        SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS, true);
     }
 
     @Hide
