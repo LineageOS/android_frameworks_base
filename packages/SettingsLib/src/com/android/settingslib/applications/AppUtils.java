@@ -158,15 +158,14 @@ public class AppUtils {
     }
 
     /**
-     * Returns a boolean indicating whether a given package is an APEX or an APK-in-APEX.
+     * Returns a boolean indicating whether a given package is a system module or an APK-in-APEX.
      *
      * <p>This method was previously called {@code isMainlineModule}, but it has been renamed
      * to reflect the fact that it doesn't actually distinguish between mainline modules and
-     * other APEXes.
+     * vendor APEXes.
      *
      * <p>NOTE: Use {@link #isLimitedAppInfoPackage} to determine if an APK's AppInfo UI
-     * behavior should be limited (limited AppInfo is shown for all APKs-in-APEX, not only
-     * those in mainline modules).
+     * behavior should be limited.
      */
     @VisibleForTesting
     static boolean isModulePackage(PackageManager pm, String packageName) {
@@ -198,8 +197,10 @@ public class AppUtils {
     /**
      * Returns whether AppInfo UI behavior should be limited for the specified package.
      *
-     * <p>Limited AppInfo behavior is used by default for all APKs-in-APEX, but individual
-     * APEXes can opt out by specifying the following in their AndroidManifest.xml:
+     * <p>Limited AppInfo behavior is always used for APEX packages and system modules, and is
+     * used by default for all APKs-in-APEX; however, individual vendor APEXes can opt their
+     * APKs-in-APEX into the full AppInfo UI behavior by specifying the following in the
+     * vendor APEX's AndroidManifest.xml:
      *
      * <pre>
      * &lt;application&gt;
@@ -212,6 +213,14 @@ public class AppUtils {
     public static boolean isLimitedAppInfoPackage(PackageManager pm, String packageName) {
         if (!enableLimitedAppInfoMetadataForApex()) {
             return isModulePackage(pm, packageName);
+        }
+        // Check if the package is listed among the system modules.
+        try {
+            pm.getModuleInfo(packageName, 0 /* flags */);
+            // System modules are always limited.
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            //pass
         }
         try {
             final PackageInfo pkgInfo = pm.getPackageInfo(packageName, PackageManager.MATCH_APEX);
