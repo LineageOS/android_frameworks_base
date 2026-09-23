@@ -1833,9 +1833,9 @@
     <string name="wireless_display_route_description" msgid="8297563323032966831">"ကြိုးမဲ့ပြသခြင်း"</string>
     <string name="media_route_button_content_description" msgid="2299223698196869956">"သရုပ်ဆောင်​များ"</string>
     <string name="media_route_chooser_title" msgid="6646594924991269208">"စက်တစ်ခုကို ချိတ်ဆက်ရန်"</string>
-    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ဖန်သားပြင်ကို စက်သို့ ကာစ်လုပ်ခြင်း"</string>
+    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"စက်သို့ စခရင်ကာစ်လုပ်ခြင်း"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"စက်များကို ရှာဖွေနေပါသည် ..."</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ကာစ်လုပ်နေစဉ် သတိထားရမည့် အကြောင်းကြားချက်များမှလွဲ၍ သင့်စခရင်နှင့် စက်အသံတို့ကို မျှဝေပါမည်။ ကိုယ်ရေးအချက်အလက် ပြသခြင်းကို သတိပြုပါ။"</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ကာစ်လုပ်နေစဉ် သတိထားရမည့် အကြောင်းကြားချက်များမှလွဲ၍ သင့်စခရင်နှင့် စက်အသံတို့ကို မျှဝေပါမည်။ ကိုယ်ရေးအချက်အလက် မပြသမိရန် သတိပြုပါ။"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ဆက်တင်များ"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ချိတ်ဆက်မှုဖြုတ်ရန်"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"စကင်ပြုလုပ်နေစဉ်..."</string>

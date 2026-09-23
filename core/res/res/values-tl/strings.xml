@@ -1147,7 +1147,7 @@
     <string name="lockscreen_transport_stop_description" msgid="1449552232598355348">"Ihinto"</string>
     <string name="lockscreen_transport_rew_description" msgid="7680106856221622779">"I-rewind"</string>
     <string name="lockscreen_transport_ffw_description" msgid="4763794746640196772">"I-fast forward"</string>
-    <string name="emergency_calls_only" msgid="3057351206678279851">"Mga pang-emergency na tawag lang"</string>
+    <string name="emergency_calls_only" msgid="3057351206678279851">"Mga emergency na tawag lang"</string>
     <string name="lockscreen_network_locked_message" msgid="2814046965899249635">"Naka-lock ang network"</string>
     <string name="lockscreen_sim_puk_locked_message" msgid="2867953953604224166">"Naka-PUK lock ang SIM."</string>
     <string name="lockscreen_sim_puk_locked_instructions" msgid="5307979043730860995">"Tingnan ang Gabay ng User o makipag-ugnay sa Pangangalaga sa Customer."</string>

@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Cần có quyền"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Đã chặn cài đặt"</string>
-    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Cho phép &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; cài đặt ứng dụng?"</string>
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Cho phép &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; cài đặt các ứng dụng?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Đang chuẩn bị ứng dụng…"</string>
     <string name="title_install" msgid="6806728682404990326">"Cài đặt ứng dụng này?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Đang cài đặt…"</string>
