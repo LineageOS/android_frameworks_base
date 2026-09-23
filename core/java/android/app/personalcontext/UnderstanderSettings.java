@@ -303,11 +303,39 @@ public class UnderstanderSettings {
     @SystemApi
     @Nullable
     public ComponentName getUnderstanderFromPackage(@NonNull String packageName) {
-        Objects.requireNonNull(packageName, "packageName cannot be null");
+        // TODO(b/565064477): Update usages to call the two parameter variant. currently all
+        // usages target agent understanders.
+        return getUnderstanderFromPackage(
+                packageName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+    }
+
+    /**
+     * Finds the personal context understander component associated with a package and understander
+     * type, and returns its component name. If multiple understander services are found in the
+     * package, the first one is returned (the system enforces a guarantee that there is at most
+     * one understander per package).
+     *
+     * @param packageName The package name of the application.
+     * @param type The understander type (e.g.
+     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_AGENT} or
+     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_OEM}).
+     * @return the ComponentName of the understander service, or {@code null} if none is
+     *         specified or query fails.
+     */
+    @Hide
+    public ComponentName getUnderstanderFromPackage(
+            @NonNull String packageName,
+            @PersonalContextManager.UnderstanderType int type) {
         if (!android.service.personalcontext.Flags.publicApis()) {
             return null;
         }
+        if (TextUtils.isEmpty(packageName)) {
+            return null;
+        }
         PackageManager pm = mContext.getPackageManager();
+        if (pm == null) {
+            return null;
+        }
         Intent intent = new Intent(
                 PersonalContextManager.CONTEXT_UNDERSTANDER_SERVICE_INTERFACE);
         intent.setPackage(packageName);
@@ -315,10 +343,24 @@ public class UnderstanderSettings {
         if (services == null || services.isEmpty()) {
             return null;
         }
+        final PersonalContextManager pcm =
+                mContext.getSystemService(PersonalContextManager.class);
+        if (pcm == null) {
+            return null;
+        }
         for (ResolveInfo resolveInfo : services) {
             ServiceInfo si = resolveInfo.serviceInfo;
             if (si != null) {
-                return new ComponentName(si.packageName, si.name);
+                final ComponentName componentName =
+                        new ComponentName(si.packageName, si.name);
+                try {
+                    if (pcm.isUnderstanderComponentAllowed(componentName, type)) {
+                        return componentName;
+                    }
+                } catch (Exception e) {
+                    Slog.w(TAG, "Failed to check if understander component is allowed via"
+                            + " PersonalContextManager", e);
+                }
             }
         }
         return null;
