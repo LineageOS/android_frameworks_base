@@ -18,6 +18,8 @@ package com.android.server.notification;
 
 import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_NONE;
 import static com.android.server.notification.NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
+import static com.android.server.notification.NotificationRecord.DEFAULT_ENABLE_CONTACT_COLOR_FOR_CALLS;
+import static com.android.server.notification.NotificationRecord.DEFAULT_ENABLE_CONTACT_COLOR_FOR_MESSAGES;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
@@ -71,10 +73,37 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
     private static final boolean ENABLE_PEOPLE_VALIDATOR = true;
     private static final String SETTING_ENABLE_PEOPLE_VALIDATOR =
             "validate_notification_people_enabled";
-    private static final String[] LOOKUP_PROJECTION_NO_COLOR = { Contacts._ID, Contacts.LOOKUP_KEY,
-            Contacts.STARRED, Contacts.HAS_PHONE_NUMBER };
-    private static final String[] LOOKUP_PROJECTION = { Contacts._ID, Contacts.LOOKUP_KEY,
-            Contacts.STARRED, Contacts.HAS_PHONE_NUMBER, Contacts.COLOR };
+    private static final String[] LOOKUP_PROJECTION_NO_COLOR = {
+            Contacts._ID, Contacts.LOOKUP_KEY, Contacts.STARRED, Contacts.HAS_PHONE_NUMBER
+    };
+    private static final String[] LOOKUP_PROJECTION_NO_COLOR_FLAGS = {
+            Contacts._ID, Contacts.LOOKUP_KEY, Contacts.STARRED, Contacts.HAS_PHONE_NUMBER,
+            Contacts.COLOR
+    };
+    private static final String[] LOOKUP_PROJECTION_ONLY_COLOR_FLAGS = {
+            Contacts._ID, Contacts.LOOKUP_KEY, Contacts.STARRED, Contacts.HAS_PHONE_NUMBER,
+            Contacts.COLOR_FLAGS
+    };
+    private static final String[] LOOKUP_PROJECTION = {
+            Contacts._ID, Contacts.LOOKUP_KEY, Contacts.STARRED, Contacts.HAS_PHONE_NUMBER,
+            Contacts.COLOR, Contacts.COLOR_FLAGS
+    };
+
+    private static final int DEFAULT_COLOR_FLAGS =
+            ContactsContract.FLAG_COLOR_ENABLED_FOR_CALLS
+                    | ContactsContract.FLAG_COLOR_ENABLED_FOR_MESSAGES;
+
+    @VisibleForTesting
+    static String[] getLookupProjection() {
+        if (android.app.Flags.messagingLights()) {
+            return android.app.Flags.enableIncomingCallLightColors()
+                    ? LOOKUP_PROJECTION
+                    : LOOKUP_PROJECTION_ONLY_COLOR_FLAGS;
+        }
+        return android.app.Flags.enableIncomingCallLightColors()
+                ? LOOKUP_PROJECTION_NO_COLOR_FLAGS
+                : LOOKUP_PROJECTION_NO_COLOR;
+    }
 
     private static final int MAX_PEOPLE = 10;
     private static final int PEOPLE_CACHE_SIZE = 200;
@@ -178,7 +207,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             return CONTACT_LEVEL_NONE;
         }
         final PeopleRankingReconsideration prr =
-                validatePeople(context, key, extras, null, affinityOut, null, null);
+                validatePeople(context, key, extras, null, affinityOut, null, null, null, null);
         float affinity = affinityOut[0];
 
         if (prr != null) {
@@ -230,14 +259,19 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         final Bundle extras = record.getNotification().extras;
         final float[] affinityOut = new float[1];
         final String[] contactColorOut = new String[1];
+        final boolean[] enableContactColorForCallsOut = new boolean[1];
+        final boolean[] enableContactColorForMessagesOut = new boolean[1];
         ArraySet<String> phoneNumbersOut = new ArraySet<>();
         final PeopleRankingReconsideration rr =
                 validatePeople(context, key, extras, record.getPeopleOverride(), affinityOut,
-                        contactColorOut, phoneNumbersOut);
+                        contactColorOut, enableContactColorForCallsOut,
+                        enableContactColorForMessagesOut, phoneNumbersOut);
 
         final float affinity = affinityOut[0];
         record.setContactAffinity(affinity);
         record.setContactColor(contactColorOut[0]);
+        record.setEnableContactColorForCalls(enableContactColorForCallsOut[0]);
+        record.setEnableContactColorForMessages(enableContactColorForMessagesOut[0]);
         if (phoneNumbersOut.size() > 0) {
             record.mergePhoneNumbers(phoneNumbersOut);
         }
@@ -254,9 +288,15 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
 
     private PeopleRankingReconsideration validatePeople(Context context, String key, Bundle extras,
             List<String> peopleOverride, float[] affinityOut, @Nullable String[] contactColorOut,
+            @Nullable boolean[] enableContactColorForCallsOut,
+            @Nullable boolean[] enableContactColorForMessagesOut,
             @Nullable ArraySet<String> phoneNumbersOut) {
         float affinity = CONTACT_LEVEL_NONE;
         @ContactsContract.ContactColor String contactColor = null; // Default
+        boolean enableContactColorForCalls = DEFAULT_ENABLE_CONTACT_COLOR_FOR_CALLS;
+        boolean enableContactColorForMessages =
+                android.app.Flags.messagingLights() && DEFAULT_ENABLE_CONTACT_COLOR_FOR_MESSAGES;
+        boolean hasContactFlags = false;
         if (extras == null) {
             return null;
         }
@@ -292,9 +332,16 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
                         }
                     }
 
-                    // Colors cannot be "merged" so just pick the first non-default one.
-                    if (contactColor == null) {
+                    // Colors cannot be "merged" so just pick the first non-default one,
+                    // or the flags of the first contact if none have an explicit color.
+                    if (contactColor == null
+                            && (lookupResult.getColor() != null || !hasContactFlags)) {
                         contactColor = lookupResult.getColor();
+                        enableContactColorForCalls =
+                                lookupResult.getEnableContactColorForCalls();
+                        enableContactColorForMessages =
+                                lookupResult.getEnableContactColorForMessages();
+                        hasContactFlags = true;
                     }
                 }
             }
@@ -307,6 +354,12 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         affinityOut[0] = affinity;
         if (contactColorOut != null) {
             contactColorOut[0] = contactColor;
+        }
+        if (enableContactColorForCallsOut != null) {
+            enableContactColorForCallsOut[0] = enableContactColorForCalls;
+        }
+        if (enableContactColorForMessagesOut != null) {
+            enableContactColorForMessagesOut[0] = enableContactColorForMessages;
         }
 
         if (pendingLookups.isEmpty()) {
@@ -429,6 +482,9 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         private String mPhoneLookupKey = null;
         private ArraySet<String> mPhoneNumbers = new ArraySet<>();
         private @Nullable @ContactsContract.ContactColor String mColor;
+        private boolean mEnableContactColorForCalls = DEFAULT_ENABLE_CONTACT_COLOR_FOR_CALLS;
+        private boolean mEnableContactColorForMessages =
+                android.app.Flags.messagingLights() && DEFAULT_ENABLE_CONTACT_COLOR_FOR_MESSAGES;
 
         public LookupResult() {
             mExpireMillis = System.currentTimeMillis() + CONTACT_REFRESH_MILLIS;
@@ -488,6 +544,24 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
                     if (DEBUG) Slog.d(TAG, "invalid cursor: no COLOR");
                 }
             }
+
+            if (android.app.Flags.messagingLights()) {
+                final int colorFlagsIdx = cursor.getColumnIndex(Contacts.COLOR_FLAGS);
+                final int flags;
+                if (colorFlagsIdx >= 0 && !cursor.isNull(colorFlagsIdx)) {
+                    flags = cursor.getInt(colorFlagsIdx);
+                } else {
+                    flags = DEFAULT_COLOR_FLAGS;
+                }
+                mEnableContactColorForCalls =
+                        (flags & ContactsContract.FLAG_COLOR_ENABLED_FOR_CALLS) != 0;
+                mEnableContactColorForMessages =
+                        (flags & ContactsContract.FLAG_COLOR_ENABLED_FOR_MESSAGES) != 0;
+                if (DEBUG) Slog.d(TAG, "contact COLOR_FLAGS is: " + flags);
+            } else {
+                mEnableContactColorForCalls = true;
+                mEnableContactColorForMessages = false;
+            }
         }
 
         // Returns the phone lookup key that is cached in this result, or null
@@ -525,6 +599,24 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             return mColor;
         }
 
+        public boolean getEnableContactColorForCalls() {
+            return mEnableContactColorForCalls;
+        }
+
+        public boolean getEnableContactColorForMessages() {
+            return mEnableContactColorForMessages;
+        }
+
+        @VisibleForTesting
+        public void setEnableContactColorForCalls(boolean enable) {
+            mEnableContactColorForCalls = enable;
+        }
+
+        @VisibleForTesting
+        public void setEnableContactColorForMessages(boolean enable) {
+            mEnableContactColorForMessages = enable;
+        }
+
         @VisibleForTesting
         protected boolean isExpired() {
             return mExpireMillis < System.currentTimeMillis();
@@ -550,6 +642,10 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         private float mContactAffinity = CONTACT_LEVEL_NONE;
         private ArraySet<String> mPhoneNumbers = null;
         private @Nullable @ContactsContract.ContactColor String mColor;
+        private boolean mEnableContactColorForCalls = DEFAULT_ENABLE_CONTACT_COLOR_FOR_CALLS;
+        private boolean mEnableContactColorForMessages =
+                android.app.Flags.messagingLights() && DEFAULT_ENABLE_CONTACT_COLOR_FOR_MESSAGES;
+        private boolean mHasContactFlags = false;
         private NotificationRecord mRecord;
 
         private PeopleRankingReconsideration(Context context, String key,
@@ -611,7 +707,15 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
                         }
                         mPhoneNumbers.addAll(lookupResult.getPhoneNumbers());
                     }
-                    mColor = lookupResult.getColor();
+                    if (mColor == null
+                            && (lookupResult.getColor() != null || !mHasContactFlags)) {
+                        mColor = lookupResult.getColor();
+                        mEnableContactColorForCalls =
+                                lookupResult.getEnableContactColorForCalls();
+                        mEnableContactColorForMessages =
+                                lookupResult.getEnableContactColorForMessages();
+                        mHasContactFlags = true;
+                    }
                 } else {
                     if (DEBUG) Slog.d(TAG, "lookupResult is null");
                 }
@@ -710,8 +814,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
         /** Modifies the given lookup result to add contacts found at the given URI. */
         private static void addContacts(LookupResult lookupResult, Context context, Uri uri) {
             try (Cursor c = context.getContentResolver().query(
-                    uri, android.app.Flags.enableIncomingCallLightColors() ? LOOKUP_PROJECTION
-                            : LOOKUP_PROJECTION_NO_COLOR, null, null, null)) {
+                    uri, getLookupProjection(), null, null, null)) {
                 if (c == null) {
                     Slog.w(TAG, "Null cursor from contacts query.");
                     return;
@@ -733,10 +836,29 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
             if (mColor != null) {
                 operand.setContactColor(mColor);
             }
+            if (mHasContactFlags || mColor != null) {
+                operand.setEnableContactColorForCalls(mEnableContactColorForCalls);
+                operand.setEnableContactColorForMessages(mEnableContactColorForMessages);
+            }
         }
 
         public float getContactAffinity() {
             return mContactAffinity;
+        }
+
+        @VisibleForTesting
+        public @Nullable @ContactsContract.ContactColor String getColor() {
+            return mColor;
+        }
+
+        @VisibleForTesting
+        public boolean getEnableContactColorForCalls() {
+            return mEnableContactColorForCalls;
+        }
+
+        @VisibleForTesting
+        public boolean getEnableContactColorForMessages() {
+            return mEnableContactColorForMessages;
         }
 
         public void setRecord(NotificationRecord record) {

@@ -15,6 +15,7 @@
  */
 package com.android.server.notification;
 
+import static android.app.Notification.FLAG_GROUP_SUMMARY;
 import static android.app.NotificationChannel.USER_LOCKED_IMPORTANCE;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_HIGH;
@@ -79,6 +80,7 @@ import android.os.UserHandle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -125,6 +127,8 @@ public class NotificationRecordTest extends UiServiceTestCase {
     private final String channelId = "channel";
     private NotificationChannel channel =
             new NotificationChannel(channelId, "test", NotificationManager.IMPORTANCE_DEFAULT);
+    private NotificationChannel conversationChannel =
+            new NotificationChannel("12345", "test user", NotificationManager.IMPORTANCE_DEFAULT);
     private final String groupId = "group";
     private NotificationChannel defaultChannel =
             new NotificationChannel(NotificationChannel.DEFAULT_CHANNEL_ID, "test",
@@ -163,6 +167,8 @@ public class NotificationRecordTest extends UiServiceTestCase {
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.targetSdkVersion = Build.VERSION_CODES.O;
         when(mMockContext.getApplicationInfo()).thenReturn(appInfo);
+
+        conversationChannel.setConversationId(channelId, "convo id");
     }
 
     private StatusBarNotification getNotification(String pkg, boolean noisy, boolean defaultSound,
@@ -1753,6 +1759,90 @@ public class NotificationRecordTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isAffiliate_summary_flagOff() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setShortcutInfo(mock(ShortcutInfo.class));
+        record.setHasSentValidMsg(true);
+
+        assertFalse(record.isConversation(true));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isAffiliate_summary_flagOn() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setShortcutInfo(mock(ShortcutInfo.class));
+        record.setHasSentValidMsg(true);
+
+        assertTrue(record.isConversation(true));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isNotAffiliate_summary() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setShortcutInfo(mock(ShortcutInfo.class));
+        record.setHasSentValidMsg(true);
+
+        assertFalse(record.isConversation(false));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isAffiliate_summary_noShortcut() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setHasSentValidMsg(true);
+
+        assertFalse(record.isConversation(true));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isAffiliate_summary_demoted() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setShortcutInfo(mock(ShortcutInfo.class));
+        record.userDemotedAppFromConvoSpace(true);
+        record.setHasSentValidMsg(true);
+
+        assertFalse(record.isConversation(true));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testIsConversation_isAffiliate_summary_neverSentMsg() {
+        StatusBarNotification sbn = getNotification(mPkg, false, false, false, false, false, false,
+                "group");
+        sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        NotificationRecord record = new NotificationRecord(mMockContext, sbn, conversationChannel);
+        record.setShortcutInfo(mock(ShortcutInfo.class));
+        record.setHasSentValidMsg(false);
+
+        assertFalse(record.isConversation(true));
+        assertEquals(FLAG_FILTER_TYPE_ALERTING, record.getNotificationType());
+    }
+
+    @Test
     public void testIsConversation_shortcutHasOneBot_targetsR() {
         StatusBarNotification sbn = getMessagingStyleNotification(PKG_R);
         NotificationRecord record = new NotificationRecord(mMockContext, sbn, channel);
@@ -2037,6 +2127,65 @@ public class NotificationRecordTest extends UiServiceTestCase {
         assertThat(record.getUserSentiment()).isEqualTo(USER_SENTIMENT_NEGATIVE);
         assertThat(record.getSummarization()).isEqualTo(summarization);
         assertThat(record.getPendingAdjustmentCount()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testContactColorProperties_defaultsAndSetters_messagingLightsEnabled() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord record =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+
+        // Test defaults
+        assertThat(record.getContactColor()).isNull();
+        assertThat(record.getEnableContactColorForCalls()).isTrue();
+        assertThat(record.getEnableContactColorForMessages()).isTrue();
+
+        // Test setters
+        record.setContactColor("blue");
+        record.setEnableContactColorForCalls(false);
+        record.setEnableContactColorForMessages(false);
+
+        assertThat(record.getContactColor()).isEqualTo("blue");
+        assertThat(record.getEnableContactColorForCalls()).isFalse();
+        assertThat(record.getEnableContactColorForMessages()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
+    public void testContactColorProperties_defaults_messagingLightsDisabled() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord record =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+
+        // Test defaults
+        assertThat(record.getContactColor()).isNull();
+        assertThat(record.getEnableContactColorForCalls()).isTrue();
+        assertThat(record.getEnableContactColorForMessages()).isFalse();
+    }
+
+    @Test
+    public void testCopyRankingInformation_copiesContactColorProperties() {
+        StatusBarNotification sbn = mock(StatusBarNotification.class);
+        Notification notification = mock(Notification.class);
+        when(sbn.getNotification()).thenReturn(notification);
+        NotificationRecord previous =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+        previous.setContactColor("purple");
+        previous.setEnableContactColorForCalls(false);
+        previous.setEnableContactColorForMessages(true);
+
+        NotificationRecord next =
+                new NotificationRecord(mContext, sbn, mock(NotificationChannel.class));
+        next.copyRankingInformation(previous);
+
+        assertThat(next.getContactColor()).isEqualTo("purple");
+        assertThat(next.getEnableContactColorForCalls()).isFalse();
+        assertThat(next.getEnableContactColorForMessages()).isTrue();
     }
 
     static class VibrationInfo {
