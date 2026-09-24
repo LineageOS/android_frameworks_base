@@ -586,15 +586,25 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         final ArrayMap<GrantUri, UriPermission> perms = mGrantedUriPermissions.get(callingUid);
         if (perms != null) {
             for (int i = perms.size() - 1; i >= 0; i--) {
-                GrantUri grantUri = perms.keyAt(i);
-                if (grantUri.sourceUserId == userId || !checkUser) {
-                    if (matchesProvider(grantUri.uri, cpi)) {
-                        return true;
-                    }
+                final UriPermission perm = perms.valueAt(i);
+                if ((perm.uri.sourceUserId == userId || !checkUser)
+                        && matchesProvider(perm, cpi)) {
+                    return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * Returns true if the uri authority is one of the authorities specified in the provider
+     * and the current owner of the provider matches the original grantor's package name.
+     */
+    private boolean matchesProvider(UriPermission perm, ProviderInfo cpi) {
+        if (perm.sourcePkg == null || !Objects.equals(perm.sourcePkg, cpi.packageName)) {
+            return false;
+        }
+        return matchesProvider(perm.uri.uri, cpi);
     }
 
     /** Returns true if the uri authority is one of the authorities specified in the provider. */
@@ -1507,7 +1517,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             // Require they hold a strong enough Uri permission
             final boolean res;
             synchronized (mLock) {
-                res = checkUriPermissionLocked(grantUri, callingUid, modeFlags);
+                res = checkUriPermissionLocked(grantUri, callingUid, modeFlags, pi.packageName);
             }
             if (!res) {
                 if (android.Manifest.permission.MANAGE_DOCUMENTS.equals(pi.readPermission)) {
@@ -1580,7 +1590,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
 
         // Check if it has explicitly granted permissions to the URI
         synchronized (mLock) {
-            return checkUriPermissionLocked(grantUri, uid, modeFlags);
+            return checkUriPermissionLocked(grantUri, uid, modeFlags, pi.packageName);
         }
     }
 
@@ -1594,7 +1604,8 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
     }
 
     @GuardedBy("mLock")
-    private boolean checkUriPermissionLocked(GrantUri grantUri, int uid, final int modeFlags) {
+    private boolean checkUriPermissionLocked(GrantUri grantUri, int uid, final int modeFlags,
+            String sourcePkg) {
         final boolean persistable = (modeFlags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0;
         final int minStrength = persistable ? UriPermission.STRENGTH_PERSISTABLE
                 : UriPermission.STRENGTH_OWNED;
@@ -1610,15 +1621,21 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         // First look for exact match
         final UriPermission exactPerm = perms.get(grantUri);
         if (exactPerm != null && exactPerm.getStrength(modeFlags) >= minStrength) {
-            return true;
+            // A null source package means there is no current owner to compare against.
+            if (sourcePkg == null || sourcePkg.equals(exactPerm.sourcePkg)) {
+                return true;
+            }
         }
 
         // No exact match, look for prefixes
         final int N = perms.size();
         for (int i = 0; i < N; i++) {
             final UriPermission perm = perms.valueAt(i);
+            final boolean packageNameMatches =
+                    sourcePkg == null || sourcePkg.equals(perm.sourcePkg);
             if (perm.uri.prefix && grantUri.uri.isPathPrefixMatch(perm.uri.uri)
-                    && perm.getStrength(modeFlags) >= minStrength) {
+                    && perm.getStrength(modeFlags) >= minStrength
+                    && packageNameMatches) {
                 return true;
             }
         }
@@ -1818,9 +1835,27 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
                 return UriGrantsManagerService.this.checkContentUriPermissionFullUnlocked(grantUri,
                         uid, modeFlags);
             }
+            // A null Uri can never match a recorded grant, and letting it through would throw in
+            // GrantUri#hashCode during the grant lookup below, as well as in the Data Leak
+            // Prevention check. Callers do pass null here in practice. See b/509793763.
+            if (grantUri == null || grantUri.uri == null) {
+                return false;
+            }
+            // Resolve the authority's *current* owner so that grants which outlived a change of
+            // provider ownership can be rejected. This is deliberately non-destructive: a null
+            // source package means "there is no current owner to compare against", which preserves
+            // the pre-existing behaviour (including the root bypass inside
+            // checkUriPermissionLocked) rather than denying access. See b/371192522, b/509793763
+            // and b/513734504.
+            String sourcePkg = null;
+            final ProviderInfo pi = getProviderInfo(grantUri.uri.getAuthority(),
+                    grantUri.sourceUserId, MATCH_DIRECT_BOOT_AUTO, SYSTEM_UID);
+            if (pi != null) {
+                sourcePkg = pi.packageName;
+            }
             synchronized (mLock) {
-                return UriGrantsManagerService.this.checkUriPermissionLocked(grantUri, uid,
-                        modeFlags);
+                return UriGrantsManagerService.this.checkUriPermissionLocked(
+                        grantUri, uid, modeFlags, sourcePkg);
             }
         }
 
