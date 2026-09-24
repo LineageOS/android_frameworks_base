@@ -49,7 +49,7 @@
     <string name="keyguard_accessibility_pin_delete_click" msgid="5386736766627245892">"শেষ সংখ্যাটি মুছুন"</string>
     <string name="keyguard_accessibility_pin_delete_long_click" msgid="1844820199574548644">"সব মুছে ফেলার জন্য বেশিক্ষণ প্রেস করে রাখুন"</string>
     <string name="keyboardview_keycode_delete" msgid="8489719929424895174">"মুছুন"</string>
-    <string name="disable_carrier_button_text" msgid="7153361131709275746">"ই-সিমটি অক্ষম করুন"</string>
+    <string name="disable_carrier_button_text" msgid="7153361131709275746">"ই-সিমটি বন্ধ করুন"</string>
     <string name="error_disable_esim_title" msgid="3802652622784813119">"ই-সিম বন্ধ করা যাচ্ছে না"</string>
     <string name="error_disable_esim_msg" msgid="2441188596467999327">"একটি সমস্যার কারণে ই-সিমটি বন্ধ করা যাচ্ছে না।"</string>
     <string name="keyboardview_keycode_enter" msgid="6727192265631761174">"এন্টার"</string>
