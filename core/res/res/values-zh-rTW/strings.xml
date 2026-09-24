@@ -201,7 +201,7 @@
     <string name="scIdentifierDisclosureIssueSummary" msgid="4362014471570210380">"在 <xliff:g id="DISCLOSURE_TIME">%1$s</xliff:g>，鄰近網路使用你的「<xliff:g id="DISCLOSURE_NETWORK">%3$s</xliff:g>」SIM 卡時，記錄了你的裝置專屬 ID。\n\n這代表鄰近網路記錄了你的位置、活動或身分資訊。儘管這種情況很常見，但注重隱私的人可能會認為這是個問題。"</string>
     <string name="scNullCipherIssueEncryptedTitle" msgid="234717016411824969">"已連上加密網路「<xliff:g id="NETWORK_NAME">%1$s</xliff:g>」"</string>
     <string name="scNullCipherIssueEncryptedSummary" msgid="8577510708842150475">"現在連上「<xliff:g id="NETWORK_NAME">%1$s</xliff:g>」SIM 卡更加安全"</string>
-    <string name="scNullCipherIssueNonEncryptedTitle" msgid="3978071464929453915">"連接上未加密網路"</string>
+    <string name="scNullCipherIssueNonEncryptedTitle" msgid="3978071464929453915">"已連上未加密網路"</string>
     <string name="scNullCipherIssueNonEncryptedSummaryNotification" msgid="7386936934128110388">"使用目前的「<xliff:g id="NETWORK_NAME">%1$s</xliff:g>」SIM 卡，通話、訊息和資料較易受到攻擊"</string>
     <string name="scNullCipherIssueNonEncryptedSummary" msgid="5093428974513703253">"使用目前的「<xliff:g id="NETWORK_NAME">%1$s</xliff:g>」SIM 卡，通話、訊息和資料較易受到攻擊。\n\n連線再次加密時，你會收到另一則通知。"</string>
     <string name="scNullCipherIssueActionSettings" msgid="5888857706424639946">"行動網路安全性設定"</string>
@@ -1833,7 +1833,7 @@
     <string name="wireless_display_route_description" msgid="8297563323032966831">"無線螢幕分享"</string>
     <string name="media_route_button_content_description" msgid="2299223698196869956">"投放"</string>
     <string name="media_route_chooser_title" msgid="6646594924991269208">"連線至裝置"</string>
-    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"將螢幕畫面投放到裝置上"</string>
+    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"將畫面投放到裝置"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜尋裝置..."</string>
     <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投放時，系統會分享你的螢幕畫面和裝置音訊，但會排除敏感通知。請注意避免顯示個人資訊。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"設定"</string>

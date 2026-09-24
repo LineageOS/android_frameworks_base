@@ -2817,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad y privacidad"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Asistencia Proactiva está activada"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Recibes sugerencias personalizadas según la información que puede usar Asistencia Proactiva (como tu pantalla, tus notificaciones y tu ubicación)"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Recibes sugerencias personalizadas según la información que puede usar Asistencia Proactiva (como lo que hay en tu pantalla, tus notificaciones y tu ubicación)"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No volver a mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confianza multidispositivo"</string>

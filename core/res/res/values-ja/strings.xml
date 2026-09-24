@@ -2344,7 +2344,7 @@
     <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471"><b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"の<xliff:g id="TYPE_0">%1$s</xliff:g>と<xliff:g id="TYPE_1">%2$s</xliff:g>を更新"</string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626">"<xliff:g id="TYPE_0">%1$s</xliff:g>、<xliff:g id="TYPE_1">%2$s</xliff:g>、<xliff:g id="TYPE_2">%3$s</xliff:g>を "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" で更新しますか？"</string>
     <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027"><b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>"の以下の項目を更新: <xliff:g id="TYPE_0">%1$s</xliff:g>、<xliff:g id="TYPE_1">%2$s</xliff:g>、<xliff:g id="TYPE_2">%3$s</xliff:g>"</string>
-    <string name="autofill_save_yes" msgid="8035743017382012850">"はい"</string>
+    <string name="autofill_save_yes" msgid="8035743017382012850">"保存"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"いいえ"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"後で"</string>
     <string name="autofill_save_never" msgid="6821841919831402526">"なし"</string>
@@ -2815,7 +2815,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ストアの利用規約、ポリシー、サポート"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"セキュリティとプライバシー"</string>
-    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"先回りアシストは ON になっています"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"先回りアシストが ON です"</string>
     <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"画面に表示されている内容、通知、位置情報など、先回りアシストが使用できる情報に基づいてパーソナライズされた提案が表示されます"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"次回から表示しない"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"クロスデバイス トラスト"</string>

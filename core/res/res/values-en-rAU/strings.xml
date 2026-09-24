@@ -2795,7 +2795,7 @@
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Aeroplane mode will now sync across your phone and watch.\n\nManage mode sync preferences on your watch and phone settings."</string>
     <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Manage settings"</string>
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do Not Disturb sync"</string>
-    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do not disturb"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do Not Disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synced from your nearby device"</string>
     <string name="computer_control_text_disconnected" msgid="1387340843566753727">"Lost connection to <xliff:g id="DEVICE_NAME">%1$s</xliff:g>. Your task is still in progress."</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>

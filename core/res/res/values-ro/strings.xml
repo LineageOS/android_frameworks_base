@@ -2817,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Securitate și confidențialitate"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Asistența proactivă este activată"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Primești sugestii personalizate pe baza inf. pe care le poate folosi Asistența proactivă, cum ar fi conținutul de pe ecran, notificările și locația."</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Primești sugestii personalizate pe baza datelor pe care le poate folosi Asistența proactivă, precum conținutul de pe ecran, notificările și locația."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Nu mai afișa"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Încredere pe mai multe dispozitive"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de încredere pe mai multe dispozitive"</string>

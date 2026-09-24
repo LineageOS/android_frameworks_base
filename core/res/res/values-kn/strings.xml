@@ -1947,7 +1947,7 @@
     <string name="accessibility_gesture_prompt_text" msgid="6452246951969541792">"ಫೀಚರ್ ಆರಿಸಿ"</string>
     <string name="accessibility_gesture_3finger_prompt_text" msgid="77745752309056152">"ಫೀಚರ್ ಆರಿಸಿ"</string>
     <string name="accessibility_button_instructional_text" msgid="6831154884557881996">"ಮುಂದಿನ ಬಾರಿ ನೀವು ಆ್ಯಕ್ಸೆಸಿಬಿಲಿಟಿ ಬಟನ್ ಅನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿದಾಗ ಈ ಫೀಚರ್ ಆನ್‌ ಆಗುತ್ತದೆ"</string>
-    <string name="accessibility_gesture_instructional_text" msgid="4133877896011098550">"ಮುಂದಿನ ಬಾರಿ ನೀವು ಈ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಬಳಸುವಾಗ ಈ ಫೀಚರ್ ಆನ್ ಆಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನ ಕೆಳಗಿನಿಂದ 2 ಬೆರಳುಗಳಿಂದ ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ ಹಾಗೂ ತ್ವರಿತವಾಗಿ ಬಿಡುಗಡೆ ಮಾಡಿ."</string>
+    <string name="accessibility_gesture_instructional_text" msgid="4133877896011098550">"ಮುಂದಿನ ಬಾರಿ ನೀವು ಈ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಬಳಸುವಾಗ ಈ ಫೀಚರ್ ಆನ್ ಆಗುತ್ತದೆ. 2 ಬೆರಳುಗಳನ್ನು ಬಳಸಿ ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನ ಕೆಳಗಿನಿಂದ ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ ಹಾಗೂ ತ್ವರಿತವಾಗಿ ಬಿಟ್ಟುಬಿಡಿ."</string>
     <string name="accessibility_gesture_3finger_instructional_text" msgid="1124458279366968154">"ಮುಂದಿನ ಬಾರಿ ನೀವು ಈ ಶಾರ್ಟ್‌ಕಟ್ ಅನ್ನು ಬಳಸುವಾಗ ಈ ಫೀಚರ್ ಆನ್ ಆಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ನ ಕೆಳಗಿನಿಂದ 3 ಬೆರಳುಗಳಿಂದ ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ ಹಾಗೂ ತ್ವರಿತವಾಗಿ ಬಿಡುಗಡೆ ಮಾಡಿ."</string>
     <string name="accessibility_magnification_chooser_text" msgid="1502075582164931596">"ಹಿಗ್ಗಿಸುವಿಕೆ"</string>
     <string name="hearing_device_switch_phone_mic_notification_title" msgid="6645178038359708836">"ಫೋನ್ ಮೈಕ್‌ಗೆ ಬದಲಿಸಬೇಕೆ?"</string>
@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ಅರ್ಥವಾಯಿತು"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ಭದ್ರತೆ ಮತ್ತು ಗೌಪ್ಯತೆ"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಆನ್ ಆಗಿದೆ"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ನಿಮ್ಮ ಸ್ಕ್ರೀನ್ ಮೇಲಿರುವ ವಿಷಯ, ನೋಟಿಫಿಕೇಶನ್‌ಗಳು, ಸ್ಥಳದಂತಹ ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಬಳಸಬಹುದಾದ ಮಾಹಿತಿಯ ಆಧಾರದ ಮೇಲೆ ನೀವು ವೈಯಕ್ತೀಕರಿಸಿದ ಸಲಹೆ ಪಡೆಯುತ್ತಿದ್ದೀರಿ"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ಸ್ಕ್ರೀನ್ ಮೇಲಿನ ವಿಷಯ, ನೋಟಿಫಿಕೇಶನ್‌ಗಳು, ಸ್ಥಳ ಇತ್ಯಾದಿ ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಬಳಸಬಹುದಾದ ಮಾಹಿತಿಯ ಆಧಾರದ ಮೇಲೆ ನೀವು ವೈಯಕ್ತೀಕರಿಸಿದ ಸಲಹೆ ಪಡೆಯುತ್ತಿದ್ದೀರಿ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ಮತ್ತೊಮ್ಮೆ ತೋರಿಸಬೇಡಿ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹತೆ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ಕ್ರಾಸ್-ಸಾಧನ ವಿಶ್ವಾಸಾರ್ಹ ಏಜೆಂಟ್"</string>

@@ -1548,7 +1548,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"Не требуется разрешений"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"это может стоить вам денег!"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"ОК"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Зарядка устройства через USB"</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Зарядка через USB"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"Зарядка устройства через USB…"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"Передача файлов через USB включена"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"Режим PTP включен"</string>
@@ -2333,7 +2333,7 @@
     <string name="autofill_save_title" msgid="7719802414283739775">"Сохранить в сервисе "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
     <string name="autofill_save_title_expressive" msgid="2665408870424848558">"Сохраните данные в сервисе "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"Сохран. данные (<xliff:g id="TYPE">%1$s</xliff:g>) в сервисе "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
-    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"Сохраните данные (<xliff:g id="TYPE">%1$s</xliff:g>) в сервисе "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"Сохраните <xliff:g id="TYPE">%1$s</xliff:g> в сервисе "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"Сохранить данные (<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>) в сервисе "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
     <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"Сохраните данные (<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>) в сервисе "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"Сохранить данные (<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>, <xliff:g id="TYPE_2">%3$s</xliff:g>) в сервисе "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>"?"</string>
@@ -2352,12 +2352,12 @@
     <string name="autofill_save_never" msgid="6821841919831402526">"Никогда"</string>
     <string name="autofill_update_yes" msgid="4608662968996874445">"Обновить"</string>
     <string name="autofill_continue_yes" msgid="7914985605534510385">"Продолжить"</string>
-    <string name="autofill_save_type_password" msgid="5624528786144539944">"Пароль"</string>
+    <string name="autofill_save_type_password" msgid="5624528786144539944">"пароль"</string>
     <string name="autofill_save_type_address" msgid="3111006395818252885">"Адрес"</string>
     <string name="autofill_save_type_credit_card" msgid="3583795235862046693">"Банковская карта"</string>
     <string name="autofill_save_type_debit_card" msgid="3169397504133097468">"дебетовая карта"</string>
     <string name="autofill_save_type_payment_card" msgid="6555012156728690856">"платежная карта"</string>
-    <string name="autofill_save_type_generic_card" msgid="1019367283921448608">"карта"</string>
+    <string name="autofill_save_type_generic_card" msgid="1019367283921448608">"карту"</string>
     <string name="autofill_save_type_username" msgid="1018816929884640882">"имя пользователя"</string>
     <string name="autofill_save_type_email_address" msgid="1303262336895591924">"адрес электронной почты"</string>
     <string name="etws_primary_default_message_earthquake" msgid="8401079517718280669">"Сохраняйте спокойствие и поищите укрытие поблизости."</string>

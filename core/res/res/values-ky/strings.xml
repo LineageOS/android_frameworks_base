@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Түшүндүм"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Коопсуздук жана купуялык"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Алдын ала жардам күйүк"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Алдын ала жардам функциясы экрандагы нерселер, билдирмелер жана жүргөн жер сыяктуу маалыматты колдонуп, жекелештирилген сунуштарды көрсөтөт"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Жекелештирилген сунуштар \"Алдын ала жардам\" функциясындагы экрандагы нерселер, билдирмелер жана жүргөн жер сыяктуу маалыматка негизделет"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Экинчи көрсөтүлбөсүн"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Түзмөктөр аралык ишеним"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Түзмөктөр аралык ишеним агенти"</string>

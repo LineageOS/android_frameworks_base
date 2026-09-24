@@ -1919,7 +1919,7 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="4586794159698060268">"اختيار ميزة لبدء استخدامها:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"اختيار الميزات التي تريد استخدامها مع زر أدوات تمكين الوصول"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"اختيار الميزات التي تريد استخدامها مع اختصار مفتاحَي مستوى الصوت"</string>
-    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"زر أدوات تسهيل الاستخدام"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"زر تسهيل الاستخدام"</string>
     <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"مفتاحا مستوى الصوت"</string>
     <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"إيماءة"</string>
     <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"الإعدادات السريعة"</string>
