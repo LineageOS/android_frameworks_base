@@ -548,7 +548,7 @@
     <string name="quick_settings_casting" msgid="1435880708719268055">"‏מופעל Cast"</string>
     <string name="quick_settings_cast_device_default_name" msgid="6988469571141331700">"מכשיר ללא שם"</string>
     <string name="quick_settings_cast_detail_empty_text" msgid="2846282280014617785">"אין מכשירים זמינים"</string>
-    <string name="quick_settings_cast_detail_title" msgid="8212426967651562547">"‏הפעלת Cast של התוכן במסך למכשיר"</string>
+    <string name="quick_settings_cast_detail_title" msgid="8212426967651562547">"‏הפעלת Cast מהמסך למכשיר"</string>
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"מתבצע חיפוש מכשירים…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"‏אין חיבור ל-Wi-Fi או לאתרנט"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"ניתוק"</string>
@@ -2032,7 +2032,7 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"כפתור הגדרות"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"כפתור למשוב \"אהבתי\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"כפתור למשוב \"לא אהבתי\""</string>
-    <string name="personal_context_consent_title" msgid="8204302645857972746">"‏לתת לאפליקציה &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; הרשאה להשתמש ב&lt;b&gt;הצעות שימושיות&lt;/b&gt;?"</string>
+    <string name="personal_context_consent_title" msgid="8204302645857972746">"‏להרשות לאפליקציה &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; להשתמש ב&lt;b&gt;הצעות שימושיות&lt;/b&gt;?"</string>
     <string name="personal_context_consent_message" msgid="3877121845826495797">"כדי להציג לך הצעות בהתאמה אישית בזמן הנכון, אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> צריכה להשתמש בתכונה \"הצעות שימושיות\", שיכולה לגשת למידע כמו:"</string>
     <string name="personal_context_consent_screen_content" msgid="3918869534909493043">"התוכן שמופיע במסך"</string>
     <string name="personal_context_consent_notifications" msgid="1951858263441500361">"התראות"</string>

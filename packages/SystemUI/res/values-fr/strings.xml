@@ -205,7 +205,7 @@
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Enregistrer l\'audio de l\'appareil"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Enregistrer via le micro"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Paramètres audios figés pendant l\'enregistrement"</string>
-    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Afficher l\'appareil photo pour selfies"</string>
+    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Afficher la caméra pour selfies"</string>
     <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Afficher l\'arrière-plan de l\'appareil photo"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Montrer les actions"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Choisissez une appli pour l\'enregistrement"</string>

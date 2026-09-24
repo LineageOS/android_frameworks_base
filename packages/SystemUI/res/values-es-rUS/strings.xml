@@ -228,7 +228,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> de <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Pellizca, arrastra y presiona la selfie para ajustarla"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Arrastra y pellizca la imagen para ajustar"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Arrastra la foto para cambiar su posición y pellízcala para cambiar el tamaño de la selfie."</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Arrastra la selfie para cambiar su posición y pellízcala para cambiar su tamaño."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Presiona la imagen para cambiar su forma"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Presiona tu selfie para cambiar la forma del fondo."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Tu administrador de TI bloqueó las capturas de pantalla"</string>
