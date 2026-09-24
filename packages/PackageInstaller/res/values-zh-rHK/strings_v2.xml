@@ -68,7 +68,7 @@
     <string name="title_store_installed" msgid="381818133713397157">"已安裝商店"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"已更新商店"</string>
     <string name="title_store_failed_not_installed" msgid="7138285309393543632">"尚未安裝商店"</string>
-    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"商店未更新"</string>
+    <string name="title_store_failed_not_updated" msgid="7028276721710630968">"未更新商店"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，平板電腦未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，電視未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
     <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，手機未來可能會從任何來源接收更新。應用程式功能亦可能出現變化。"</string>
