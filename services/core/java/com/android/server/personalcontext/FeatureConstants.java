@@ -35,6 +35,12 @@ public final class FeatureConstants {
     public static final String NAMESPACE_PERSONAL_CONTEXT = "personal_context";
 
     /**
+     * Key for the agent understanders allowlist in {@link android.provider.DeviceConfig}.
+     * Value is a comma-separated list of allowed package names.
+     */
+    public static final String KEY_AGENT_UNDERSTANDER_ALLOWLIST = "agent_understander_allowlist";
+
+    /**
      * The number of inbound device context hints allowed per sliding time window.
      * A negative value indicates no constraint is placed.
      */

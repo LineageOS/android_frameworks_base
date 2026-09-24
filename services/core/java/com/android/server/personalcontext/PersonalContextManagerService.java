@@ -2580,6 +2580,10 @@ public class PersonalContextManagerService extends SystemService
                 }
             }
 
+            if (service.mUnderstanderAllowlistManager != null) {
+                service.mUnderstanderAllowlistManager.dump(fout);
+            }
+
             // Block until ContextLogger#dump (which runs on the executor) is complete.
             try {
                 final CountDownLatch block = new CountDownLatch(1);
