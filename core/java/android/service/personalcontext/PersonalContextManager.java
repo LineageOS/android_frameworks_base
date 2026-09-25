@@ -636,11 +636,7 @@ public final class PersonalContextManager {
     public static final int DESTINATION_UNKNOWN = 0;
 
     /**
-     * Destination for a general-purpose surface for displaying insights that is provided by the
-     * device manufacturer.
-     *
-     * <p>This destination will only be provided to OEM understanders registered with {@link
-     * UnderstanderType#UNDERSTANDER_TYPE_OEM}.
+     * Destination for a general-purpose surface for displaying insights.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
@@ -659,7 +655,7 @@ public final class PersonalContextManager {
      * android.service.personalcontext.insight.ScreenWhisperInsight}.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public static final int DESTINATION_SCREEN_WHISPER = 1 << 2;
 
     /**
@@ -668,7 +664,7 @@ public final class PersonalContextManager {
      * android.service.personalcontext.insight.ScreenWhisperAutofillInsight}.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public static final int DESTINATION_REMOTE_AUTOFILL = 1 << 3;
 
     /**

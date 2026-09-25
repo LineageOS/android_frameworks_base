@@ -323,7 +323,7 @@ fn create_linker_namespace_backend(
             } else {
                 get_system_backend(NamespaceType::Bridged)
                     .as_bridged_ptr()
-                    .unwrap_or(std::ptr::null_mut())
+                    .unwrap_or_default()
             };
             // SAFETY: Passed pointers are valid for the duration of the call.
             let namespace = unsafe {
@@ -349,7 +349,7 @@ fn create_linker_namespace_backend(
             } else {
                 get_system_backend(NamespaceType::Native)
                     .as_native_ptr()
-                    .unwrap_or(std::ptr::null_mut())
+                    .unwrap_or_default()
             };
             // SAFETY: Passed pointers are valid for the duration of the call.
             let namespace = unsafe {

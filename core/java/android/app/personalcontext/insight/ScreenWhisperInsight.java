@@ -21,9 +21,9 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.Flags;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.Flags;
 
 import java.util.Objects;
 
@@ -41,7 +41,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
-@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class ScreenWhisperInsight extends ContextInsight {
     private static final String KEY_INSIGHT = "insight";
 
@@ -139,7 +139,6 @@ public final class ScreenWhisperInsight extends ContextInsight {
          * drawable for the Screen Whisper UI.
          */
         @NonNull
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder setBranding(@NonNull InsightBranding branding) {
             mBaseBuilder.setBranding(branding);
             return this;

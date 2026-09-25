@@ -540,10 +540,11 @@ public class PersonalContextManagerService extends SystemService {
                             : null;
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
-            final ServiceInfo screenWhisperServiceInfo = Flags.surfaceBasedWorkflows()
-                    ? ScreenWhisperRenderer.findScreenWhisperBridgeService(
-                            userContext, user.getUserHandle())
-                    : null;
+            final ServiceInfo screenWhisperServiceInfo =
+                    Flags.surfaceBasedWorkflows() && android.app.Flags.statusBarAgentIcon()
+                            ? ScreenWhisperRenderer.findScreenWhisperBridgeService(
+                                    userContext, user.getUserHandle())
+                            : null;
             final ScreenWhisperRenderer screenWhisperRenderer = screenWhisperServiceInfo != null
                     ? new ScreenWhisperRenderer(userContext, accessController, UUID.randomUUID(),
                             screenWhisperServiceInfo, user, operatingModeProvider)
