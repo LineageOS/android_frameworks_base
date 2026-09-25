@@ -162,7 +162,8 @@ import javax.crypto.spec.SecretKeySpec;
  * to the user.
  */
 @Hide
-public class PersonalContextManagerService extends SystemService {
+public class PersonalContextManagerService extends SystemService
+        implements AccessController.EventListener {
     private static final String TAG = "PersonalContext";
     protected static final String SYSTEM_PACKAGE = "android";
 
@@ -245,6 +246,7 @@ public class PersonalContextManagerService extends SystemService {
             monitor.unregister();
             observer.unregister();
             componentManager.cleanup();
+            accessController.end();
         }
 
         Set<PackageMonitor> monitors() {
@@ -285,7 +287,10 @@ public class PersonalContextManagerService extends SystemService {
     public interface AccessControllerFactory {
         /** Create an {@link AccessController} instance. */
         AccessController createAccessController(
-                Context context, AccessController.EventListener eventListener, UserHandle user);
+                Context context,
+                AccessController.EventListener eventListener,
+                UserHandle user,
+                UnderstanderAllowlistManager understanderAllowlistManager);
     }
 
     /** Factory interface for creating {@link UnderstanderSettings} instances. */
@@ -305,7 +310,6 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
-    // TODO(b/454430085): Inject these fields.
     private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
     private final ContextLogger mLogger;
@@ -318,6 +322,7 @@ public class PersonalContextManagerService extends SystemService {
 
     private final PackageMonitorProxy mPackageMonitorProxy;
     private final UnderstanderSettingsFactory mUnderstanderSettingsFactory;
+    private final UnderstanderAllowlistManager mUnderstanderAllowlistManager;
     private final PersonalContextManagerInternal mInternalService = new LocalService();
     private @PersonalContextManager.OperatingMode int mCurrentOperatingMode =
             PersonalContextManager.OPERATING_MODE_DEFAULT;
@@ -337,86 +342,136 @@ public class PersonalContextManagerService extends SystemService {
 
     private final OperationGovernor mOperationGovernor;
 
+    /**
+     * Interface for injecting dependencies into {@link PersonalContextManagerService}.
+     */
+    @VisibleForTesting
+    public interface Injector {
+        /** Get {@link ScheduledExecutorService}. */
+        ScheduledExecutorService getExecutor();
+
+        /** Get {@link ContextLogger}. */
+        default ContextLogger getContextLogger() {
+            return new ContextLogger(getExecutor());
+        }
+
+        /** Get {@link RoleManager}. */
+        RoleManager getRoleManager();
+
+        /** Get {@link PackageManagerInternal}. */
+        default PackageManagerInternal getPackageManagerInternal() {
+            return LocalServices.getService(PackageManagerInternal.class);
+        }
+
+        /** Get {@link ContentCaptureManagerInternal}. */
+        default ContentCaptureManagerInternal getContentCaptureManagerInternal() {
+            return LocalServices.getService(ContentCaptureManagerInternal.class);
+        }
+
+        /** Get {@link EmbeddedInsightRendererFactory}. */
+        default EmbeddedInsightRendererFactory getEmbeddedInsightRendererFactory() {
+            return EmbeddedInsightRenderer::new;
+        }
+
+        /** Get {@link SurfaceEmbeddedInsightRendererFactory}. */
+        default SurfaceEmbeddedInsightRendererFactory getSurfaceEmbeddedInsightRendererFactory() {
+            return SurfaceEmbeddedInsightRenderer::new;
+        }
+
+        /** Get {@link AccessControllerFactory}. */
+        default AccessControllerFactory getAccessControllerFactory() {
+            return AccessController::new;
+        }
+
+        /** Get {@link PackageMonitorProxy}. */
+        PackageMonitorProxy getPackageMonitorProxy();
+
+        /** Get {@link UnderstanderSettingsFactory}. */
+        UnderstanderSettingsFactory getUnderstanderSettingsFactory();
+
+        /** Get {@link UnderstanderAllowlistManager}. */
+        UnderstanderAllowlistManager getUnderstanderAllowlistManager();
+
+        /** Get {@link OperationGovernor}. */
+        default OperationGovernor getOperationGovernor() {
+            return new OperationGovernorImpl();
+        }
+
+        /** Get {@link ShellInjector}. */
+        default ShellInjector getShellInjector() {
+            return new ShellInjector() {};
+        }
+    }
+
+    @VisibleForTesting
+    public static Injector defaultInjector(
+            Context context,
+            ScheduledExecutorService executor) {
+        final UnderstanderAllowlistManager allowlistManager =
+                new UnderstanderAllowlistManager(context, executor);
+        return new Injector() {
+            @Override
+            public ScheduledExecutorService getExecutor() {
+                return executor;
+            }
+
+            @Override
+            public RoleManager getRoleManager() {
+                return context.getSystemService(RoleManager.class);
+            }
+
+            @Override
+            public PackageMonitorProxy getPackageMonitorProxy() {
+                return new PackageMonitorProxy(context);
+            }
+
+            @Override
+            public UnderstanderSettingsFactory getUnderstanderSettingsFactory() {
+                return userId -> new UnderstanderSettings(
+                        context.createContextAsUser(UserHandle.of(userId), 0));
+            }
+
+            @Override
+            public UnderstanderAllowlistManager getUnderstanderAllowlistManager() {
+                return allowlistManager;
+            }
+        };
+    }
+
+    private static Injector defaultInjector(Context context) {
+        return defaultInjector(
+                context,
+                Flags.serviceExecutor()
+                        ? ExecutorUtils.createNewExecutor()
+                        : Executors.newSingleThreadScheduledExecutor());
+    }
+
     public PersonalContextManagerService(Context context) {
-        this(
-                context,
-                Flags.serviceExecutor() ? ExecutorUtils.createNewExecutor()
-                        : Executors.newSingleThreadScheduledExecutor(),
-                EmbeddedInsightRenderer::new,
-                SurfaceEmbeddedInsightRenderer::new,
-                AccessController::new,
-                new PackageMonitorProxy(context),
-                userId -> new UnderstanderSettings(
-                        context.createContextAsUser(UserHandle.of(userId), 0)),
-                new OperationGovernorImpl());
-    }
-
-    protected PersonalContextManagerService(
-            Context context,
-            ScheduledExecutorService executor,
-            EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
-            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
-            AccessControllerFactory accessControllerFactory,
-            PackageMonitorProxy packageMonitorProxy,
-            UnderstanderSettingsFactory understanderSettingsFactory) {
-        this(
-                context,
-                executor,
-                embeddedInsightRendererFactory,
-                surfaceEmbeddedInsightRendererFactory,
-                accessControllerFactory,
-                packageMonitorProxy,
-                understanderSettingsFactory,
-                new OperationGovernorImpl());
+        this(context, defaultInjector(context));
     }
 
     @VisibleForTesting
-    protected PersonalContextManagerService(
-            Context context,
-            ScheduledExecutorService executor,
-            EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
-            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
-            AccessControllerFactory accessControllerFactory,
-            PackageMonitorProxy packageMonitorProxy,
-            UnderstanderSettingsFactory understanderSettingsFactory,
-            OperationGovernor operationGovernor) {
-        this(
-                context,
-                executor,
-                embeddedInsightRendererFactory,
-                surfaceEmbeddedInsightRendererFactory,
-                accessControllerFactory,
-                packageMonitorProxy,
-                understanderSettingsFactory,
-                operationGovernor,
-                new ShellInjector() {});
-    }
-
-    @VisibleForTesting
-    protected PersonalContextManagerService(
-            Context context,
-            ScheduledExecutorService executor,
-            EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
-            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
-            AccessControllerFactory accessControllerFactory,
-            PackageMonitorProxy packageMonitorProxy,
-            UnderstanderSettingsFactory understanderSettingsFactory,
-            OperationGovernor operationGovernor,
-            ShellInjector shellInjector) {
+    public PersonalContextManagerService(Context context, @NonNull Injector injector) {
         super(context);
 
-        mOperationGovernor = operationGovernor;
-        mExecutor = executor;
-        mLogger = new ContextLogger(mExecutor);
-        mRoleManager = context.getSystemService(RoleManager.class);
-        mPackageManager = getLocalService(PackageManagerInternal.class);
-        mContentCaptureManagerInternal = getLocalService(ContentCaptureManagerInternal.class);
-        mEmbeddedInsightRendererFactory = embeddedInsightRendererFactory;
-        mSurfaceEmbeddedInsightRendererFactory = surfaceEmbeddedInsightRendererFactory;
-        mAccessControllerFactory = accessControllerFactory;
-        mPackageMonitorProxy = packageMonitorProxy;
-        mUnderstanderSettingsFactory = understanderSettingsFactory;
-        mShellInjector = shellInjector;
+        mOperationGovernor = Objects.requireNonNull(injector.getOperationGovernor());
+        mExecutor = Objects.requireNonNull(injector.getExecutor());
+        mLogger = Objects.requireNonNull(injector.getContextLogger());
+        mRoleManager = injector.getRoleManager();
+        mPackageManager = injector.getPackageManagerInternal();
+        mContentCaptureManagerInternal = injector.getContentCaptureManagerInternal();
+        mEmbeddedInsightRendererFactory =
+                Objects.requireNonNull(injector.getEmbeddedInsightRendererFactory());
+        mSurfaceEmbeddedInsightRendererFactory =
+                Objects.requireNonNull(injector.getSurfaceEmbeddedInsightRendererFactory());
+        mAccessControllerFactory =
+                Objects.requireNonNull(injector.getAccessControllerFactory());
+        mPackageMonitorProxy = Objects.requireNonNull(injector.getPackageMonitorProxy());
+        mUnderstanderSettingsFactory =
+                Objects.requireNonNull(injector.getUnderstanderSettingsFactory());
+        mUnderstanderAllowlistManager =
+                Objects.requireNonNull(injector.getUnderstanderAllowlistManager());
+        mShellInjector = Objects.requireNonNull(injector.getShellInjector());
     }
 
     private UnderstanderSettings getSettingsForUser(int userId) {
@@ -461,16 +516,33 @@ public class PersonalContextManagerService extends SystemService {
                     (roleName, user) -> {
                         if (RoleManager.ROLE_ASSISTANT.equals(roleName)) {
                             final int userId = user.getIdentifier();
-                            if (getUserStateSynchronized(userId) != null
-                                    && isEnabledForUser(userId)) {
-                                unregisterComponentsForCurrentUser(
-                                        userId, "assistant role changed");
-                                registerComponentsForCurrentUser(
-                                        userId, "assistant role changed");
-                            }
+                            reloadComponentsForUser(userId, "assistant role changed");
                         }
                     },
                     UserHandle.ALL);
+        }
+    }
+
+    @Override
+    public void onAccessChecked(
+            String packageName,
+            UserHandle user,
+            String description,
+            @AccessController.AccessResult int result) {
+        if (mLogger != null) {
+            mLogger.onAccessChecked(packageName, user, description, result);
+        }
+    }
+
+    @Override
+    public void onAllowedUnderstandersChanged(int userId) {
+        reloadComponentsForUser(userId, "allowed understanders changed");
+    }
+
+    private void reloadComponentsForUser(int userId, String reason) {
+        if (getUserStateSynchronized(userId) != null && isEnabledForUser(userId)) {
+            unregisterComponentsForCurrentUser(userId, reason);
+            registerComponentsForCurrentUser(userId, reason);
         }
     }
 
@@ -497,7 +569,9 @@ public class PersonalContextManagerService extends SystemService {
             final OperatingModeProvider operatingModeProvider = getOperatingModeProvider(userId);
             final AccessController accessController =
                     mAccessControllerFactory.createAccessController(
-                            getContext(), mLogger, user.getUserHandle());
+                            getContext(), this, user.getUserHandle(),
+                            mUnderstanderAllowlistManager);
+            accessController.start();
             final ContextComponentManager componentManager =
                     new ContextComponentManager(userContext, user.getUserHandle(),
                             operatingModeProvider, accessController,
@@ -1510,9 +1584,7 @@ public class PersonalContextManagerService extends SystemService {
                     + operatingMode);
         }
         getOperatingModeProvider(userId).setMode(operatingMode);
-
-        unregisterComponentsForCurrentUser(userId, "operating mode changed to:" + operatingMode);
-        registerComponentsForCurrentUser(userId, "operating mode changed:" + operatingMode);
+        reloadComponentsForUser(userId, "operating mode changed:" + operatingMode);
     }
 
     // TODO(b/492179930): Remove this synchronized block and replace it with a better thread-safe
@@ -1590,6 +1662,21 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+
+    boolean isUnderstanderComponentAllowed(
+            int userId,
+            @Nullable ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return false;
+        }
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState == null) {
+            return false;
+        }
+        return userState.accessController().isUnderstanderComponentAllowed(componentName, type);
+    }
+
     private void setUnderstanderEnabled(
             ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
@@ -1604,6 +1691,10 @@ public class PersonalContextManagerService extends SystemService {
                 final UserState userState = getUserStateSynchronized(userId);
                 if (userState == null) {
                     Slog.w(TAG, "Cannot set understander enabled, user " + userId + " not started");
+                    return;
+                }
+                if (!isUnderstanderComponentAllowed(userId, componentName, type)) {
+                    Slog.w(TAG, "Understander component not allowed: " + componentName);
                     return;
                 }
                 try {
@@ -1814,8 +1905,7 @@ public class PersonalContextManagerService extends SystemService {
         mExecutor.execute(() -> {
             UnderstanderSettings settings = getSettingsForUser(userId);
             if (settings.clearEnabledUnderstanders()) {
-                unregisterComponentsForCurrentUser(userId, "clear-enabled-understanders");
-                registerComponentsForCurrentUser(userId, "clear-enabled-understanders");
+                reloadComponentsForUser(userId, "clear-enabled-understanders");
             }
         });
     }
@@ -2665,6 +2755,33 @@ public class PersonalContextManagerService extends SystemService {
                                 getService()
                                         .unregisterUnderstanderCallback(
                                                 invocation.getUserId(), callback));
+            }
+        }
+
+        boolean isUnderstanderComponentAllowed(
+                ServiceInvocation invocation,
+                ComponentName componentName,
+                int understanderType) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "isUnderstanderComponentAllowed is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                return executeServiceImplementationForResult(
+                        invocation,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.isUnderstanderComponentAllowed(
+                                        invocation.getUserId(),
+                                        componentName,
+                                        understanderType));
+            } else {
+                verifyMetadata(invocation);
+                return Binder.withCleanCallingIdentity(
+                        () -> getService().isUnderstanderComponentAllowed(
+                                invocation.getUserId(),
+                                componentName,
+                                understanderType));
             }
         }
 

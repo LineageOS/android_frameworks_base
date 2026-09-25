@@ -23,18 +23,23 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
 import android.companion.AssociationRequest;
+import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.content.pm.SignedPackage;
 import android.content.res.Resources;
 import android.os.PermissionEnforcer;
 import android.os.Process;
@@ -56,10 +61,12 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Tests covering the functionality of {@link AccessController}.
@@ -706,16 +713,267 @@ public class AccessControllerTest {
         }
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testAllowedAgentUnderstanders() {
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        final AccessController controller = new AccessControllerBuilder()
+                .setAllowedAgentUnderstanders(List.of(pkg1))
+                .allowPermission(Set.of("com.agent.one", "com.agent.two"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.two", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testAllowedAgentUnderstanders_wildcard() {
+        final SignedPackage wildcardPkg = new SignedPackage("*", null);
+        final AccessController controller = new AccessControllerBuilder()
+                .setAllowedAgentUnderstanders(List.of(wildcardPkg))
+                .allowPermission(Set.of("com.any.package", "com.other.package"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.any.package", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.other.package", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testAllowedAgentUnderstanders_nullOrEmpty_returnsFalse() {
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        final AccessController controller = new AccessControllerBuilder()
+                .setAllowedAgentUnderstanders(List.of(pkg1))
+                .allowPermission(Set.of("com.agent.one"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                null, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testAllowedAgentUnderstanders_flagDisabled_returnsFalse() {
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        final AccessController controller = new AccessControllerBuilder()
+                .setAllowedAgentUnderstanders(List.of(pkg1))
+                .allowPermission(Set.of("com.agent.one"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetAllowedAgentUnderstanders_runtimeUpdate() {
+        final AccessControllerBuilder builder = new AccessControllerBuilder()
+                .allowPermission(Set.of("com.agent.one"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE);
+        final AccessController controller = builder.build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        builder.sendAllowlistUpdate(Set.of(pkg1));
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_agentType() {
+        final String pkg = "com.agent.pkg";
+        final ComponentName comp = new ComponentName(pkg, "Service");
+        final SignedPackage signedPkg = new SignedPackage(pkg, null);
+
+        final AccessController controller = new AccessControllerBuilder()
+                .setAllowedAgentUnderstanders(List.of(signedPkg))
+                .allowPermission(Set.of(pkg), Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+
+        // Not in allowlist
+        final ComponentName otherComp = new ComponentName("com.other.pkg", "Service");
+        assertThat(controller.isUnderstanderComponentAllowed(
+                otherComp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_oemType() {
+        final String pkg = "com.oem.pkg";
+        final ComponentName comp = new ComponentName(pkg, "Service");
+
+        final AccessController controller = new AccessControllerBuilder()
+                .allowPermission(Set.of(pkg), Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_OEM)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testIsUnderstanderComponentAllowed_noPermission_returnsFalse() {
+        final String pkg = "com.oem.pkg";
+        final ComponentName comp = new ComponentName(pkg, "Service");
+
+        // Permission not granted
+        final AccessController controller = new AccessControllerBuilder()
+                .build();
+
+        assertThat(controller.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_OEM)).isFalse();
+        assertThat(controller.isUnderstanderComponentAllowed(
+                comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    public void testSetAllowedAgentUnderstanders_callsEventListener() {
+        final AccessController.EventListener listener = mock(AccessController.EventListener.class);
+        final AccessControllerBuilder builder = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setEventListener(listener);
+        final AccessController controller = builder.build();
+
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        builder.sendAllowlistUpdate(10, Set.of(pkg1));
+
+        verify(listener).onAllowedUnderstandersChanged(10);
+    }
+
+    @Test
+    public void testSetAllowedAgentUnderstanders_noChange_doesNotCallEventListener() {
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        final AccessController.EventListener listener = mock(AccessController.EventListener.class);
+        final AccessControllerBuilder builder = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setAllowedAgentUnderstanders(List.of(pkg1))
+                .setEventListener(listener);
+        final AccessController controller = builder.build();
+        clearInvocations(listener);
+
+        // Same packages again -> no change
+        builder.sendAllowlistUpdate(10, Set.of(pkg1));
+
+        verify(listener, never()).onAllowedUnderstandersChanged(anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetAllowedAgentUnderstanders_mismatchedUserId_doesNotUpdate() {
+        final AccessController.EventListener listener = mock(AccessController.EventListener.class);
+        final AccessControllerBuilder builder = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setEventListener(listener)
+                .allowPermission(Set.of("com.agent.one"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE);
+        final AccessController controller = builder.build();
+
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        builder.sendAllowlistUpdate(11, Set.of(pkg1));
+
+        verify(listener, never()).onAllowedUnderstandersChanged(anyInt());
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetAllowedAgentUnderstanders_matchingUserId_updates() {
+        final AccessController.EventListener listener = mock(AccessController.EventListener.class);
+        final AccessControllerBuilder builder = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setEventListener(listener)
+                .allowPermission(Set.of("com.agent.one"),
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE);
+        final AccessController controller = builder.build();
+
+        final SignedPackage pkg1 = new SignedPackage("com.agent.one", null);
+        builder.sendAllowlistUpdate(10, Set.of(pkg1));
+
+        verify(listener).onAllowedUnderstandersChanged(10);
+        assertThat(controller.isUnderstanderComponentAllowed(
+                new ComponentName("com.agent.one", "Service"),
+                PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isTrue();
+    }
+
+    @Test
+    public void testStart_registersAllowlistListenerAndFetchesAllowlist() {
+        final UnderstanderAllowlistManager allowlistManager =
+                mock(UnderstanderAllowlistManager.class);
+        final AccessController controller = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setUnderstanderAllowlistManager(allowlistManager)
+                .build(/* start= */ false);
+
+        controller.start();
+
+        verify(allowlistManager).registerListener(eq(10), any());
+        verify(allowlistManager).fetchAllowlistForUser(eq(10), any());
+    }
+
+    @Test
+    public void testEnd_unregistersAllowlistListener() {
+        final UnderstanderAllowlistManager allowlistManager =
+                mock(UnderstanderAllowlistManager.class);
+        final AccessController controller = new AccessControllerBuilder()
+                .setUser(UserHandle.of(10))
+                .setUnderstanderAllowlistManager(allowlistManager)
+                .build();
+
+        controller.end();
+
+        verify(allowlistManager).unregisterListener(any());
+    }
+
+    @Test
+    public void testConstructor_nullUser_throwsException() {
+        assertThrows(NullPointerException.class, () ->
+                new AccessControllerBuilder().setUser(null).build());
+    }
+
     private static class AccessControllerBuilder {
         private final Resources mResources = mock(Resources.class);
         private final PackageManager mPackageManager = mock(PackageManager.class);
         private final PermissionManager mPermissionManager = mock(PermissionManager.class);
         private final RoleManager mRoleManager = mock(RoleManager.class);
         private final PccSandboxManager mPccSandboxManager = mock(PccSandboxManager.class);
+        private UnderstanderAllowlistManager mUnderstanderAllowlistManager =
+                mock(UnderstanderAllowlistManager.class);
+        private AccessController.EventListener mEventListener =
+                mock(AccessController.EventListener.class);
 
         private final PermissionEnforcer mPermissionEnforcer = mock(PermissionEnforcer.class);
 
         private final HashSet<String> mRevokedPermissions = new HashSet<>();
+        private final List<UnderstanderAllowlistManager.Listener> mAllowlistListeners =
+                new ArrayList<>();
 
         AccessControllerBuilder() {
             try {
@@ -727,6 +985,19 @@ public class AccessControllerTest {
 
             when(mPermissionManager.checkPackageNamePermission(any(), any(), anyInt(), anyInt()))
                     .thenReturn(PackageManager.PERMISSION_DENIED);
+            when(mPackageManager.checkPermission(any(), any()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
+
+            doAnswer(invocation -> {
+                mAllowlistListeners.add(invocation.getArgument(1));
+                return null;
+            }).when(mUnderstanderAllowlistManager).registerListener(anyInt(), any());
+
+            doAnswer(invocation -> {
+                final Consumer<Set<SignedPackage>> callback = invocation.getArgument(1);
+                callback.accept(new HashSet<>(mAllowedAgentUnderstanders));
+                return null;
+            }).when(mUnderstanderAllowlistManager).fetchAllowlistForUser(anyInt(), any());
 
             setAllowedHintPublishers(Collections.emptySet());
             setAllowedHintReceivers(Collections.emptySet());
@@ -748,6 +1019,9 @@ public class AccessControllerTest {
                         .when(mPermissionManager)
                         .checkPackageNamePermission(
                                 eq(permission), eq(packageName), anyInt(), anyInt());
+                doReturn(PackageManager.PERMISSION_GRANTED)
+                        .when(mPackageManager)
+                        .checkPermission(eq(permission), eq(packageName));
             }
             return this;
         }
@@ -857,7 +1131,48 @@ public class AccessControllerTest {
                     packageNames, Manifest.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS);
         }
 
+        private List<SignedPackage> mAllowedAgentUnderstanders = Collections.emptyList();
+
+        public AccessControllerBuilder setAllowedAgentUnderstanders(
+                List<SignedPackage> allowedAgentUnderstanders) {
+            mAllowedAgentUnderstanders = allowedAgentUnderstanders;
+            return this;
+        }
+
+        private UserHandle mUser = UserHandle.of(0);
+
+        public AccessControllerBuilder setUser(UserHandle user) {
+            mUser = user;
+            return this;
+        }
+
+        public AccessControllerBuilder setEventListener(
+                AccessController.EventListener eventListener) {
+            mEventListener = eventListener;
+            return this;
+        }
+
+        public AccessControllerBuilder setUnderstanderAllowlistManager(
+                UnderstanderAllowlistManager understanderAllowlistManager) {
+            mUnderstanderAllowlistManager = understanderAllowlistManager;
+            return this;
+        }
+
+        public void sendAllowlistUpdate(int userId, Set<SignedPackage> allowedPackages) {
+            for (UnderstanderAllowlistManager.Listener listener : mAllowlistListeners) {
+                listener.onAllowlistChanged(userId, allowedPackages);
+            }
+        }
+
+        public void sendAllowlistUpdate(Set<SignedPackage> allowedPackages) {
+            sendAllowlistUpdate(mUser.getIdentifier(), allowedPackages);
+        }
+
         public AccessController build() {
+            return build(true);
+        }
+
+        public AccessController build(boolean start) {
             doAnswer(invocation -> {
                 for (String permission : (String[]) invocation.getArgument(0)) {
                     if (mRevokedPermissions.contains(permission)) {
@@ -866,7 +1181,7 @@ public class AccessControllerTest {
                 }
                 return null;
             }).when(mPermissionEnforcer).enforcePermissionAllOf(any(), anyInt(), anyInt());
-            return new AccessController(
+            final AccessController controller = new AccessController(
                     new AccessController.Injector() {
                         @Override
                         public Resources getResources() {
@@ -905,10 +1220,19 @@ public class AccessControllerTest {
 
                         @Override
                         public AccessController.EventListener getEventListener() {
-                            return mock(AccessController.EventListener.class);
+                            return mEventListener;
+                        }
+
+                        @Override
+                        public UnderstanderAllowlistManager getUnderstanderAllowlistManager() {
+                            return mUnderstanderAllowlistManager;
                         }
                     },
-                    mock(UserHandle.class));
+                    mUser);
+            if (start) {
+                controller.start();
+            }
+            return controller;
         }
     }
 }
