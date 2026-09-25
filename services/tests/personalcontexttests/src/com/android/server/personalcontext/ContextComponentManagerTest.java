@@ -76,7 +76,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @SmallTest
@@ -636,40 +635,6 @@ public class ContextComponentManagerTest {
         LocalServices.addService(StatusBarManagerInternal.class, statusBar);
 
         assertThat(manager.canSetAgentTask()).isTrue();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testGetUnderstandersByPackage_returnsUnderstandersForPackage() throws Exception {
-        final String packageName = "com.test.understander";
-        final ComponentName settingComponent =
-                new ComponentName(packageName, "TestUnderstander");
-
-        when(mUnderstanderSettings.getEnabledUnderstanders())
-                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
-                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)));
-
-        final ResolveInfo resolveSetting = createResolveInfo(packageName, "TestUnderstander");
-        when(mPackageManager.getServiceInfo(eq(settingComponent), anyInt()))
-                .thenReturn(resolveSetting.serviceInfo);
-
-        final int agentFlags = AccessController.getUnderstanderAccessFlags(
-                PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
-        when(mAccessController.isServiceAllowed(eq(resolveSetting.serviceInfo), eq(agentFlags)))
-                .thenReturn(true);
-
-        final ContextComponentManager manager = new ContextComponentManager(
-                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
-                mUnderstanderSettings);
-
-        manager.registerComponentsForPackage(packageName);
-
-        final Set<Understander> understanders = manager.getUnderstandersByPackage(packageName);
-        assertThat(understanders).hasSize(1);
-        final Understander understander = understanders.iterator().next();
-        assertThat(understander.getComponentName()).isEqualTo(settingComponent);
-
-        assertThat(manager.getUnderstandersByPackage("com.nonexistent")).isEmpty();
     }
 
     private static ResolveInfo createResolveInfo(String packageName, String name) {

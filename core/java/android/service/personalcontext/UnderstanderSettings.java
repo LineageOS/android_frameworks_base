@@ -21,10 +21,19 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.app.personalcontext.PersonalContextManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
+import android.provider.Settings;
+import android.service.personalcontext.understander.ContextUnderstanderService;
+import android.text.TextUtils;
+import android.util.Slog;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -34,8 +43,9 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
 public class UnderstanderSettings {
+    private static final String TAG = "UnderstanderSettings";
 
-    private final android.app.personalcontext.UnderstanderSettings mDelegate;
+    private final Context mContext;
 
     /**
      * Creates a new UnderstanderSettings.
@@ -43,7 +53,7 @@ public class UnderstanderSettings {
      * @param context The context.
      */
     public UnderstanderSettings(@NonNull Context context) {
-        mDelegate = new android.app.personalcontext.UnderstanderSettings(context);
+        mContext = context;
     }
 
     @Hide
@@ -79,15 +89,66 @@ public class UnderstanderSettings {
         }
     }
 
+    private List<EnabledUnderstander> getUnderstandersFromSettings(String settingsKey) {
+        final String setting = Settings.Secure.getStringForUser(
+                mContext.getContentResolver(),
+                settingsKey,
+                mContext.getUserId());
+        return getUnderstandersFromSetting(setting);
+    }
+
+    private static List<EnabledUnderstander> getUnderstandersFromSetting(String setting) {
+        return deserializeUnderstanders(setting);
+    }
+
+    private static List<EnabledUnderstander> deserializeUnderstanders(String setting) {
+        if (setting == null) {
+            return Collections.emptyList();
+        }
+        final List<EnabledUnderstander> components = new ArrayList<>();
+        for (String component : setting.split(":")) {
+            if (!TextUtils.isEmpty(component)) {
+                final String[] parts = component.split("#");
+                ComponentName componentName = ComponentName.unflattenFromString(parts[0]);
+                if (componentName != null) {
+                    int type = PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
+                    if (parts.length > 1) {
+                        try {
+                            type = Integer.parseInt(parts[1]);
+                        } catch (NumberFormatException e) {
+                            Slog.w(TAG, "Failed to parse understander type from: " + component, e);
+                        }
+                    }
+                    components.add(new EnabledUnderstander(componentName, type));
+                }
+            }
+        }
+        return Collections.unmodifiableList(components);
+    }
+
+    /**
+     * Serializes a list of {@link EnabledUnderstander}s into the setting string format:
+     * {@code <component_name>#<type>:<component_name>#<type>...}
+     *
+     * @param understanders The list of {@link EnabledUnderstander}s to serialize.
+     * @return The formatted colon-separated string.
+     */
+    private static String serializeUnderstanders(List<EnabledUnderstander> understanders) {
+        final List<String> entries = new ArrayList<>();
+        for (EnabledUnderstander eu : understanders) {
+            entries.add(eu.getComponentName().flattenToString() + "#" + eu.getType());
+        }
+        return String.join(":", entries);
+    }
+
     /**
      * Returns the list of enabled understander components.
      */
     @Hide
     @NonNull
     public List<EnabledUnderstander> getEnabledUnderstanders() {
-        return mDelegate.getEnabledUnderstanders().stream()
-                .map(eu -> new EnabledUnderstander(eu.getComponentName(), eu.getType()))
-                .toList();
+        return getUnderstandersFromSettings(
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS);
     }
 
     /**
@@ -96,7 +157,12 @@ public class UnderstanderSettings {
     @Hide
     @NonNull
     public List<ComponentName> getEnabledUnderstanderComponentNames() {
-        return mDelegate.getEnabledUnderstanderComponentNames();
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
+        final List<ComponentName> components = new ArrayList<>(enabled.size());
+        for (EnabledUnderstander eu : enabled) {
+            components.add(eu.getComponentName());
+        }
+        return Collections.unmodifiableList(components);
     }
 
     /**
@@ -108,7 +174,13 @@ public class UnderstanderSettings {
     @SystemApi
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public boolean isUnderstanderEnabled(@NonNull ComponentName componentName) {
-        return mDelegate.isUnderstanderEnabled(componentName);
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
+        for (EnabledUnderstander eu : enabled) {
+            if (eu.getComponentName().equals(componentName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -121,7 +193,45 @@ public class UnderstanderSettings {
             @NonNull ComponentName componentName,
             @PersonalContextManager.UnderstanderType int type,
             boolean enabled) {
-        return mDelegate.setUnderstanderEnabled(componentName, type, enabled);
+        final List<EnabledUnderstander> enabledUnderstanders = getEnabledUnderstanders();
+
+        final List<EnabledUnderstander> updatedList = new ArrayList<>(enabledUnderstanders);
+        EnabledUnderstander existingEntry = null;
+        for (EnabledUnderstander eu : updatedList) {
+            if (eu.getComponentName().equals(componentName)) {
+                existingEntry = eu;
+                break;
+            }
+        }
+        final boolean isAlreadyEnabled = existingEntry != null;
+
+        if (enabled) {
+            final EnabledUnderstander newEntry = new EnabledUnderstander(componentName, type);
+            if (isAlreadyEnabled) {
+                if (existingEntry.equals(newEntry)) {
+                    return false;
+                }
+                updatedList.remove(existingEntry);
+            }
+            updatedList.add(newEntry);
+            addToPreviouslyEnabledUnderstanders(componentName, type);
+        } else {
+            if (!isAlreadyEnabled) {
+                return false;
+            }
+            updatedList.remove(existingEntry);
+        }
+
+        final String newSetting = serializeUnderstanders(updatedList);
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                newSetting,
+                mContext.getUserId());
+
+        Slog.i(TAG, "Updated enabled understanders: " + newSetting
+                + " (user " + mContext.getUserId() + ")");
+        return true;
     }
 
     /**
@@ -130,9 +240,8 @@ public class UnderstanderSettings {
     @Hide
     @NonNull
     public List<EnabledUnderstander> getPreviouslyEnabledUnderstanders() {
-        return mDelegate.getPreviouslyEnabledUnderstanders().stream()
-                .map(eu -> new EnabledUnderstander(eu.getComponentName(), eu.getType()))
-                .toList();
+        return getUnderstandersFromSettings(
+                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS);
     }
 
     /**
@@ -140,8 +249,51 @@ public class UnderstanderSettings {
      */
     @Hide
     public boolean isUnderstanderPreviouslyEnabled(@NonNull ComponentName componentName) {
-        return mDelegate.isUnderstanderPreviouslyEnabled(componentName);
+        final List<EnabledUnderstander> previouslyEnabled =
+                getPreviouslyEnabledUnderstanders();
+        for (EnabledUnderstander eu : previouslyEnabled) {
+            if (eu.getComponentName().equals(componentName)) {
+                return true;
+            }
+        }
+        return false;
     }
+
+    private void addToPreviouslyEnabledUnderstanders(
+            @NonNull ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type) {
+        final List<EnabledUnderstander> previouslyEnabled =
+                getPreviouslyEnabledUnderstanders();
+
+        final List<EnabledUnderstander> updatedList = new ArrayList<>(previouslyEnabled);
+        EnabledUnderstander existingEntry = null;
+        for (EnabledUnderstander eu : updatedList) {
+            if (eu.getComponentName().equals(componentName)) {
+                existingEntry = eu;
+                break;
+            }
+        }
+
+        final EnabledUnderstander newEntry = new EnabledUnderstander(componentName, type);
+        if (existingEntry != null) {
+            if (existingEntry.equals(newEntry)) {
+                return;
+            }
+            updatedList.remove(existingEntry);
+        }
+        updatedList.add(newEntry);
+
+        final String newSetting = serializeUnderstanders(updatedList);
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
+                newSetting,
+                mContext.getUserId());
+
+        Slog.i(TAG, "Updated previously enabled understanders: " + newSetting
+                + " (user " + mContext.getUserId() + ")");
+    }
+
 
     /**
      * Finds the personal context understander component associated with a package and returns
@@ -157,27 +309,25 @@ public class UnderstanderSettings {
     @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @Nullable
     public ComponentName getUnderstanderFromPackage(@NonNull String packageName) {
-        return mDelegate.getUnderstanderFromPackage(packageName);
-    }
-
-    /**
-     * Finds the personal context understander component associated with a package and understander
-     * type, and returns its component name. If multiple understander services are found in the
-     * package, the first one is returned (the system enforces a guarantee that there is at most
-     * one understander per package).
-     *
-     * @param packageName The package name of the application.
-     * @param type The understander type (e.g.
-     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_AGENT} or
-     *             {@link PersonalContextManager#UNDERSTANDER_TYPE_OEM}).
-     * @return the ComponentName of the understander service, or {@code null} if none is
-     *         specified or query fails.
-     */
-    @Hide
-    public ComponentName getUnderstanderFromPackage(
-            @NonNull String packageName,
-            @PersonalContextManager.UnderstanderType int type) {
-        return mDelegate.getUnderstanderFromPackage(packageName, type);
+        Objects.requireNonNull(packageName, "packageName cannot be null");
+        if (!android.service.personalcontext.Flags.allowUnderstanderRegistration()) {
+            return null;
+        }
+        PackageManager pm = mContext.getPackageManager();
+        Intent intent = new Intent(
+                ContextUnderstanderService.SERVICE_INTERFACE);
+        intent.setPackage(packageName);
+        List<ResolveInfo> services = pm.queryIntentServices(intent, 0);
+        if (services == null || services.isEmpty()) {
+            return null;
+        }
+        for (ResolveInfo resolveInfo : services) {
+            ServiceInfo si = resolveInfo.serviceInfo;
+            if (si != null) {
+                return new ComponentName(si.packageName, si.name);
+            }
+        }
+        return null;
     }
 
     /**
@@ -187,7 +337,20 @@ public class UnderstanderSettings {
      */
     @Hide
     public boolean clearEnabledUnderstanders() {
-        return mDelegate.clearEnabledUnderstanders();
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
+                "clearEnabledUnderstanders requires MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
+        final List<EnabledUnderstander> enabled = getEnabledUnderstanders();
+        if (enabled.isEmpty()) {
+            return false;
+        }
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                mContext.getUserId());
+        Slog.i(TAG, "Cleared enabled understanders (user " + mContext.getUserId() + ")");
+        return true;
     }
 
     /**
@@ -197,6 +360,21 @@ public class UnderstanderSettings {
      */
     @Hide
     public boolean clearPreviouslyEnabledUnderstanders() {
-        return mDelegate.clearPreviouslyEnabledUnderstanders();
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS,
+                "clearPreviouslyEnabledUnderstanders requires "
+                        + "MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS");
+        final List<EnabledUnderstander> previouslyEnabled =
+                getPreviouslyEnabledUnderstanders();
+        if (previouslyEnabled.isEmpty()) {
+            return false;
+        }
+        Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
+                "",
+                mContext.getUserId());
+        Slog.i(TAG, "Cleared previously enabled understanders (user " + mContext.getUserId() + ")");
+        return true;
     }
 }
