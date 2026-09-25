@@ -151,4 +151,10 @@ interface IPersonalContextManager {
     void unregisterUnderstanderCallback(
             in PersonalContextManagerMetadata metadata,
             in IUnderstanderCallback callback);
+
+    @RequiresNoPermission
+    boolean isUnderstanderComponentAllowed(
+            in PersonalContextManagerMetadata metadata,
+            in ComponentName componentName,
+            int understanderType);
 }

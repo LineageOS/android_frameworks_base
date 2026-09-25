@@ -22,12 +22,16 @@ import android.Manifest;
 import android.annotation.ArrayRes;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.content.pm.SignedPackage;
 import android.content.res.Resources;
 import android.os.PermissionEnforcer;
 import android.os.Process;
@@ -47,7 +51,12 @@ import com.android.server.privatecompute.PccSandboxManagerInternal;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -212,9 +221,15 @@ public class AccessController {
 
         /** Get {@link EventListener}. */
         EventListener getEventListener();
+
+        /** Get {@link UnderstanderAllowlistManager}. */
+        UnderstanderAllowlistManager getUnderstanderAllowlistManager();
     }
 
-    private static Injector defaultInjector(Context context, EventListener eventListener) {
+    private static Injector defaultInjector(
+            Context context,
+            EventListener eventListener,
+            @NonNull UnderstanderAllowlistManager understanderAllowlistManager) {
         return new Injector() {
             @Override
             public Resources getResources() {
@@ -250,6 +265,11 @@ public class AccessController {
             public EventListener getEventListener() {
                 return eventListener;
             }
+
+            @Override
+            public UnderstanderAllowlistManager getUnderstanderAllowlistManager() {
+                return understanderAllowlistManager;
+            }
         };
     }
 
@@ -275,14 +295,19 @@ public class AccessController {
     /** System. */
     public static final int RESULT_SYSTEM = 3;
 
-    /** Listener for access checks. */
+    /** Listener for access checks and allowlist updates. */
     public interface EventListener {
         /** Called whenever an access determination is made. */
-        void onAccessChecked(
+        default void onAccessChecked(
                 String packageName,
                 UserHandle user,
                 String description,
-                @AccessResult int result);
+                @AccessResult int result) {
+        }
+
+        /** Called whenever the allowed understanders change. */
+        default void onAllowedUnderstandersChanged(int userId) {
+        }
     }
 
     private final Resources mResources;
@@ -293,23 +318,25 @@ public class AccessController {
     private final RoleManager mRoleManager;
     private final PccSandboxManager mPccSandboxManager;
     private final PccSandboxManagerInternal mPccSandboxManagerInternal;
-    private final UserHandle mUser;
+    @NonNull private final UserHandle mUser;
     private final SparseArray<Set<String>> mAllowLists = new SparseArray<>();
     private final EventListener mEventListener;
+    private volatile List<SignedPackage> mAllowedAgentUnderstanders = Collections.emptyList();
+    private final UnderstanderAllowlistManager mUnderstanderAllowlistManager;
 
     /**
-     * Creates an {@link AccessController} from the given {@link Context}, which is used to
-     * retrieve the configured allowlists for the device.
+     * Creates an {@link AccessController} from the given {@link Context} and
+     * {@link UnderstanderAllowlistManager}.
      */
-    public AccessController(Context context, EventListener eventListener, UserHandle user) {
-        this(defaultInjector(context, eventListener), user);
+    public AccessController(
+            Context context,
+            EventListener eventListener,
+            @NonNull UserHandle user,
+            @NonNull UnderstanderAllowlistManager understanderAllowlistManager) {
+        this(defaultInjector(context, eventListener, understanderAllowlistManager), user);
     }
 
-    /**
-     * Creates an {@link AccessController} from the given {@link Context}, which is used to
-     * retrieve the configured allowlists for the device.
-     */
-    AccessController(Injector injector, UserHandle user) {
+    AccessController(Injector injector, @NonNull UserHandle user) {
         mResources = injector.getResources();
         mPackageManager = injector.getPackageManager();
         mPermissionEnforcer = injector.getPermissionEnforcer();
@@ -318,7 +345,39 @@ public class AccessController {
         mPccSandboxManager = injector.getPccSandboxManager();
         mPccSandboxManagerInternal = injector.getPccSandboxManagerInternal();
         mEventListener = injector.getEventListener();
-        mUser = user;
+        mUser = Objects.requireNonNull(user);
+        mUnderstanderAllowlistManager =
+                Objects.requireNonNull(injector.getUnderstanderAllowlistManager());
+    }
+
+    private final UnderstanderAllowlistManager.Listener mAllowlistListener =
+            (userId, allowedPackages) -> setAllowedAgentUnderstanders(userId, allowedPackages);
+    private boolean mIsStarted = false;
+
+    /**
+     * Starts the access controller for its user, registering for allowlist changes and fetching
+     * the current allowlist from {@link UnderstanderAllowlistManager}.
+     */
+    public synchronized void start() {
+        if (mIsStarted) {
+            return;
+        }
+        mIsStarted = true;
+        final int userId = mUser.getIdentifier();
+        mUnderstanderAllowlistManager.registerListener(userId, mAllowlistListener);
+        mUnderstanderAllowlistManager.fetchAllowlistForUser(
+                userId, allowedPackages -> setAllowedAgentUnderstanders(userId, allowedPackages));
+    }
+
+    /**
+     * Ends the access controller for its user, unregistering from allowlist changes.
+     */
+    public synchronized void end() {
+        if (!mIsStarted) {
+            return;
+        }
+        mIsStarted = false;
+        mUnderstanderAllowlistManager.unregisterListener(mAllowlistListener);
     }
 
     /**
@@ -675,6 +734,118 @@ public class AccessController {
         }
 
         return result != RESULT_DENIED;
+    }
+
+    /**
+     * Sets the list of allowed agent understander packages for the specified user.
+     *
+     * @param userId The ID of the user whose allowlist changed.
+     * @param allowedAgentUnderstanders The collection of allowed signed packages for agent
+     *                                  understanders.
+     * @return {@code true} if the allowed packages list actually changed, {@code false} otherwise.
+     */
+    private boolean setAllowedAgentUnderstanders(
+            int userId,
+            @Nullable Collection<SignedPackage> allowedAgentUnderstanders) {
+        if (userId != mUser.getIdentifier()) {
+            return false;
+        }
+        final List<SignedPackage> newList = allowedAgentUnderstanders != null
+                ? Collections.unmodifiableList(new ArrayList<>(allowedAgentUnderstanders))
+                : Collections.emptyList();
+        if (Objects.equals(mAllowedAgentUnderstanders, newList)) {
+            return false;
+        }
+        mAllowedAgentUnderstanders = newList;
+        if (mEventListener != null) {
+            mEventListener.onAllowedUnderstandersChanged(mUser.getIdentifier());
+        }
+        return true;
+    }
+
+    /**
+     * Checks whether the given package is in the agent understander allowlist.
+     *
+     * @param packageName The package name to verify
+     * @return {@code true} if the package is in the allowlist, {@code false} otherwise
+     */
+    private boolean isPackageInAgentAllowlist(@Nullable String packageName) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return false;
+        }
+        if (TextUtils.isEmpty(packageName)) {
+            return false;
+        }
+        final List<SignedPackage> allowedPackages = mAllowedAgentUnderstanders;
+        if (allowedPackages == null || allowedPackages.isEmpty()) {
+            return false;
+        }
+        for (SignedPackage sp : allowedPackages) {
+            if (sp.isWildcardPackageName() || packageName.equals(sp.getPackageName())) {
+                if (sp.hasCertificateDigest()) {
+                    if (mPackageManager.hasSigningCertificate(
+                            packageName,
+                            sp.getCertificateDigest(),
+                            PackageManager.CERT_INPUT_SHA256)) {
+                        return true;
+                    }
+                    continue;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether an understander component is allowed based on its type and permissions.
+     *
+     * @param componentName The understander component name to verify
+     * @param type The understander type
+     * @return {@code true} if the understander component is allowed, {@code false} otherwise
+     */
+    public boolean isUnderstanderComponentAllowed(
+            @Nullable ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return false;
+        }
+        if (componentName == null) {
+            return false;
+        }
+        final String packageName = componentName.getPackageName();
+        if (TextUtils.isEmpty(packageName)) {
+            return false;
+        }
+        boolean hasPermission = false;
+        if (mPermissionManager != null) {
+            hasPermission = mPermissionManager.checkPackageNamePermission(
+                    Manifest.permission.USE_ON_DEVICE_INTELLIGENCE,
+                    packageName,
+                    Context.DEVICE_ID_DEFAULT,
+                    mUser.getIdentifier()) == PackageManager.PERMISSION_GRANTED;
+        }
+        if (!hasPermission && mPackageManager != null) {
+            hasPermission = mPackageManager.checkPermission(
+                    Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, packageName)
+                    == PackageManager.PERMISSION_GRANTED;
+        }
+        if (!hasPermission) {
+            Slog.w(TAG, "Component " + componentName + " is missing permission "
+                    + Manifest.permission.USE_ON_DEVICE_INTELLIGENCE);
+            return false;
+        }
+        if (type == PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
+            return true;
+        } else if (type == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {
+            if (!isPackageInAgentAllowlist(packageName)) {
+                Slog.w(TAG, "Package " + packageName
+                        + " is not in the agent understander allowlist");
+                return false;
+            }
+            return true;
+        }
+        return false;
     }
 
     private static void logDebug(String msg) {
