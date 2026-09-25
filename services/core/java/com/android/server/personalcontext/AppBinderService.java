@@ -319,16 +319,6 @@ final class AppBinderService extends IPersonalContextManager.Stub {
 
     @RequiresNoPermission
     @Override
-    public boolean isUnderstanderComponentAllowed(
-            PersonalContextManagerMetadata metadata,
-            ComponentName componentName,
-            int understanderType) {
-        return mProxy.isUnderstanderComponentAllowed(
-                createInvocation(metadata), componentName, understanderType);
-    }
-
-    @RequiresNoPermission
-    @Override
     public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
             @Nullable FileDescriptor err, @NonNull String[] args,
             @Nullable ShellCallback callback, @NonNull ResultReceiver resultReceiver)
