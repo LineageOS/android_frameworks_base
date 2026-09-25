@@ -1366,23 +1366,4 @@ public final class PersonalContextManager {
             throw e.rethrowFromSystemServer();
         }
     }
-
-    /**
-     * Returns whether the given understander component is allowed based on its type.
-     *
-     * @param componentName The component name of the understander.
-     * @param type The understander type.
-     * @return {@code true} if the understander component is allowed, {@code false} otherwise.
-     */
-    @Hide
-    boolean isUnderstanderComponentAllowed(
-            @NonNull ComponentName componentName,
-            @UnderstanderType int type) {
-        Objects.requireNonNull(componentName, "componentName must not be null");
-        try {
-            return mService.isUnderstanderComponentAllowed(mMetadata, componentName, type);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
 }
