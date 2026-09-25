@@ -25,6 +25,7 @@ import android.annotation.RemovedFromApi;
 import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.StatusBarManager;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -92,6 +93,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the maximum number of allowed leading icons
      */
     @IntRange(from = 1)
+    @UnsupportedAppUsage
     public static int getMaxAllowedLeadingIcons() {
         return 1;
     }
@@ -102,6 +104,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the maximum number of allowed trailing icons
      */
     @IntRange(from = 1)
+    @UnsupportedAppUsage
     public static int getMaxAllowedTrailingIcons() {
         return 3;
     }
@@ -204,6 +207,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the text to show as part of the event.
      */
     @Nullable
+    @UnsupportedAppUsage
     public CharSequence getText() {
         return mText;
     }
@@ -241,6 +245,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the background to use for the event. If {@code null}, the implementation will decide.
      */
     @Nullable
+    @UnsupportedAppUsage
     public Icon getBackground() {
         return mBackground;
     }
@@ -277,6 +282,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @see #getMaxAllowedTrailingIcons()
      */
     @NonNull
+    @UnsupportedAppUsage
     public List<Icon> getTrailingIcons() {
         return new ArrayList<>(mTrailingIcons);
     }
@@ -293,6 +299,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @see #getMaxAllowedLeadingIcons()
      */
     @NonNull
+    @UnsupportedAppUsage
     public List<Icon> getLeadingIcons() {
         return new ArrayList<>(mLeadingIcons);
     }
@@ -321,6 +328,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @see android.content.Intent#getSourceBounds
      */
     @Nullable
+    @UnsupportedAppUsage
     public PendingIntent getClickAction() {
         return mClickAction;
     }
@@ -334,6 +342,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * @return the content description associated with this whole element.
      */
     @Nullable
+    @UnsupportedAppUsage
     public CharSequence getContentDescription() {
         return mContentDescription;
     }
@@ -364,6 +373,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     }
 
     @Override
+    @UnsupportedAppUsage
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         TextUtils.writeToParcel(mText, dest, flags);
         dest.writeTypedObject(mBackground, flags);
@@ -375,11 +385,13 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
     }
 
     @Override
+    @UnsupportedAppUsage
     public int describeContents() {
         return 0;
     }
 
     @NonNull
+    @UnsupportedAppUsage
     public static final Parcelable.Creator<AgentTaskEvent> CREATOR =
             new Parcelable.Creator<AgentTaskEvent>() {
                 @Override
@@ -437,6 +449,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @param text the text to show.
          * @throws IllegalArgumentException if the text is empty.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull CharSequence text) {
             mText = Objects.requireNonNull(text);
             if (TextUtils.isEmpty(mText)) {
@@ -459,6 +472,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @throws IllegalArgumentException if both lists are empty
          * @throws NullPointerException     if any of the lists contain {@code null} elements.
          */
+        @UnsupportedAppUsage
         public Builder(
                 @NonNull List<Icon> leadingIcons,
                 @NonNull List<Icon> trailingIcons
@@ -481,6 +495,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          *
          * @param other a {@link Builder} to copy
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull Builder other) {
             mText = other.mText;
             mBackground = other.mBackground;
@@ -501,6 +516,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          *             fit in a reduced space.
          * @return this {@link Builder}
          */
+        @UnsupportedAppUsage
         @NonNull
         public Builder setText(@Nullable CharSequence text) {
             mText = text;
@@ -542,6 +558,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setBackground(@Nullable Icon background) {
             mBackground = background;
             return this;
@@ -581,6 +598,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @see AgentTaskEvent#getMaxAllowedLeadingIcons()
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setLeadingIcons(@NonNull List<Icon> leadingIcons) {
             Objects.requireNonNull(leadingIcons);
             validateIconList(leadingIcons);
@@ -602,6 +620,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @see AgentTaskEvent#getMaxAllowedTrailingIcons()
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setTrailingIcons(@NonNull List<Icon> trailingIcons) {
             Objects.requireNonNull(trailingIcons);
             validateIconList(trailingIcons);
@@ -634,6 +653,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          *                                  {@link android.app.Activity}.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setClickAction(@Nullable PendingIntent action) {
             mClickAction = action;
             if (mClickAction != null && !mClickAction.isActivity()) {
@@ -653,6 +673,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setContentDescription(@Nullable CharSequence contentDescription) {
             mContentDescription = contentDescription;
             return this;
@@ -679,6 +700,7 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
          * @throws IllegalStateException if the event text and the lists of icons are all empty
          */
         @NonNull
+        @UnsupportedAppUsage
         public AgentTaskEvent build() {
             // All validation and error checking performed in constructor
             return new AgentTaskEvent(

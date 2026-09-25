@@ -831,6 +831,7 @@ public class Notification implements Parcelable
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @AgentTaskInteractionFlag
+    @UnsupportedAppUsage
     public int getAgentInteractionFlags() {
         return mAgentInteractionFlags;
     }
@@ -5362,6 +5363,7 @@ public class Notification implements Parcelable
          */
         @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
         @NonNull
+        @UnsupportedAppUsage
         public Builder setAgentInteractionFlags(@AgentTaskInteractionFlag int flags) {
             mN.mAgentInteractionFlags = flags;
             return this;

@@ -24,6 +24,7 @@ import android.annotation.RemovedFromApi;
 import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.StatusBarManager;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -105,6 +106,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * @return the icon representing the current state of the agent.
      */
     @NonNull
+    @UnsupportedAppUsage
     public Icon getIcon() {
         return mIcon;
     }
@@ -118,6 +120,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * @return a description of the icon.
      */
     @NonNull
+    @UnsupportedAppUsage
     public CharSequence getContentDescription() {
         return mContentDescription;
     }
@@ -162,6 +165,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * @return {@code true} if this state's icon should continue looping as long as is allowed by
      * the system.
      */
+    @UnsupportedAppUsage
     public boolean shouldLoopAnimation() {
         return mShouldLoopAnimation;
     }
@@ -179,6 +183,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * @return {@code true} if this state's icon should interrupt the previous state's animation,
      *         instead of playing it until completion.
      */
+    @UnsupportedAppUsage
     public boolean shouldInterruptPreviousAnimation() {
         return mShouldInterruptPreviousAnimation;
     }
@@ -205,6 +210,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * @see android.content.Intent#getSourceBounds
      */
     @Nullable
+    @UnsupportedAppUsage
     public PendingIntent getClickAction() {
         return mClickAction;
     }
@@ -216,6 +222,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     }
 
     @Override
+    @UnsupportedAppUsage
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mIcon, flags);
         TextUtils.writeToParcel(mContentDescription, dest, flags);
@@ -225,11 +232,13 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     }
 
     @Override
+    @UnsupportedAppUsage
     public int describeContents() {
         return 0;
     }
 
     @NonNull
+    @UnsupportedAppUsage
     public static final Parcelable.Creator<AgentTaskState> CREATOR =
             new Parcelable.Creator<AgentTaskState>() {
                 @Override
@@ -291,6 +300,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * @param icon               the icon to display.
          * @param contentDescription the content description for accessibility.
          */
+        @UnsupportedAppUsage
         public Builder(
                 @NonNull Icon icon,
                 @NonNull CharSequence contentDescription
@@ -304,6 +314,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          *
          * @param other a {@link Builder} to copy
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull Builder other) {
             mIcon = other.mIcon;
             mContentDescription = other.mContentDescription;
@@ -330,6 +341,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          */
         @NonNull
         @SuppressWarnings("MissingGetterMatchingBuilder")
+        @UnsupportedAppUsage
         public Builder setIconAndContentDescription(
                 @NonNull Icon icon,
                 @NonNull CharSequence contentDescription
@@ -380,6 +392,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setShouldLoopAnimation(boolean shouldLoopAnimation) {
             mShouldLoopAnimation = shouldLoopAnimation;
             return this;
@@ -399,6 +412,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * @return this {@link Builder}
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setShouldInterruptPreviousAnimation(
                 boolean shouldInterruptPreviousAnimation
         ) {
@@ -431,6 +445,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * {@link android.app.Activity}.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setClickAction(@Nullable PendingIntent action) {
             mClickAction = action;
             if (mClickAction != null && !mClickAction.isActivity()) {
@@ -443,6 +458,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * Creates the {@link AgentTaskState} instance.
          */
         @NonNull
+        @UnsupportedAppUsage
         public AgentTaskState build() {
             // Icon scaling done on build
             return new AgentTaskState(
