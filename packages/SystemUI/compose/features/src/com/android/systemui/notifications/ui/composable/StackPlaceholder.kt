@@ -69,7 +69,7 @@ internal fun ContentScope.StackPlaceholder(
             modifier
                 .element(Elements.StackPlaceholder)
                 .fillMaxWidth()
-                .notificationStackHeight(view = stackScrollView)
+                .notificationStackHeight(view = stackScrollView, constrainToMaxHeight = true)
                 .debugBackground(viewModel, DEBUG_STACK_COLOR)
                 .onSizeChanged { size ->
                     debugLog(viewModel) { "$tag.STACK onSizeChanged: size=$size" }
