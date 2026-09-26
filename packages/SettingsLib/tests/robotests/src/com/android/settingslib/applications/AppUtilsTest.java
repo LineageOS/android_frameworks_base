@@ -28,6 +28,7 @@ import static org.mockito.Mockito.mock;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ModuleInfo;
 import android.content.pm.PackageInfo;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -62,6 +63,7 @@ public class AppUtilsTest {
 
     private static final String APP_PACKAGE_NAME = "com.test.app";
     private static final String APEX_PACKAGE_NAME = "com.test.apex";
+    private static final String SYSTEM_MODULE_PACKAGE_NAME = "com.android.system_module";
     private static final int APP_UID = 9999;
 
     @Mock
@@ -192,6 +194,21 @@ public class AppUtilsTest {
 
         assertThat(
                 AppUtils.isModulePackage(mContext.getPackageManager(), APP_PACKAGE_NAME)).isTrue();
+    }
+
+    @Test
+    public void isLimitedAppInfoPackage_systemModule_shouldReturnTrue() {
+        mSetFlagsRule.enableFlags(FLAG_ENABLE_LIMITED_APP_INFO_METADATA_FOR_APEX);
+
+        ModuleInfo moduleInfo = new ModuleInfo();
+        moduleInfo.setPackageName(SYSTEM_MODULE_PACKAGE_NAME);
+        moduleInfo.setName("System Module");
+        mShadowPackageManager.installModule(moduleInfo);
+
+        assertThat(
+                AppUtils.isLimitedAppInfoPackage(
+                        mContext.getPackageManager(), SYSTEM_MODULE_PACKAGE_NAME))
+            .isTrue();
     }
 
     @Test

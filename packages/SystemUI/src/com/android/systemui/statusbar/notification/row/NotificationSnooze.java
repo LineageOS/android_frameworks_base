@@ -256,6 +256,7 @@ public class NotificationSnooze extends LinearLayout
                     sc.getConfirmation(), action));
         }
         createOptionViews();
+        setSelected(mDefaultOption, /* userAction= */ false);
     }
 
     public boolean isExpanded() {
@@ -463,9 +464,6 @@ public class NotificationSnooze extends LinearLayout
 
     @Override
     public View getContentView() {
-        // Reset the view before use
-        setSelected(mDefaultOption, false);
-        showSnoozeOptions(false);
         return this;
     }
 
@@ -510,6 +508,11 @@ public class NotificationSnooze extends LinearLayout
     @Override
     public boolean needsFalsingProtection() {
         return false;
+    }
+
+    @Override
+    public void onFinishedClosing() {
+        setSelected(mDefaultOption, false);
     }
 
     public class NotificationSnoozeOption implements SnoozeOption {
