@@ -79,11 +79,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
-import com.android.server.personalcontext.PersonalContextManagerService.AccessControllerFactory;
 import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
-import com.android.server.personalcontext.PersonalContextManagerService.EmbeddedInsightRendererFactory;
-import com.android.server.personalcontext.PersonalContextManagerService.SurfaceEmbeddedInsightRendererFactory;
-import com.android.server.personalcontext.PersonalContextManagerService.UnderstanderSettingsFactory;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
@@ -103,7 +99,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ScheduledExecutorService;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -217,59 +212,16 @@ public class LegacyPersonalContextManagerServiceTest {
                 spy(
                         new PersonalContextManagerService(
                                 mContext,
-                                new PersonalContextManagerService.Injector() {
-                                    @Override
-                                    public ScheduledExecutorService getExecutor() {
-                                        return TestExecutorUtil.buildInlineExecutor();
-                                    }
-
-                                    @Override
-                                    public RoleManager getRoleManager() {
-                                        return mContext.getSystemService(RoleManager.class);
-                                    }
-
-                                    @Override
-                                    public EmbeddedInsightRendererFactory
-                                            getEmbeddedInsightRendererFactory() {
-                                        return (userContext,
-                                                operatingModeProvider,
-                                                accessController,
-                                                executor) -> mEmbeddedInsightRenderer;
-                                    }
-
-                                    @Override
-                                    public SurfaceEmbeddedInsightRendererFactory
-                                            getSurfaceEmbeddedInsightRendererFactory() {
-                                        return (userContext, executor) ->
-                                                mSurfaceEmbeddedInsightRenderer;
-                                    }
-
-                                    @Override
-                                    public AccessControllerFactory getAccessControllerFactory() {
-                                        return (context, eventListener, user,
-                                                understanderAllowlistManager) -> mAccessController;
-                                    }
-
-                                    @Override
-                                    public PackageMonitorProxy getPackageMonitorProxy() {
-                                        return mPackageMonitorProxy;
-                                    }
-
-                                    @Override
-                                    public UnderstanderSettingsFactory
-                                            getUnderstanderSettingsFactory() {
-                                        return userId -> new UnderstanderSettings(
-                                                mContext.createContextAsUser(
-                                                        UserHandle.of(userId), 0));
-                                    }
-
-                                    @Override
-                                    public UnderstanderAllowlistManager
-                                            getUnderstanderAllowlistManager() {
-                                        return new UnderstanderAllowlistManager(
-                                                mContext, getExecutor());
-                                    }
-                                }));
+                                TestExecutorUtil.buildInlineExecutor(),
+                                (userContext,
+                                        mOperatingModeProvider,
+                                        mAccessController,
+                                        executor) -> mEmbeddedInsightRenderer,
+                                (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
+                                (context, eventListener, user) -> mAccessController,
+                                mPackageMonitorProxy,
+                                userId -> new UnderstanderSettings(
+                                        mContext.createContextAsUser(UserHandle.of(userId), 0))));
 
         mLocalService = mService.new LocalService();
 

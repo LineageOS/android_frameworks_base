@@ -424,13 +424,6 @@ public class ContextComponentManager
         return mUnderstanders.values();
     }
 
-    /** Returns the understanders registered for the given package. */
-    @NonNull
-    public Set<Understander> getUnderstandersByPackage(@NonNull String packageName) {
-        final Set<Understander> understanders = mUnderstandersByPackage.get(packageName);
-        return understanders != null ? new HashSet<>(understanders) : Set.of();
-    }
-
     /** Returns the component names of all registered understander services. */
     public List<ComponentName> getRegisteredUnderstanders() {
         final List<ComponentName> componentNames = new ArrayList<>();
