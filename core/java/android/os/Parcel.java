@@ -5833,14 +5833,33 @@ public final class Parcel {
      */
     @UnsupportedAppUsage
     public @Nullable ArraySet<? extends Object> readArraySet(@Nullable ClassLoader loader) {
+        return readArraySetInternal(loader, null);
+    }
+
+    /**
+     * Reads an array set.
+     *
+     * @hide
+     * @param loader The class loader to use, or null to use the default class loader.
+     * @param clazz The expected class of each item in the set.
+     */
+    @Nullable
+    public <T> ArraySet<T> readArraySet(@Nullable ClassLoader loader,
+            @NonNull Class<? extends T> clazz) {
+        Objects.requireNonNull(clazz);
+        return readArraySetInternal(loader, clazz);
+    }
+
+    private <T> ArraySet<T> readArraySetInternal(@Nullable ClassLoader loader,
+            @Nullable Class<? extends T> clazz) {
         final int size = readInt();
         if (size < 0) {
             return null;
         }
         ensureWithinMemoryLimit(SIZE_COMPLEX_TYPE, size);
-        ArraySet<Object> result = new ArraySet<>(size);
+        ArraySet<T> result = new ArraySet<>(size);
         for (int i = 0; i < size; i++) {
-            Object value = readValue(loader);
+            T value = readValue(loader, clazz);
             result.append(value);
         }
         return result;
