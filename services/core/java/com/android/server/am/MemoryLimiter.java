@@ -37,6 +37,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.Message;
 import android.os.Process;
@@ -45,9 +47,15 @@ import android.os.ProfilingTrigger;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.provider.DeviceConfig;
+import android.util.DisplayMetrics;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.view.Display;
+import android.view.DisplayInfo;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowMetrics;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -929,6 +937,52 @@ class MemoryLimiter implements AutoCloseable {
             return mPccSandboxManagerInternal != null
                     && mPccSandboxManagerInternal.isRestrictedPccUid(uid, packageName);
         }
+
+        /**
+         * Return the WindowMetrics for computing display-scaled memory budgets.
+         *
+         * <p>Reads {@link DisplayInfo} directly from {@link DisplayManager} for the default
+         * display so that when {@link DisplayManager.DisplayListener#onDisplayChanged} fires
+         * during a runtime display resize (e.g. {@code wm size}), {@code MemoryLimiter} observes
+         * the updated logical bounds and density immediately rather than reading a not-yet-updated
+         * {@code mContext.getResources().getConfiguration()} snapshot via
+         * {@link WindowManager#getMaximumWindowMetrics()}.
+         */
+        @Nullable
+        WindowMetrics getWindowMetrics() {
+            if (mContext == null) {
+                return null;
+            }
+            DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+            if (dm != null) {
+                try {
+                    Display display = dm.getDisplay(Display.DEFAULT_DISPLAY);
+                    if (display != null) {
+                        DisplayInfo info = new DisplayInfo();
+                        if (display.getDisplayInfo(info)
+                                && info.logicalWidth > 0
+                                && info.logicalHeight > 0) {
+                            Rect bounds = new Rect(0, 0, info.logicalWidth, info.logicalHeight);
+                            float density =
+                                    info.logicalDensityDpi * DisplayMetrics.DENSITY_DEFAULT_SCALE;
+                            return new WindowMetrics(bounds, WindowInsets.CONSUMED, density);
+                        }
+                    }
+                } catch (Exception e) {
+                    Slog.w(TAG, "Failed to get display info for window metrics: " + e);
+                }
+            }
+            WindowManager wm = mContext.getSystemService(WindowManager.class);
+            if (wm == null) {
+                return null;
+            }
+            try {
+                return wm.getMaximumWindowMetrics();
+            } catch (Exception e) {
+                Slog.w(TAG, "Failed to get maximum window metrics: " + e);
+                return null;
+            }
+        }
     }
 
     /**
@@ -1134,12 +1188,17 @@ class MemoryLimiter implements AutoCloseable {
                 }
                 synchronized (mLimiters) {
                     LimiterEnabled limiter = getLimiter(uid, manifest, null);
-                    if (limiter.mManifest != null) {
+                    if (limiter.mManifest != null && !limiter.mRequiresWindowMetrics) {
                         // The limiter already has manifest information and we assume it's as good
                         // as the argument to this method.
                         return;
                     }
-                    // The existing limiter is missing manifest information.  Remove it and
+                    if (limiter.mRequiresWindowMetrics && mInjector.getWindowMetrics() == null) {
+                        // WindowMetrics is still not available to scale the budget.
+                        return;
+                    }
+                    // The existing limiter is missing manifest information or had unscaled limits
+                    // calculated before WindowMetrics became available. Remove it and
                     // recreate it with the correct information.
                     mLimiters.remove(uid);
                     mLimiterMap.remove(limiter);
@@ -1739,6 +1798,10 @@ class MemoryLimiter implements AutoCloseable {
             @GuardedBy("this")
             private @LimitSource int mSource = LIMIT_SOURCE_SYSTEM;
 
+            // True if manifest budgets contain display-scaling attributes that could not be
+            // scaled because WindowMetrics was null when evaluated.
+            private final boolean mRequiresWindowMetrics;
+
             LimiterEnabled(int uid, @Nullable String pkg, @Nullable String name,
                     boolean uidLimiter, @Nullable ManifestMemoryBudgets manifest,
                     @Nullable LimiterEnabled orig) {
@@ -1748,7 +1811,9 @@ class MemoryLimiter implements AutoCloseable {
                 mIsUidLimiter = uidLimiter;
                 mPid = mIsUidLimiter ? 0 : INVALID_PID;
                 mBaseline = baselineLimits();
-                mManifest = manifestLimits(manifest, mBaseline);
+                final WindowMetrics wm = mInjector.getWindowMetrics();
+                mRequiresWindowMetrics = (wm == null) && hasDisplayScaling(manifest);
+                mManifest = manifestLimits(manifest, mBaseline, wm);
                 if (orig != null) {
                     // Copy the state of the original limiter.  This is necessary when the UID
                     // limiter is upgraded with manifest information.  The state must be assigned
@@ -1812,13 +1877,38 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
+            private boolean hasDisplayScaling(@Nullable ManifestMemoryBudgets manifest) {
+                if (manifest == null) {
+                    return false;
+                }
+                MemoryBudgetInfo fb;
+                MemoryBudgetInfo pb;
+                MemoryBudgetInfo bb;
+                if (mIsUidLimiter) {
+                    fb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                    pb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                    bb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_BACKGROUND);
+                } else {
+                    fb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                    pb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                    bb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_BACKGROUND);
+                }
+                return isDisplayScaled(fb) || isDisplayScaled(pb) || isDisplayScaled(bb);
+            }
+
+            private static boolean isDisplayScaled(@Nullable MemoryBudgetInfo b) {
+                return b != null && (b.getAdditionalBytesPerDisplayPixel() > 0
+                        || b.getAdditionalMbPerDensity() > 0);
+            }
+
             /**
              * Compute the manifest limits.  This returns null if there are no manifest budgets or
              * if budgets are not supported.
              */
             @Nullable
             private ProcessLimits manifestLimits(@Nullable ManifestMemoryBudgets manifest,
-                                                 @NonNull ProcessLimits baseline) {
+                                                 @NonNull ProcessLimits baseline,
+                                                 @Nullable WindowMetrics wm) {
                 if (!Flags.memoryLimiterSetsMemoryBudget()) {
                     return null;
                 }
@@ -1842,9 +1932,9 @@ class MemoryLimiter implements AutoCloseable {
                     return null;
                 }
                 // This is piecewise construction of the manifest limits.
-                Limits fl = budgetLimit(fb, baseline.foreground());
-                Limits pl = budgetLimit(pb, baseline.perceptible());
-                Limits bl = budgetLimit(bb, baseline.background());
+                Limits fl = budgetLimit(fb, baseline.foreground(), wm);
+                Limits pl = budgetLimit(pb, baseline.perceptible(), wm);
+                Limits bl = budgetLimit(bb, baseline.background(), wm);
                 return new ProcessLimits(fl, pl, bl);
             }
 
@@ -1854,11 +1944,12 @@ class MemoryLimiter implements AutoCloseable {
              * exceeds the ceiling is silently replaced by the ceiling.
              */
             @NonNull
-            private static Limits budgetLimit(@Nullable MemoryBudgetInfo b, @NonNull Limits base) {
+            private static Limits budgetLimit(@Nullable MemoryBudgetInfo b, @NonNull Limits base,
+                                              @Nullable WindowMetrics wm) {
                 if (b == null) {
                     return base;
                 }
-                long budget = b.calculateBudgetInBytes(null);
+                long budget = b.calculateBudgetInBytes(wm);
                 return base.asBudget(budget);
             }
 

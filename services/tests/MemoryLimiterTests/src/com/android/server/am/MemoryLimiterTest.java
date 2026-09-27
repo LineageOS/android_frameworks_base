@@ -41,6 +41,9 @@ import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.Context;
 import android.content.pm.MemoryBudgetInfo;
+import android.graphics.Rect;
+import android.view.WindowInsets;
+import android.view.WindowMetrics;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -153,6 +156,8 @@ public class MemoryLimiterTest {
     private class TestInjector extends MemoryLimiter.Injector {
 
         private final String mConfigFile;
+        private WindowMetrics mWindowMetrics = null;
+        private boolean mWindowMetricsSet = false;
 
         TestInjector(String config) {
             super(MemoryLimiterTest.this.mContext, null);
@@ -162,6 +167,16 @@ public class MemoryLimiterTest {
 
         TestInjector() {
             this("config-testapp.xml");
+        }
+
+        void setWindowMetrics(WindowMetrics wm) {
+            mWindowMetrics = wm;
+            mWindowMetricsSet = true;
+        }
+
+        @Override
+        WindowMetrics getWindowMetrics() {
+            return mWindowMetricsSet ? mWindowMetrics : super.getWindowMetrics();
         }
 
         @Override
@@ -524,6 +539,176 @@ public class MemoryLimiterTest {
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
+            }
+        }
+    }
+
+    /**
+     * Test manifest budgets with display scaling (additionalBytesPerDisplayPixel and
+     * additionalMbPerDensity). Verifies that when WindowMetrics is available, the display-scaled
+     * terms are included in the calculated limits.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testManifestBudgetsWithDisplayScaling() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        // Note: Linux cgroups v2 stores memory.high in page units (PAGE_SIZE), truncating
+        // sub-page byte amounts upon write. We choose bounds whose area * addBytesPerPixel
+        // is an exact multiple of 64KB (128 x 256 = 32,768 px * 10 = 327,680 bytes) so that
+        // the expected cgroup limits are strictly page-aligned across 4KB and 16KB kernels.
+        Rect bounds = new Rect(0, 0, 128, 256); // area = 32,768 px
+        WindowMetrics wm = new WindowMetrics(bounds, new WindowInsets.Builder().build(), 2.5f);
+        injector.setWindowMetrics(wm);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long unused = 81;
+                final long budgetBg = 40;
+                final long addBytesPerPixel = 10;
+                final long addMbPerDensity = 2;
+
+                // Expected calculation:
+                // fg: 85 * MB + 10 * 32,768 + (long) (2 * 2.5 * MB)
+                //   = 89,128,960 + 327,680 + 5,242,880 = 94,699,520 bytes.
+                // bg: 40 * MB + 10 * 32,768 + (long) (2 * 2.5 * MB)
+                //   = 41,943,040 + 327,680 + 5,242,880 = 47,513,600 bytes.
+                final long expectedFg = budgetFg * MB + addBytesPerPixel * 32768L
+                        + (long) (addMbPerDensity * 2.5f * MB);
+                final long expectedBg = budgetBg * MB + addBytesPerPixel * 32768L
+                        + (long) (addMbPerDensity * 2.5f * MB);
+
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                    new MemoryBudgetInfo(unused, MemoryBudgetInfo.STATE_PERCEPTIBLE,
+                            addBytesPerPixel, addMbPerDensity),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(service);
+
+                // Initialize by setting the first process state.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(expectedFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                // Switch to the background bucket.
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(expectedBg, SWAP_BG);
+                group.expectLimits(MEM_BG, MEM_MAX);
+
+                // Switch back to the foreground bucket.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(expectedFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                helper.exit();
+            }
+        }
+    }
+
+    /**
+     * Test manifest budgets when WindowMetrics is null (e.g. headless or early boot).
+     * Verifies graceful fallback to base maxMb.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testManifestBudgetsWithNullWindowMetrics() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        injector.setWindowMetrics(null);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long budgetBg = 40;
+                final long addBytesPerPixel = 10;
+                final long addMbPerDensity = 2;
+
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                helper.attach(service);
+
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(budgetFg * MB, SWAP_FG);
+
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(budgetBg * MB, SWAP_BG);
+
+                helper.exit();
+            }
+        }
+    }
+
+    /**
+     * Test that if a process starts during early boot when WindowMetrics is null, once
+     * WindowMetrics becomes available, setManifest re-evaluates limits with display scaling.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testManifestBudgetsReevaluatesWhenWindowMetricsAvailable() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        injector.setWindowMetrics(null);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long budgetBg = 40;
+                final long addBytesPerPixel = 10;
+                final long addMbPerDensity = 2;
+
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(Arrays.asList(pkg), null);
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(service);
+
+                helper.stateUpdated(PROCESS_STATE_FG);
+                group.expectLimits(budgetFg * MB, MEM_MAX);
+
+                // WindowMetrics becomes available
+                Rect bounds = new Rect(0, 0, 128, 256); // area = 32,768 px
+                WindowMetrics wm = new WindowMetrics(bounds, new WindowInsets.Builder().build(),
+                        2.5f);
+                injector.setWindowMetrics(wm);
+
+                // setManifest is re-invoked
+                controller.mUidObserver.setManifest(helper.getUid(), manifest);
+
+                final long expectedFg = budgetFg * MB + addBytesPerPixel * 32768L
+                        + (long) (addMbPerDensity * 2.5f * MB);
+                group.expectLimits(expectedFg, MEM_MAX);
+
+                helper.exit();
             }
         }
     }
