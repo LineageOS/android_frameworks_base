@@ -16,12 +16,15 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.personalcontext.Token;
 import android.app.personalcontext.hint.ContextHint;
 import android.app.personalcontext.hint.PublishedContextHint;
@@ -37,6 +40,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  *     context service and the role that insights play in it.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class DisplayInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";

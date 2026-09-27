@@ -227,7 +227,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"ミュートを解除"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"自撮り写真をピンチ操作、ドラッグ、タップで調整します"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ドラッグとピンチ操作で調整"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ドラッグとピンチで調整"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"ドラッグして自撮り写真の位置を調整し、ピンチ操作でサイズを変更します。"</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"タップで形を変更"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"自撮り写真をタップして、枠の形を変更します。"</string>

@@ -1335,7 +1335,7 @@
     <string name="app_running_notification_title" msgid="8985999749231486569">"<xliff:g id="APP_NAME">%1$s</xliff:g> inatumiwa"</string>
     <string name="app_running_notification_text" msgid="5120815883400228566">"Gusa ili upate maelezo zaidi au usitishe programu."</string>
     <string name="ok" msgid="2646370155170753815">"Sawa"</string>
-    <string name="cancel" msgid="6908697720451760115">"Ghairi"</string>
+    <string name="cancel" msgid="6908697720451760115">"Acha"</string>
     <string name="yes" msgid="9069828999585032361">"Sawa"</string>
     <string name="no" msgid="5122037903299899715">"Ghairi"</string>
     <string name="dialog_alert_title" msgid="651856561974090712">"Kumbuka"</string>

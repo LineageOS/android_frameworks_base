@@ -16,10 +16,13 @@
 
 package android.service.personalcontext.embedded;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.Context;
@@ -44,6 +47,7 @@ import java.util.Objects;
  * Actions can be attached to the UI with {@link #attach} or by directly attaching the intent
  * generated from {@link #createIntent} to a view using {@link RemoteViews#setOnClickResponse}.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class VisualizerViewAction implements Parcelable {
     /**

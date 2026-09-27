@@ -41,7 +41,7 @@
     <string name="badPin" msgid="888372071306274355">"Ievadītais iepriekšējais PIN nav pareizs."</string>
     <string name="badPuk" msgid="4232069163733147376">"Ievadītais PUK kods nav pareizs."</string>
     <string name="mismatchPin" msgid="2929611853228707473">"Ievadītie PIN neatbilst."</string>
-    <string name="invalidPin" msgid="7542498253319440408">"Ierakstiet PIN, kas sastāv no 4 līdz 8 cipariem."</string>
+    <string name="invalidPin" msgid="7542498253319440408">"Ievadiet 4–8 ciparu PIN kodu."</string>
     <string name="invalidPuk" msgid="8831151490931907083">"Ierakstiet PUK kodu, kas sastāv no 8 vai vairāk cipariem."</string>
     <string name="needPuk" msgid="3503414069503752211">"SIM karte ir bloķēta ar PUK kodu. Ierakstiet PUK kodu, lai to atbloķētu."</string>
     <string name="needPuk2" msgid="3910763547447344963">"Ierakstiet PUK2 kodu, lai atbloķētu SIM karti."</string>
@@ -1859,11 +1859,11 @@
     <string name="kg_pin_instructions" msgid="7355933174673539021">"Ievadiet PIN"</string>
     <string name="kg_password_instructions" msgid="7179782578809398050">"Ievadiet paroli"</string>
     <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM karte ir atspējota. Lai turpinātu, ievadiet PUK kodu. Lai iegūtu detalizētu informāciju, sazinieties ar mobilo sakaru operatoru."</string>
-    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"Ievadiet vēlamo PIN kodu."</string>
+    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"Ievadiet vēlamo PIN kodu"</string>
     <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"Apstipriniet vēlamo PIN."</string>
     <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"Notiek SIM kartes atbloķēšana…"</string>
     <string name="kg_password_wrong_pin_code" msgid="9013856346870572451">"PIN kods nav pareizs."</string>
-    <string name="kg_invalid_sim_pin_hint" msgid="4821601451222564077">"Ievadiet PIN, kas sastāv no 4 līdz 8 cipariem."</string>
+    <string name="kg_invalid_sim_pin_hint" msgid="4821601451222564077">"Ievadiet 4–8 ciparu PIN kodu."</string>
     <string name="kg_invalid_sim_puk_hint" msgid="2539364558870734339">"PUK kodā ir jābūt 8 cipariem."</string>
     <string name="kg_invalid_puk" msgid="4809502818518963344">"Atkārtoti ievadiet pareizo PUK kodu. Ja vairākas reizes ievadīsiet to nepareizi, SIM karte tiks neatgriezeniski atspējota."</string>
     <string name="kg_invalid_confirm_pin_hint" product="default" msgid="4705368340409816254">"PIN kodi neatbilst."</string>
@@ -2817,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Labi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Drošība un konfidencialitāte"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktīva palīdzība ir ieslēgta"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Jūs saņemat personalizētus ieteikumus, pamatojoties uz informāciju, ko var izmantot funkcija “Proaktīva palīdzība”, piemēram, ekrānā redzamo saturu, paziņojumiem un atrašanās vietu"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Personalizēti ieteikumi atbilstoši informācijai, ko var lietot “Proaktīva palīdzība”, piem., ekrānā redzamam saturam, paziņojumiem un atrašanās vietai"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Vairs nerādīt"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Vairāku ierīču uzticamība"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Vairāku ierīču uzticamības pārbaudes programma"</string>

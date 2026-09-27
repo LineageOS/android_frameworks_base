@@ -16,11 +16,14 @@
 
 package android.service.personalcontext.embedded;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.personalcontext.hint.ContextHint;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
@@ -54,6 +57,7 @@ import java.util.concurrent.Executor;
  * <p>All calls on this session will be executed on the {@link Executor} configured via {@link
  * ContextUnderstanderService#setExecutor}, or on the main looper by default.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public interface InsightVisualizerSession extends AutoCloseable {
 

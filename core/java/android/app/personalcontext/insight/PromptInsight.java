@@ -16,12 +16,15 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -46,6 +49,7 @@ import java.util.Objects;
  * context service and the role that insights play in it.
  */
 
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class PromptInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";

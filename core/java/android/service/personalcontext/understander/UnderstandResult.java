@@ -16,10 +16,13 @@
 
 package android.service.personalcontext.understander;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.app.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.Flags;
@@ -37,6 +40,7 @@ import java.util.Objects;
  * along with a feedback activity that will be invoked when the user provides feedback for an
  * insight.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class UnderstandResult {
     private final UnderstandRequest mRequest;

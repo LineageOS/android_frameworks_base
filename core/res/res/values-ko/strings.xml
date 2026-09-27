@@ -1835,7 +1835,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"기기에 연결"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"기기로 화면 전송"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"기기 검색 중…"</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"캐스팅 중에는 민감한 알림을 제외한 화면과 기기 오디오가 공유됩니다. 개인 정보가 표시되지 않도록 주의하세요."</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"전송 중에는 민감한 알림을 제외한 화면과 기기 오디오가 공유됩니다. 개인 정보가 표시되지 않도록 주의하세요."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"설정"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"연결 해제"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"검색 중..."</string>

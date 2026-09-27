@@ -16,10 +16,13 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
@@ -47,6 +50,7 @@ import java.util.UUID;
  * that match the associated filter. Specifying {@code FILTER_TYPE_FILTER_TYPE_REQUIRED} means that
  * a hint matching this filter must be present for the set to be returned.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class HintFilter implements Parcelable {
     private static final String TAG = "HintFilter";

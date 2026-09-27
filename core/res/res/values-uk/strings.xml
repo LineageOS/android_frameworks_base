@@ -2408,7 +2408,7 @@
     <string name="nas_upgrade_notification_enable_action" msgid="3046406808378726874">"OK"</string>
     <string name="nas_upgrade_notification_disable_action" msgid="3794833210043497982">"Вимкнути"</string>
     <string name="nas_upgrade_notification_learn_more_action" msgid="7011130656195423947">"Докладніше"</string>
-    <string name="nas_upgrade_notification_learn_more_content" msgid="3735480566983530650">"В Android 12 адаптивні сповіщення замінено на покращені. Ця функція допомагає впорядковувати сповіщення й показує в них пропоновані дії і відповіді.\n\nПокращені сповіщення надають доступ до вмісту сповіщень, зокрема до такої особистої інформації, як повідомлення й імена контактів. Ця функція може автоматично закривати сповіщення чи реагувати на них, наприклад відповідати на телефонні дзвінки або керувати режимом \"Не турбувати\"."</string>
+    <string name="nas_upgrade_notification_learn_more_content" msgid="3735480566983530650">"Починаючи з Android 12, замість адаптивних сповіщень використовуються покращені. Їх ліпше організовано, а також у них пропонуються варіанти відповідей і дій.\n\nЦя функція має доступ до вмісту сповіщень, зокрема до такої особистої інформації, як повідомлення й імена контактів. Вона також може автоматично закривати сповіщення чи виконувати інші дії з ними, наприклад відповідати на телефонні дзвінки або керувати режимом \"Не турбувати\"."</string>
     <string name="dynamic_mode_notification_channel_name" msgid="2986926422100223328">"Сповіщення про програму"</string>
     <string name="dynamic_mode_notification_title" msgid="1388718452788985481">"Режим енергозбереження ввімкнено"</string>
     <string name="dynamic_mode_notification_summary" msgid="1639031262484979689">"Заряд використовується економно, щоб подовжити час роботи акумулятора"</string>
@@ -2818,7 +2818,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безпека й конфіденційність"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Проактивну допомогу ввімкнено"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Ви отримуєте персоналізовані пропозиції на основі інформації, яку використовує проактивна допомога, наприклад вмісту екрана, сповіщень і геоданих"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Ви отримуєте персоналізовані пропозиції на основі інформації, доступній функції \"Проактивна допомога\", наприклад вмісту екрана, сповіщень і геоданих"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Більше не показувати"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Довіра між пристроями"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Довірчий агент для кількох пристроїв"</string>

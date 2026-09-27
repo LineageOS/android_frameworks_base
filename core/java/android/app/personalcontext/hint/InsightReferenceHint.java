@@ -16,9 +16,12 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.personalcontext.insight.ContextInsight;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -35,6 +38,7 @@ import java.util.UUID;
  * @see android.service.personalcontext.insight.interaction.ReturnHintReport
  * @see ActionableInsight#createReturnHintReport()
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightReferenceHint extends ContextHint {
     private static final String KEY_INSIGHT_ID = "insight_id";

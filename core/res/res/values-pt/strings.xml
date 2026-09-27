@@ -1547,7 +1547,7 @@
     <string name="no_permissions" msgid="5729199278862516390">"Nenhuma permissão necessária"</string>
     <string name="perm_costs_money" msgid="749054595022779685">"isso pode lhe custar dinheiro"</string>
     <string name="dlg_ok" msgid="5103447663504839312">"OK"</string>
-    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Dispositivo carregando via USB"</string>
+    <string name="usb_charging_notification_title" msgid="1674124518282666955">"Carregando via USB"</string>
     <string name="usb_supplying_notification_title" msgid="5378546632408101811">"Carregando dispositivo conectado via USB"</string>
     <string name="usb_mtp_notification_title" msgid="1065989144124499810">"Transferência de arquivo via USB ativada"</string>
     <string name="usb_ptp_notification_title" msgid="5043437571863443281">"PTP via USB ativado"</string>
@@ -2817,7 +2817,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurança e privacidade"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"A Assistência Proativa está ativada"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"Você está recebendo sugestões personalizadas com base em informações que a Assistência Proativa pode usar, como o que é exibido na sua tela, notificações e localização"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"As sugestões são personalizadas com os dados que a Assistência Proativa pode usar, como as informações na sua tela, notificações e localização"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Não mostrar de novo"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança entre dispositivos"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confiança entre dispositivos"</string>

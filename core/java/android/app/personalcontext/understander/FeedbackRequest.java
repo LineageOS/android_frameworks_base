@@ -16,10 +16,13 @@
 
 package android.app.personalcontext.understander;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.personalcontext.insight.ContextInsight;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.os.Parcel;
@@ -38,6 +41,7 @@ import java.util.Objects;
  * {@link #getProperties()} contain details about initial feedback and other context of the
  * feedback initiation.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class FeedbackRequest implements Parcelable {
 

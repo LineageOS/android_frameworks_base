@@ -1858,8 +1858,8 @@
     <string name="kg_pin_instructions" msgid="7355933174673539021">"输入PIN码"</string>
     <string name="kg_password_instructions" msgid="7179782578809398050">"输入混合密码"</string>
     <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM卡已被停用，需要输入PUK码才能继续使用。有关详情，请联系您的运营商。"</string>
-    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"请输入所需的PIN码"</string>
-    <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"请确认所需的PIN码"</string>
+    <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"请输入新 PIN 码"</string>
+    <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"请确认新 PIN 码"</string>
     <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"正在解锁 SIM 卡…"</string>
     <string name="kg_password_wrong_pin_code" msgid="9013856346870572451">"PIN码有误。"</string>
     <string name="kg_invalid_sim_pin_hint" msgid="4821601451222564077">"请输入4至8位数的PIN码。"</string>
@@ -2816,7 +2816,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全和隐私"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"“主动协助”处于开启状态"</string>
-    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"系统会根据“主动协助”功能可以使用的信息（例如屏幕上的内容、通知和位置信息）为您提供个性化建议"</string>
+    <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"“主动协助”功能将基于其可用信息（如屏幕上的内容、通知和位置信息）为您提供个性化建议"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不再显示"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"跨设备信任"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨设备可信代理"</string>

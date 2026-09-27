@@ -16,6 +16,8 @@
 
 package android.service.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
@@ -64,6 +66,7 @@ import java.util.UUID;
  *
  * @see BundleInsight for a general-purpose insight container.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextInsight {
     private static final String TAG = "ContextInsight";

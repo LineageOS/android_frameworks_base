@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.app.assist.AssistStructure;
 import android.app.personalcontext.Token;
 import android.content.ComponentName;
@@ -48,6 +51,7 @@ import java.util.Objects;
  * the same information as the request to {@link AugmentedAutofillService#handleOnFillRequest} so
  * that personal context can also generate suggestions.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public class AutofillInlineRequestHint extends ContextHint {
     private static final String KEY_SESSION_ID = "session_id";

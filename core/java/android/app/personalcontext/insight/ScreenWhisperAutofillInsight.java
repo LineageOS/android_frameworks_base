@@ -16,11 +16,14 @@
 
 package android.app.personalcontext.insight;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.Flags;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -42,6 +45,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class ScreenWhisperAutofillInsight extends ContextInsight {
     private static final String KEY_INSIGHT = "insight";

@@ -3253,12 +3253,44 @@ package android.app.permissionui {
 package android.app.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class PersonalContextManager {
+    method @NonNull public java.util.List<android.content.ComponentName> getEnabledUnderstanders();
+    method public boolean isEnabled();
+    method public boolean isPersonalContextModeEnabled();
+    method @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS) public void publishRemoteAutofillHint(@NonNull android.app.personalcontext.hint.ContextHint, @NonNull android.view.autofill.AutofillId, @NonNull android.app.assist.ActivityId);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS) public void publishTriggeringHint(@NonNull java.util.List<android.app.personalcontext.hint.ContextHint>);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS) public void publishTriggeringHint(@NonNull java.util.List<android.app.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.app.personalcontext.hint.ContextHint>);
+    method public void registerOnPersonalContextEnabledChangedListener(@NonNull java.util.concurrent.Executor, @NonNull Runnable);
+    method @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public void registerOnPersonalContextModeChangedListener(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
+    method public void registerOnPersonalContextModeChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
+    method public void registerUnderstanderCallback(@NonNull java.util.concurrent.Executor, @NonNull Runnable);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void requestUnderstanderEnabled(@NonNull android.content.ComponentName, int);
+    method public void respondToPrompt(@NonNull android.app.personalcontext.insight.PromptResponse);
+    method public void respondToUnderstanderRegistrationRequest(@NonNull android.app.personalcontext.understander.RegistrationResponse);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
+    method public void unregisterOnPersonalContextEnabledChangedListener(@NonNull Runnable);
+    method public void unregisterOnPersonalContextModeChangedListener(@NonNull android.app.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
+    method public void unregisterUnderstanderCallback(@NonNull Runnable);
+    field public static final String ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO = "android.app.personalcontext.action.LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO";
+    field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.app.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
+    field public static final int DESTINATION_AUGMENTED_AUTOFILL = 16; // 0x10
+    field public static final int DESTINATION_EMBEDDED = 32; // 0x20
+    field public static final int DESTINATION_NOTIFICATION = 2; // 0x2
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int DESTINATION_REMOTE_AUTOFILL = 8; // 0x8
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
+    field public static final int DESTINATION_UNIVERSAL = 1; // 0x1
+    field public static final int DESTINATION_UNKNOWN = 0; // 0x0
+    field public static final String EXTRA_FEEDBACK_REQUEST = "android.app.personalcontext.extra.FEEDBACK_REQUEST";
+    field public static final String EXTRA_PROMPT_REQUEST = "android.app.personalcontext.extra.PROMPT_REQUEST";
+    field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
+    field public static final int UNDERSTANDER_TYPE_AGENT = 1; // 0x1
+    field public static final int UNDERSTANDER_TYPE_OEM = 2; // 0x2
+    field public static final int UNDERSTANDER_TYPE_UNKNOWN = 0; // 0x0
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static interface PersonalContextManager.OnPersonalContextModeChangedListener {
+    method public void onPersonalContextModeChanged(@NonNull String);
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public class UnderstanderSettings {
@@ -3271,8 +3303,547 @@ package android.app.personalcontext {
 
 package android.app.personalcontext.hint {
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AttributionHint extends android.app.personalcontext.hint.ContextHint {
+    ctor public AttributionHint(@NonNull android.app.personalcontext.insight.ContextInsight);
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public class AutofillInlineRequestHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public android.content.ComponentName getActivityComponent();
+    method @Nullable public android.view.autofill.AutofillValue getAutofillValue();
+    method @NonNull public android.view.autofill.AutofillId getFocusedId();
+    method @NonNull public android.view.inputmethod.InlineSuggestionsRequest getInlineSuggestionsRequest();
+    method public long getRequestTimestampMillis();
+    method public int getSessionId();
+    method public int getTaskId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class CallHint extends android.app.personalcontext.hint.ContextHint {
+    ctor public CallHint(int, @NonNull java.util.Set<android.app.Person>);
+    method public int getModality();
+    method @NonNull public java.util.Set<android.app.Person> getParticipants();
+    field public static final int MODALITY_AUDIO = 1; // 0x1
+    field public static final int MODALITY_UNKNOWN = -1; // 0xffffffff
+    field public static final int MODALITY_VIDEO = 2; // 0x2
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class CapturedText implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getResourceId();
+    method @NonNull public String getViewId();
+    method @NonNull public android.graphics.Rect getViewNodeBoundingBox();
+    method @NonNull public String getViewNodeDescription();
+    method public long getViewNodeLastSeenMillis();
+    method public long getViewNodeLastUpdatedMillis();
+    method @NonNull public String getViewNodeText();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.CapturedText> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class CapturedText.Builder {
+    ctor public CapturedText.Builder();
+    method @NonNull public android.app.personalcontext.hint.CapturedText build();
+    method @NonNull public android.app.personalcontext.hint.CapturedText.Builder setResourceId(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.CapturedText.Builder setViewId(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.CapturedText.Builder setViewNodeBoundingBox(@NonNull android.graphics.Rect);
+    method @NonNull public android.app.personalcontext.hint.CapturedText.Builder setViewNodeDescription(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.CapturedText.Builder setViewNodeText(@NonNull String);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ChatMessageContextData implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.view.autofill.AutofillId getAutofillId();
+    method @NonNull public String getRawDateString();
+    method @NonNull public String getRawTimeString();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.ChatMessageContextData> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ChatMessageContextData.Builder {
+    ctor public ChatMessageContextData.Builder();
+    method @NonNull public android.app.personalcontext.hint.ChatMessageContextData build();
+    method @NonNull public android.app.personalcontext.hint.ChatMessageContextData.Builder setAutofillId(@NonNull android.view.autofill.AutofillId);
+    method @NonNull public android.app.personalcontext.hint.ChatMessageContextData.Builder setRawDateString(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.ChatMessageContextData.Builder setRawTimeString(@NonNull String);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ChatMessageData implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getAuthor();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.app.personalcontext.hint.ChatMessageContextData getContextData();
+    method public long getReferenceTimeMillis();
+    method @NonNull public String getText();
+    method public boolean isOutgoingMessage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.ChatMessageData> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ChatMessageData.Builder {
+    ctor public ChatMessageData.Builder();
+    method @NonNull public android.app.personalcontext.hint.ChatMessageData build();
+    method @NonNull public android.app.personalcontext.hint.ChatMessageData.Builder setAuthor(@NonNull String);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.app.personalcontext.hint.ChatMessageData.Builder setContextData(@NonNull android.app.personalcontext.hint.ChatMessageContextData);
+    method @NonNull public android.app.personalcontext.hint.ChatMessageData.Builder setOutgoingMessage(boolean);
+    method @NonNull public android.app.personalcontext.hint.ChatMessageData.Builder setReferenceTimeMillis(long);
+    method @NonNull public android.app.personalcontext.hint.ChatMessageData.Builder setText(@NonNull String);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
+    method @NonNull public java.util.Set<android.app.personalcontext.hint.ContextHint> getAttributionHints();
+    method public final long getCreationTimeMillis();
+    method @NonNull public final java.util.UUID getHintId();
+    method @NonNull public String getHintTypeName();
+    method public long getPublishedTimeMillis();
+    method @Nullable public String getPublishingPackage();
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public final class ConversationData implements android.os.Parcelable {
+    method public int describeContents();
     method @Nullable public android.app.assist.ActivityId getActivityId();
+    method @NonNull public java.util.List<android.app.personalcontext.hint.ChatMessageData> getChatMessages();
+    method @NonNull public android.content.ComponentName getComponentName();
+    method @NonNull public String getConversationTitle();
+    method @Nullable public android.view.autofill.AutofillId getInputBoxAutofillId();
+    method @NonNull public String getInputBoxText();
+    method public long getProcessingEndTimestampMillis();
+    method public long getProcessingStartTimestampMillis();
+    method public boolean hasNewMessage();
+    method public boolean isKeyboardShown();
+    method public boolean isLastMessageFromTheUser();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.ConversationData> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ConversationData.Builder {
+    ctor public ConversationData.Builder();
+    method @NonNull public android.app.personalcontext.hint.ConversationData build();
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setChatMessages(@NonNull java.util.List<android.app.personalcontext.hint.ChatMessageData>);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setComponentName(@NonNull android.content.ComponentName);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setConversationTitle(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setHasNewMessage(boolean);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setInputBoxAutofillId(@Nullable android.view.autofill.AutofillId);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setInputBoxText(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setKeyboardShown(boolean);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setLastMessageFromTheUser(boolean);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setProcessingEndTimestampMillis(long);
+    method @NonNull public android.app.personalcontext.hint.ConversationData.Builder setProcessingStartTimestampMillis(long);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ConversationEvent {
+    method public long getClientEventTimestampMillis();
+    method @NonNull public String getConversationSessionId();
+    method public long getTimestampMillis();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ConversationEvent.ConversationEnterEvent extends android.app.personalcontext.hint.ConversationEvent {
+    ctor public ConversationEvent.ConversationEnterEvent(@NonNull String, long, long);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ConversationEvent.ConversationExitEvent extends android.app.personalcontext.hint.ConversationEvent {
+    ctor public ConversationEvent.ConversationExitEvent(@NonNull String, long, long);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ConversationEvent.ConversationProcessingEvent extends android.app.personalcontext.hint.ConversationEvent {
+    ctor public ConversationEvent.ConversationProcessingEvent(@NonNull String, long, long, @NonNull android.view.autofill.AutofillId);
+    method @NonNull public android.view.autofill.AutofillId getMessageAutofillId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class ConversationEvent.ConversationUpdateEvent extends android.app.personalcontext.hint.ConversationEvent {
+    ctor public ConversationEvent.ConversationUpdateEvent(@NonNull String, long, long, @NonNull android.app.personalcontext.hint.ConversationData);
+    method @NonNull public android.app.personalcontext.hint.ConversationData getConversationData();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ConversationHint extends android.app.personalcontext.hint.ContextHint {
+    ctor public ConversationHint(@NonNull android.app.personalcontext.hint.ConversationEvent);
+    method @NonNull public android.app.personalcontext.hint.ConversationEvent getConversationEvent();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HintFilter implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.Set<Class> getHintTypes();
+    method @NonNull public java.util.Set<Class> getHintTypes(int);
+    method @NonNull public java.util.Set<String> getPackages();
+    method @NonNull public java.util.Set<String> getPackages(int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.HintFilter> CREATOR;
+    field public static final int FILTER_TYPE_ALLOWED = 1; // 0x1
+    field public static final int FILTER_TYPE_NONE = 0; // 0x0
+    field public static final int FILTER_TYPE_REQUIRED = 2; // 0x2
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class HintFilter.Builder {
+    ctor public HintFilter.Builder();
+    method @NonNull public android.app.personalcontext.hint.HintFilter.Builder addHintType(@NonNull Class<? extends android.app.personalcontext.hint.ContextHint>, int);
+    method @NonNull public android.app.personalcontext.hint.HintFilter.Builder addPackage(@NonNull String, int);
+    method @NonNull public android.app.personalcontext.hint.HintFilter build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightReferenceHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public java.util.UUID getInsightId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class MessagesHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public java.util.List<android.app.personalcontext.hint.ChatMessageData> getChatMessages();
+    method @NonNull public String getPackageName();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class MessagesHint.Builder {
+    ctor public MessagesHint.Builder(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.MessagesHint build();
+    method @NonNull public android.app.personalcontext.hint.MessagesHint.Builder setChatMessages(@NonNull java.util.List<android.app.personalcontext.hint.ChatMessageData>);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationDetails implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getKey();
+    method @NonNull public android.app.Notification getNotification();
+    method @NonNull public String getPackageName();
+    method public long getPostTimeMillis();
+    method @NonNull public android.os.UserHandle getUser();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.NotificationDetails> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationDetails.Builder {
+    ctor public NotificationDetails.Builder();
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails build();
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails.Builder setKey(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails.Builder setNotification(@NonNull android.app.Notification);
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails.Builder setPackageName(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails.Builder setPostTimeMillis(long);
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails.Builder setUser(@NonNull android.os.UserHandle);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class NotificationEvent {
+    method @NonNull public abstract android.app.personalcontext.hint.NotificationDetails getNotificationDetails();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationEvent.NotificationEnqueuedEvent extends android.app.personalcontext.hint.NotificationEvent {
+    method public int getEventType();
+    method @NonNull public android.app.NotificationChannel getNotificationChannel();
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails getNotificationDetails();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationEvent.NotificationRemovedEvent extends android.app.personalcontext.hint.NotificationEvent {
+    method public int getEventType();
+    method @NonNull public android.app.personalcontext.hint.NotificationDetails getNotificationDetails();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public android.app.personalcontext.hint.NotificationEvent getNotificationEvent();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class RecentViewHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public java.util.List<android.app.personalcontext.hint.CapturedText> getCapturedTexts();
+    method @Nullable public String getLocusId();
+    method @NonNull public android.content.ComponentName getSourceAppActivityComponentName();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class RecentViewHint.Builder {
+    ctor public RecentViewHint.Builder();
+    method @NonNull public android.app.personalcontext.hint.RecentViewHint.Builder addCapturedText(@NonNull android.app.personalcontext.hint.CapturedText);
+    method @NonNull public android.app.personalcontext.hint.RecentViewHint build();
+    method @NonNull public android.app.personalcontext.hint.RecentViewHint.Builder setLocusId(@Nullable String);
+    method @NonNull public android.app.personalcontext.hint.RecentViewHint.Builder setSourceAppActivityComponentName(@NonNull android.content.ComponentName);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public class TextClassificationHint extends android.app.personalcontext.hint.ContextHint {
+    ctor public TextClassificationHint(@NonNull android.view.textclassifier.TextClassification.Request, @NonNull String);
+    method @NonNull public String getSessionId();
+    method @NonNull public android.view.textclassifier.TextClassification.Request getTextClassificationRequest();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UserInputHint extends android.app.personalcontext.hint.ContextHint {
+    method @NonNull public android.content.ComponentName getSourceAppActivityComponentName();
+    method @NonNull public android.app.personalcontext.hint.UserInputText getUserInputText();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class UserInputHint.Builder {
+    ctor public UserInputHint.Builder(@NonNull android.app.personalcontext.hint.UserInputText);
+    method @NonNull public android.app.personalcontext.hint.UserInputHint build();
+    method @NonNull public android.app.personalcontext.hint.UserInputHint.Builder setSourceAppActivityComponentName(@NonNull android.content.ComponentName);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UserInputText implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getFieldType();
+    method @NonNull public String getText();
+    method public int getUserInputTextSource();
+    method @NonNull public android.graphics.Rect getViewNodeBoundingBox();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.UserInputText> CREATOR;
+    field public static final int FIELD_TYPE_SEARCH_BOX = 1; // 0x1
+    field public static final int FIELD_TYPE_UNKNOWN = 0; // 0x0
+    field public static final int USER_INPUT_TEXT_SOURCE_CLICKED = 3; // 0x3
+    field public static final int USER_INPUT_TEXT_SOURCE_INFERRED = 2; // 0x2
+    field public static final int USER_INPUT_TEXT_SOURCE_TYPED = 1; // 0x1
+    field public static final int USER_INPUT_TEXT_SOURCE_UNKNOWN = 0; // 0x0
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class UserInputText.Builder {
+    ctor public UserInputText.Builder();
+    method @NonNull public android.app.personalcontext.hint.UserInputText build();
+    method @NonNull public android.app.personalcontext.hint.UserInputText.Builder setFieldType(int);
+    method @NonNull public android.app.personalcontext.hint.UserInputText.Builder setText(@NonNull String);
+    method @NonNull public android.app.personalcontext.hint.UserInputText.Builder setUserInputTextSource(int);
+    method @NonNull public android.app.personalcontext.hint.UserInputText.Builder setViewNodeBoundingBox(@NonNull android.graphics.Rect);
+  }
+
+}
+
+package android.app.personalcontext.insight {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ActionableInsight extends android.app.personalcontext.insight.ContextInsight {
+    ctor public ActionableInsight(@NonNull android.app.personalcontext.insight.InsightActionDetails, @NonNull android.app.personalcontext.insight.InsightDisplayDetails, @Nullable android.app.personalcontext.insight.InsightBranding);
+    method @NonNull public android.app.personalcontext.insight.InsightActionDetails getActionDetails();
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails getDisplayDetails();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AugmentedAutofillInsight extends android.app.personalcontext.insight.ContextInsight {
+    ctor public AugmentedAutofillInsight(@NonNull java.util.List<android.app.personalcontext.insight.AugmentedAutofillOptionInsight>);
+    method @NonNull public java.util.List<android.app.personalcontext.insight.AugmentedAutofillOptionInsight> getChildInsights();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AugmentedAutofillOptionInsight extends android.app.personalcontext.insight.ContextInsight {
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails getDetails();
+    method @NonNull public java.util.List<String> getInlineSuggestionHints();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class AugmentedAutofillOptionInsight.Builder {
+    ctor public AugmentedAutofillOptionInsight.Builder(@NonNull android.app.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.app.personalcontext.insight.AugmentedAutofillOptionInsight.Builder addInlineSuggestionHint(@NonNull String);
+    method @NonNull public android.app.personalcontext.insight.AugmentedAutofillOptionInsight build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
+    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public final android.app.personalcontext.insight.InsightBranding getBranding();
+    method @NonNull public final java.time.Instant getCreationTime();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public final java.util.UUID getInsightId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class DisplayInsight extends android.app.personalcontext.insight.ContextInsight {
+    ctor public DisplayInsight(@NonNull android.app.personalcontext.insight.InsightDisplayDetails, @Nullable android.app.personalcontext.insight.InsightBranding);
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails getDetails();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class HintInvalidationInsight extends android.app.personalcontext.insight.ContextInsight {
+    method @NonNull public java.util.UUID getInvalidatedHintId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightActionDetails implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getActionTypes();
+    method @Nullable public android.app.PendingIntent getPendingIntent();
+    method @Nullable public android.app.RemoteAction getRemoteAction();
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @Nullable public android.app.personalcontext.insight.RemoteAppFunctionAction getRemoteAppFunctionAction();
+    method public boolean hasActionType(int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final int ACTION_HAS_APP_FUNCTION = 4; // 0x4
+    field public static final int ACTION_HAS_PENDING_INTENT = 1; // 0x1
+    field public static final int ACTION_HAS_REMOTE_ACTION = 2; // 0x2
+    field @Deprecated @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final int ACTION_TYPE_APP_FUNCTION = 4; // 0x4
+    field @Deprecated public static final int ACTION_TYPE_PENDING_INTENT = 1; // 0x1
+    field @Deprecated public static final int ACTION_TYPE_REMOTE_ACTION = 2; // 0x2
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.InsightActionDetails> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class InsightActionDetails.Builder {
+    ctor public InsightActionDetails.Builder();
+    method @NonNull public android.app.personalcontext.insight.InsightActionDetails build();
+    method @NonNull public android.app.personalcontext.insight.InsightActionDetails.Builder setPendingIntent(@NonNull android.app.PendingIntent);
+    method @NonNull public android.app.personalcontext.insight.InsightActionDetails.Builder setRemoteAction(@NonNull android.app.RemoteAction);
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @NonNull public android.app.personalcontext.insight.InsightActionDetails.Builder setRemoteAppFunctionAction(@NonNull android.app.personalcontext.insight.RemoteAppFunctionAction);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightBranding implements android.os.Parcelable {
+    method public int describeContents();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @ColorInt public int getColor(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.util.SparseArray<android.graphics.drawable.Icon> getIcons(int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field public static final int COLOR_TYPE_PRIMARY = 0; // 0x0
+    field public static final int COLOR_TYPE_SECONDARY = 1; // 0x1
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.InsightBranding> CREATOR;
+    field public static final int ICON_TYPE_BACKGROUND = 2; // 0x2
+    field public static final int ICON_TYPE_LEADING = 0; // 0x0
+    field public static final int ICON_TYPE_TRAILING = 1; // 0x1
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class InsightBranding.Builder {
+    ctor public InsightBranding.Builder();
+    method @NonNull public android.app.personalcontext.insight.InsightBranding build();
+    method @NonNull public android.app.personalcontext.insight.InsightBranding.Builder setColor(int, @ColorInt int);
+    method @NonNull public android.app.personalcontext.insight.InsightBranding.Builder setIcon(int, @Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.app.personalcontext.insight.InsightBranding.Builder setIcon(int, int, @Nullable android.graphics.drawable.Icon);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightDisplayDetails implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public CharSequence getContentDescription();
+    method @Nullable public android.graphics.drawable.Icon getIcon();
+    method @Nullable public CharSequence getSubtitle();
+    method @Nullable public CharSequence getTitle();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.InsightDisplayDetails> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class InsightDisplayDetails.Builder {
+    ctor public InsightDisplayDetails.Builder(@NonNull android.graphics.drawable.Icon);
+    ctor public InsightDisplayDetails.Builder(@NonNull CharSequence);
+    ctor public InsightDisplayDetails.Builder(@NonNull CharSequence, @NonNull android.graphics.drawable.Icon);
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails build();
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails.Builder setContentDescription(@Nullable CharSequence);
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails.Builder setSubtitle(@Nullable CharSequence);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightFilter implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public java.util.Set<String> getInsightTypes();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.InsightFilter> CREATOR;
+    field @NonNull public static final android.app.personalcontext.insight.InsightFilter REQUIRE_RENDER_TOKEN;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class InsightFilter.Builder {
+    ctor public InsightFilter.Builder();
+    method @NonNull public android.app.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull Class<? extends android.app.personalcontext.insight.ContextInsight>);
+    method @NonNull public android.app.personalcontext.insight.InsightFilter.Builder addInsightType(@NonNull String);
+    method @NonNull public android.app.personalcontext.insight.InsightFilter build();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationInsight extends android.app.personalcontext.insight.ContextInsight {
+    method @NonNull public java.util.List<android.app.personalcontext.insight.ContextInsight> getChildInsights();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationInsight.Builder {
+    ctor public NotificationInsight.Builder();
+    method @NonNull public android.app.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.app.personalcontext.insight.ActionableInsight);
+    method @NonNull public android.app.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.app.personalcontext.insight.DisplayInsight);
+    method @NonNull public android.app.personalcontext.insight.NotificationInsight build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.app.personalcontext.insight.NotificationInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptInsight extends android.app.personalcontext.insight.ContextInsight {
+    method public int getCount();
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails getDetails();
+    method @Nullable public android.app.PendingIntent getPromptIntent();
+    method public boolean hasCount();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class PromptInsight.Builder {
+    ctor public PromptInsight.Builder(@NonNull android.app.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.app.personalcontext.insight.PromptInsight build();
+    method @NonNull public android.app.personalcontext.insight.PromptInsight.Builder clearCount();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.app.personalcontext.insight.PromptInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+    method @NonNull public android.app.personalcontext.insight.PromptInsight.Builder setCount(int);
+    method @NonNull public android.app.personalcontext.insight.PromptInsight.Builder setPromptIntent(@Nullable android.app.PendingIntent);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.personalcontext.insight.PromptInsight getPromptInsight();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.PromptRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptResponse {
+    ctor public PromptResponse(@NonNull android.app.personalcontext.insight.PromptRequest, @Nullable android.app.personalcontext.insight.ContextInsight);
+    method @Nullable public android.app.personalcontext.insight.ContextInsight getContextInsight();
+    method @NonNull public android.app.personalcontext.insight.PromptRequest getPromptRequest();
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public final class RemoteAppFunctionAction implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest getRequest();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.RemoteAppFunctionAction> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final class RemoteAppFunctionAction.Builder {
+    ctor public RemoteAppFunctionAction.Builder(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest);
+    method @NonNull public android.app.personalcontext.insight.RemoteAppFunctionAction build();
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class ScreenWhisperAutofillInsight extends android.app.personalcontext.insight.ContextInsight {
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class ScreenWhisperAutofillInsight.Builder {
+    ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.ActionableInsight);
+    ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.DisplayInsight);
+    ctor public ScreenWhisperAutofillInsight.Builder(@NonNull android.app.personalcontext.insight.PromptInsight);
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperAutofillInsight build();
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperAutofillInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class ScreenWhisperInsight extends android.app.personalcontext.insight.ContextInsight {
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getChildInsight();
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class ScreenWhisperInsight.Builder {
+    ctor public ScreenWhisperInsight.Builder(@NonNull android.app.personalcontext.insight.ActionableInsight);
+    ctor public ScreenWhisperInsight.Builder(@NonNull android.app.personalcontext.insight.PromptInsight);
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperInsight build();
+    method @NonNull public android.app.personalcontext.insight.ScreenWhisperInsight.Builder setBranding(@NonNull android.app.personalcontext.insight.InsightBranding);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class TextClassificationInsight extends android.app.personalcontext.insight.ContextInsight {
+    ctor public TextClassificationInsight(@NonNull android.app.personalcontext.insight.InsightActionDetails, @NonNull android.app.personalcontext.insight.InsightDisplayDetails);
+    method @NonNull public android.app.personalcontext.insight.InsightActionDetails getActionDetails();
+    method @NonNull public android.app.personalcontext.insight.InsightDisplayDetails getDisplayDetails();
+  }
+
+}
+
+package android.app.personalcontext.insight.interaction {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightEvent implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getEventType();
+    method public long getTimestamp();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.interaction.InsightEvent> CREATOR;
+    field public static final int EVENT_HIDE = 2; // 0x2
+    field public static final int EVENT_SHOW = 1; // 0x1
+    field public static final int EVENT_UNKNOWN = 0; // 0x0
+    field public static final int EVENT_USER_ATTRIBUTION_REQUESTED = 6; // 0x6
+    field public static final int EVENT_USER_DISMISS = 5; // 0x5
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int EVENT_USER_EGRESS_REQUESTED = 9; // 0x9
+    field public static final int EVENT_USER_FEEDBACK_NEGATIVE = 8; // 0x8
+    field public static final int EVENT_USER_FEEDBACK_POSITIVE = 7; // 0x7
+    field public static final int EVENT_USER_LONG_PRESS = 4; // 0x4
+    field public static final int EVENT_USER_TAP = 3; // 0x3
+  }
+
+}
+
+package android.app.personalcontext.understander {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class FeedbackRequest implements android.os.Parcelable {
+    ctor public FeedbackRequest(@NonNull android.app.personalcontext.insight.ContextInsight, int);
+    method public int describeContents();
+    method public int getProperties();
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getSource();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.understander.FeedbackRequest> CREATOR;
+    field public static final int FEEDBACK_PROPERTY_NEGATIVE = 2; // 0x2
+    field public static final int FEEDBACK_PROPERTY_POSITIVE = 1; // 0x1
+    field public static final int FEEDBACK_PROPERTY_UNKNOWN = 0; // 0x0
+  }
+
+  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public final class RegistrationRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.content.ComponentName getComponentName();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.understander.RegistrationRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public final class RegistrationResponse {
+    ctor public RegistrationResponse(@NonNull android.app.personalcontext.understander.RegistrationRequest, int);
+    method @NonNull public android.app.personalcontext.understander.RegistrationRequest getRequest();
+    method public int getResponse();
+    field public static final int RESPONSE_CANCEL = 2; // 0x2
+    field public static final int RESPONSE_PROCEED = 1; // 0x1
+    field public static final int RESPONSE_UNKNOWN = 0; // 0x0
   }
 
 }
@@ -16168,6 +16739,45 @@ package android.service.personalcontext.embedded {
     field public static final String SERVICE_INTERFACE = "android.service.personalcontext.embedded.InsightSurfaceVisualizerService";
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightVisualizerClientConfig {
+    method @NonNull public android.graphics.Color getBackgroundColor();
+    method @NonNull public android.os.Bundle getExtras();
+    method public int getMaximumHeight();
+    method public int getMaximumWidth();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public interface InsightVisualizerSession extends AutoCloseable {
+    method public void close();
+    method public default void close(int);
+    method @Nullable public android.widget.RemoteViews createRemoteViewsForHints(@NonNull java.util.Set<android.app.personalcontext.hint.ContextHint>, @NonNull android.service.personalcontext.embedded.InsightVisualizerClientConfig);
+    field public static final int CLOSE_REASON_CLIENT_DISCONNECTED = 2; // 0x2
+    field public static final int CLOSE_REASON_ERROR = 4; // 0x4
+    field public static final int CLOSE_REASON_UNKNOWN = 0; // 0x0
+    field public static final int CLOSE_REASON_USER_BUTTON_PRESS = 1; // 0x1
+    field public static final int CLOSE_REASON_VISUALIZER_DECISION = 3; // 0x3
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class VisualizerViewAction implements android.os.Parcelable {
+    method public static void attach(@NonNull android.content.Context, @NonNull android.widget.RemoteViews, int, @Nullable android.service.personalcontext.embedded.VisualizerViewAction, @Nullable android.service.personalcontext.embedded.VisualizerViewAction);
+    method @NonNull public static android.content.Intent createIntent(@Nullable android.service.personalcontext.embedded.VisualizerViewAction, @Nullable android.service.personalcontext.embedded.VisualizerViewAction);
+    method public int describeContents();
+    method @Nullable public android.service.personalcontext.insight.ContextInsight getAttributionInsight();
+    method @Nullable public android.service.personalcontext.insight.ContextInsight getEgressInsight();
+    method @Nullable public android.app.personalcontext.understander.FeedbackRequest getFeedbackRequest();
+    method public boolean shouldCloseSessionOnTriggered();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.embedded.VisualizerViewAction> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class VisualizerViewAction.Builder {
+    ctor public VisualizerViewAction.Builder();
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction build();
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setAttributionInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setEgressInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setFeedbackRequest(@NonNull android.app.personalcontext.understander.FeedbackRequest);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setShouldCloseSessionOnTriggered(boolean);
+  }
+
 }
 
 package android.service.personalcontext.hint {
@@ -16615,9 +17225,11 @@ package android.service.personalcontext.insight {
   @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
     method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public final android.service.personalcontext.insight.InsightBranding getBranding();
     method @NonNull public final java.time.Instant getCreationTime();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public final java.util.UUID getInsightId();
     method @Deprecated @NonNull public String getInsightTypeName();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getOriginHints();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.util.Set<android.service.personalcontext.Token> getTokens();
+    method public boolean hasAttribution();
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class DisplayInsight extends android.service.personalcontext.insight.ContextInsight {
@@ -16840,8 +17452,24 @@ package android.service.personalcontext.insight.interaction {
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightEvent implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getEventInsight();
+    method public int getEventType();
     method @NonNull public android.service.personalcontext.insight.PublishedContextInsight getInsight();
     method @NonNull public android.service.personalcontext.RenderToken getRenderToken();
+    method public long getTimestamp();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.interaction.InsightEvent> CREATOR;
+    field public static final int EVENT_HIDE = 2; // 0x2
+    field public static final int EVENT_SHOW = 1; // 0x1
+    field public static final int EVENT_UNKNOWN = 0; // 0x0
+    field public static final int EVENT_USER_ATTRIBUTION_REQUESTED = 6; // 0x6
+    field public static final int EVENT_USER_DISMISS = 5; // 0x5
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int EVENT_USER_EGRESS_REQUESTED = 9; // 0x9
+    field public static final int EVENT_USER_FEEDBACK_NEGATIVE = 8; // 0x8
+    field public static final int EVENT_USER_FEEDBACK_POSITIVE = 7; // 0x7
+    field public static final int EVENT_USER_LONG_PRESS = 4; // 0x4
+    field public static final int EVENT_USER_TAP = 3; // 0x3
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class ReturnHintReport implements android.os.Parcelable {
@@ -16902,9 +17530,36 @@ package android.service.personalcontext.renderer {
 package android.service.personalcontext.understander {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextUnderstanderService extends android.app.Service {
+    ctor public ContextUnderstanderService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method public void onConnected();
+    method public void onHandleEvent(@NonNull String, @NonNull android.service.personalcontext.insight.interaction.InsightEvent);
     method public void onHandleUserFeedback(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.os.Bundle);
     method @NonNull public android.service.personalcontext.hint.HintFilter onInitializeFilter();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult onUnderstand(@NonNull android.service.personalcontext.understander.UnderstandRequest);
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS) public java.util.List<android.service.personalcontext.insight.ContextInsight> onUnderstand(@NonNull java.util.List<android.service.personalcontext.hint.PublishedContextHint>);
+    method public final void setExecutor(@NonNull java.util.concurrent.Executor);
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandRequest {
+    method public int getDestinations();
+    method @NonNull public java.util.Set<android.app.personalcontext.hint.ContextHint> getHints();
+    method @FlaggedApi("android.service.personalcontext.enable_egress_validation_for_understander") @Nullable public String getSessionId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
+    method @Nullable public android.app.PendingIntent getFeedbackActivity();
+    method @Nullable public android.app.personalcontext.insight.ContextInsight getResponseForDestination(int);
+    method @Nullable public android.service.personalcontext.embedded.InsightVisualizerSession getVisualizerSession();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class UnderstandResult.Builder {
+    ctor public UnderstandResult.Builder(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setFeedbackActivity(@Nullable android.app.PendingIntent);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setResponseForDestination(int, @NonNull android.app.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setVisualizerSession(@Nullable android.service.personalcontext.embedded.InsightVisualizerSession);
   }
 
 }

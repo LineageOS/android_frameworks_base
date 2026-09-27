@@ -16,6 +16,8 @@
 
 package android.service.personalcontext.understander;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -103,6 +105,7 @@ import java.util.concurrent.Executor;
  * UnderstandResult}. All calls on the provided session will be executed on the {@link Executor}
  * configured via {@link #setExecutor}, or on the main looper by default.
  */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextUnderstanderService extends Service {
     /**

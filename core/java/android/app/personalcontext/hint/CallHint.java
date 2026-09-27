@@ -16,12 +16,15 @@
 
 package android.app.personalcontext.hint;
 
+import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
 import android.app.Person;
 import android.app.personalcontext.Token;
 import android.os.Bundle;
@@ -38,6 +41,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /** A hint that contains call related information (e.g. "phone call", "video call", etc.). */
+@SystemApi(client = PRIVILEGED_APPS)
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class CallHint extends ContextHint {
     private static final String TAG = "CallHint";
