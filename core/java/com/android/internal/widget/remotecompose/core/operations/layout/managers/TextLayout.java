@@ -21,6 +21,7 @@ import static com.android.internal.widget.remotecompose.core.documentation.Docum
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
+import com.android.internal.widget.remotecompose.core.CoreDocument;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.PaintContext;
@@ -114,10 +115,15 @@ public class TextLayout extends LayoutManager implements VariableSupport, Access
         if (isAtLeastVersion7(context)) {
             if (Float.isNaN(mFontSize)) {
                 context.listensTo(Utils.idFromNan(mFontSize), this);
+            } else if (context.getDensityBehavior() == CoreDocument.DENSITY_BEHAVIOR_DP) {
+                context.listensTo(RemoteContext.ID_DENSITY, this);
             }
             if (mIsDynamicColorEnabled) {
                 context.listensTo(mColor, this);
             }
+        } else if (context.getDensityBehavior() == CoreDocument.DENSITY_BEHAVIOR_DP
+                && !Float.isNaN(mFontSize)) {
+            context.listensTo(RemoteContext.ID_DENSITY, this);
         }
     }
 
@@ -136,11 +142,16 @@ public class TextLayout extends LayoutManager implements VariableSupport, Access
 
     @Override
     public void updateVariables(@NonNull RemoteContext context) {
+        float prevFontSize = mFontSizeValue;
         if (isAtLeastVersion7(context)) {
             mFontSizeValue =
                     Float.isNaN(mFontSize)
                             ? context.getFloat(Utils.idFromNan(mFontSize))
                             : mFontSize;
+            if (context.getDensityBehavior() == CoreDocument.DENSITY_BEHAVIOR_DP
+                    && !Float.isNaN(mFontSize)) {
+                mFontSizeValue *= context.getDensity();
+            }
 
             mTextAlignValue = (short) (mTextAlign & 0xFFFF);
             if (mIsDynamicColorEnabled) {
@@ -156,8 +167,15 @@ public class TextLayout extends LayoutManager implements VariableSupport, Access
             }
         } else {
             mFontSizeValue = mFontSize;
+            if (context.getDensityBehavior() == CoreDocument.DENSITY_BEHAVIOR_DP
+                    && !Float.isNaN(mFontSize)) {
+                mFontSizeValue *= context.getDensity();
+            }
             mColorValue = mColor;
             mTextAlignValue = mTextAlign;
+        }
+        if (prevFontSize != mFontSizeValue && mComputedTextLayout != null) {
+            invalidateMeasure();
         }
         String cachedString = context.getText(mTextId);
         if (cachedString != null && cachedString.equalsIgnoreCase(mCachedString)) {

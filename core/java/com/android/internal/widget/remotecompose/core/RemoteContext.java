@@ -18,6 +18,7 @@ package com.android.internal.widget.remotecompose.core;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
+import com.android.internal.widget.remotecompose.core.events.EventManager;
 import com.android.internal.widget.remotecompose.core.operations.FloatExpression;
 import com.android.internal.widget.remotecompose.core.operations.ShaderData;
 import com.android.internal.widget.remotecompose.core.operations.Theme;
@@ -47,6 +48,7 @@ public abstract class RemoteContext {
             new RemoteComposeState(); // todo, is this a valid use of RemoteComposeState -- bbade@
     private long mDocLoadTime;
     @Nullable protected PaintContext mPaintContext = null;
+    private final EventManager mEventManager;
     protected float mDensity = Float.NaN;
     private int mPaintTheme = -3;
     @NonNull ContextMode mMode = ContextMode.UNSET;
@@ -84,7 +86,12 @@ public abstract class RemoteContext {
     }
 
     public RemoteContext(@NonNull RemoteClock clock) {
-        this.mClock = clock;
+        this(clock, new EventManager());
+    }
+
+    public RemoteContext(@NonNull RemoteClock clock, @NonNull EventManager eventManager) {
+        mClock = clock;
+        mEventManager = eventManager;
         setDocLoadTime();
         mDocument = new CoreDocument(clock); // todo: is this a valid way to initialize? bbade@
     }
@@ -423,6 +430,10 @@ public abstract class RemoteContext {
         this.mClock = clock;
     }
 
+    public @NonNull EventManager getEventManager() {
+        return mEventManager;
+    }
+
     /**
      * Load a font under an id
      *
@@ -618,11 +629,19 @@ public abstract class RemoteContext {
             int height,
             long capabilities,
             @Nullable IntMap<Object> properties) {
-        mRemoteComposeState.setWindowWidth(width);
-        mRemoteComposeState.setWindowHeight(height);
+        int scaledWidth = width;
+        int scaledHeight = height;
+        if (mDocument.getDensityBehavior() == CoreDocument.DENSITY_BEHAVIOR_DP
+                && !Float.isNaN(mDensity)
+                && mDensity > 0f) {
+            scaledWidth = Math.round(width * mDensity);
+            scaledHeight = Math.round(height * mDensity);
+        }
+        mRemoteComposeState.setWindowWidth(scaledWidth);
+        mRemoteComposeState.setWindowHeight(scaledHeight);
         mDocument.setVersion(majorVersion, minorVersion, patchVersion);
-        mDocument.setWidth(width);
-        mDocument.setHeight(height);
+        mDocument.setWidth(scaledWidth);
+        mDocument.setHeight(scaledHeight);
         mDocument.setRequiredCapabilities(capabilities);
         mDocument.setProperties(properties);
     }

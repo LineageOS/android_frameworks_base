@@ -380,6 +380,34 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     }
 
     /**
+     * Returns true if the document declares vertical scrolling.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden. See {@link
+     * CoreDocument#hasVerticalScroll()}.
+     *
+     * @return true if the document contains a vertical scroll container, or its header declares
+     *     vertical scrolling, false otherwise
+     */
+    public boolean isVerticallyScrollable() {
+        return mInner.isVerticallyScrollable();
+    }
+
+    /**
+     * Returns true if the document declares horizontal scrolling.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden. See {@link
+     * CoreDocument#hasHorizontalScroll()}.
+     *
+     * @return true if the document contains a horizontal scroll container, or its header declares
+     *     horizontal scrolling, false otherwise
+     */
+    public boolean isHorizontallyScrollable() {
+        return mInner.isHorizontallyScrollable();
+    }
+
+    /**
      * Turn on debug information
      *
      * @param debugFlags 1 to set debug on
@@ -1056,6 +1084,10 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      */
     public void setShaderControl(@NonNull ShaderControl ctl) {
         mShaderControl = ctl;
+        if (mInner != null && mInner.getDocument() != null) {
+            mInner.checkShaders(mShaderControl);
+            mInner.invalidate();
+        }
     }
 
     /** This is a prepared document. */

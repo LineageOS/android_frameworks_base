@@ -32,6 +32,7 @@ import com.android.internal.widget.remotecompose.core.operations.DataListIds;
 import com.android.internal.widget.remotecompose.core.operations.DrawContent;
 import com.android.internal.widget.remotecompose.core.operations.FloatConstant;
 import com.android.internal.widget.remotecompose.core.operations.FloatExpression;
+import com.android.internal.widget.remotecompose.core.operations.FloatFunctionDefine;
 import com.android.internal.widget.remotecompose.core.operations.Header;
 import com.android.internal.widget.remotecompose.core.operations.IntegerExpression;
 import com.android.internal.widget.remotecompose.core.operations.NamedVariable;
@@ -52,11 +53,13 @@ import com.android.internal.widget.remotecompose.core.operations.layout.TouchOpe
 import com.android.internal.widget.remotecompose.core.operations.layout.managers.LayoutManager;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ComponentModifiers;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ModifierOperation;
+import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.ScrollModifierOperation;
 import com.android.internal.widget.remotecompose.core.operations.loom.LoomManager;
 import com.android.internal.widget.remotecompose.core.operations.loom.PatternCallback;
 import com.android.internal.widget.remotecompose.core.operations.utilities.ArrayAccess;
 import com.android.internal.widget.remotecompose.core.operations.utilities.IntMap;
 import com.android.internal.widget.remotecompose.core.operations.utilities.StringSerializer;
+import com.android.internal.widget.remotecompose.core.semantics.ScrollableComponent;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import com.android.internal.widget.remotecompose.core.types.IntegerConstant;
@@ -80,18 +83,18 @@ public class CoreDocument implements Serializable {
 
     // Semantic version
     public static final int MAJOR_VERSION = 1;
-    public static final int MINOR_VERSION = 4;
+    public static final int MINOR_VERSION = 1;
     public static final int PATCH_VERSION = 0;
 
     // Internal version level
-    public static final int DOCUMENT_API_LEVEL = 10;
+    public static final int DOCUMENT_API_LEVEL = 8;
     static final int PROFILE_WIDGETS = 0x100;
     static final int PROFILE_ANDROIDX = 0x200; // REMOVE IN PLATFORM
     public static final int PROFILE = PROFILE_ANDROIDX;
 
     // We also keep a more fine-grained BUILD number, exposed as
     // ID_API_LEVEL = DOCUMENT_API_LEVEL + BUILD
-    static final float BUILD = 0.2f;
+    static final float BUILD = 0.0f;
 
     private static final boolean UPDATE_VARIABLES_BEFORE_LAYOUT = false;
 
@@ -114,6 +117,7 @@ public class CoreDocument implements Serializable {
     private static final int DEFAULT_FEATURE_LT_RESIZE = 1;
     private static final int DEFAULT_FEATURE_ARRAY_LISTENERS = 1;
     private static final int DEFAULT_FEATURE_DISALLOW_INTERCEPT_TOUCH = 1;
+    private static final int DEFAULT_FEATURE_DATA_PASS_CANVAS_OPS = 1;
     public static final int OPTIMIZATION_NONE = 0;
     public static final int OPTIMIZATION_MEASURE_CACHE = 1;
     public static final int OPTIMIZATION_LAYOUT_BOUNDARIES = 2;
@@ -141,6 +145,7 @@ public class CoreDocument implements Serializable {
     boolean mUseFeaturePaintMeasure;
     boolean mUseFeaturePriorityFix;
     boolean mUseFeatureLTResize;
+    boolean mUseFeatureDataPassCanvasOps;
 
     int mMeasureVersion = DEFAULT_FEATURE_MEASURE_VERSION;
     int mTouchVersion = DEFAULT_FEATURE_TOUCH_VERSION;
@@ -864,6 +869,9 @@ public class CoreDocument implements Serializable {
         if (featureId == Header.FEATURE_DISALLOW_INTERCEPT_TOUCH) {
             return useFeature(featureId, DEFAULT_FEATURE_DISALLOW_INTERCEPT_TOUCH);
         }
+        if (featureId == Header.FEATURE_DATA_PASS_CANVAS_OPS) {
+            return useFeature(featureId, DEFAULT_FEATURE_DATA_PASS_CANVAS_OPS);
+        }
         return useFeature(featureId, 0);
     }
 
@@ -1252,9 +1260,13 @@ public class CoreDocument implements Serializable {
                     currentLastLayout = (LayoutComponent) component;
                 }
             } else if (o instanceof Container) {
-                finishInflation(((Container) o).getList(), parent, currentLastLayout);
-                if (o instanceof CanvasOperations) {
-                    ((CanvasOperations) o).setComponent(currentLastLayout);
+                if (o instanceof FloatFunctionDefine) {
+                    finishInflation(((Container) o).getList(), null, null);
+                } else {
+                    finishInflation(((Container) o).getList(), parent, currentLastLayout);
+                    if (o instanceof CanvasOperations) {
+                        ((CanvasOperations) o).setComponent(currentLastLayout);
+                    }
                 }
             } else if (o instanceof DrawContent) {
                 ((DrawContent) o).setComponent(currentLastLayout);
@@ -1307,6 +1319,7 @@ public class CoreDocument implements Serializable {
         mUseFeaturePaintMeasure = useFeature(Header.FEATURE_PAINT_MEASURE);
         mUseFeaturePriorityFix = useFeature(Header.FEATURE_PRIORITY_FIX);
         mUseFeatureLTResize = useFeature(Header.FEATURE_LT_RESIZE);
+        mUseFeatureDataPassCanvasOps = useFeature(Header.FEATURE_DATA_PASS_CANVAS_OPS);
 
         mMeasureVersion = featureIntValue(Header.FEATURE_MEASURE_VERSION);
         int optLevel = featureIntValue(Header.FEATURE_OPTIMIZATION_LEVEL);
@@ -1572,6 +1585,13 @@ public class CoreDocument implements Serializable {
             if (op instanceof Container) {
                 if (op instanceof ComponentData) {
                     op.apply(context);
+                }
+                if (mUseFeatureDataPassCanvasOps && op instanceof LayoutComponent) {
+                    LayoutComponent layoutComponent = (LayoutComponent) op;
+                    CanvasOperations canvasOperations = layoutComponent.getCanvasOperations();
+                    if (canvasOperations != null) {
+                        applyOperations(context, canvasOperations.getList());
+                    }
                 }
                 applyOperations(context, ((Container) op).getList());
             } else {
@@ -1852,6 +1872,114 @@ public class CoreDocument implements Serializable {
         boolean hasComponentsTouchListeners =
                 mRootLayoutComponent != null && mRootLayoutComponent.getHasTouchListeners();
         return hasComponentsTouchListeners || !mTouchListeners.isEmpty();
+    }
+
+    /**
+     * Returns true if the document declares vertical scrolling.
+     *
+     * <p>Checks the {@link Header#DOC_SCROLL} header property and the {@link RootContentBehavior}
+     * scroll mode, then every {@link ScrollableComponent}, {@link ScrollModifierOperation} and
+     * {@link ComponentModifiers} in the operations tree. The header property can only add vertical
+     * scrolling: a document with a vertical scroll container returns true whatever it says.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden.
+     *
+     * @return true if the document contains a vertical scroll container, or its header declares
+     *     vertical scrolling
+     */
+    public boolean hasVerticalScroll() {
+        if ((declaredScroll() & Header.SCROLL_VERTICAL) != 0) {
+            return true;
+        }
+        if ((mContentScroll & RootContentBehavior.SCROLL_VERTICAL) != 0) {
+            return true;
+        }
+        return hasVerticalScroll(mOperations);
+    }
+
+    private static boolean hasVerticalScroll(@Nullable List<Operation> operations) {
+        if (operations == null) {
+            return false;
+        }
+        for (Operation op : operations) {
+            if (op instanceof ScrollableComponent
+                    && ((ScrollableComponent) op).scrollDirection()
+                            == ScrollableComponent.SCROLL_VERTICAL) {
+                return true;
+            }
+            if (op instanceof ScrollModifierOperation
+                    && ((ScrollModifierOperation) op).isVerticalScroll()) {
+                return true;
+            }
+            if (op instanceof ComponentModifiers && ((ComponentModifiers) op).hasVerticalScroll()) {
+                return true;
+            }
+            if (op instanceof Container && hasVerticalScroll(((Container) op).getList())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns true if the document declares horizontal scrolling.
+     *
+     * <p>Checks the {@link Header#DOC_SCROLL} header property and the {@link RootContentBehavior}
+     * scroll mode, then every {@link ScrollableComponent}, {@link ScrollModifierOperation} and
+     * {@link ComponentModifiers} in the operations tree. The header property can only add
+     * horizontal scrolling: a document with a horizontal scroll container returns true whatever it
+     * says.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden.
+     *
+     * @return true if the document contains a horizontal scroll container, or its header declares
+     *     horizontal scrolling
+     */
+    public boolean hasHorizontalScroll() {
+        if ((declaredScroll() & Header.SCROLL_HORIZONTAL) != 0) {
+            return true;
+        }
+        if ((mContentScroll & RootContentBehavior.SCROLL_HORIZONTAL) != 0) {
+            return true;
+        }
+        return hasHorizontalScroll(mOperations);
+    }
+
+    private static boolean hasHorizontalScroll(@Nullable List<Operation> operations) {
+        if (operations == null) {
+            return false;
+        }
+        for (Operation op : operations) {
+            if (op instanceof ScrollableComponent
+                    && ((ScrollableComponent) op).scrollDirection()
+                            == ScrollableComponent.SCROLL_HORIZONTAL) {
+                return true;
+            }
+            if (op instanceof ScrollModifierOperation
+                    && ((ScrollModifierOperation) op).isHorizontalScroll()) {
+                return true;
+            }
+            if (op instanceof ComponentModifiers
+                    && ((ComponentModifiers) op).hasHorizontalScroll()) {
+                return true;
+            }
+            if (op instanceof Container && hasHorizontalScroll(((Container) op).getList())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the scroll directions declared by the {@link Header#DOC_SCROLL} header property, or 0
+     * if there is none. The header is read when the document is loaded, so this doesn't need an
+     * initialized context. A value that isn't an INT declares nothing.
+     */
+    private int declaredScroll() {
+        Object value = mHeader == null ? null : mHeader.get(Header.DOC_SCROLL);
+        return value instanceof Integer ? (Integer) value : 0;
     }
 
     /**
@@ -2290,6 +2418,12 @@ public class CoreDocument implements Serializable {
                 mRepaintNext = 1;
                 mRootLayoutComponent.clearNeedsBoundsAnimation();
                 mRootLayoutComponent.animatingBounds(context);
+                if (mRootLayoutComponent.needsMeasure()) {
+                    mRootLayoutComponent.layout(context);
+                    if (mLayoutCallback != null) {
+                        mLayoutCallback.onRequestLayout();
+                    }
+                }
             }
             if (DEBUG) {
                 String hierarchy = mRootLayoutComponent.displayHierarchy();
@@ -2604,6 +2738,7 @@ public class CoreDocument implements Serializable {
                 String str = context.getText(id);
                 if (str != null) {
                     sd.enable(ctl.isShaderValid(str));
+                    sd.apply(context);
                 }
             }
         }

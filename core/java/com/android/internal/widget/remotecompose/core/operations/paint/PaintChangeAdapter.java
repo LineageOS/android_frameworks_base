@@ -104,6 +104,18 @@ public class PaintChangeAdapter implements PaintChanges {
             int tileMode) {}
 
     @Override
+    public void setRadialGradient(
+            @NonNull int[] colors,
+            @Nullable float[] stops,
+            float startX,
+            float startY,
+            float startRadius,
+            float endX,
+            float endY,
+            float endRadius,
+            int tileMode) {}
+
+    @Override
     public void setSweepGradient(
             @NonNull int[] colorsArray,
             @Nullable float[] stopsArray,
