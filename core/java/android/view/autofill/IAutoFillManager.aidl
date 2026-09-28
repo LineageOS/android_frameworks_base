@@ -74,8 +74,12 @@ oneway interface IAutoFillManager {
     void notifyImeAnimationStart(int sessionId, long startTimeMs, int userId);
     void notifyImeAnimationEnd(int sessionId, long endTimeMs, int userId);
     // For SystemUI to notify AutofillManager of a suggestion result from personal context.
+    // TODO(b/573847894): Introduce a dedicated permission instead of STATUS_BAR_SERVICE.
+    @EnforcePermission("STATUS_BAR_SERVICE")
     void notifySystemInlineSuggestions(int sessionId, in List<Dataset> inlineSuggestionsData, int userId);
     // For SystemUI to notify AutofillManager that a remote fill has occurred.
+    // TODO(b/573847894): Introduce a dedicated permission instead of STATUS_BAR_SERVICE.
+    @EnforcePermission("STATUS_BAR_SERVICE")
     void autofillRemoteApp(IBinder activityToken, int taskId, in AutofillId id,
         in AutofillValue value, int userId);
     void getNoiseInjectionMasterSeed(in IResultReceiver result);
