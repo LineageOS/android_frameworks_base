@@ -28,6 +28,7 @@ import static com.android.server.autofill.Helper.sVerbose;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -50,6 +51,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.IBinder;
 import android.os.Parcelable;
+import android.os.PermissionEnforcer;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
@@ -1781,6 +1783,15 @@ public final class AutofillManagerService
     }
 
     final class AutoFillManagerServiceStub extends IAutoFillManager.Stub {
+        AutoFillManagerServiceStub() {
+            super(PermissionEnforcer.fromContext(getContext()));
+        }
+
+        @VisibleForTesting
+        AutoFillManagerServiceStub(@NonNull PermissionEnforcer permissionEnforcer) {
+            super(permissionEnforcer);
+        }
+
         @Override
         public void addClient(IAutoFillManagerClient client, ComponentName componentName,
                 int userId, IResultReceiver receiver, boolean credmanRequested) {
@@ -2328,6 +2339,8 @@ public final class AutofillManagerService
             }
         }
 
+        // TODO(b/573847894): Introduce a dedicated permission instead of STATUS_BAR_SERVICE.
+        @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
         @Override
         public void autofillRemoteApp(
                 @NonNull IBinder shareableActivityToken,
@@ -2335,6 +2348,12 @@ public final class AutofillManagerService
                 @NonNull AutofillId autofillId,
                 @NonNull AutofillValue autofillValue,
                 int userId) {
+            autofillRemoteApp_enforcePermission();
+            // Reject null shareableActivityToken because getAttachedNonFinishingActivityForTask()
+            // matches the top activity of taskId without verifying token ownership when null.
+            requireNonNull(shareableActivityToken, "shareableActivityToken");
+            requireNonNull(autofillId, "autofillId");
+            requireNonNull(autofillValue, "autofillValue");
             synchronized (mLock) {
                 final AutofillManagerServiceImpl service =
                         peekServiceForUserWithLocalBinderIdentityLocked(userId);
@@ -2352,9 +2371,12 @@ public final class AutofillManagerService
             send(result, getNoiseInjectionMasterSeedValue());
         }
 
+        // TODO(b/573847894): Introduce a dedicated permission instead of STATUS_BAR_SERVICE.
+        @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
         @Override
         public void notifySystemInlineSuggestions(
                 int sessionId, List<Dataset> inlineSuggestionsData, int userId) {
+            notifySystemInlineSuggestions_enforcePermission();
             synchronized (mLock) {
                 final AutofillManagerServiceImpl service =
                         peekServiceForUserWithLocalBinderIdentityLocked(userId);

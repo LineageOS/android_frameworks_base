@@ -19,14 +19,61 @@ import static com.android.server.autofill.AutofillManagerService.getAllowedCompa
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
+import static org.mockito.Mockito.when;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.UserInfo;
+import android.os.Binder;
+import android.os.test.FakePermissionEnforcer;
+import android.view.autofill.AutofillId;
+import android.view.autofill.AutofillValue;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.android.server.LocalServices;
+import com.android.server.pm.UserManagerInternal;
+
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
+import java.util.Collections;
 import java.util.Map;
 
 @RunWith(JUnit4.class)
 public class AutofillManagerServiceTest {
+
+    private AutoCloseable mMockitoSession;
+
+    @Mock
+    private UserManagerInternal mMockUserManagerInternal;
+    private AutofillManagerService mService;
+
+    @Before
+    public void setUp() {
+        mMockitoSession = MockitoAnnotations.openMocks(this);
+
+        LocalServices.removeAllServicesForTest();
+        LocalServices.addService(UserManagerInternal.class, mMockUserManagerInternal);
+        when(mMockUserManagerInternal.getUserInfos()).thenReturn(new UserInfo[0]);
+
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        mService = new AutofillManagerService(context);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        if (mMockitoSession != null) {
+            mMockitoSession.close();
+        }
+    }
 
     @Test
     public void testGetAllowedCompatModePackages_null() {
@@ -90,5 +137,122 @@ public class AutofillManagerServiceTest {
         assertThat(result).hasSize(2);
         assertThat(result.get("p1")).asList().containsExactly("p1u1");
         assertThat(result.get("p3")).asList().containsExactly("p3u1", "p3u2");
+    }
+
+    @Test
+    public void testAutofillRemoteApp_withoutStatusBarServicePermission_throwsSecurityException() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        assertThrows(
+                SecurityException.class,
+                () -> stub.autofillRemoteApp(
+                        new Binder(),
+                        /* taskId= */ 1,
+                        new AutofillId(1),
+                        AutofillValue.forText("injected"),
+                        /* userId= */ 0));
+    }
+
+    @Test
+    public void testAutofillRemoteApp_nullToken_throwsNullPointerException() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        permissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> stub.autofillRemoteApp(
+                        /* shareableActivityToken= */ null,
+                        /* taskId= */ 1,
+                        new AutofillId(1),
+                        AutofillValue.forText("injected"),
+                        /* userId= */ 0));
+    }
+
+    @Test
+    public void testAutofillRemoteApp_nullAutofillId_throwsNullPointerException() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        permissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> stub.autofillRemoteApp(
+                        new Binder(),
+                        /* taskId= */ 1,
+                        /* autofillId= */ null,
+                        AutofillValue.forText("injected"),
+                        /* userId= */ 0));
+    }
+
+    @Test
+    public void testAutofillRemoteApp_nullAutofillValue_throwsNullPointerException() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        permissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        assertThrows(
+                NullPointerException.class,
+                () -> stub.autofillRemoteApp(
+                        new Binder(),
+                        /* taskId= */ 1,
+                        new AutofillId(1),
+                        /* autofillValue= */ null,
+                        /* userId= */ 0));
+    }
+
+    @Test
+    public void testNotifySystemInlineSuggestions_withoutPermission_throwsSecurityException() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        assertThrows(
+                SecurityException.class,
+                () -> stub.notifySystemInlineSuggestions(
+                        /* sessionId= */ 1,
+                        Collections.emptyList(),
+                        /* userId= */ 0));
+    }
+
+    @Test
+    public void testDefaultConstructor_createsStub() {
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub();
+
+        assertThat(stub).isNotNull();
+    }
+
+    @Test
+    public void testAutofillRemoteApp_withPermissionAndValidArgs_succeeds() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        permissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        stub.autofillRemoteApp(
+                new Binder(),
+                /* taskId= */ 1,
+                new AutofillId(1),
+                AutofillValue.forText("injected"),
+                /* userId= */ 0);
+    }
+
+    @Test
+    public void testNotifySystemInlineSuggestions_withPermission_succeeds() {
+        FakePermissionEnforcer permissionEnforcer = new FakePermissionEnforcer();
+        permissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        AutofillManagerService.AutoFillManagerServiceStub stub =
+                mService.new AutoFillManagerServiceStub(permissionEnforcer);
+
+        stub.notifySystemInlineSuggestions(
+                /* sessionId= */ 1,
+                Collections.emptyList(),
+                /* userId= */ 0);
     }
 }
