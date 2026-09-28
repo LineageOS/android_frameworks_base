@@ -93,6 +93,19 @@ constructor(
     private var state: Int = StatusBarState.KEYGUARD
 
     var fullyAwake: Boolean = false
+        set(value) {
+            field = value
+            logger.logSetFullyAwake(value)
+            if (value) {
+                // The screen off animation is cancelled when the device starts waking up (see
+                // UnlockedScreenOffAnimationController#onStartedWakingUp), but that alone doesn't
+                // re-evaluate the doze amount override applied while it was playing. This normally
+                // happens on a subsequent doze amount or StatusBarState change, but these aren't
+                // guaranteed, e.g. if the device got unlocked (KEYGUARD -> SHADE) before the wake
+                // up was dispatched. Re-evaluate it now, so that notifications don't stay hidden.
+                updateHardDozeAmountOverride()
+            }
+        }
 
     var wakingUp = false
         set(value) {
@@ -389,24 +402,30 @@ constructor(
             return
         }
 
+        updateHardDozeAmountOverride()
+
+        this.state = newState
+    }
+
+    /**
+     * Re-evaluates the conditions that require overriding the doze amount, and applies the first
+     * one that matches. If none of them apply anymore, a stale override hiding the notifications
+     * may be cleared, see [maybeClearHardDozeAmountOverrideHidingNotifs].
+     */
+    private fun updateHardDozeAmountOverride() {
         if (overrideDozeAmountIfAnimatingScreenOff()) {
-            this.state = newState
             return
         }
 
         if (overrideDozeAmountIfBypass()) {
-            this.state = newState
             return
         }
 
         if (overrideDozeAmountIfCommunalShowing()) {
-            this.state = newState
             return
         }
 
         maybeClearHardDozeAmountOverrideHidingNotifs()
-
-        this.state = newState
     }
 
     @VisibleForTesting

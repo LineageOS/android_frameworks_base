@@ -181,6 +181,10 @@ constructor(@param:NotificationLockscreenLog private val buffer: LogBuffer) {
     fun logSetWakingUp(wakingUp: Boolean) {
         buffer.log(TAG, DEBUG, { bool1 = wakingUp }, { "setWakingUp(wakingUp=$bool1)" })
     }
+
+    fun logSetFullyAwake(fullyAwake: Boolean) {
+        buffer.log(TAG, DEBUG, { bool1 = fullyAwake }, { "setFullyAwake(fullyAwake=$bool1)" })
+    }
 }
 
 private const val TAG = "NotificationWakeUpCoordinator"
