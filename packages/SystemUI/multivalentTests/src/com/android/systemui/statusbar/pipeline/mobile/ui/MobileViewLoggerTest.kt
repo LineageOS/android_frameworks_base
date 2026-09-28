@@ -94,7 +94,7 @@ class MobileViewLoggerTest : SysuiTestCase() {
         underTest.logCollectionStopped(view, viewModel)
 
         val dumpString = getDumpString()
-        assertThat(dumpString).contains("${view.getIdForLogging()}, isCollecting=false")
+        assertThat(dumpString).doesNotContain(view.getIdForLogging())
         assertThat(dumpString).contains("${view2.getIdForLogging()}, isCollecting=true")
     }
 

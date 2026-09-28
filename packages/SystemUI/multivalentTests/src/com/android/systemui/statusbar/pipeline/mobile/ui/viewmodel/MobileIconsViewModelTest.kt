@@ -147,6 +147,22 @@ class MobileIconsViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun caching_locationBasedViewModelsAreReusedForSameSubIdAndLocation() = testScope.runTest {
+        val model1a = underTest.viewModelForSub(1, StatusBarLocation.HOME)
+        val model1b = underTest.viewModelForSub(1, StatusBarLocation.HOME)
+        val shade1a = underTest.viewModelForSub(1, StatusBarLocation.SHADE_CARRIER_GROUP)
+        val shade1b = underTest.viewModelForSub(1, StatusBarLocation.SHADE_CARRIER_GROUP)
+
+        assertThat(model1a).isSameInstanceAs(model1b)
+        assertThat(shade1a).isSameInstanceAs(shade1b)
+        assertThat(underTest.locationCache.keys)
+            .containsExactly(
+                Pair(1, StatusBarLocation.HOME),
+                Pair(1, StatusBarLocation.SHADE_CARRIER_GROUP),
+            )
+    }
+
+    @Test
     fun caching_invalidViewModelsAreRemovedFromCacheWhenSubDisappears() = testScope.runTest {
         // Retrieve models to trigger caching
         val model1 = underTest.viewModelForSub(1, StatusBarLocation.HOME)
@@ -161,6 +177,25 @@ class MobileIconsViewModelTest : SysuiTestCase() {
         // ... and dropped from the cache
         assertThat(underTest.reuseCache.keys).containsExactly(2)
     }
+
+    @Test
+    fun caching_invalidLocationBasedViewModelsAreRemovedFromCacheWhenSubDisappears() =
+        testScope.runTest {
+            underTest.viewModelForSub(1, StatusBarLocation.HOME)
+            underTest.viewModelForSub(1, StatusBarLocation.SHADE_CARRIER_GROUP)
+            underTest.viewModelForSub(2, StatusBarLocation.QS)
+
+            assertThat(underTest.locationCache.keys)
+                .containsExactly(
+                    Pair(1, StatusBarLocation.HOME),
+                    Pair(1, StatusBarLocation.SHADE_CARRIER_GROUP),
+                    Pair(2, StatusBarLocation.QS),
+                )
+
+            interactor.filteredSubscriptions.value = listOf(SUB_2)
+
+            assertThat(underTest.locationCache.keys).containsExactly(Pair(2, StatusBarLocation.QS))
+        }
 
     @Test
     fun caching_invalidatedViewModelsAreCanceled() = testScope.runTest {
