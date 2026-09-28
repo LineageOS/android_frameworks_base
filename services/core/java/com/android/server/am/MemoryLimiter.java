@@ -80,14 +80,17 @@ import java.io.InputStream;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.Cleaner;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -407,6 +410,10 @@ class MemoryLimiter implements AutoCloseable {
     // The translation from process state to target bucket.  The translation is used for budgets.
     @VisibleForTesting
     static @TargetBucket int bucketForBudget(@ProcessState int state) {
+        if (state == ActivityManager.PROCESS_STATE_UNKNOWN
+                || state == ActivityManager.PROCESS_STATE_NONEXISTENT) {
+            return BUCKET_IGNORED;
+        }
         return switch (RunningAppProcessInfo.procStateToImportance(state)) {
             case RunningAppProcessInfo.IMPORTANCE_FOREGROUND -> BUCKET_FOREGROUND;
             case RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE -> BUCKET_PERCEPTIBLE;
@@ -983,6 +990,87 @@ class MemoryLimiter implements AutoCloseable {
                 return null;
             }
         }
+
+        /**
+         * Listener interface for runtime WindowMetrics / display updates.
+         */
+        interface WindowMetricsListener {
+            void onWindowMetricsChanged();
+        }
+
+        private final Object mDisplayListenerLock = new Object();
+        @GuardedBy("mDisplayListenerLock")
+        private DisplayManager.DisplayListener mDisplayListener = null;
+        @GuardedBy("mDisplayListenerLock")
+        private WindowMetricsListener mWindowMetricsListener = null;
+
+        /**
+         * Register a listener for runtime WindowMetrics and display configuration updates.
+         * Only called when at least one process or UID has an active display-scaled budget.
+         */
+        void registerWindowMetricsListener(
+                @NonNull WindowMetricsListener listener) {
+            synchronized (mDisplayListenerLock) {
+                if (mDisplayListener == null) {
+                    if (mContext == null) {
+                        mWindowMetricsListener = null;
+                        return;
+                    }
+                    DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+                    if (dm == null) {
+                        mWindowMetricsListener = null;
+                        return;
+                    }
+                    mDisplayListener = new DisplayManager.DisplayListener() {
+                        @Override
+                        public void onDisplayAdded(int displayId) {}
+
+                        @Override
+                        public void onDisplayRemoved(int displayId) {}
+
+                        @Override
+                        public void onDisplayChanged(int displayId) {
+                            if (displayId == Display.DEFAULT_DISPLAY) {
+                                final WindowMetricsListener l;
+                                synchronized (mDisplayListenerLock) {
+                                    l = mWindowMetricsListener;
+                                }
+                                if (l != null) {
+                                    l.onWindowMetricsChanged();
+                                }
+                            }
+                        }
+                    };
+                    Handler handler =
+                            mService != null ? mService.mHandler : BackgroundThread.getHandler();
+                    dm.registerDisplayListener(mDisplayListener, handler);
+                }
+                mWindowMetricsListener = listener;
+            }
+        }
+
+        /**
+         * Unregister the listener when no display-scaled budgets are active.
+         */
+        void unregisterWindowMetricsListener() {
+            synchronized (mDisplayListenerLock) {
+                mWindowMetricsListener = null;
+                if (mDisplayListener != null && mContext != null) {
+                    DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+                    if (dm != null) {
+                        dm.unregisterDisplayListener(mDisplayListener);
+                    }
+                    mDisplayListener = null;
+                }
+            }
+        }
+
+        @VisibleForTesting
+        boolean isWindowMetricsListenerRegistered() {
+            synchronized (mDisplayListenerLock) {
+                return mDisplayListener != null && mWindowMetricsListener != null;
+            }
+        }
     }
 
     /**
@@ -1093,6 +1181,12 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
+            List<LimiterEnabled> getAll() {
+                synchronized (this) {
+                    return new ArrayList<>(mLimiters.keySet());
+                }
+            }
+
             // Return the size of the map, for short dumpsys status.
             int size() {
                 synchronized (this) {
@@ -1101,6 +1195,63 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
         private final LimiterMap mLimiterMap = new LimiterMap();
+
+        private static final Cleaner sCleaner = Cleaner.create();
+
+        private static class DisplayScalingCleanup implements Runnable {
+            private final ControllerEnabled mController;
+            private final AtomicBoolean mActive;
+
+            DisplayScalingCleanup(ControllerEnabled controller, AtomicBoolean active) {
+                mController = controller;
+                mActive = active;
+            }
+
+            @Override
+            public void run() {
+                if (mActive.getAndSet(false)) {
+                    mController.updateWindowMetricsMonitoring(true, false);
+                }
+            }
+        }
+
+        private final Object mWindowMetricsLock = new Object();
+        @GuardedBy("mWindowMetricsLock")
+        private int mActiveDisplayScaledLimiters = 0;
+
+        void updateWindowMetricsMonitoring(boolean wasActive, boolean isActive) {
+            if (wasActive == isActive) {
+                return;
+            }
+            synchronized (mWindowMetricsLock) {
+                if (isActive) {
+                    mActiveDisplayScaledLimiters++;
+                    if (!mInjector.isWindowMetricsListenerRegistered()
+                            && mActiveDisplayScaledLimiters > 0) {
+                        mInjector.registerWindowMetricsListener(this::onWindowMetricsChanged);
+                    }
+                } else {
+                    mActiveDisplayScaledLimiters--;
+                    if (mActiveDisplayScaledLimiters <= 0) {
+                        mActiveDisplayScaledLimiters = 0;
+                        if (mInjector.isWindowMetricsListenerRegistered()) {
+                            mInjector.unregisterWindowMetricsListener();
+                        }
+                    }
+                }
+            }
+        }
+
+        void onWindowMetricsChanged() {
+            final WindowMetrics wm = mInjector.getWindowMetrics();
+            if (wm == null) {
+                return;
+            }
+            List<LimiterEnabled> all = mLimiterMap.getAll();
+            for (LimiterEnabled limiter : all) {
+                limiter.onWindowMetricsChanged(wm);
+            }
+        }
 
         /** The system limits for system apps. */
         final ProcessLimits mSystemAppLimits;
@@ -1142,6 +1293,17 @@ class MemoryLimiter implements AutoCloseable {
                     if (old != null) {
                         mCurrent.decrementAndGet();
                         mLimiterMap.remove(old);
+                        synchronized (old) {
+                            old.teardownLocked();
+                        }
+                    }
+                }
+                for (LimiterEnabled l : mLimiterMap.getAll()) {
+                    if (l.mUid == uid) {
+                        mLimiterMap.remove(l);
+                        synchronized (l) {
+                            l.teardownLocked();
+                        }
                     }
                 }
             }
@@ -1186,14 +1348,15 @@ class MemoryLimiter implements AutoCloseable {
                     // If the incoming manifest is null there is no effect. Return immediately.
                     return;
                 }
+                final WindowMetrics wm = mInjector.getWindowMetrics();
                 synchronized (mLimiters) {
                     LimiterEnabled limiter = getLimiter(uid, manifest, null);
-                    if (limiter.mManifest != null && !limiter.mRequiresWindowMetrics) {
+                    if (limiter.hasConfiguredManifest()) {
                         // The limiter already has manifest information and we assume it's as good
                         // as the argument to this method.
                         return;
                     }
-                    if (limiter.mRequiresWindowMetrics && mInjector.getWindowMetrics() == null) {
+                    if (limiter.requiresWindowMetrics() && wm == null) {
                         // WindowMetrics is still not available to scale the budget.
                         return;
                     }
@@ -1202,9 +1365,19 @@ class MemoryLimiter implements AutoCloseable {
                     // recreate it with the correct information.
                     mLimiters.remove(uid);
                     mLimiterMap.remove(limiter);
+                    synchronized (limiter) {
+                        limiter.teardownLocked();
+                    }
                     mCurrent.decrementAndGet();
                     mUpdated.incrementAndGet();
                     getLimiter(uid, manifest, limiter);
+                }
+                if (wm != null) {
+                    for (LimiterEnabled l : mLimiterMap.getAll()) {
+                        if (l.mUid == uid && !l.mIsUidLimiter) {
+                            l.setManifestBudgets(manifest, wm);
+                        }
+                    }
                 }
             }
 
@@ -1665,6 +1838,12 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public void close() {
+            synchronized (mWindowMetricsLock) {
+                if (mInjector.isWindowMetricsListenerRegistered()) {
+                    mInjector.unregisterWindowMetricsListener();
+                }
+                mActiveDisplayScaledLimiters = 0;
+            }
             sendCommand(MESSAGE_CLOSE, INVALID_PID, INVALID_UID, null);
         }
 
@@ -1779,9 +1958,15 @@ class MemoryLimiter implements AutoCloseable {
             @NonNull
             private final ProcessLimits mBaseline;
 
+            // The manifest budgets as provided by package manager.
+            @Nullable
+            @GuardedBy("this")
+            private ManifestMemoryBudgets mManifestBudgets;
+
             // The budget from the manifest.  If not null, these override the baseline limits.
             @Nullable
-            private final ProcessLimits mManifest;
+            @GuardedBy("this")
+            private ProcessLimits mManifest;
 
             // Override the system and manifest limits, if not null.
             @Nullable
@@ -1800,7 +1985,13 @@ class MemoryLimiter implements AutoCloseable {
 
             // True if manifest budgets contain display-scaling attributes that could not be
             // scaled because WindowMetrics was null when evaluated.
-            private final boolean mRequiresWindowMetrics;
+            @GuardedBy("this")
+            private boolean mRequiresWindowMetrics;
+
+            // True if this limiter currently has an active display-scaled budget in effect.
+            @GuardedBy("this")
+            private boolean mDisplayScalingActive = false;
+            private final AtomicBoolean mDisplayScalingActiveRef = new AtomicBoolean(false);
 
             LimiterEnabled(int uid, @Nullable String pkg, @Nullable String name,
                     boolean uidLimiter, @Nullable ManifestMemoryBudgets manifest,
@@ -1811,6 +2002,7 @@ class MemoryLimiter implements AutoCloseable {
                 mIsUidLimiter = uidLimiter;
                 mPid = mIsUidLimiter ? 0 : INVALID_PID;
                 mBaseline = baselineLimits();
+                mManifestBudgets = manifest;
                 final WindowMetrics wm = mInjector.getWindowMetrics();
                 mRequiresWindowMetrics = (wm == null) && hasDisplayScaling(manifest);
                 mManifest = manifestLimits(manifest, mBaseline, wm);
@@ -1827,6 +2019,9 @@ class MemoryLimiter implements AutoCloseable {
                     mProcStateChangedMs = now();
                 }
                 computeSource();
+                sCleaner.register(this,
+                        new DisplayScalingCleanup(ControllerEnabled.this,
+                                mDisplayScalingActiveRef));
                 maybeStart();
             }
 
@@ -2011,6 +2206,7 @@ class MemoryLimiter implements AutoCloseable {
                 ControllerEnabled.this.setPidUid(mPid, mUid);
                 synchronized (this) {
                     refreshLimitsLocked();
+                    updateDisplayScalingActiveLocked();
                 }
             }
 
@@ -2033,6 +2229,7 @@ class MemoryLimiter implements AutoCloseable {
                     // if the new value is valid.
                     if (mIsReady) {
                         mLimiterMap.remove(this);
+                        teardownLocked();
                     }
                     mPid = pid;
                     maybeStart();
@@ -2110,6 +2307,7 @@ class MemoryLimiter implements AutoCloseable {
                     mProcState = newState;
                     mProcStateChangedMs = now();
                     refreshLimitsLocked();
+                    updateDisplayScalingActiveLocked();
                 }
             }
 
@@ -2120,6 +2318,7 @@ class MemoryLimiter implements AutoCloseable {
                 synchronized (this) {
                     mDynamic = proposed;
                     computeSource();
+                    updateDisplayScalingActiveLocked();
                 }
             }
 
@@ -2130,6 +2329,95 @@ class MemoryLimiter implements AutoCloseable {
                 synchronized (this) {
                     mOverride = proposed;
                     computeSource();
+                    updateDisplayScalingActiveLocked();
+                }
+            }
+
+            synchronized boolean hasConfiguredManifest() {
+                return mManifest != null && !mRequiresWindowMetrics;
+            }
+
+            synchronized boolean requiresWindowMetrics() {
+                return mRequiresWindowMetrics;
+            }
+
+            void setManifestBudgets(@NonNull ManifestMemoryBudgets manifest,
+                    @NonNull WindowMetrics wm) {
+                synchronized (this) {
+                    mManifestBudgets = manifest;
+                    mRequiresWindowMetrics = false;
+                    mManifest = manifestLimits(manifest, mBaseline, wm);
+                    computeSource();
+                    refreshLimitsLocked();
+                    updateDisplayScalingActiveLocked();
+                }
+            }
+
+            void onWindowMetricsChanged(@NonNull WindowMetrics wm) {
+                synchronized (this) {
+                    if (mManifestBudgets == null || !hasDisplayScaling(mManifestBudgets)) {
+                        return;
+                    }
+                    mRequiresWindowMetrics = false;
+                    mManifest = manifestLimits(mManifestBudgets, mBaseline, wm);
+                    computeSource();
+                    refreshLimitsLocked();
+                    updateDisplayScalingActiveLocked();
+                }
+            }
+
+            @GuardedBy("this")
+            private boolean isDisplayScalingActiveLocked() {
+                if (!mIsReady || mSource != LIMIT_SOURCE_MANIFEST || mManifestBudgets == null) {
+                    return false;
+                }
+                final @TargetBucket int bucket = getBucketLocked(mProcState);
+                if (bucket == BUCKET_IGNORED || bucket == BUCKET_CACHED
+                        || bucket == BUCKET_UNLIMITED) {
+                    return false;
+                }
+                final MemoryBudgetInfo info;
+                if (mIsUidLimiter) {
+                    info = switch (bucket) {
+                        case BUCKET_FOREGROUND ->
+                            mManifestBudgets.getPackageBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                        case BUCKET_PERCEPTIBLE ->
+                            mManifestBudgets.getPackageBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                        case BUCKET_BACKGROUND ->
+                            mManifestBudgets.getPackageBudget(MemoryBudgetInfo.STATE_BACKGROUND);
+                        default -> null;
+                    };
+                } else {
+                    info = switch (bucket) {
+                        case BUCKET_FOREGROUND ->
+                            mManifestBudgets.getProcessBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                        case BUCKET_PERCEPTIBLE ->
+                            mManifestBudgets.getProcessBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                        case BUCKET_BACKGROUND ->
+                            mManifestBudgets.getProcessBudget(MemoryBudgetInfo.STATE_BACKGROUND);
+                        default -> null;
+                    };
+                }
+                return isDisplayScaled(info);
+            }
+
+            @GuardedBy("this")
+            private void updateDisplayScalingActiveLocked() {
+                final boolean shouldBeActive = isDisplayScalingActiveLocked();
+                if (mDisplayScalingActive != shouldBeActive) {
+                    mDisplayScalingActive = shouldBeActive;
+                    mDisplayScalingActiveRef.set(shouldBeActive);
+                    updateWindowMetricsMonitoring(!shouldBeActive, shouldBeActive);
+                }
+            }
+
+            @GuardedBy("this")
+            void teardownLocked() {
+                mIsReady = false;
+                if (mDisplayScalingActive) {
+                    mDisplayScalingActive = false;
+                    mDisplayScalingActiveRef.set(false);
+                    updateWindowMetricsMonitoring(true, false);
                 }
             }
 
