@@ -16,8 +16,11 @@
 
 package com.android.server.am;
 
+import static android.os.Process.INVALID_PID;
+
 import static com.android.server.am.TestUtils.GB;
 import static com.android.server.am.TestUtils.MB;
+import static com.android.server.am.TestUtils.STD_DELAY_MS;
 import static com.android.server.am.TestUtils.MEM_MARGIN;
 import static com.android.server.am.TestUtils.dataFile;
 import static com.android.server.am.TestUtils.expectAtLeast;
@@ -33,6 +36,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
@@ -76,6 +80,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -177,6 +182,34 @@ public class MemoryLimiterTest {
         @Override
         WindowMetrics getWindowMetrics() {
             return mWindowMetricsSet ? mWindowMetrics : super.getWindowMetrics();
+        }
+
+        private WindowMetricsListener mListener = null;
+
+        @Override
+        synchronized void registerWindowMetricsListener(
+                @NonNull WindowMetricsListener listener) {
+            mListener = listener;
+        }
+
+        @Override
+        synchronized void unregisterWindowMetricsListener() {
+            mListener = null;
+        }
+
+        @Override
+        synchronized boolean isWindowMetricsListenerRegistered() {
+            return mListener != null;
+        }
+
+        void notifyWindowMetricsChanged() {
+            final WindowMetricsListener l;
+            synchronized (this) {
+                l = mListener;
+            }
+            if (l != null) {
+                l.onWindowMetricsChanged();
+            }
         }
 
         @Override
@@ -709,6 +742,286 @@ public class MemoryLimiterTest {
                 group.expectLimits(expectedFg, MEM_MAX);
 
                 helper.exit();
+            }
+        }
+    }
+
+    /**
+     * Test that runtime WindowMetrics changes dynamically update limits for both UID
+     * groups and individual processes with display-scaled budgets.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testDynamicWindowMetricsUpdatesOnWindowResize() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        Rect initialBounds = new Rect(0, 0, 128, 256); // 32,768 px
+        WindowMetrics initialWm = new WindowMetrics(initialBounds,
+                new WindowInsets.Builder().build(), 2.5f);
+        injector.setWindowMetrics(initialWm);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long budgetBg = 40;
+                final long addBytesPerPixel = 10;
+                final long addMbPerDensity = 2;
+
+                final MemoryBudgetInfo[] pkg = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                    new MemoryBudgetInfo(budgetBg, MemoryBudgetInfo.STATE_BACKGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(Arrays.asList(pkg), Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(service);
+
+                helper.stateUpdated(PROCESS_STATE_FG);
+                final long expectedFgInitial = budgetFg * MB + addBytesPerPixel * 32768L
+                        + (long) (addMbPerDensity * 2.5f * MB);
+                group.expectLimits(expectedFgInitial, MEM_MAX);
+                helper.expectLimits(expectedFgInitial, SWAP_FG);
+
+                // Resize display / window dynamically
+                Rect newBounds = new Rect(0, 0, 256, 256); // 65,536 px
+                WindowMetrics newWm = new WindowMetrics(newBounds,
+                        new WindowInsets.Builder().build(), 3.0f);
+                injector.setWindowMetrics(newWm);
+                injector.notifyWindowMetricsChanged();
+
+                final long expectedFgResized = budgetFg * MB + addBytesPerPixel * 65536L
+                        + (long) (addMbPerDensity * 3.0f * MB);
+                group.expectLimits(expectedFgResized, MEM_MAX);
+                helper.expectLimits(expectedFgResized, SWAP_FG);
+
+                helper.exit();
+                assertThat(helper.waitExited(STD_DELAY_MS)).isTrue();
+            }
+        }
+    }
+
+    // Constants for runtime display resize tests (80% scale factor, even-pixel alignment).
+    private static final int RESIZE_SCALE_NUMERATOR = 4;
+    private static final int RESIZE_SCALE_DENOMINATOR = 5;
+    private static final int EVEN_PIXEL_ALIGNMENT_MASK = ~1;
+    private static final String CMD_GET_DISPLAY_SIZE_FORCED =
+            "settings get global display_size_forced";
+    private static final String NULL_SETTING_VALUE = "null";
+    private static final String CMD_WM_SIZE_PREFIX = "wm size ";
+    private static final String CMD_WM_SIZE_RESET = "wm size reset";
+
+    private static int scaleToEvenDimension(int dimension) {
+        return (dimension * RESIZE_SCALE_NUMERATOR / RESIZE_SCALE_DENOMINATOR)
+                & EVEN_PIXEL_ALIGNMENT_MASK;
+    }
+
+    private static void restoreDisplaySize(Rect initialBounds, boolean hadSizeOverride) {
+        if (hadSizeOverride) {
+            TestUtils.shellCommand(
+                    CMD_WM_SIZE_PREFIX + initialBounds.width() + "x" + initialBounds.height());
+        } else {
+            TestUtils.shellCommand(CMD_WM_SIZE_RESET);
+        }
+    }
+
+    /**
+     * Test that {@link MemoryLimiter.Injector#getWindowMetrics()} reads logical display bounds
+     * and density from the default display so runtime display resize callbacks observe the updated
+     * DisplayInfo immediately.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testInjectorGetWindowMetricsUsesDefaultDisplay() {
+        MemoryLimiter.Injector injector = new MemoryLimiter.Injector(mContext, null);
+        WindowMetrics initialWm = injector.getWindowMetrics();
+        assertThat(initialWm).isNotNull();
+        Rect initialBounds = initialWm.getBounds();
+        assertThat(initialBounds.width()).isGreaterThan(0);
+        assertThat(initialBounds.height()).isGreaterThan(0);
+        assertThat(initialWm.getDensity()).isGreaterThan(0f);
+
+        String rawForcedSize = TestUtils.shellCommand(CMD_GET_DISPLAY_SIZE_FORCED);
+        String initialForcedSize = rawForcedSize != null ? rawForcedSize.trim() : "";
+        boolean hadSizeOverride =
+                !initialForcedSize.isEmpty() && !NULL_SETTING_VALUE.equals(initialForcedSize);
+
+        int targetWidth = scaleToEvenDimension(initialBounds.width());
+        int targetHeight = scaleToEvenDimension(initialBounds.height());
+        AtomicReference<WindowMetrics> callbackMetrics = new AtomicReference<>();
+        injector.registerWindowMetricsListener(
+                () -> callbackMetrics.set(injector.getWindowMetrics()));
+        try {
+            TestUtils.shellCommand(CMD_WM_SIZE_PREFIX + targetWidth + "x" + targetHeight);
+            assertThat(waitUntil(() -> {
+                WindowMetrics m = callbackMetrics.get();
+                return m != null
+                        && m.getBounds().width() == targetWidth
+                        && m.getBounds().height() == targetHeight
+                        && m.getDensity() == initialWm.getDensity();
+            }, STD_DELAY_MS)).isTrue();
+
+            callbackMetrics.set(null);
+            restoreDisplaySize(initialBounds, hadSizeOverride);
+            assertThat(waitUntil(() -> {
+                WindowMetrics m = callbackMetrics.get();
+                return m != null
+                        && m.getBounds().width() == initialBounds.width()
+                        && m.getBounds().height() == initialBounds.height()
+                        && m.getDensity() == initialWm.getDensity();
+            }, STD_DELAY_MS)).isTrue();
+        } finally {
+            injector.unregisterWindowMetricsListener();
+            try {
+                restoreDisplaySize(initialBounds, hadSizeOverride);
+                waitUntil(() -> {
+                    WindowMetrics m = injector.getWindowMetrics();
+                    return m != null
+                            && m.getBounds().width() == initialBounds.width()
+                            && m.getBounds().height() == initialBounds.height();
+                }, STD_DELAY_MS);
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to restore display size during cleanup", e);
+            }
+        }
+    }
+
+    /**
+     * Test the two key invariants for WindowMetrics monitoring:
+     * 1. No work is done if no budget clauses are defined or active.
+     * 2. All monitoring resources are torn down once budgets are deactivated or apps exit.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testWindowMetricsMonitoringInvariants() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        Rect bounds = new Rect(0, 0, 100, 200);
+        WindowMetrics wm = new WindowMetrics(bounds, new WindowInsets.Builder().build(), 2.5f);
+        injector.setWindowMetrics(wm);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                // Invariant 1: App with static budgets (no display scaling) does not register
+                final MemoryBudgetInfo[] staticPkg = {
+                    new MemoryBudgetInfo(80, MemoryBudgetInfo.STATE_FOREGROUND),
+                };
+                ManifestMemoryBudgets staticManifest =
+                        new ManifestMemoryBudgets(Arrays.asList(staticPkg),
+                                Arrays.asList(staticPkg));
+                TestApp staticApp = TestApp.createApp();
+                staticApp.setManifest(staticManifest);
+                staticApp.attach(service);
+                staticApp.stateUpdated(PROCESS_STATE_FG);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+                staticApp.exit();
+                assertThat(staticApp.waitExited(STD_DELAY_MS)).isTrue();
+                staticApp.mLimiter.setPid(INVALID_PID);
+                controller.mUidObserver.onUidGone(staticApp.getUid(), true);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+
+                // App with display-scaled budgets
+                final MemoryBudgetInfo[] scaledPkg = {
+                    new MemoryBudgetInfo(85, MemoryBudgetInfo.STATE_FOREGROUND, 10, 2),
+                };
+                ManifestMemoryBudgets scaledManifest =
+                        new ManifestMemoryBudgets(Arrays.asList(scaledPkg),
+                                Arrays.asList(scaledPkg));
+                TestApp scaledApp = TestApp.createApp();
+                scaledApp.setManifest(scaledManifest);
+                scaledApp.attach(service);
+
+                // Invariant 1: Inactive state (cached) does not activate monitoring
+                scaledApp.stateUpdated(ActivityManager.PROCESS_STATE_CACHED_EMPTY);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+
+                // Invariant 1: Transition to FG activates monitoring
+                scaledApp.stateUpdated(PROCESS_STATE_FG);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isTrue();
+
+                // Override limits deactivates monitoring
+                scaledApp.mLimiter.setManualLimit(40 * MB);
+                // UID limiter is still active with manifest budget
+                assertThat(injector.isWindowMetricsListenerRegistered()).isTrue();
+                controller.mUidObserver.setManualLimit(scaledApp.getUid(), 40 * MB);
+                // Both limiters are overridden: monitoring deactivated
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+
+                // Clearing override reactivates monitoring
+                scaledApp.mLimiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isTrue();
+                controller.mUidObserver.setManualLimit(scaledApp.getUid(),
+                        MemoryLimiter.LIMIT_IS_IGNORED);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isTrue();
+
+                // Invariant 2: Transition to cached state tears down monitoring
+                scaledApp.stateUpdated(ActivityManager.PROCESS_STATE_CACHED_ACTIVITY);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+
+                // Return to FG reactivates monitoring
+                scaledApp.stateUpdated(PROCESS_STATE_FG);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isTrue();
+
+                // Invariant 2: App exit tears down monitoring
+                scaledApp.exit();
+                assertThat(scaledApp.waitExited(STD_DELAY_MS)).isTrue();
+                scaledApp.mLimiter.setPid(INVALID_PID);
+                controller.mUidObserver.onUidGone(scaledApp.getUid(), true);
+                assertThat(injector.isWindowMetricsListenerRegistered()).isFalse();
+            }
+        }
+    }
+
+    /**
+     * Test that a PID limiter created before WindowMetrics was available re-evaluates
+     * and scales properly when WindowMetrics updates.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testDynamicWindowMetricsUpdatesPidLimiterEarlyBoot() throws Exception {
+        TestInjector injector = new TestInjector("config-testapp.xml");
+        injector.setWindowMetrics(null);
+
+        try (TestController controller = new TestController(0, injector)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long addBytesPerPixel = 10;
+                final long addMbPerDensity = 2;
+
+                final MemoryBudgetInfo[] proc = {
+                    new MemoryBudgetInfo(budgetFg, MemoryBudgetInfo.STATE_FOREGROUND,
+                            addBytesPerPixel, addMbPerDensity),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(proc));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                helper.attach(service);
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(budgetFg * MB, SWAP_FG);
+
+                // WindowMetrics becomes available
+                Rect bounds = new Rect(0, 0, 128, 256); // 32,768 px
+                WindowMetrics wm = new WindowMetrics(bounds, new WindowInsets.Builder().build(),
+                        2.5f);
+                injector.setWindowMetrics(wm);
+                injector.notifyWindowMetricsChanged();
+
+                final long expectedFg = budgetFg * MB + addBytesPerPixel * 32768L
+                        + (long) (addMbPerDensity * 2.5f * MB);
+                helper.expectLimits(expectedFg, SWAP_FG);
+
+                helper.exit();
+                assertThat(helper.waitExited(STD_DELAY_MS)).isTrue();
             }
         }
     }
