@@ -817,24 +817,7 @@ public class AccessController {
         if (TextUtils.isEmpty(packageName)) {
             return false;
         }
-        boolean hasPermission = false;
-        if (mPermissionManager != null) {
-            hasPermission = mPermissionManager.checkPackageNamePermission(
-                    Manifest.permission.USE_ON_DEVICE_INTELLIGENCE,
-                    packageName,
-                    Context.DEVICE_ID_DEFAULT,
-                    mUser.getIdentifier()) == PackageManager.PERMISSION_GRANTED;
-        }
-        if (!hasPermission && mPackageManager != null) {
-            hasPermission = mPackageManager.checkPermission(
-                    Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, packageName)
-                    == PackageManager.PERMISSION_GRANTED;
-        }
-        if (!hasPermission) {
-            Slog.w(TAG, "Component " + componentName + " is missing permission "
-                    + Manifest.permission.USE_ON_DEVICE_INTELLIGENCE);
-            return false;
-        }
+
         if (type == PersonalContextManager.UNDERSTANDER_TYPE_OEM) {
             return true;
         } else if (type == PersonalContextManager.UNDERSTANDER_TYPE_AGENT) {

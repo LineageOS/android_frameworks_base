@@ -837,22 +837,6 @@ public class AccessControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testIsUnderstanderComponentAllowed_noPermission_returnsFalse() {
-        final String pkg = "com.oem.pkg";
-        final ComponentName comp = new ComponentName(pkg, "Service");
-
-        // Permission not granted
-        final AccessController controller = new AccessControllerBuilder()
-                .build();
-
-        assertThat(controller.isUnderstanderComponentAllowed(
-                comp, PersonalContextManager.UNDERSTANDER_TYPE_OEM)).isFalse();
-        assertThat(controller.isUnderstanderComponentAllowed(
-                comp, PersonalContextManager.UNDERSTANDER_TYPE_AGENT)).isFalse();
-    }
-
-    @Test
     public void testSetAllowedAgentUnderstanders_callsEventListener() {
         final AccessController.EventListener listener = mock(AccessController.EventListener.class);
         final AccessControllerBuilder builder = new AccessControllerBuilder()
