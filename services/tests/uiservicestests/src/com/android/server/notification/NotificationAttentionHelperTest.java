@@ -32,6 +32,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
 import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
@@ -79,6 +80,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Person;
 import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
@@ -112,6 +114,7 @@ import android.util.LruCache;
 import android.util.Pair;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.IAccessibilityManager;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -122,7 +125,9 @@ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.VibrationStatsWriter;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.EventLogTags;
+import com.android.server.LocalServices;
 import com.android.server.UiServiceTestCase;
+import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
 import com.android.server.pm.PackageManagerService;
 
@@ -137,6 +142,7 @@ import org.mockito.Mockito;
 import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -517,19 +523,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 mUid, mPid, n, userHandle, null, System.currentTimeMillis());
         NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
         mService.addNotification(r);
-        return r;
-    }
-
-    private NotificationRecord getConversationSummaryNotificationRecord(int id,
-            UserHandle userHandle, String packageName, String shortcutId) {
-        mChannel.setConversationId("parent", "child");
-        NotificationRecord r = getNotificationRecord(id, false, false, false, false, false,
-                false, false, false, "groupKey", GROUP_ALERT_SUMMARY,
-                false, false, userHandle, packageName);
-        r.getNotification().flags |= FLAG_GROUP_SUMMARY;
-        ShortcutInfo.Builder sb = new ShortcutInfo.Builder(mContext);
-        r.setShortcutInfo(sb.setId(shortcutId).build());
-        r.setHasSentValidMsg(true);
         return r;
     }
 
@@ -3566,69 +3559,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
                 eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
                 anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
-    public void testBuzzBeepBlinkLocked_messaging_summary_favorite() {
-        setupForFancyLights();
-        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
-        // blink & interruptiveness is solely caused by the priority lights.
-        NotificationRecord r = getConversationSummaryNotificationRecord(mId, mUser, "anotherPkg",
-                "shortcut");
-        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
-
-        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-
-        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
-        verify(mPriorityNotificationLight).pulse(eq(Color.WHITE),
-                eq(PRIORITY_LIGHT_PULSE_DURATION_MS));
-        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
-                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
-                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
-    public void testBuzzBeepBlinkLocked_messaging_summary_favorite_withNoHistory() {
-        setupForFancyLights();
-        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
-        // blink & interruptiveness is solely caused by the priority lights.
-        NotificationRecord r = getConversationSummaryNotificationRecord(mId, mUser, "anotherPkg",
-                "shortcut");
-        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
-        r.setHasSentValidMsg(false);
-
-        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-
-        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
-        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
-        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
-                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
-                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION)));
-    }
-
-    @Test
-    @EnableFlags(android.app.Flags.FLAG_MESSAGING_LIGHTS)
-    public void testBuzzBeepBlinkLocked_summary_notConversationChannel_favorite() {
-        setupForFancyLights();
-        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
-        // blink & interruptiveness is solely caused by the priority lights.
-        NotificationRecord r = getNotificationRecord(mId, false /* insistent */,
-                false /* once */, false /* noisy */, false /* buzzy*/, false /* lights */, false,
-                false, false, "grp", Notification.GROUP_ALERT_ALL, false, false, mUser,
-                "anotherPkg");
-        r.setHasSentValidMsg(true);
-        r.getNotification().flags |= FLAG_GROUP_SUMMARY;
-        r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
-
-        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-
-        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(0);
-        verify(mPriorityNotificationLight, never()).pulse(anyInt(), anyInt());
-        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
-                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
-                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION)));
     }
 
     @Test

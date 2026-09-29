@@ -257,3 +257,12 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "personal_context"
+    name: "allowlist_personal_context_agent_understanders"
+    is_exported: true
+    description: "Promotes ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS to @SystemApi"
+    bug: "565983595"
+}
+

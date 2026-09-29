@@ -8327,6 +8327,10 @@
     <string-array translatable="false" name="config_allowlistPersonalContextInsightFiltering">
     </string-array>
 
+    <!-- Packages allowed to act as agent understanders for PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextAgentUnderstanders">
+    </string-array>
+
     <!-- Default value for the per-app personal context mode setting.
          This is used when the user has not manually set the value for an app. -->
     <bool name="config_personalContextPerAppSettingDefault">false</bool>

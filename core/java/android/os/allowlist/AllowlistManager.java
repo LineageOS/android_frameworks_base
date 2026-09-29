@@ -89,7 +89,9 @@ public final class AllowlistManager {
      * An allowlist ID representing the agent understanders that can participate in personal context
      * on device.
      */
-    @Hide
+    @FlaggedApi(
+            android.service.personalcontext.Flags
+                    .FLAG_ALLOWLIST_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS)
     public static final int ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS = 9;
 
     @Hide

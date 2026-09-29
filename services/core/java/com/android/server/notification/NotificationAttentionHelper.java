@@ -1321,7 +1321,7 @@ public final class NotificationAttentionHelper {
             Integer lightColor = contactColorToLightColor(record.getContactColor());
             if (lightColor != null) {
                 boolean isInsistent = true;
-                if (messagingLights() && record.isConversation(true)) {
+                if (messagingLights() && record.isConversation()) {
                     isInsistent = false;
                 }
                 startPriorityNotificationLight(lightColor, isInsistent);
@@ -1456,7 +1456,7 @@ public final class NotificationAttentionHelper {
             return LIGHT_REASON_NO_LIGHT_AVAILABLE;
         }
         if (messagingLights()) {
-            if (!record.isRealCallIncomingNotification() && !record.isConversation(true)) {
+            if (!record.isRealCallIncomingNotification() && !record.isConversation()) {
                 return LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION;
             }
         } else {
@@ -1464,7 +1464,7 @@ public final class NotificationAttentionHelper {
                 return LIGHT_REASON_NOT_ELIGIBLE_NOTIFICATION;
             }
         }
-        if (messagingLights() && record.isConversation(true)) {
+        if (messagingLights() && record.isConversation()) {
             if (getPolitenessState(record) == PolitenessStrategy.POLITE_STATE_MUTED) {
                 return LIGHT_REASON_COOLDOWN;
             }
@@ -1481,14 +1481,14 @@ public final class NotificationAttentionHelper {
             if (record.isIntercepted()) {
                 return LIGHT_REASON_DISABLED_DND;
             }
-            if (record.isConversation(true) && !isFavoritesMessagingLightsEnabled(record)) {
+            if (record.isConversation() && !isFavoritesMessagingLightsEnabled(record)) {
                 return LIGHT_REASON_MESSAGING_LIGHT_DISABLED;
             }
             if (record.isRealCallIncomingNotification()
                     && matchesNotificationEffects(signals.listenerHints, true) != null) {
                 return LIGHT_REASON_LISTENER_HINTS;
             }
-            if (record.isConversation(true)
+            if (record.isConversation()
                     && matchesNotificationEffects(signals.listenerHints, false) != null) {
                 return LIGHT_REASON_LISTENER_HINTS;
             }
@@ -1505,7 +1505,7 @@ public final class NotificationAttentionHelper {
                     && !record.getEnableContactColorForCalls()) {
                 return LIGHT_REASON_DISABLED_FOR_CONTACT_CALLS;
             }
-            if (record.isConversation(true) && !record.getEnableContactColorForMessages()) {
+            if (record.isConversation() && !record.getEnableContactColorForMessages()) {
                 return LIGHT_REASON_DISABLED_FOR_CONTACT_MESSAGES;
             }
         }

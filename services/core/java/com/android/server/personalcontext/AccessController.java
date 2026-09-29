@@ -782,6 +782,15 @@ public class AccessController {
         }
         for (SignedPackage sp : allowedPackages) {
             if (sp.isWildcardPackageName() || packageName.equals(sp.getPackageName())) {
+                if (sp.hasCertificateDigest()) {
+                    if (mPackageManager.hasSigningCertificate(
+                            packageName,
+                            sp.getCertificateDigest(),
+                            PackageManager.CERT_INPUT_SHA256)) {
+                        return true;
+                    }
+                    continue;
+                }
                 return true;
             }
         }

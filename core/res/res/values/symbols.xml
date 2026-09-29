@@ -6798,6 +6798,8 @@
   <java-symbol type="array" name="config_allowlistPersonalContextVisualizers" />
   <!-- Packages allowed to filter for context insights -->
   <java-symbol type="array" name="config_allowlistPersonalContextInsightFiltering" />
+  <!-- Packages allowed to act as agent understanders -->
+  <java-symbol type="array" name="config_allowlistPersonalContextAgentUnderstanders" />
   <!-- Default value for the per-app personal context mode setting.
        This is used when the user has not manually set the value for an app. -->
   <java-symbol type="bool" name="config_personalContextPerAppSettingDefault" />

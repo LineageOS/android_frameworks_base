@@ -21,19 +21,24 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
+import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
+import android.provider.DeviceConfig;
 import android.service.personalcontext.Flags;
+import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 
+import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -44,25 +49,51 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * Wraps access to {@link AllowlistManager} specifically for Personal Context Agent Understanders
- * ({@link AllowlistManager#ALLOWLIST_ID_PERSONAL_CONTEXT_AGENT_UNDERSTANDERS}).
- *
- * <p>Provides:
- * <ul>
- *   <li>On-demand asynchronous fetching of the allowlist for a given user ID, serving
- *       implicitly from cache when an active listener is registered for that user and cached
- *       data is present.</li>
- *   <li>Per-user listener registration and unregistration for allowlist change notifications.</li>
- *   <li>Automatic cache clearing when there are no active listeners for a user.</li>
- * </ul>
- *
- * <p>Under the hood, this manager registers a single device-wide listener with
- * {@link AllowlistManager} using an empty bundle (to catch system-wide change broadcasts from the
- * allowlist provider), and routes change notifications to the appropriate per-user listeners by
- * fetching the updated allowlist for affected users.
+ * Manages access to the Personal Context Agent Understanders allowlist, abstracting away multiple
+ * sources (primary {@link AllowlistManager}, fallback {@link DeviceConfig}, and platform resource
+ * configuration defaults).
  */
 public class UnderstanderAllowlistManager {
     private static final String TAG = "UnderstanderAllowlist";
+
+    /**
+     * Injector interface for providing dependencies, enabling testing.
+     */
+    @VisibleForTesting
+    public interface Injector {
+        /** Get {@link AllowlistManager}. */
+        @NonNull
+        AllowlistManager getAllowlistManager();
+
+        /** Get {@link Resources}. */
+        @NonNull
+        Resources getResources();
+
+        /** Get DeviceConfig allowlist string. */
+        @Nullable
+        default String getDeviceConfigAllowlist(@Nullable String defaultValue) {
+            return DeviceConfig.getString(
+                    FeatureConstants.NAMESPACE_PERSONAL_CONTEXT,
+                    FeatureConstants.KEY_AGENT_UNDERSTANDER_ALLOWLIST,
+                    defaultValue);
+        }
+
+        /** Register an OnPropertiesChangedListener with DeviceConfig. */
+        default void addDeviceConfigPropertiesChangedListener(
+                @NonNull Executor executor,
+                @NonNull DeviceConfig.OnPropertiesChangedListener listener) {
+            DeviceConfig.addOnPropertiesChangedListener(
+                    FeatureConstants.NAMESPACE_PERSONAL_CONTEXT,
+                    executor,
+                    listener);
+        }
+
+        /** Unregister an OnPropertiesChangedListener from DeviceConfig. */
+        default void removeDeviceConfigPropertiesChangedListener(
+                @NonNull DeviceConfig.OnPropertiesChangedListener listener) {
+            DeviceConfig.removeOnPropertiesChangedListener(listener);
+        }
+    }
 
     /**
      * Listener interface to be notified when the agent understander allowlist changes for a user.
@@ -78,37 +109,90 @@ public class UnderstanderAllowlistManager {
         void onAllowlistChanged(int userId, @NonNull Set<SignedPackage> allowedPackages);
     }
 
-    @Nullable
+    @NonNull
     private final AllowlistManager mAllowlistManager;
+    @NonNull
+    private final Set<SignedPackage> mDefaultResourceAllowlist;
     private final Executor mExecutor;
+    private final Injector mInjector;
 
     private final SparseArray<ArraySet<Listener>> mUserListeners = new SparseArray<>();
     private final SparseArray<Set<SignedPackage>> mCachedAllowlists = new SparseArray<>();
+
+    @Nullable
+    private Set<SignedPackage> mDeviceConfigAllowlist = null;
     private boolean mIsRemoteListenerRegistered = false;
+    private boolean mIsDeviceConfigListenerRegistered = false;
 
     private final Consumer<AllowlistRequest> mRemoteAllowlistListener =
             this::handleRemoteAllowlistChanged;
 
+    private final DeviceConfig.OnPropertiesChangedListener mDeviceConfigListener =
+            this::handleDeviceConfigPropertiesChanged;
+
     public UnderstanderAllowlistManager(@NonNull Context context, @NonNull Executor executor) {
-        this(context.getSystemService(AllowlistManager.class), executor);
+        this(new Injector() {
+            @Override
+            @NonNull
+            public AllowlistManager getAllowlistManager() {
+                return Objects.requireNonNull(
+                        context.getSystemService(AllowlistManager.class),
+                        "AllowlistManager service not found");
+            }
+
+            @Override
+            @NonNull
+            public Resources getResources() {
+                return Objects.requireNonNull(
+                        context.getResources(),
+                        "Resources cannot be null");
+            }
+        }, executor);
     }
 
     @VisibleForTesting
     public UnderstanderAllowlistManager(
-            @Nullable AllowlistManager allowlistManager,
+            @NonNull Injector injector,
             @NonNull Executor executor) {
-        mAllowlistManager = allowlistManager;
+        mInjector = Objects.requireNonNull(injector, "injector cannot be null");
+        mAllowlistManager = Objects.requireNonNull(
+                injector.getAllowlistManager(), "allowlistManager cannot be null");
+        final Resources resources = Objects.requireNonNull(
+                injector.getResources(), "resources cannot be null");
+        mDefaultResourceAllowlist = loadDefaultResourceAllowlist(resources);
         mExecutor = Objects.requireNonNull(executor, "executor cannot be null");
+        updateDeviceConfigAllowlist();
     }
 
     /**
+     * Returns the effective set of allowed packages for the specified user based on the cached
+     * allowlists.
+     *
+     * @param userId The ID of the user.
+     * @return The effective set of allowed packages.
+     */
+    @NonNull
+    private Set<SignedPackage> getEffectiveAllowlistForUser(int userId) {
+        final Set<SignedPackage> cached = mCachedAllowlists.get(userId);
+        if (cached != null) {
+            return cached;
+        }
+        if (mDeviceConfigAllowlist != null) {
+            return mDeviceConfigAllowlist;
+        }
+        return mDefaultResourceAllowlist;
+    }
+
+
+
+
+    /**
      * Fetches the allowlist on-demand for the specified user, invoking the callback on the
-     * executor. If an active listener exists for the user and cached data is present, the cached
-     * allowlist is returned immediately.
+     * executor. If an active listener exists for the user and cached data is present from a
+     * successful primary query, the cached allowlist is returned immediately.
      *
      * @param userId The ID of the user whose allowlist to fetch.
-     * @param callback Callback invoked with the set of allowed packages (empty if query fails or is
-     *                 empty).
+     * @param callback Callback invoked with the set of allowed packages.
      */
     public void fetchAllowlistForUser(int userId, @NonNull Consumer<Set<SignedPackage>> callback) {
         Objects.requireNonNull(callback, "callback cannot be null");
@@ -116,15 +200,15 @@ public class UnderstanderAllowlistManager {
         mExecutor.execute(() -> {
             final ArraySet<Listener> listeners = mUserListeners.get(userId);
             if (listeners != null && !listeners.isEmpty()) {
-                final Set<SignedPackage> cached = mCachedAllowlists.get(userId);
-                if (cached != null) {
-                    callback.accept(cached);
+                final Set<SignedPackage> cachedPrimary = mCachedAllowlists.get(userId);
+                if (cachedPrimary != null) {
+                    callback.accept(cachedPrimary);
                     return;
                 }
             }
 
-            if (!Flags.allowUnderstanderRegistration() || mAllowlistManager == null) {
-                callback.accept(Collections.emptySet());
+            if (!Flags.allowUnderstanderRegistration()) {
+                callback.accept(getEffectiveAllowlistForUser(userId));
                 return;
             }
 
@@ -143,7 +227,8 @@ public class UnderstanderAllowlistManager {
                         response -> handleAllowlistResponse(userId, response, callback));
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to query AllowlistManager for user " + userId, e);
-                callback.accept(Collections.emptySet());
+                mCachedAllowlists.remove(userId);
+                callback.accept(getEffectiveAllowlistForUser(userId));
             }
         });
     }
@@ -167,9 +252,9 @@ public class UnderstanderAllowlistManager {
             listeners.add(listener);
 
             ensureRemoteListenerRegistered();
+            ensureDeviceConfigListenerRegistered();
         });
     }
-
 
     /**
      * Unregisters the listener across all registered users. For any users that have no remaining
@@ -191,6 +276,7 @@ public class UnderstanderAllowlistManager {
                 }
             }
             checkAndUnregisterRemoteListener();
+            checkAndUnregisterDeviceConfigListener();
         });
     }
 
@@ -204,11 +290,65 @@ public class UnderstanderAllowlistManager {
             mCachedAllowlists.remove(userId);
             mUserListeners.remove(userId);
             checkAndUnregisterRemoteListener();
+            checkAndUnregisterDeviceConfigListener();
         });
     }
 
+    private void updateDeviceConfigAllowlist() {
+        final String allowlistString = mInjector.getDeviceConfigAllowlist(null);
+        if (allowlistString == null) {
+            mDeviceConfigAllowlist = null;
+        } else {
+            mDeviceConfigAllowlist = parseAllowlistString(allowlistString);
+        }
+    }
+
+    @NonNull
+    private static Set<SignedPackage> loadDefaultResourceAllowlist(@NonNull Resources resources) {
+        try {
+            final String[] defaultArray = resources.getStringArray(
+                    R.array.config_allowlistPersonalContextAgentUnderstanders);
+            if (defaultArray != null && defaultArray.length > 0) {
+                final Set<SignedPackage> result = new LinkedHashSet<>();
+                for (String pkg : defaultArray) {
+                    if (pkg != null) {
+                        final String trimmed = pkg.trim();
+                        if (!trimmed.isEmpty()) {
+                            result.add(new SignedPackage(trimmed, (byte[]) null));
+                        }
+                    }
+                }
+                return Collections.unmodifiableSet(result);
+            }
+        } catch (Resources.NotFoundException e) {
+            Slog.w(TAG, "Failed to load config_allowlistPersonalContextAgentUnderstanders", e);
+        }
+        return Collections.emptySet();
+    }
+
+    private void ensureDeviceConfigListenerRegistered() {
+        if (mIsDeviceConfigListenerRegistered) {
+            return;
+        }
+        mInjector.addDeviceConfigPropertiesChangedListener(
+                mExecutor,
+                mDeviceConfigListener);
+        mIsDeviceConfigListenerRegistered = true;
+    }
+
+    private void checkAndUnregisterDeviceConfigListener() {
+        if (!mIsDeviceConfigListenerRegistered) {
+            return;
+        }
+        if (mUserListeners.size() > 0) {
+            return;
+        }
+        mInjector.removeDeviceConfigPropertiesChangedListener(mDeviceConfigListener);
+        mIsDeviceConfigListenerRegistered = false;
+    }
+
     private void ensureRemoteListenerRegistered() {
-        if (mIsRemoteListenerRegistered || mAllowlistManager == null) {
+        if (mIsRemoteListenerRegistered) {
             return;
         }
         if (!Flags.allowUnderstanderRegistration()) {
@@ -230,7 +370,7 @@ public class UnderstanderAllowlistManager {
     }
 
     private void checkAndUnregisterRemoteListener() {
-        if (!mIsRemoteListenerRegistered || mAllowlistManager == null) {
+        if (!mIsRemoteListenerRegistered) {
             return;
         }
         if (mUserListeners.size() > 0) {
@@ -242,6 +382,29 @@ public class UnderstanderAllowlistManager {
             mIsRemoteListenerRegistered = false;
         } catch (Exception e) {
             Slog.w(TAG, "Failed to remove allowlist changed listener from AllowlistManager", e);
+        }
+    }
+
+    private void handleDeviceConfigPropertiesChanged(@NonNull DeviceConfig.Properties properties) {
+        if (!FeatureConstants.NAMESPACE_PERSONAL_CONTEXT.equals(properties.getNamespace())) {
+            return;
+        }
+        if (!properties.getKeyset().contains(FeatureConstants.KEY_AGENT_UNDERSTANDER_ALLOWLIST)) {
+            return;
+        }
+
+        updateDeviceConfigAllowlist();
+
+        final List<Integer> usersToNotify = new ArrayList<>();
+        for (int i = 0; i < mUserListeners.size(); i++) {
+            final int userId = mUserListeners.keyAt(i);
+            if (mCachedAllowlists.get(userId) == null) {
+                usersToNotify.add(userId);
+            }
+        }
+
+        for (int userId : usersToNotify) {
+            dispatchAllowlistChangedToListeners(userId, getEffectiveAllowlistForUser(userId));
         }
     }
 
@@ -281,13 +444,12 @@ public class UnderstanderAllowlistManager {
             @Nullable AllowlistResponse response,
             @NonNull Consumer<Set<SignedPackage>> callback) {
         final Set<SignedPackage> allowedPackages = parseAllowedPackages(userId, response);
-        final ArraySet<Listener> listeners = mUserListeners.get(userId);
-        if (listeners != null && !listeners.isEmpty()) {
+        if (allowedPackages != null) {
             mCachedAllowlists.put(userId, allowedPackages);
         } else {
             mCachedAllowlists.remove(userId);
         }
-        callback.accept(allowedPackages);
+        callback.accept(getEffectiveAllowlistForUser(userId));
     }
 
     private void dispatchAllowlistChangedToListeners(
@@ -305,13 +467,29 @@ public class UnderstanderAllowlistManager {
     }
 
     @NonNull
+    private static Set<SignedPackage> parseAllowlistString(@Nullable String allowlistString) {
+        if (TextUtils.isEmpty(allowlistString)) {
+            return Collections.emptySet();
+        }
+        final String[] packages = allowlistString.split(",");
+        final Set<SignedPackage> result = new LinkedHashSet<>();
+        for (String pkg : packages) {
+            final String trimmed = pkg.trim();
+            if (!trimmed.isEmpty()) {
+                result.add(new SignedPackage(trimmed, (byte[]) null));
+            }
+        }
+        return Collections.unmodifiableSet(result);
+    }
+
+    @Nullable
     private static Set<SignedPackage> parseAllowedPackages(
             int userId,
             @Nullable AllowlistResponse response) {
         if (response == null || response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
             Slog.w(TAG, "Failed allowlist response for user " + userId + ": status="
                     + (response == null ? "null" : response.getStatus()));
-            return Collections.emptySet();
+            return null;
         }
 
         final Bundle data = response.getData();
@@ -340,5 +518,47 @@ public class UnderstanderAllowlistManager {
         }
 
         return Collections.unmodifiableSet(allowedPackages);
+    }
+
+    /**
+     * Dumps the effective allowlists.
+     *
+     * @param fout The print writer to dump to.
+     */
+    public void dump(@NonNull PrintWriter fout) {
+        fout.println("Agent allowlists");
+        fout.println("================");
+        final ArraySet<Integer> userIds = new ArraySet<>();
+        for (int i = 0; i < mCachedAllowlists.size(); i++) {
+            userIds.add(mCachedAllowlists.keyAt(i));
+        }
+        for (int i = 0; i < mUserListeners.size(); i++) {
+            userIds.add(mUserListeners.keyAt(i));
+        }
+
+        for (int i = 0; i < userIds.size(); i++) {
+            final int userId = userIds.valueAt(i);
+            final Set<SignedPackage> allowlist = getEffectiveAllowlistForUser(userId);
+            fout.println("  User " + userId + ":");
+            if (allowlist.isEmpty()) {
+                fout.println("    [empty]");
+            } else {
+                for (SignedPackage sp : allowlist) {
+                    fout.println("    " + formatSignedPackage(sp));
+                }
+            }
+        }
+        fout.println();
+    }
+
+    @NonNull
+    private static String formatSignedPackage(@NonNull SignedPackage sp) {
+        if (sp.isWildcardPackageName()) {
+            return "*";
+        }
+        if (sp.hasCertificateDigest()) {
+            return sp.toString();
+        }
+        return sp.getPackageName();
     }
 }
