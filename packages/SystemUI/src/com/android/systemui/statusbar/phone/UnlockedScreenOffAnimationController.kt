@@ -99,7 +99,9 @@ constructor(
                 object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) {
                         lightRevealAnimationPlaying = false
-                        interactionJankMonitor.end(CUJ_KEYGUARD_AOD_ENTER_ANIMATION)
+                        if (!SceneContainerFlag.isEnabled) {
+                            interactionJankMonitor.end(CUJ_KEYGUARD_AOD_ENTER_ANIMATION)
+                        }
                     }
 
                     override fun onAnimationStart(animation: Animator) {
@@ -108,10 +110,12 @@ constructor(
                         } else {
                             lightRevealScrim?.revealEffect = revealEffect ?: LiftReveal
                         }
-                        interactionJankMonitor.begin(
-                            notifShadeWindowControllerLazy.get().windowRootView,
-                            CUJ_KEYGUARD_AOD_ENTER_ANIMATION,
-                        )
+                        if (!SceneContainerFlag.isEnabled) {
+                            interactionJankMonitor.begin(
+                                notifShadeWindowControllerLazy.get().windowRootView,
+                                CUJ_KEYGUARD_AOD_ENTER_ANIMATION,
+                            )
+                        }
                     }
                 }
             )

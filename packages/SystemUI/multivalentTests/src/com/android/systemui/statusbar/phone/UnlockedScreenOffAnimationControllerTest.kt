@@ -20,10 +20,12 @@ import android.os.Handler
 import android.os.PowerManager
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
+import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.internal.jank.Cuj.CUJ_KEYGUARD_AOD_ENTER_ANIMATION
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
 import com.android.systemui.SysuiTestCase
@@ -351,5 +353,15 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
             )
 
         assertFalse(controller.shouldPlayUnlockedScreenOffAnimation())
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun underSceneContainer_doesNotEmitCujKeyguardAodEnterAnimation() {
+        `when`(dozeParameters.canControlUnlockedScreenOff()).thenReturn(true)
+        controller.startAnimation()
+
+        verify(interactionJankMonitor, never())
+            .begin(any<View>(), eq(CUJ_KEYGUARD_AOD_ENTER_ANIMATION))
     }
 }
