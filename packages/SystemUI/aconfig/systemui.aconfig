@@ -939,6 +939,16 @@ flag {
 }
 
 flag {
+  name: "gate_unlocked_screen_off_on_control"
+  namespace: "systemui"
+  description: "Only start unlocked screen off animation if System UI is controlling screen off"
+  bug: "549040337"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "gesture_navigation_surface_optimization"
   namespace: "systemui"
   description: "Reduces the surface of the gesture navigation monitors to only the relevant areas"
