@@ -83,11 +83,11 @@ public class CoreDocument implements Serializable {
 
     // Semantic version
     public static final int MAJOR_VERSION = 1;
-    public static final int MINOR_VERSION = 1;
+    public static final int MINOR_VERSION = 5;
     public static final int PATCH_VERSION = 0;
 
     // Internal version level
-    public static final int DOCUMENT_API_LEVEL = 8;
+    public static final int DOCUMENT_API_LEVEL = 11;
     static final int PROFILE_WIDGETS = 0x100;
     static final int PROFILE_ANDROIDX = 0x200; // REMOVE IN PLATFORM
     public static final int PROFILE = PROFILE_ANDROIDX;
