@@ -18,6 +18,9 @@ package com.android.systemui.power.domain.interactor
 
 import android.content.Context
 import android.os.SystemProperties
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.internal.R
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
@@ -59,6 +62,13 @@ constructor(
 ) : CoreStartable {
     val forceBlanking = SystemProperties.getBoolean("debug.force_blanking", false)
     val forceNoBlanking = SystemProperties.getBoolean("debug.force_no_blanking", false)
+
+    /**
+     * Synchronous snapshot state representing the latest latched decision of whether System UI
+     * controls the screen off animation. Updated only while awake.
+     */
+    var isControlScreenOff: Boolean by mutableStateOf(false)
+        private set
 
     /**
      * True if the device is in a state where System UI can render the screen off animation when the
@@ -112,7 +122,10 @@ constructor(
 
     override fun start() {
         backgroundScope.launch {
-            controlScreenOff.collect { powerInteractor.setControlScreenOff(it) }
+            controlScreenOff.collect {
+                isControlScreenOff = it
+                powerInteractor.setControlScreenOff(it)
+            }
         }
     }
 

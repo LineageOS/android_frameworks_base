@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.phone
 
 import android.os.Handler
 import android.os.PowerManager
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import android.view.View
@@ -28,11 +29,13 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.internal.jank.Cuj.CUJ_KEYGUARD_AOD_ENTER_ANIMATION
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
+import com.android.systemui.Flags.FLAG_GATE_UNLOCKED_SCREEN_OFF_ON_CONTROL
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.power.domain.interactor.ControlScreenOffInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeViewController
@@ -87,6 +90,7 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
     @Mock private lateinit var displayStateInteractor: DisplayStateInteractor
     @Mock private lateinit var handler: Handler
     @Mock private lateinit var sceneInteractor: SceneInteractor
+    @Mock private lateinit var controlScreenOffInteractor: ControlScreenOffInteractor
 
     val kosmos = testKosmos()
 
@@ -96,6 +100,7 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
         whenever(lightRevealScrim.revealEffect).thenReturn(revealEffect)
         whenever(sceneInteractor.transitionState).thenReturn(TransitionState.Idle(Scenes.Gone))
         whenever(displayStateInteractor.isDefaultDisplayOff).thenReturn(MutableStateFlow(false))
+        whenever(controlScreenOffInteractor.isControlScreenOff).thenReturn(true)
         controller =
             UnlockedScreenOffAnimationController(
                 context,
@@ -110,6 +115,7 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
                 { displayStateInteractor },
                 handler,
                 { sceneInteractor },
+                { controlScreenOffInteractor },
             )
         controller.initialize(centralSurfaces, shadeViewController, lightRevealScrim)
     }
@@ -363,5 +369,31 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
 
         verify(interactionJankMonitor, never())
             .begin(any<View>(), eq(CUJ_KEYGUARD_AOD_ENTER_ANIMATION))
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_GATE_UNLOCKED_SCREEN_OFF_ON_CONTROL)
+    fun shouldPlayUnlockedScreenOffAnimation_false_ifControlScreenOffFalse() {
+        `when`(dozeParameters.canControlUnlockedScreenOff()).thenReturn(true)
+        whenever(controlScreenOffInteractor.isControlScreenOff).thenReturn(false)
+
+        assertFalse(controller.shouldPlayUnlockedScreenOffAnimation())
+    }
+
+    @Test
+    @EnableFlags(FLAG_GATE_UNLOCKED_SCREEN_OFF_ON_CONTROL)
+    fun onStartedWakingUp_cancelsInteractionJankMonitor() {
+        DejankUtils.setImmediate(true)
+        `when`(dozeParameters.canControlUnlockedScreenOff()).thenReturn(true)
+        `when`(displayStateInteractor.isDefaultDisplayOff).thenReturn(MutableStateFlow(false))
+        whenever(controlScreenOffInteractor.isControlScreenOff).thenReturn(true)
+
+        controller.startAnimation()
+        controller.onStartedWakingUp()
+
+        verify(interactionJankMonitor).cancel(eq(CUJ_KEYGUARD_AOD_ENTER_ANIMATION))
+
+        DejankUtils.setImmediate(false)
     }
 }
