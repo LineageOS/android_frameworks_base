@@ -266,6 +266,50 @@ class NotificationWakeUpCoordinatorTest(flags: FlagsParameterization) : SysuiTes
     }
 
     @Test
+    @EnableSceneContainer
+    fun screenOffCancelledByUnlock_keyguardToShade_showsNotifications() {
+        // Given the device is unlocked while the screen off animation is still playing
+        whenever(screenOffAnimationController.overrideNotificationsFullyDozingOnKeyguard())
+            .thenReturn(true)
+        setStatusBarState(StatusBarState.SHADE)
+        verifyStackScrollerDozeAndHideAmount(dozeAmount = 1f, hideAmount = 1f)
+        assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isTrue()
+
+        // When waking up cancels the animation and the device is fully awake
+        // see: Unlock UnlockedScreenOffAnimationController#onStartedWakingUp
+        whenever(screenOffAnimationController.overrideNotificationsFullyDozingOnKeyguard())
+            .thenReturn(false)
+        notificationWakeUpCoordinator.fullyAwake = true
+
+        // Then override is cleared and notifications are shown
+        verifyStackScrollerDozeAndHideAmount(dozeAmount = 0f, hideAmount = 0f)
+        assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isFalse()
+        assertThat(notificationWakeUpCoordinator.statusBarState).isEqualTo(StatusBarState.SHADE)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun wakingUp_clearsHardDozeAmountOverrideHidingNotifications() {
+        // Given screen off override has set hardDozeAmountOverride = 1f on keyguard
+        whenever(screenOffAnimationController.overrideNotificationsFullyDozingOnKeyguard())
+            .thenReturn(true)
+        setStatusBarState(StatusBarState.KEYGUARD)
+        setDozeAmount(0f)
+        assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isTrue()
+        clearInvocations(stackScrollerController)
+
+        // When screen off animation stops and waking up starts
+        // see: UnlockedScreenOffAnimationController
+        whenever(screenOffAnimationController.overrideNotificationsFullyDozingOnKeyguard())
+            .thenReturn(false)
+        notificationWakeUpCoordinator.fullyAwake = true
+
+        // Then override is cleared and notifications are shown
+        verifyStackScrollerDozeAndHideAmount(dozeAmount = 0f, hideAmount = 0f)
+        assertThat(notificationWakeUpCoordinator.notificationsFullyHidden).isFalse()
+    }
+
+    @Test
     fun verifyWakeUpListenerCallbacksWhenDozing() {
         // prime internal state as dozing, then add the listener
         setDozeAmount(1f)

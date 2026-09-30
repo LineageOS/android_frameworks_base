@@ -1921,6 +1921,7 @@ public class StatusBarManager {
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
+    @UnsupportedAppUsage
     public void setAgentTask(
             @Nullable AgentTaskUpdate request,
             @NonNull @CallbackExecutor Executor executor,
@@ -1967,6 +1968,7 @@ public class StatusBarManager {
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
+    @UnsupportedAppUsage
     public boolean canSetAgentTask() {
         try {
             final IStatusBarService svc = getService();
@@ -1985,6 +1987,7 @@ public class StatusBarManager {
      * @return {@code true} if the feature is supported, {@code false} otherwise.
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @UnsupportedAppUsage
     public boolean isAgentTaskFeatureSupported() {
         try {
             final IStatusBarService svc = getService();
@@ -2007,6 +2010,7 @@ public class StatusBarManager {
      *                      supports interacting with elements to launch activities.
      */
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @UnsupportedAppUsage
     public boolean isAgentTaskLaunchSupported() {
         try {
             final IStatusBarService svc = getService();
@@ -2039,6 +2043,7 @@ public class StatusBarManager {
     @WorkerThread
     @UserHandleAware
     @Nullable
+    @UnsupportedAppUsage
     public Rect getAgentStateScreenLocation(int displayId) throws ExecutionException {
 
         try {

@@ -25,6 +25,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Flags;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Bundle;
 import android.os.Parcel;
 
@@ -90,6 +91,7 @@ public final class ScreenWhisperInsight extends ContextInsight {
 
     /** Returns the child insight. */
     @NonNull
+    @UnsupportedAppUsage
     public ContextInsight getChildInsight() {
         return mChildInsight;
     }
@@ -124,6 +126,7 @@ public final class ScreenWhisperInsight extends ContextInsight {
          * Creates a builder for {@link ScreenWhisperInsight} with an {@link ActionableInsight}
          * child.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull ActionableInsight actionableInsight) {
             mChildInsight = requireNonNull(actionableInsight);
         }
@@ -132,6 +135,7 @@ public final class ScreenWhisperInsight extends ContextInsight {
          * Creates a builder for {@link ScreenWhisperInsight} with an {@link PromptInsight}
          * child.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull PromptInsight promptInsight) {
             mChildInsight = requireNonNull(promptInsight);
         }
@@ -142,6 +146,7 @@ public final class ScreenWhisperInsight extends ContextInsight {
          * <p>An icon with {@link InsightBranding#ICON_TYPE_BACKGROUND} sets the background
          * drawable for the Screen Whisper UI.
          */
+        @UnsupportedAppUsage
         @NonNull
         public Builder setBranding(@NonNull InsightBranding branding) {
             mBaseBuilder.setBranding(branding);
@@ -150,6 +155,7 @@ public final class ScreenWhisperInsight extends ContextInsight {
 
         /** Create and return a new {@link ScreenWhisperInsight}. */
         @NonNull
+        @UnsupportedAppUsage
         public ScreenWhisperInsight build() {
             return new ScreenWhisperInsight(mBaseBuilder.build(), mChildInsight);
         }

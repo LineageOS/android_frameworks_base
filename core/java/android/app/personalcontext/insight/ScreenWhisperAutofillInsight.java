@@ -25,6 +25,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Flags;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Bundle;
 import android.os.Parcel;
 
@@ -91,6 +92,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
 
     /** Returns the child insight. */
     @NonNull
+    @UnsupportedAppUsage
     public ContextInsight getChildInsight() {
         return mChildInsight;
     }
@@ -125,6 +127,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
          * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
          * {@link ActionableInsight} child.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull ActionableInsight actionableInsight) {
             mChildInsight = requireNonNull(actionableInsight);
         }
@@ -133,6 +136,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
          * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
          * {@link DisplayInsight} child.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull DisplayInsight displayInsight) {
             mChildInsight = requireNonNull(displayInsight);
         }
@@ -141,6 +145,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
          * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
          * {@link PromptInsight} child.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull PromptInsight promptInsight) {
             mChildInsight = requireNonNull(promptInsight);
         }
@@ -152,6 +157,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
          * drawable for the Screen Whisper UI.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setBranding(@NonNull InsightBranding branding) {
             mBaseBuilder.setBranding(branding);
             return this;
@@ -159,6 +165,7 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
 
         /** Create and return a new {@link ScreenWhisperAutofillInsight}. */
         @NonNull
+        @UnsupportedAppUsage
         public ScreenWhisperAutofillInsight build() {
             return new ScreenWhisperAutofillInsight(mBaseBuilder.build(), mChildInsight);
         }

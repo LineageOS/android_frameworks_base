@@ -19,6 +19,7 @@ package android.agenticon;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.app.Flags;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -47,6 +48,7 @@ public final class AgentTaskOutcome implements Parcelable {
      * {@link AgentTaskState} (i.e. {@link AgentTaskUpdate#getAgentTaskState()} was {@code null}),
      * this value should be ignored.
      */
+    @UnsupportedAppUsage
     public boolean isStateChanged() {
         return (mResult & FLAG_AGENT_TASK_RESULT_STATE_CHANGED) != 0;
     }
@@ -58,21 +60,25 @@ public final class AgentTaskOutcome implements Parcelable {
      * {@link AgentTaskEvent} (i.e. {@link AgentTaskUpdate#getAgentTaskEvent()} was {@code null}),
      * this value should be ignored.
      */
+    @UnsupportedAppUsage
     public boolean isEventShown() {
         return (mResult & FLAG_AGENT_TASK_RESULT_EVENT_SHOWN) != 0;
     }
 
     @Override
+    @UnsupportedAppUsage
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResult);
     }
 
     @Override
+    @UnsupportedAppUsage
     public int describeContents() {
         return 0;
     }
 
     @NonNull
+    @UnsupportedAppUsage
     public static final Parcelable.Creator<AgentTaskOutcome> CREATOR =
             new Parcelable.Creator<AgentTaskOutcome>() {
                 @Override
@@ -96,12 +102,14 @@ public final class AgentTaskOutcome implements Parcelable {
         /**
          * Creates a new {@link Builder}.
          */
+        @UnsupportedAppUsage
         public Builder() {}
 
         /**
          * Sets whether the state has been successfully changed to the requested state.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setStateChanged(boolean stateChanged) {
             if (stateChanged) {
                 mResult |= FLAG_AGENT_TASK_RESULT_STATE_CHANGED;
@@ -115,6 +123,7 @@ public final class AgentTaskOutcome implements Parcelable {
          * Sets whether the event has been displayed to the user in the status bar.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setEventShown(boolean eventShown) {
             if (eventShown) {
                 mResult |= FLAG_AGENT_TASK_RESULT_EVENT_SHOWN;
@@ -128,6 +137,7 @@ public final class AgentTaskOutcome implements Parcelable {
          * Builds and returns a new {@link AgentTaskOutcome} instance.
          */
         @NonNull
+        @UnsupportedAppUsage
         public AgentTaskOutcome build() {
             return new AgentTaskOutcome(mResult);
         }

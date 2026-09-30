@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
+import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -67,6 +68,7 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
      * maintained.
      */
     @Nullable
+    @UnsupportedAppUsage
     public AgentTaskState getAgentTaskState() {
         return mAgentTaskState;
     }
@@ -76,6 +78,7 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
      * be shown.
      */
     @Nullable
+    @UnsupportedAppUsage
     public AgentTaskEvent getAgentTaskEvent() {
         return mAgentTaskEvent;
     }
@@ -92,17 +95,20 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
     }
 
     @Override
+    @UnsupportedAppUsage
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mAgentTaskState, flags);
         dest.writeTypedObject(mAgentTaskEvent, flags);
     }
 
     @Override
+    @UnsupportedAppUsage
     public int describeContents() {
         return 0;
     }
 
     @NonNull
+    @UnsupportedAppUsage
     public static final Parcelable.Creator<AgentTaskUpdate> CREATOR =
             new Parcelable.Creator<AgentTaskUpdate>() {
                 @Override
@@ -127,11 +133,13 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
         /**
          * Creates a new Builder.
          */
+        @UnsupportedAppUsage
         public Builder() {}
 
         /**
          * Creates a new Builder from another Builder.
          */
+        @UnsupportedAppUsage
         public Builder(@NonNull Builder other) {
             mAgentTaskState = other.mAgentTaskState;
             mAgentTaskEvent = other.mAgentTaskEvent;
@@ -146,6 +154,7 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
          *
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setAgentTaskState(@Nullable AgentTaskState agentTaskState) {
             mAgentTaskState = agentTaskState;
             return this;
@@ -157,6 +166,7 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
          * <p>If {@code null} is set, no new event will be shown.
          */
         @NonNull
+        @UnsupportedAppUsage
         public Builder setAgentTaskEvent(@Nullable AgentTaskEvent agentTaskEvent) {
             mAgentTaskEvent = agentTaskEvent;
             return this;
@@ -166,6 +176,7 @@ public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheck
          * Creates the {@link AgentTaskUpdate} instance.
          */
         @NonNull
+        @UnsupportedAppUsage
         public AgentTaskUpdate build() {
             return new AgentTaskUpdate(mAgentTaskState, mAgentTaskEvent);
         }
