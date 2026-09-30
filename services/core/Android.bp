@@ -22,7 +22,10 @@ filegroup {
     srcs: ["java/**/*.java"],
     exclude_srcs: [
         ":services.core-sources-am-wm",
-    ],
+    ] + select(soong_config_variable("lineage_vibrator", "supports_custom_richtap"), {
+        true: ["java/com/android/server/vibrator/stub/RichTapVibratorService.java"],
+        default: ["java/com/android/server/vibrator/RichTapVibratorService.java"],
+    }),
     path: "java",
     visibility: [
         "//frameworks/base/services",

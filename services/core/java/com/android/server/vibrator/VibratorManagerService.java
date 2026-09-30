@@ -105,6 +105,7 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringReader;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -208,6 +209,8 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     @GuardedBy("mLock")
     @Nullable private HapticFeedbackVibrationProvider mHapticFeedbackVibrationProvider;
 
+    @Nullable private final RichTapVibratorService mRichTapService;
+
     @VisibleForTesting
     BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
         @Override
@@ -227,6 +230,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                             VibratorManagerService.this::shouldCancelOnFgUserRequest,
                             Status.CANCELLED_BY_FOREGROUND_USER);
                 }
+            } else if (mRichTapService != null
+                    && intent.getAction().equals(RichTapVibratorService.ACTION_CHANGE_MODE)) {
+                int mode = intent.getIntExtra("mode", -1);
+                if (mode == -1) {
+                    Slog.e(TAG, "RichTap: invalid vibration mode");
+                    return;
+                }
+                if (DEBUG) {
+                    Slog.i(TAG, "RichTap: received ACTION_CHANGE_MODE, mode:" + mode);
+                }
+                mRichTapService.richTapSetVibrationMode(mode);
             }
         }
     };
@@ -331,6 +345,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     VibratorManagerService(Context context, Injector injector) {
         mContext = context;
         mInjector = injector;
+        mRichTapService = RichTapVibratorService.create();
         mHandler = injector.createHandler(Looper.myLooper());
         mFrameworkStatsLogger = injector.getFrameworkStatsLogger(mHandler);
 
@@ -383,6 +398,9 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
+        if (mRichTapService != null) {
+            filter.addAction(RichTapVibratorService.ACTION_CHANGE_MODE);
+        }
         if (UserManagerInternal.shouldShowNotificationForBackgroundUserSounds()) {
             filter.addAction(BackgroundUserSoundNotifier.ACTION_MUTE_SOUND);
         }
@@ -691,6 +709,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             logAndRecordVibrationAttempt(effect, callerInfo, Status.IGNORED_INVALID_REQUEST);
             return null;
         }
+        // RichTap: intercept RichTap-specific effects before normal processing.
+        if (mRichTapService != null && mRichTapService.disposeRichtapEffectParams(effect)) {
+            return null;
+        }
         if (effect.hasVendorEffects()) {
             if (!hasPermission(android.Manifest.permission.VIBRATE_VENDOR_EFFECTS)) {
                 Slog.e(TAG, "vibrate; no permission for vendor effects");
@@ -804,6 +826,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 cancelToken = (mCurrentSession instanceof ExternalVibrationSession) ? null : token;
                 if (shouldCancelSession(mCurrentSession, usageFilter, cancelToken)) {
                     mCurrentSession.requestEnd(Status.CANCELLED_BY_USER);
+                }
+                // RichTap: also stop any RichTap effect on cancel.
+                if (mRichTapService != null) {
+                    mRichTapService.richTapVibratorStop();
                 }
             } finally {
                 Binder.restoreCallingIdentity(ident);
@@ -1227,6 +1253,11 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private Status startVibrationLocked(SingleVibrationSession session) {
         Trace.traceBegin(TRACE_TAG_VIBRATOR, "startVibrationLocked");
         try {
+            if (mRichTapService != null && mRichTapService.playRichTapEffect(
+                    session.getVibration().getEffectToPlay(), session.getCallerInfo().reason)) {
+                return null;
+            }
+
             if (mInputDeviceDelegate.isAvailable()) {
                 return startVibrationOnInputDevicesLocked(session.getVibration());
             }

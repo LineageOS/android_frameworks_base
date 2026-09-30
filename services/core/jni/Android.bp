@@ -20,7 +20,10 @@ cc_library_static {
 
         "-DEGL_EGLEXT_PROTOTYPES",
         "-DGL_GLEXT_PROTOTYPES",
-    ],
+    ] + select(soong_config_variable("lineage_vibrator", "supports_custom_richtap"), {
+        true: ["-DUSE_RICHTAP_AIDL"],
+        default: [],
+    }),
 
     srcs: [
         "BroadcastRadio/JavaRef.cpp",
@@ -82,7 +85,10 @@ cc_library_static {
         ":lib_lazilyRegisteredServices_native",
         ":lib_memoryLimiter_native",
         ":lib_phantomProcessList_native",
-    ],
+    ] + select(soong_config_variable("lineage_vibrator", "supports_custom_richtap"), {
+        true: ["com_android_server_vibrator_RichTapVibratorService.cpp"],
+        default: [],
+    }),
 
     include_dirs: [
         "frameworks/base/libs",
@@ -100,7 +106,7 @@ cc_library_static {
     product_variables: {
         debuggable: {
             cflags: ["-DANDROID_DEBUGGABLE"],
-        }
+        },
     },
 }
 
@@ -209,7 +215,10 @@ cc_defaults {
         "attentionmanager_native_aidl-cpp",
         "server_configurable_flags",
         "service.incremental",
-    ],
+    ] + select(soong_config_variable("lineage_vibrator", "supports_custom_richtap"), {
+        true: ["vendor.aac.hardware.richtap.vibrator-V2-ndk"],
+        default: [],
+    }),
 
     static_libs: [
         "android.hardware.broadcastradio@common-utils-1x-lib",

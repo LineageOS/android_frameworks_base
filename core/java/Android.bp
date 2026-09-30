@@ -43,7 +43,15 @@ filegroup {
         "android/ranging/**/*.java",
         "android/npumanager/mock/**/*.java",
         "android/content/pm/webapp/mock/**/*.java",
-    ],
+    ] + select(soong_config_variable("lineage_vibrator", "supports_custom_richtap"), {
+        true: ["android/os/richtap/stub/VibrationEffectExt.java"],
+        default: [
+            "android/os/DynamicEffect.java",
+            "android/os/HapticPlayer.java",
+            "android/os/RichTapVibrationEffect.java",
+            "android/os/richtap/VibrationEffectExt.java",
+        ],
+    }),
     visibility: ["//frameworks/base"],
 }
 
