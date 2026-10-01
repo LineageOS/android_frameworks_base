@@ -1732,6 +1732,10 @@
     <integer name="config_autoBrightnessBrighteningLightDebounce">4000</integer>
     <integer name="config_autoBrightnessDarkeningLightDebounce">8000</integer>
 
+    <!-- The timeout (in milliseconds) after which temporary brightness or auto-brightness adjustment
+         times out and is cleared if no permanent setting is applied. -->
+    <integer name="config_temporaryBrightnessTimeout">5000</integer>
+
     <!-- Initial light sensor event rate in milliseconds for automatic brightness control. This is
          used for obtaining the first light sample when the device stops dozing.
 
