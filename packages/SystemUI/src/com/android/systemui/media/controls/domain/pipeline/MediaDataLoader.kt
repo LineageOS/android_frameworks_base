@@ -108,7 +108,7 @@ constructor(
             )
             .defaultColor
 
-    @VisibleForTesting internal var uriGrantsManager: IUriGrantsManager? = null
+    @VisibleForTesting var uriGrantsManager: IUriGrantsManager? = null
 
     /**
      * Loads media data for a given [StatusBarNotification]. It does the loading on the background
