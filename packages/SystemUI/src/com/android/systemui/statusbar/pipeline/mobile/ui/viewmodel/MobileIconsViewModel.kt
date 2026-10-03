@@ -76,6 +76,10 @@ constructor(
     @VisibleForTesting
     val reuseCache = ConcurrentHashMap<Int, Pair<MobileIconViewModel, CoroutineScope>>()
 
+    @VisibleForTesting
+    val locationCache =
+        ConcurrentHashMap<Pair<Int, StatusBarLocation>, LocationBasedMobileViewModel>()
+
     val activeMobileDataSubscriptionId: StateFlow<Int?> = interactor.activeMobileDataSubscriptionId
 
     val subscriptionIdsFlow: StateFlow<List<Int>> =
@@ -122,14 +126,16 @@ constructor(
     }
 
     fun viewModelForSub(subId: Int, location: StatusBarLocation): LocationBasedMobileViewModel {
-        val common = commonViewModelForSub(subId)
-        return LocationBasedMobileViewModel.viewModelForLocation(
-            common,
-            interactor.getMobileConnectionInteractorForSubId(subId),
-            verboseLogger,
-            location,
-            scope,
-        )
+        val (common, vmScope) = reuseCache.getOrPut(subId) { createViewModel(subId) }
+        return locationCache.getOrPut(Pair(subId, location)) {
+            LocationBasedMobileViewModel.viewModelForLocation(
+                common,
+                interactor.getMobileConnectionInteractorForSubId(subId),
+                verboseLogger,
+                location,
+                vmScope,
+            )
+        }
     }
 
     private fun commonViewModelForSub(subId: Int): MobileIconViewModelCommon {
@@ -166,6 +172,10 @@ constructor(
                     ?.second
                     ?.cancel()
             }
+
+        locationCache.keys
+            .filter { !subIds.contains(it.first) }
+            .forEach { locationCache.remove(it) }
     }
 
     companion object {
