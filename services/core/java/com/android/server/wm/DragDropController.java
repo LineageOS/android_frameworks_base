@@ -84,6 +84,12 @@ class DragDropController {
      */
     private DragState mDragState;
 
+    /**
+     * Tokens used to authorize a window to initiate or accept an accessibility drag.
+     */
+    private IBinder mAccessibilityDragWindowToken;
+    private IBinder mAccessibilityDropWindowToken;
+
     private WindowManagerService mService;
     private final Handler mHandler;
     private final Consumer<DisplayTopology> mDisplayTopologyListener =
@@ -136,6 +142,14 @@ class DragDropController {
         mCallback.set(callback);
     }
 
+    void setAccessibilityDragWindowToken(IBinder windowToken) {
+        mAccessibilityDragWindowToken = windowToken;
+    }
+
+    void setAccessibilityDropWindowToken(IBinder windowToken) {
+        mAccessibilityDropWindowToken = windowToken;
+    }
+
     /**
      * Sets the listener for unhandled cross-window drags.
      */
@@ -176,6 +190,18 @@ class DragDropController {
             CompletableFuture<Boolean> touchFocusTransferredFuture = null;
             synchronized (mService.mGlobalLock) {
                 try {
+                    if ((flags & View.DRAG_FLAG_ACCESSIBILITY_ACTION) != 0) {
+                        if (mAccessibilityDragWindowToken == null) {
+                            Slog.w(TAG_WM, "performDrag: missing accessibility window token for "
+                                    + "accessibility drag");
+                            return null;
+                        }
+                        if (mAccessibilityDragWindowToken != window.asBinder()) {
+                            Slog.w(TAG_WM, "performDrag: accessibility window token mismatch");
+                            return null;
+                        }
+                    }
+
                     if (!callbackResult) {
                         Slog.w(TAG_WM, "IDragDropCallback rejects the performDrag request");
                         return null;
@@ -562,6 +588,8 @@ class DragDropController {
             return;
         }
         mDragState = null;
+        mAccessibilityDragWindowToken = null;
+        mAccessibilityDropWindowToken = null;
     }
 
     void reportDropWindow(IBinder token, float windowX, float windowY, float rawX, float rawY) {
@@ -577,6 +605,16 @@ class DragDropController {
 
     boolean dropForAccessibility(IWindow window, float windowX, float windowY) {
         synchronized (mService.mGlobalLock) {
+            if (mAccessibilityDropWindowToken == null) {
+                Slog.w(TAG_WM, "dropForAccessibility: missing accessibility window token for "
+                        + "accessibility drop");
+                return false;
+            }
+            if (mAccessibilityDropWindowToken != window.asBinder()) {
+                Slog.w(TAG_WM, "dropForAccessibility: accessibility window token mismatch");
+                return false;
+            }
+
             final boolean isA11yEnabled = getAccessibilityManager().isEnabled();
             if (!dragDropActiveLocked()) {
                 return false;
