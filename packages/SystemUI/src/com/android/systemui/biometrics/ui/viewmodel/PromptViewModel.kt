@@ -26,7 +26,6 @@ import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.BiometricPromptStyleSpec
 import android.hardware.biometrics.Flags.embeddedBpApi
 import android.hardware.biometrics.PromptContentView
-import android.os.VibrationAttributes
 import android.text.TextPaint
 import android.util.Log
 import android.view.HapticFeedbackConstants
@@ -34,6 +33,7 @@ import android.view.MotionEvent
 import android.view.SurfaceControlViewHost.SurfacePackage
 import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.keyguard.AuthInteractionProperties
 import com.android.systemui.Flags.msdlFeedback
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
@@ -241,12 +241,7 @@ constructor(
 
     private val _forceMediumSize = MutableStateFlow(false)
 
-    private val authInteractionProperties =
-        InteractionProperties.SoundControlProperties(
-            playAudio = false,
-            vibrationAttributes =
-                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK),
-        )
+    private val authInteractionProperties = AuthInteractionProperties()
     private val _hapticsToPlay: MutableStateFlow<HapticsToPlay> =
         MutableStateFlow(HapticsToPlay.None)
 
