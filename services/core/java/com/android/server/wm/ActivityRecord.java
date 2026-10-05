@@ -424,6 +424,7 @@ final class ActivityRecord extends WindowToken {
     private static final int DESTROY_TIMEOUT = 10 * 1000;
 
     final ActivityTaskManagerService mAtmService;
+    @NonNull
     final ActivityCallerState mCallerState;
     @NonNull
     final ActivityInfo info; // activity info provided by developer in AndroidManifest
@@ -1852,19 +1853,61 @@ final class ActivityRecord extends WindowToken {
         return mCallerState.isShareIdentityEnabled(callerToken);
     }
 
-    void computeInitialCallerInfo() {
-        computeCallerInfo(initialCallerInfoAccessToken, intent, launchedFromUid,
-                launchedFromPackage, mShareIdentity);
+    /**
+     * This method must be called after {@link #mShareIdentity} is available with the
+     * {@code callerInfo} precomputed via
+     * {@link ActivityCallerState#computeCallerInfo(ActivityTaskManagerService, Intent, int, String,
+     * boolean)}.
+     *
+     * <p>Note that {@code isCallerShareIdentityEnabled} was most likely unavailable during
+     * computation of {@code callerInfo}, so it's not taken into account for matching.
+     */
+    void validateAndAddPrecomputedInitialCallerInfo(
+            @Nullable ActivityCallerState.CallerInfo callerInfo) {
+        validateAndAddPrecomputedCallerInfo(initialCallerInfoAccessToken, callerInfo, intent,
+                launchedFromUid, mShareIdentity);
     }
 
-    void computeCallerInfo(IBinder callerToken, Intent intent, int callerUid,
-            String callerPackageName, boolean isCallerShareIdentityEnabled) {
-        mCallerState.computeCallerInfo(callerToken, intent, callerUid, callerPackageName,
-                isCallerShareIdentityEnabled);
+    /**
+     * Note that {@code isCallerShareIdentityEnabled} was most likely unavailable during computation
+     * of {@code callerInfo}, so it's not taken into account for matching.
+     */
+    void validateAndAddPrecomputedCallerInfo(IBinder callerToken,
+            @Nullable ActivityCallerState.CallerInfo callerInfo, Intent intent, int callerUid,
+            boolean isCallerShareIdentityEnabled) {
+        mCallerState.validateAndAddPrecomputedCallerInfo(callerToken, intent, callerUid,
+                isCallerShareIdentityEnabled, callerInfo);
     }
 
     boolean checkContentUriPermission(IBinder callerToken, GrantUri grantUri, int modeFlags) {
         return mCallerState.checkContentUriPermission(callerToken, grantUri, modeFlags);
+    }
+
+    /**
+     * Computes {@link ActivityCallerState.CallerInfo} if the current {@code ActivityRecord} has a
+     * result {@code ActivityRecord}.
+     *
+     * <p>Note that result callers cannot share their identity via
+     * {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+     * {@link android.app.Activity#setResult} doesn't have a {@link android.os.Bundle}, so the
+     * returned {@link ActivityCallerState.CallerInfo}'s identity won't be shared.
+     *
+     * <p><b>WARNING:</b> Do not call this method when sending an artificial or external result
+     * to this activity (such as in {@link ActivityTaskManagerService#sendActivityResult}). In
+     * those cases, caller info must be computed for the <i>sender</i> ({@code callingUid}), not
+     * for this recipient activity.
+     */
+    @Nullable
+    ActivityCallerState.CallerInfo computeResultCallerInfo(Intent data) {
+        if (android.security.Flags.contentUriPermissionApis() && resultTo != null) {
+            return ActivityCallerState.computeCallerInfo(mAtmService, data,
+                    getUid(), packageName, /* isShareIdentityEnabled */ false);
+            // Result callers cannot share their identity via
+            // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+            // {@link android.app.Activity#setResult} doesn't have a
+            // {@link android.os.Bundle}.
+        }
+        return null;
     }
 
     private ActivityRecord(ActivityTaskManagerService _service, WindowProcessController _caller,
@@ -3543,7 +3586,7 @@ final class ActivityRecord extends WindowToken {
      * started for result from this one, and clears new intents.
      */
     private void finishActivityResults(int resultCode, Intent resultData,
-            NeededUriGrants resultGrants) {
+            NeededUriGrants resultGrants, ActivityCallerState.CallerInfo resultCallerInfo) {
         // Send the result if needed
         if (resultTo != null) {
             if (DEBUG_RESULTS) {
@@ -3560,19 +3603,18 @@ final class ActivityRecord extends WindowToken {
                 mAtmService.mUgmInternal.grantUriPermissionUncheckedFromIntent(resultGrants,
                         resultTo.getUriPermissionsLocked());
             }
-            IBinder callerToken = new Binder();
+            final IBinder callerToken = new Binder();
             if (android.security.Flags.contentUriPermissionApis()) {
-                try {
-                    resultTo.computeCallerInfo(callerToken, resultData, this.getUid(),
-                            mAtmService.getPackageManager().getNameForUid(this.getUid()),
-                            /* isShareIdentityEnabled */ false);
-                    // Result callers cannot share their identity via
-                    // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
-                    // {@link android.app.Activity#setResult} doesn't have a
-                    // {@link android.os.Bundle}.
-                } catch (RemoteException e) {
-                    throw new RuntimeException(e);
-                }
+                final int uid = this.getUid();
+                // The CallerInfo was precomputed outside the WM lock before ActivityOptions
+                // were processed. Now that the lock is held, options are parsed, and the
+                // launch is confirmed, we finalize the CallerInfo.
+                resultTo.validateAndAddPrecomputedCallerInfo(callerToken, resultCallerInfo,
+                        resultData, uid, /* isShareIdentityEnabled */ false);
+                // Result callers cannot share their identity via
+                // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+                // {@link android.app.Activity#setResult} doesn't have a
+                // {@link android.os.Bundle}.
             }
             if (mForceSendResultForMediaProjection || resultTo.isState(RESUMED)) {
                 // Sending the result to the resultTo activity asynchronously to prevent the
@@ -3582,7 +3624,7 @@ final class ActivityRecord extends WindowToken {
                     synchronized (mAtmService.mGlobalLock) {
                         resultToActivity.sendResult(this.getUid(), resultWho, requestCode,
                                 resultCode, resultData, callerToken, resultGrants,
-                                mForceSendResultForMediaProjection);
+                                mForceSendResultForMediaProjection, resultCallerInfo);
                     }
                 });
             } else {
@@ -3620,11 +3662,13 @@ final class ActivityRecord extends WindowToken {
     @interface FinishRequest {}
 
     /**
-     * See {@link #finishIfPossible(int, Intent, NeededUriGrants, String, boolean)}
+     * See {@link #finishIfPossible(int, Intent, NeededUriGrants, String, boolean,
+     * ActivityCallerState.CallerInfo)}
      */
     @FinishRequest int finishIfPossible(String reason, boolean oomAdj) {
         return finishIfPossible(Activity.RESULT_CANCELED,
-                null /* resultData */, null /* resultGrants */, reason, oomAdj);
+                null /* resultData */, null /* resultGrants */, reason, oomAdj,
+                null /* resultCallerInfo */);
     }
 
     /**
@@ -3639,7 +3683,8 @@ final class ActivityRecord extends WindowToken {
      * request to finish it was not ignored.
      */
     @FinishRequest int finishIfPossible(int resultCode, Intent resultData,
-            NeededUriGrants resultGrants, String reason, boolean oomAdj) {
+            NeededUriGrants resultGrants, String reason, boolean oomAdj,
+            ActivityCallerState.CallerInfo resultCallerInfo) {
         ProtoLog.v(WM_DEBUG_STATES, "Finishing activity r=%s, result=%d, data=%s, "
                 + "reason=%s", this, resultCode, resultData, reason);
 
@@ -3705,7 +3750,7 @@ final class ActivityRecord extends WindowToken {
                 }
             }
 
-            finishActivityResults(resultCode, resultData, resultGrants);
+            finishActivityResults(resultCode, resultData, resultGrants, resultCallerInfo);
             final boolean wasVisibleRequested = mVisibleRequested;
             if (mVisibleRequested) {
                 setVisibility(false);
@@ -4079,7 +4124,7 @@ final class ActivityRecord extends WindowToken {
     /** Note: call {@link #cleanUp(boolean, boolean)} before this method. */
     void removeFromHistory(String reason) {
         finishActivityResults(Activity.RESULT_CANCELED,
-                null /* resultData */, null /* resultGrants */);
+                null /* resultData */, null /* resultGrants */, null /* resultCallerInfo */);
         makeFinishingLocked();
 
         ProtoLog.i(WM_DEBUG_ADD_REMOVE, "Removing activity %s, reason= %s "
@@ -4982,26 +5027,26 @@ final class ActivityRecord extends WindowToken {
     }
 
     void sendResult(int callingUid, String resultWho, int requestCode, int resultCode,
-            Intent data, IBinder callerToken, NeededUriGrants dataGrants) {
+            Intent data, IBinder callerToken, NeededUriGrants dataGrants,
+            ActivityCallerState.CallerInfo callerInfo) {
         sendResult(callingUid, resultWho, requestCode, resultCode, data, callerToken, dataGrants,
-                false /* forceSendForMediaProjection */);
+                false /* forceSendForMediaProjection */, callerInfo);
     }
 
     void sendResult(int callingUid, String resultWho, int requestCode, int resultCode,
             Intent data, IBinder callerToken, NeededUriGrants dataGrants,
-            boolean forceSendForMediaProjection) {
+            boolean forceSendForMediaProjection, ActivityCallerState.CallerInfo callerInfo) {
         if (android.security.Flags.contentUriPermissionApis()
                 && !mCallerState.hasCaller(callerToken)) {
-            try {
-                computeCallerInfo(callerToken, data, callingUid,
-                        mAtmService.getPackageManager().getNameForUid(callingUid),
-                        false /* isShareIdentityEnabled */);
-                // Result callers cannot share their identity via
-                // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
-                // {@link android.app.Activity#setResult} doesn't have a {@link android.os.Bundle}.
-            } catch (RemoteException e) {
-                throw new RuntimeException(e);
-            }
+            // The CallerInfo was precomputed outside the WM lock before ActivityOptions
+            // were processed. Now that the lock is held, options are parsed, and the launch
+            // is confirmed, we finalize the CallerInfo.
+            validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, data, callingUid,
+                    false /* isShareIdentityEnabled */);
+            // Result callers cannot share their identity via
+            // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+            // {@link android.app.Activity#setResult} doesn't have a
+            // {@link android.os.Bundle}.
         }
         if (callingUid > 0) {
             mAtmService.mUgmInternal.grantUriPermissionUncheckedFromIntent(dataGrants,
@@ -5101,10 +5146,15 @@ final class ActivityRecord extends WindowToken {
      * method will be called at the proper time.
      */
     final void deliverNewIntentLocked(int callingUid, Intent intent, NeededUriGrants intentGrants,
-            String referrer, boolean isShareIdentityEnabled, int userId, int recipientAppId) {
-        IBinder callerToken = new Binder();
+            String referrer, boolean isShareIdentityEnabled, int userId, int recipientAppId,
+            ActivityCallerState.CallerInfo callerInfo) {
+        final IBinder callerToken = new Binder();
         if (android.security.Flags.contentUriPermissionApis()) {
-            computeCallerInfo(callerToken, intent, callingUid, referrer, isShareIdentityEnabled);
+            // The CallerInfo was precomputed outside the WM lock before ActivityOptions were
+            // processed. Now that the lock is held, options are parsed, and the launch is
+            // confirmed, we finalize the CallerInfo, applying the correct share-identity state.
+            validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, intent, callingUid,
+                    isShareIdentityEnabled);
         }
         // The activity now gets access to the data associated with this Intent.
         mAtmService.mUgmInternal.grantUriPermissionUncheckedFromIntent(intentGrants,
@@ -9199,7 +9249,7 @@ final class ActivityRecord extends WindowToken {
         }
 
         if (android.security.Flags.contentUriPermissionApis()) {
-            ActivityCallerState.CallerInfo initialCallerInfo = mCallerState.getCallerInfoOrNull(
+            ActivityCallerState.CallerInfo initialCallerInfo = mCallerState.getCallerInfo(
                     initialCallerInfoAccessToken);
             if (initialCallerInfo != null) {
                 out.startTag(null, TAG_INITIAL_CALLER_INFO);

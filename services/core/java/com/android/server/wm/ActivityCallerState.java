@@ -25,6 +25,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.START_TAG;
 
+import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
@@ -74,26 +75,27 @@ final class ActivityCallerState {
         mAtmService = service;
     }
 
-    CallerInfo getCallerInfoOrNull(IBinder callerToken) {
+    @Nullable
+    CallerInfo getCallerInfo(IBinder callerToken) {
         return mCallerTokenInfoMap.getOrDefault(callerToken, null);
     }
 
     boolean hasCaller(IBinder callerToken) {
-        return getCallerInfoOrNull(callerToken) != null;
+        return getCallerInfo(callerToken) != null;
     }
 
     int getUid(IBinder callerToken) {
-        CallerInfo callerInfo = getCallerInfoOrNull(callerToken);
+        final CallerInfo callerInfo = getCallerInfo(callerToken);
         return callerInfo != null ? callerInfo.mUid : INVALID_UID;
     }
 
     String getPackage(IBinder callerToken) {
-        CallerInfo callerInfo = getCallerInfoOrNull(callerToken);
+        final CallerInfo callerInfo = getCallerInfo(callerToken);
         return callerInfo != null ? callerInfo.mPackageName : null;
     }
 
     boolean isShareIdentityEnabled(IBinder callerToken) {
-        CallerInfo callerInfo = getCallerInfoOrNull(callerToken);
+        final CallerInfo callerInfo = getCallerInfo(callerToken);
         return callerInfo != null ? callerInfo.mIsShareIdentityEnabled : false;
     }
 
@@ -101,27 +103,105 @@ final class ActivityCallerState {
         mCallerTokenInfoMap.put(callerToken, callerInfo);
     }
 
-    void computeCallerInfo(IBinder callerToken, Intent intent, int callerUid,
+    /**
+     * Adds a new {@link CallerInfo} to the map if the provided caller UID matches the UID of
+     * {@code passedCallerInfo}. This method reconstructs the {@link CallerInfo}, using the
+     * precomputed package name from {@code passedCallerInfo}, setting the
+     * {@code isCallerShareIdentityEnabled} flag, and filtering content URIs based on what was
+     * present in the {@code passedCallerInfo}.
+     *
+     * @param callerToken                  The token representing the caller.
+     * @param intent                       The intent containing potential content URIs.
+     * @param callerUid                    The UID of the caller.
+     * @param isCallerShareIdentityEnabled Whether the caller has share identity enabled.
+     * @param passedCallerInfo             The {@link CallerInfo} instance received from the caller
+     *                                     to validate against, or {@code null} if not available or
+     *                                     cleared due to redirection.
+     */
+    void validateAndAddPrecomputedCallerInfo(IBinder callerToken, Intent intent, int callerUid,
+            boolean isCallerShareIdentityEnabled, @Nullable CallerInfo passedCallerInfo) {
+        if (passedCallerInfo == null) {
+            Slog.d(TAG, "validateAndAddPrecomputedCallerInfo: passed caller info is null");
+            return;
+        }
+        if (passedCallerInfo.mUid != callerUid) {
+            Slog.wtf(TAG, "Caller mismatch detected! Precomputed CallerInfo[uid="
+                    + passedCallerInfo.mUid + ", packageName=" + passedCallerInfo.mPackageName
+                    + "] doesn't match with the caller[uid=" + callerUid
+                    + "]. Intent[action=" + (intent != null ? intent.getAction()
+                    : "null") + ", component=" + (intent != null ? intent.getComponent() : "null")
+                    + ", flags=" + (intent != null ? intent.getFlags() : 0) + "]");
+            return;
+        }
+
+        // Reconstruct caller info from intent because isCallerShareIdentityEnabled needs to be
+        // reset.
+        final CallerInfo callerInfo = new CallerInfo(callerUid, passedCallerInfo.mPackageName,
+                isCallerShareIdentityEnabled);
+        final ArraySet<Uri> contentUris = getContentUrisFromIntent(intent);
+        for (int i = contentUris.size() - 1; i >= 0; i--) {
+            final Uri contentUri = contentUris.valueAt(i);
+            addGrantUriIfPresent(contentUri, callerUid, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    passedCallerInfo.mReadableContentUris, callerInfo.mReadableContentUris);
+
+            addGrantUriIfPresent(contentUri, callerUid, Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    passedCallerInfo.mWritableContentUris, callerInfo.mWritableContentUris);
+
+            addGrantUriIfPresent(contentUri, callerUid, 0,
+                    passedCallerInfo.mInaccessibleContentUris, callerInfo.mInaccessibleContentUris);
+        }
+        add(callerToken, callerInfo);
+    }
+
+    private void addGrantUriIfPresent(Uri contentUri, int uid, int modeFlags,
+            ArraySet<GrantUri> sourceSet, ArraySet<GrantUri> targetSet) {
+        final GrantUri grantUri = convertToGrantUri(contentUri, modeFlags, uid);
+        if (sourceSet.contains(grantUri)) {
+            targetSet.add(grantUri);
+        }
+    }
+
+    void computeAndAddCallerInfo(IBinder callerToken, Intent intent, int callerUid,
             String callerPackageName, boolean isCallerShareIdentityEnabled) {
+        final CallerInfo callerInfo = computeCallerInfo(mAtmService, intent, callerUid,
+                callerPackageName, isCallerShareIdentityEnabled);
+        add(callerToken, callerInfo);
+    }
+
+    /**
+     * Note that this method does not add the returned {@link CallerInfo} to the
+     * {@link #mCallerTokenInfoMap}. Please refer to
+     * {@link #computeAndAddCallerInfo(IBinder, Intent, int, String, boolean)} for computing and
+     * adding in one method.
+     */
+    static CallerInfo computeCallerInfo(ActivityTaskManagerService atmService, Intent intent,
+            int callerUid, String callerPackageName, boolean isCallerShareIdentityEnabled) {
+        if (Thread.holdsLock(atmService.mGlobalLock)) {
+            Slog.wtfStack(TAG, "computeCallerInfo: Caller info is being computed synchronously"
+                    + " while holding the global lock, returning null");
+            return null;
+        }
         final CallerInfo callerInfo = new CallerInfo(callerUid, callerPackageName,
                 isCallerShareIdentityEnabled);
-        mCallerTokenInfoMap.put(callerToken, callerInfo);
 
         final ArraySet<Uri> contentUris = getContentUrisFromIntent(intent);
         for (int i = contentUris.size() - 1; i >= 0; i--) {
             final Uri contentUri = contentUris.valueAt(i);
 
-            final boolean hasRead = addContentUriIfUidHasPermission(contentUri, callerUid,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION, callerInfo.mReadableContentUris);
+            final boolean hasRead = addContentUriIfUidHasPermission(atmService, contentUri,
+                    callerUid, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    callerInfo.mReadableContentUris);
 
-            final boolean hasWrite = addContentUriIfUidHasPermission(contentUri, callerUid,
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION, callerInfo.mWritableContentUris);
+            final boolean hasWrite = addContentUriIfUidHasPermission(atmService, contentUri,
+                    callerUid, Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    callerInfo.mWritableContentUris);
 
             if (!hasRead && !hasWrite) {
                 callerInfo.mInaccessibleContentUris.add(convertToGrantUri(contentUri,
                         /* modeFlags */ 0, callerUid));
             }
         }
+        return callerInfo;
     }
 
     boolean checkContentUriPermission(IBinder callerToken, GrantUri grantUri, int modeFlags) {
@@ -130,7 +210,7 @@ final class ActivityCallerState {
                     + modeFlags);
         }
 
-        final CallerInfo callerInfo = mCallerTokenInfoMap.getOrDefault(callerToken, null);
+        final CallerInfo callerInfo = getCallerInfo(callerToken);
         if (callerInfo == null) {
             Slog.e(TAG, "Caller not found for checkContentUriPermission of: "
                     + grantUri.uri.toSafeString());
@@ -162,10 +242,10 @@ final class ActivityCallerState {
         return true;
     }
 
-    private boolean addContentUriIfUidHasPermission(Uri contentUri, int uid, int modeFlags,
-            ArraySet<GrantUri> grantUris) {
+    private static boolean addContentUriIfUidHasPermission(ActivityTaskManagerService atmService,
+            Uri contentUri, int uid, int modeFlags, ArraySet<GrantUri> grantUris) {
         final GrantUri grantUri = convertToGrantUri(contentUri, modeFlags, uid);
-        if (mAtmService.mUgmInternal.checkUriPermission(grantUri, uid,
+        if (atmService.mUgmInternal.checkUriPermission(grantUri, uid,
                 modeFlags, /* isFullAccessForContentUri */ true)) {
             grantUris.add(grantUri);
             return true;

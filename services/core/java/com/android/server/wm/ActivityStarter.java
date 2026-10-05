@@ -405,6 +405,7 @@ class ActivityStarter {
         IApplicationThread caller;
         Intent intent;
         NeededUriGrants intentGrants;
+        ActivityCallerState.CallerInfo resolvedCallerInfo;
         // A copy of the original requested intent, in case for ephemeral app launch.
         Intent ephemeralIntent;
         String resolvedType;
@@ -514,6 +515,7 @@ class ActivityStarter {
             caller = null;
             intent = null;
             intentGrants = null;
+            resolvedCallerInfo = null;
             ephemeralIntent = null;
             resolvedType = null;
             activityInfo = null;
@@ -560,6 +562,7 @@ class ActivityStarter {
             caller = request.caller;
             intent = request.intent;
             intentGrants = request.intentGrants;
+            resolvedCallerInfo = request.resolvedCallerInfo;
             ephemeralIntent = request.ephemeralIntent;
             resolvedType = request.resolvedType;
             activityInfo = request.activityInfo;
@@ -691,6 +694,16 @@ class ActivityStarter {
                                     UserHandle.getUserId(activityInfo.getUid()),
                                     activityInfo.requireContentUriPermissionFromCaller,
                                     /* requestHashCode */ this.hashCode());
+                                      // Carefully compute caller info without holding lock
+                    resolvedCallerInfo = ActivityCallerState.computeCallerInfo(
+                            supervisor.mService, intent, resolvedCallingUid,
+                            resolvedCallingPackage, /* isShareIdentityEnabled= */ false);
+                    // ActivityOptions#setShareIdentityEnabled(boolean) is unavailable here, so
+                    // passing false by default. The callerInfo will be finalized with the true
+                    // value of isShareIdentityEnabled in
+                    // ActivityRecord#validateAndAddPrecomputedInitialCallerInfo or
+                    // ActivityRecord#validateAndAddPrecomputedCallerInfo depending on the
+                    // caller type.
                     if (intentCreatorUid != DEFAULT_INTENT_CREATOR_UID) {
                         try {
                             NeededUriGrants creatorIntentGrants = supervisor.mService.mUgmInternal
@@ -1114,6 +1127,7 @@ class ActivityStarter {
         final IApplicationThread caller = request.caller;
         Intent intent = request.intent;
         NeededUriGrants intentGrants = request.intentGrants;
+        ActivityCallerState.CallerInfo resolvedCallerInfo = request.resolvedCallerInfo;
         String resolvedType = request.resolvedType;
         ActivityInfo aInfo = request.activityInfo;
         ResolveInfo rInfo = request.resolveInfo;
@@ -1309,7 +1323,8 @@ class ActivityStarter {
         if (err != START_SUCCESS) {
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             SafeActivityOptions.abort(options);
             return err;
@@ -1335,7 +1350,7 @@ class ActivityStarter {
                     if (resultRecord != null) {
                         resultRecord.sendResult(INVALID_UID, resultWho, requestCode,
                                 RESULT_CANCELED, null /* data */, null /* callerToken */,
-                                null /* dataGrants */);
+                                null /* dataGrants */, null /* callerInfo */);
                     }
                     SafeActivityOptions.abort(options);
                     return ActivityManager.START_CLASS_NOT_FOUND;
@@ -1450,15 +1465,17 @@ class ActivityStarter {
             callingUid = mInterceptor.mCallingUid;
             checkedOptions = mInterceptor.mActivityOptions;
 
-            // The interception target shouldn't get any permission grants
+            // The interception target shouldn't get any permission grants or caller info
             // intended for the original destination
             intentGrants = null;
+            resolvedCallerInfo = null;
         }
 
         if (abort) {
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             // We pretend to the caller that it was really started, but they will just get a
             // cancel result.
@@ -1505,9 +1522,10 @@ class ActivityStarter {
                 }
                 intent = newIntent;
 
-                // The permissions review target shouldn't get any permission
-                // grants intended for the original destination
+                // The permissions review target shouldn't get any permission grants or caller info
+                // intended for the original destination
                 intentGrants = null;
+                resolvedCallerInfo = null;
 
                 resolvedType = null;
                 callingUid = realCallingUid;
@@ -1543,9 +1561,10 @@ class ActivityStarter {
             callingUid = realCallingUid;
             callingPid = realCallingPid;
 
-            // The ephemeral installer shouldn't get any permission grants
+            // The ephemeral installer shouldn't get any permission grants or caller info
             // intended for the original destination
             intentGrants = null;
+            resolvedCallerInfo = null;
 
             aInfo = mSupervisor.resolveActivity(intent, rInfo, startFlags, null /*profilerInfo*/);
         }
@@ -1633,7 +1652,7 @@ class ActivityStarter {
         mLastStartActivityResult = startActivityUnchecked(r, sourceRecord, voiceSession,
                 request.voiceInteractor, startFlags, checkedOptions,
                 inTask, inTaskFragment, balVerdict, intentGrants, realCallingUid,
-                transition, isIndependent, request.userAllowlistStatus);
+                transition, isIndependent, request.userAllowlistStatus, resolvedCallerInfo);
 
         // Because the pending-intent usage in the waitAsyncStart hack "exits" ATMS into
         // AMS and re-enters, this can be nested.
@@ -1662,7 +1681,8 @@ class ActivityStarter {
         int requestCode = r.requestCode;
         if (resultRecord != null) {
             resultRecord.sendResult(INVALID_UID, resultWho, requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
         }
         // We pretend to the caller that it was really started to make it backward compatible, but
         // they will just get a cancel result.
@@ -1793,7 +1813,8 @@ class ActivityStarter {
             TaskFragment inTaskFragment,
             BalVerdict balVerdict,
             NeededUriGrants intentGrants, int realCallingUid, Transition transition,
-            boolean isIndependentLaunch, @AllowlistStatus int allowlistStatus) {
+            boolean isIndependentLaunch, @AllowlistStatus int allowlistStatus,
+            ActivityCallerState.CallerInfo resolvedCallerInfo) {
         int result = START_CANCELED;
         final Task startedActivityRootTask;
 
@@ -1817,13 +1838,13 @@ class ActivityStarter {
                 Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "startActivityInner");
                 result = startActivityInner(r, sourceRecord, voiceSession, voiceInteractor,
                         startFlags, options, inTask, inTaskFragment, balVerdict,
-                        intentGrants, realCallingUid);
+                        intentGrants, realCallingUid, resolvedCallerInfo);
             } catch (Exception ex) {
                 Slog.e(TAG, "Exception on startActivityInner", ex);
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
                 startedActivityRootTask = handleStartResult(r, options, result, isIndependentLaunch,
-                        remoteTransition, transition, allowlistStatus);
+                        remoteTransition, transition, allowlistStatus, resolvedCallerInfo);
             }
         } finally {
             mService.continueWindowLayout();
@@ -1850,7 +1871,8 @@ class ActivityStarter {
     private @Nullable Task handleStartResult(@NonNull ActivityRecord started,
             ActivityOptions options, int result, boolean isIndependentLaunch,
             RemoteTransition remoteTransition, Transition transition,
-            @AllowlistStatus int allowlistStatus) {
+            @AllowlistStatus int allowlistStatus,
+            ActivityCallerState.CallerInfo resolvedCallerInfo) {
         final boolean userLeaving = mSupervisor.mUserLeaving;
         mSupervisor.mUserLeaving = false;
         final Task currentRootTask = started.getRootTask();
@@ -1882,7 +1904,10 @@ class ActivityStarter {
         }
 
         if (android.security.Flags.contentUriPermissionApis() && started.isAttached()) {
-            started.computeInitialCallerInfo();
+            // The CallerInfo was precomputed outside the WM lock before ActivityOptions were
+            // processed. Now that the lock is held, options are parsed, and the launch is
+            // confirmed, we finalize the CallerInfo, applying the correct share-identity state.
+            started.validateAndAddPrecomputedInitialCallerInfo(resolvedCallerInfo);
         }
 
         // Apply setAlwaysOnTop when starting an activity is successful regardless of creating
@@ -2049,7 +2074,8 @@ class ActivityStarter {
             IVoiceInteractionSession voiceSession, IVoiceInteractor voiceInteractor,
             int startFlags, ActivityOptions options, Task inTask,
             TaskFragment inTaskFragment, BalVerdict balVerdict,
-            NeededUriGrants intentGrants, int realCallingUid) {
+            NeededUriGrants intentGrants, int realCallingUid,
+            ActivityCallerState.CallerInfo resolvedCallerInfo) {
         setInitialState(r, options, inTask, inTaskFragment, startFlags, sourceRecord,
                 voiceSession, voiceInteractor, balVerdict, realCallingUid);
 
@@ -2084,7 +2110,8 @@ class ActivityStarter {
         if (startResult != START_SUCCESS) {
             if (r.resultTo != null) {
                 r.resultTo.sendResult(INVALID_UID, r.resultWho, r.requestCode, RESULT_CANCELED,
-                        null /* data */, null /* callerToken */, null /* dataGrants */);
+                        null /* data */, null /* callerToken */, null /* dataGrants */,
+                        null /* callerInfo */);
             }
             return startResult;
         }
@@ -2153,7 +2180,8 @@ class ActivityStarter {
             recordTransientLaunchIfNeeded(targetTaskTop);
             // Recycle the target task for this launch.
             startResult =
-                    recycleTask(targetTask, targetTaskTop, reusedTask, intentGrants);
+                    recycleTask(targetTask, targetTaskTop, reusedTask, intentGrants,
+                            resolvedCallerInfo);
             if (startResult != START_SUCCESS) {
                 return startResult;
             }
@@ -2165,7 +2193,8 @@ class ActivityStarter {
         // we need to check if it should only be launched once.
         final Task topRootTask = mPreferredTaskDisplayArea.getFocusedRootTask();
         if (topRootTask != null) {
-            startResult = deliverToCurrentTopIfNeeded(topRootTask, intentGrants);
+            startResult = deliverToCurrentTopIfNeeded(topRootTask, intentGrants,
+                    resolvedCallerInfo);
             if (startResult != START_SUCCESS) {
                 return startResult;
             }
@@ -2542,7 +2571,7 @@ class ActivityStarter {
      */
     @VisibleForTesting
     int recycleTask(Task targetTask, ActivityRecord targetTaskTop, Task reusedTask,
-            NeededUriGrants intentGrants) {
+            NeededUriGrants intentGrants, ActivityCallerState.CallerInfo resolvedCallerInfo) {
         // Should not recycle task which is from a different user, just adding the starting
         // activity to the task.
         if (targetTask.mUserId != mStartActivity.mUserId) {
@@ -2587,7 +2616,8 @@ class ActivityStarter {
             return START_RETURN_INTENT_TO_CALLER;
         }
         complyActivityFlags(targetTask,
-                reusedTask != null ? reusedTask.getTopNonFinishingActivity() : null, intentGrants);
+                reusedTask != null ? reusedTask.getTopNonFinishingActivity() : null, intentGrants,
+                resolvedCallerInfo);
 
         if (mAddingToTask) {
             mSupervisor.getBackgroundActivityLaunchController().clearTopIfNeeded(targetTask,
@@ -2637,7 +2667,8 @@ class ActivityStarter {
      * Check if the activity being launched is the same as the one currently at the top and it
      * should only be launched once.
      */
-    private int deliverToCurrentTopIfNeeded(Task topRootTask, NeededUriGrants intentGrants) {
+    private int deliverToCurrentTopIfNeeded(Task topRootTask, NeededUriGrants intentGrants,
+            ActivityCallerState.CallerInfo resolvedCallerInfo) {
         final ActivityRecord top = topRootTask.topRunningActivity(mNotTop);
         final boolean dontStart = top != null
                 && top.mActivityComponent.equals(mStartActivity.mActivityComponent)
@@ -2668,11 +2699,12 @@ class ActivityStarter {
         if (mStartActivity.resultTo != null) {
             mStartActivity.resultTo.sendResult(INVALID_UID, mStartActivity.resultWho,
                     mStartActivity.requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
             mStartActivity.resultTo = null;
         }
 
-        deliverNewIntent(top, intentGrants);
+        deliverNewIntent(top, intentGrants, resolvedCallerInfo);
 
         // Don't use mStartActivity.task to show the toast. We're not starting a new activity but
         // reusing 'top'. Fields in mStartActivity may not be fully initialized.
@@ -2688,7 +2720,7 @@ class ActivityStarter {
      * task.
      */
     private void complyActivityFlags(Task targetTask, ActivityRecord reusedActivity,
-            NeededUriGrants intentGrants) {
+            NeededUriGrants intentGrants, ActivityCallerState.CallerInfo resolvedCallerInfo) {
         ActivityRecord targetTaskTop = targetTask.getTopNonFinishingActivity();
         final boolean resetTask =
                 reusedActivity != null && (mLaunchFlags & FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) != 0;
@@ -2729,7 +2761,7 @@ class ActivityStarter {
                     // so make sure the task now has the identity of the new intent.
                     clearTop.getTask().setIntent(mStartActivity);
                 }
-                deliverNewIntent(clearTop, intentGrants);
+                deliverNewIntent(clearTop, intentGrants, resolvedCallerInfo);
             } else {
                 // A special case: we need to start the activity because it is not currently
                 // running, and the caller has asked to clear the current task to have this
@@ -2766,7 +2798,7 @@ class ActivityStarter {
                     mMovedToTopActivity = act;
                 }
                 act.updateOptionsLocked(mOptions);
-                deliverNewIntent(act, intentGrants);
+                deliverNewIntent(act, intentGrants, resolvedCallerInfo);
                 act.getTaskFragment().clearLastPausedActivity();
             } else {
                 mAddingToTask = true;
@@ -2786,7 +2818,7 @@ class ActivityStarter {
                 if (targetTaskTop.isRootOfTask()) {
                     targetTaskTop.getTask().setIntent(mStartActivity);
                 }
-                deliverNewIntent(targetTaskTop, intentGrants);
+                deliverNewIntent(targetTaskTop, intentGrants, resolvedCallerInfo);
             } else if (!targetTask.isSameIntentFilter(mStartActivity)) {
                 // In this case we are launching the root activity of the task, but with a
                 // different intent. We should start a new instance on top.
@@ -3051,7 +3083,8 @@ class ActivityStarter {
             Slog.w(TAG, "Activity is launching as a new task, so cancelling activity result.");
             mStartActivity.resultTo.sendResult(INVALID_UID, mStartActivity.resultWho,
                     mStartActivity.requestCode, RESULT_CANCELED,
-                    null /* data */, null /* callerToken */, null /* dataGrants */);
+                    null /* data */, null /* callerToken */, null /* dataGrants */,
+                    null /* callerInfo */);
             mStartActivity.resultTo = null;
         }
     }
@@ -3378,7 +3411,8 @@ class ActivityStarter {
         }
     }
 
-    private void deliverNewIntent(ActivityRecord activity, NeededUriGrants intentGrants) {
+    private void deliverNewIntent(ActivityRecord activity, NeededUriGrants intentGrants,
+            ActivityCallerState.CallerInfo resolvedCallerInfo) {
         if (mIntentDelivered) {
             return;
         }
@@ -3387,7 +3421,7 @@ class ActivityStarter {
         activity.deliverNewIntentLocked(mCallingUid, mStartActivity.intent, intentGrants,
                 mStartActivity.launchedFromPackage, mStartActivity.mShareIdentity,
                 mStartActivity.mUserId,
-                UserHandle.getAppId(mStartActivity.getUid()));
+                UserHandle.getAppId(mStartActivity.getUid()), resolvedCallerInfo);
         mIntentDelivered = true;
     }
 
@@ -3588,6 +3622,11 @@ class ActivityStarter {
 
     ActivityStarter setIntentGrants(NeededUriGrants intentGrants) {
         mRequest.intentGrants = intentGrants;
+        return this;
+    }
+
+    ActivityStarter setResolvedCallerInfo(ActivityCallerState.CallerInfo callerInfo) {
+        mRequest.resolvedCallerInfo = callerInfo;
         return this;
     }
 

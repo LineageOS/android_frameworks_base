@@ -804,13 +804,13 @@ public class RootTaskTests extends WindowTestsBase {
         assertFalse(task.navigateUpTo(secondActivity /* source record */,
                 firstActivity.intent /* destIntent */, null /* resolvedType */,
                 null /* destGrants */, 0 /* resultCode */, null /* resultData */,
-                null /* resultGrants */));
+                null /* resultGrants */, null /* resultCallerInfo */));
 
         secondActivity.app.setThread(thread);
         assertTrue(task.navigateUpTo(secondActivity /* source record */,
                 firstActivity.intent /* destIntent */, null /* resolvedType */,
                 null /* destGrants */, 0 /* resultCode */, null /* resultData */,
-                null /* resultGrants */));
+                null /* resultGrants */, null /* resultCallerInfo */));
         // The firstActivity uses default launch mode, so the activities between it and itself will
         // be finished.
         assertTrue(secondActivity.finishing);

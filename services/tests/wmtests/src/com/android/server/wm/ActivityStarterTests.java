@@ -64,6 +64,7 @@ import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_UNTRUSTED_
 import static com.android.server.wm.WindowContainer.POSITION_BOTTOM;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowTestsBase.ActivityBuilder.DEFAULT_FAKE_UID;
+import static com.android.window.flags.Flags.FLAG_BAL_REPORT_ABORTED_ACTIVITY_STARTS;
 import static com.android.window.flags.Flags.FLAG_TRACK_LAUNCH_ORIGINATOR;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -80,11 +81,11 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.clearInvocations;
 
-import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.AppOpsManager;
 import android.app.IApplicationThread;
@@ -1339,7 +1340,8 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 .setUserId(10)
                 .build();
 
-        final int result = starter.recycleTask(task, null, null, null);
+        final int result = starter.recycleTask(task, null, null, null,
+                null /* resolvedCallerInfo */);
         assertThat(result == START_SUCCESS).isTrue();
         assertThat(starter.mAddingToTask).isTrue();
     }
@@ -1362,7 +1364,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         doReturn(launchRootTask).when(starter).getOrCreateRootTask(eq(starter.mStartActivity),
                 anyInt(), eq(task), any());
 
-        starter.recycleTask(task, topActivity, task, null);
+        starter.recycleTask(task, topActivity, task, null, null /* resolvedCallerInfo */);
         assertThat(rootTask == task.getRootTask()).isTrue();
     }
 
@@ -1738,7 +1740,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         startActivityInner(starter, targetRecord, sourceRecord, null /* options */,
                 null /* inTask */, null /* inTaskFragment */);
         verify(sourceRecord).sendResult(anyInt(), any(), anyInt(), eq(RESULT_CANCELED), any(),
-                any(), any());
+                any(), any(), any());
     }
 
     @Test
@@ -2151,6 +2153,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 .setActivityInfo(p2ActivityInfo)
                 .setResultTo(m2.token) // sourceRecord is m2
                 .setRequestCode(-1) // for startActivity()
+                .setReason("testLaunchedFromPackage_nextMatchingActivity_forwardResult")
                 .setOutActivity(outActivity)
                 .execute();
 
@@ -2192,7 +2195,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                         anyInt(), any(), any(), anyInt(), any());
 
         // Configure starter for an activity in a different package with cantSaveState.
-        final ActivityStarter starter = prepareStarter(0 /* launchFlags */);
+        final ActivityStarter starter = prepareStarter(FLAG_ACTIVITY_NEW_TASK);
         starter.setCallingUid(attackerUid);
         starter.setCallingPid(attackerPid);
         starter.setCallingPackage(attackerPackage);
@@ -2212,13 +2215,16 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         final ActivityInfo switcherActivityInfo = new ActivityInfo();
         switcherActivityInfo.name = HeavyWeightSwitcherActivity.class.getName();
         switcherActivityInfo.packageName = "android";
+        switcherActivityInfo.processName = "android";
         switcherActivityInfo.applicationInfo = new ApplicationInfo();
         switcherActivityInfo.applicationInfo.packageName = "android";
         switcherActivityInfo.applicationInfo.uid = SYSTEM_UID;
         switcherResolveInfo.activityInfo = switcherActivityInfo;
-        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
-                anyInt(), anyInt(), anyInt());
-        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
+        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(
+                argThat(intent -> intent != null && intent.getComponent() != null
+                        && HeavyWeightSwitcherActivity.class.getName().equals(
+                                intent.getComponent().getClassName())),
+                any(), anyInt(), anyInt(), anyInt(), anyInt());
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());
 
@@ -2239,6 +2245,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
      * to open.
      */
     @Test
+    @EnableFlags(FLAG_BAL_REPORT_ABORTED_ACTIVITY_STARTS)
     public void testHeavyWeightSwitcher_blockedByBal_whenCallerInBackground() {
         mAtm.mHasHeavyWeightFeature = true;
         final int heavyUid = 10001;
@@ -2267,7 +2274,7 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 any(), any(), any());
 
         // Configure starter for an activity in a different package with cantSaveState.
-        final ActivityStarter starter = prepareStarter(0 /* launchFlags */);
+        final ActivityStarter starter = prepareStarter(FLAG_ACTIVITY_NEW_TASK);
         starter.setCallingUid(attackerUid);
         starter.setCallingPid(attackerPid);
         starter.setCallingPackage(attackerPackage);
@@ -2287,13 +2294,16 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         final ActivityInfo switcherActivityInfo = new ActivityInfo();
         switcherActivityInfo.name = HeavyWeightSwitcherActivity.class.getName();
         switcherActivityInfo.packageName = "android";
+        switcherActivityInfo.processName = "android";
         switcherActivityInfo.applicationInfo = new ApplicationInfo();
         switcherActivityInfo.applicationInfo.packageName = "android";
         switcherActivityInfo.applicationInfo.uid = SYSTEM_UID;
         switcherResolveInfo.activityInfo = switcherActivityInfo;
-        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
-                anyInt(), anyInt(), anyInt());
-        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
+        doReturn(switcherResolveInfo).when(mSupervisor).resolveIntent(
+                argThat(intent -> intent != null && intent.getComponent() != null
+                        && HeavyWeightSwitcherActivity.class.getName().equals(
+                                intent.getComponent().getClassName())),
+                any(), anyInt(), anyInt(), anyInt(), anyInt());
         doAnswer(invocation -> invocation.getArgument(0))
                 .when(mAtm.mAmInternal).getActivityInfoForUser(any(), anyInt());
 
@@ -2321,6 +2331,6 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 null /* voiceInteractor */, 0 /* startFlags */,
                 options, inTask, inTaskFragment,
                 BalVerdict.ALLOW_PRIVILEGED,
-                null /* intentGrants */, -1 /* realCallingUid */);
+                null /* intentGrants */, -1 /* realCallingUid */, null /* resolvedCallerInfo */);
     }
 }

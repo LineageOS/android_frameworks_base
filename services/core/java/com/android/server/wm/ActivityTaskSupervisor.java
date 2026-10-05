@@ -1254,7 +1254,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             if (resultRecord != null) {
                 resultRecord.sendResult(INVALID_UID, resultWho, requestCode,
                         Activity.RESULT_CANCELED, null /* data */, null /* callerToken */,
-                        null /* dataGrants */);
+                        null /* dataGrants */, null /* callerInfo */);
             }
             final String msg;
             if (actionRestriction == ACTIVITY_RESTRICTION_PERMISSION) {

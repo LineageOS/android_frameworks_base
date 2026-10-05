@@ -1048,13 +1048,19 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         return testPlayer;
     }
 
+    ActionChain createTestActionChain() {
+        final ActionChain chain = ActionChain.test();
+        chain.mTmpAtm = mAtm;
+        return chain;
+    }
+
     void requestTransition(WindowContainer<?> wc, int transit) {
         final TransitionController controller = mRootWindowContainer.mTransitionController;
         if (controller.getTransitionPlayer() == null) {
             registerTestTransitionPlayer();
         }
         controller.requestTransitionIfNeeded(transit, 0 /* flags */, null /* trigger */,
-                wc.mDisplayContent, ActionChain.test());
+                wc.mDisplayContent, createTestActionChain());
     }
 
     /** Overrides the behavior of config_reverseDefaultRotation for the given display. */
@@ -1545,6 +1551,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                         mService, aInfo.applicationInfo, mProcessName, 0 /* pid */);
             }
             activity.setProcess(wpc);
+            wpc.computeProcessActivityState();
 
             // Resume top activities to make sure all other signals in the system are connected.
             if (mVisible) {
