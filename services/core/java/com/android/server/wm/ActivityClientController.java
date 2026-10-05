@@ -463,16 +463,18 @@ class ActivityClientController extends IActivityClientController.Stub {
             }
         }
 
-        // Carefully collect grants without holding lock.
+        // Carefully collect grants and compute caller info without holding lock.
         final NeededUriGrants destGrants = mService.collectGrants(destIntent, r);
         final NeededUriGrants resultGrants = mService.collectGrants(resultData, r.resultTo);
+        final ActivityCallerState.CallerInfo resultCallerInfo =
+                r.computeResultCallerInfo(resultData);
 
         mService.mAmInternal.addCreatorToken(destIntent, r.packageName);
         mService.mAmInternal.addCreatorToken(resultData, r.packageName);
 
         synchronized (mGlobalLock) {
-            return r.getRootTask().navigateUpTo(
-                    r, destIntent, resolvedType, destGrants, resultCode, resultData, resultGrants);
+            return r.getRootTask().navigateUpTo(r, destIntent, resolvedType,
+                    destGrants, resultCode, resultData, resultGrants, resultCallerInfo);
         }
     }
 
@@ -518,8 +520,10 @@ class ActivityClientController extends IActivityClientController.Stub {
             }
         }
 
-        // Carefully collect grants without holding lock.
+        // Carefully collect grants and compute caller info without holding lock.
         final NeededUriGrants resultGrants = mService.collectGrants(resultData, r.resultTo);
+        final ActivityCallerState.CallerInfo resultCallerInfo =
+                r.computeResultCallerInfo(resultData);
 
         synchronized (mGlobalLock) {
             // Check again in case activity was removed when collecting grants.
@@ -592,7 +596,7 @@ class ActivityClientController extends IActivityClientController.Stub {
                     r.mRelaunchReason = RELAUNCH_REASON_NONE;
                 } else {
                     r.finishIfPossible(resultCode, resultData, resultGrants, "app-request",
-                            true /* oomAdj */);
+                            true /* oomAdj */, resultCallerInfo);
                     res = r.finishing;
                     if (!res) {
                         Slog.i(TAG, "Failed to finish by app-request");

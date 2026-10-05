@@ -140,6 +140,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
@@ -1490,7 +1491,8 @@ public class ActivityRecordTests extends WindowTestsBase {
 
         clearInvocations(mClientLifecycleManager);
 
-        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
 
         verify(mClientLifecycleManager, atLeastOnce()).scheduleTransactionItem(
                 any(), any(ClientTransactionItem.class));
@@ -1509,11 +1511,12 @@ public class ActivityRecordTests extends WindowTestsBase {
         targetActivity.resultTo = resultToActivity;
 
         clearInvocations(mClientLifecycleManager);
-        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        targetActivity.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
         waitUntilHandlersIdle();
 
         verify(resultToActivity).sendResult(anyInt(), eq(null), anyInt(), anyInt(), any(), any(),
-                eq(null), anyBoolean());
+                eq(null), anyBoolean(), any());
     }
 
     /**
@@ -3263,7 +3266,8 @@ public class ActivityRecordTests extends WindowTestsBase {
 
         // Make the top one invisible, and try transferring the starting window from the top to the
         // bottom one.
-        activityTop.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */);
+        activityTop.finishIfPossible(0, new Intent(), null, "test", false /* oomAdj */,
+                null /* resultCallerInfo */);
         waitUntilHandlersIdle();
 
         // Expect getFrozenInsetsState will be null when transferring the starting window.
@@ -3411,7 +3415,7 @@ public class ActivityRecordTests extends WindowTestsBase {
         registerTestTransitionPlayer();
         final Transition transition = activity.mTransitionController.requestTransitionIfNeeded(
                 WindowManager.TRANSIT_OPEN, 0 /* flags */, null /* trigger */, mDisplayContent,
-                ActionChain.test());
+                createTestActionChain());
         activity.onStartingWindowDrawn();
         assertTrue(activity.mStartingData.mIsDisplayed);
         // The transition can be ready by the starting window of a visible-requested activity
@@ -3868,5 +3872,67 @@ public class ActivityRecordTests extends WindowTestsBase {
         atoken.forAllWindows(windowState -> {
             assertFalse(windowState.getBaseType() == TYPE_APPLICATION_STARTING);
         }, true);
+    }
+
+    @Test
+    public void testValidateAndAddPrecomputedInitialCallerInfo_addsCallerInfoToState() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setLaunchedFromUid(1000).build();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedInitialCallerInfo(callerInfo);
+
+        assertThat(activity.mCallerState.hasCaller(
+                activity.initialCallerInfoAccessToken)).isTrue();
+        assertThat(activity.mCallerState.getUid(
+                activity.initialCallerInfoAccessToken)).isEqualTo(1000);
+        assertThat(activity.mCallerState.getPackage(activity.initialCallerInfoAccessToken))
+                .isEqualTo("com.example.caller");
+        assertThat(activity.mCallerState.isShareIdentityEnabled(
+                activity.initialCallerInfoAccessToken)).isFalse();
+    }
+
+    @Test
+    public void testValidateAndAddPrecomputedInitialCallerInfo_uidMismatch_rejectsCaller() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setLaunchedFromUid(2000).build();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedInitialCallerInfo(callerInfo);
+
+        assertThat(activity.mCallerState.hasCaller(
+                activity.initialCallerInfoAccessToken)).isFalse();
+    }
+
+    @Test
+    public void testValidateAndAddPrecomputedCallerInfo_addsCallerInfoToState() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+        final IBinder callerToken = new Binder();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller",
+                        true /* isShareIdentityEnabled */);
+
+        activity.validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, new Intent(),
+                1000 /* callerUid */, true /* isShareIdentityEnabled */);
+
+        assertThat(activity.mCallerState.hasCaller(callerToken)).isTrue();
+        assertThat(activity.mCallerState.getUid(callerToken)).isEqualTo(1000);
+        assertThat(activity.mCallerState.getPackage(callerToken)).isEqualTo("com.example.caller");
+        assertThat(activity.mCallerState.isShareIdentityEnabled(callerToken)).isTrue();
+    }
+
+    @Test
+    public void testValidateAndAddPrecomputedCallerInfo_uidMismatch_rejectsCaller() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+        final IBinder callerToken = new Binder();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, new Intent(),
+                2000 /* callerUid */, false /* isShareIdentityEnabled */);
+
+        assertThat(activity.mCallerState.hasCaller(callerToken)).isFalse();
     }
 }
