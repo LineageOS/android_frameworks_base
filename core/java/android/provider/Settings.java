@@ -14181,6 +14181,16 @@ public final class Settings {
         public static final String SEARCH_ENGINE_ROLE_MIGRATED = "search_engine_role_migrated";
 
         /**
+         * Whether user has to finish the Choice screen before being able to select the default
+         * search engine app.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        @Readable
+        public static final String SEARCH_ENGINE_CHOICE_SCREEN_BLOCK_ENABLED =
+                "search_engine_choice_screen_block_enabled";
+
+        /**
          * Whether the desktop effects portrait relight is enabled.
          * The value is boolean (1 or 0).
          */

@@ -537,6 +537,12 @@ public class SearchManager
             = "android.search.action.SETTINGS_CHANGED";
 
     /**
+     * Intent action for starting the choice screen in the setup wizard.
+     */
+    @Hide
+    public static final String INTENT_ACTION_CHOICE_SCREEN = "android.search.action.CHOICE_SCREEN";
+
+    /**
      * This means that context is voice, and therefore the SearchDialog should
      * continue showing the microphone until the user indicates that they do
      * not want to re-speak (e.g. by typing).
