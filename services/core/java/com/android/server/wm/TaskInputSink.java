@@ -91,7 +91,7 @@ class TaskInputSink {
 
     void releaseSurfaceControl() {
         if (mSurfaceControl != null) {
-            mSurfaceControl.release();
+            mTask.getPendingTransaction().remove(mSurfaceControl);
             mSurfaceControl = null;
         }
     }
