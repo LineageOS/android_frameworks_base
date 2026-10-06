@@ -995,13 +995,13 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
         if (params.isStaged && !PackageManagerServiceUtils.isSystemOrRootOrShell(callingUid)) {
             if (!mBypassNextStagedInstallerCheck
-                    && !isStagedInstallerAllowed(requestedInstallerPackageName)) {
+                    && !isStagedInstallerAllowed(installerPackageName)) {
                 throw new SecurityException("Installer not allowed to commit staged install");
             }
         }
         if (isApex && !PackageManagerServiceUtils.isSystemOrRootOrShell(callingUid)) {
             if (!mBypassNextStagedInstallerCheck
-                    && !isStagedInstallerAllowed(requestedInstallerPackageName)) {
+                    && !isStagedInstallerAllowed(installerPackageName)) {
                 throw new SecurityException(
                         "Installer not allowed to commit non-staged APEX install");
             }
