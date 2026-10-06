@@ -531,4 +531,65 @@ public class PackageInstallerServiceTest {
         assertThat(sessions.getList()).hasSize(1);
         assertThat(sessions.getList().get(0).getAppPackageName()).isEqualTo(appPackageName);
     }
+
+    @Test
+    public void testCreateSession_stagedInstallerCheckUsesInitiatingPackage() throws Exception {
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        int callerUid = 10002;
+        String unauthorizedCaller = "com.unauthorized.caller";
+        String allowedInstaller = "com.allowed.staged.installer";
+
+        when(mMockSnapshot.checkUidPermission(eq(android.Manifest.permission.INSTALL_PACKAGES),
+                eq(callerUid))).thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(rule.mocks().getSystemConfig().getWhitelistedStagedInstallers())
+                .thenReturn(java.util.Set.of(allowedInstaller));
+
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.isStaged = true;
+        params.setInstallerPackageName(allowedInstaller);
+
+        SecurityException ex = assertThrows(SecurityException.class,
+                () -> service.createSessionInternal(
+                        params,
+                        unauthorizedCaller,
+                        /* installerAttributionTag= */ null,
+                        callerUid,
+                        TEST_USER_ID));
+        assertThat(ex.getMessage()).contains("Installer not allowed to commit staged install");
+    }
+
+    @Test
+    public void testCreateSession_apexInstallerCheckUsesInitiatingPackage() throws Exception {
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        int callerUid = 10002;
+        String unauthorizedCaller = "com.unauthorized.caller";
+        String allowedInstaller = "com.allowed.staged.installer";
+
+        when(mMockSnapshot.checkUidPermission(eq(android.Manifest.permission.INSTALL_PACKAGES),
+                eq(callerUid))).thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(rule.mocks().getSystemConfig().getWhitelistedStagedInstallers())
+                .thenReturn(java.util.Set.of(allowedInstaller));
+
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.installFlags |= PackageManager.INSTALL_APEX;
+        params.setInstallerPackageName(allowedInstaller);
+
+        SecurityException ex = assertThrows(SecurityException.class,
+                () -> service.createSessionInternal(
+                        params,
+                        unauthorizedCaller,
+                        /* installerAttributionTag= */ null,
+                        callerUid,
+                        TEST_USER_ID));
+        assertThat(ex.getMessage()).contains(
+                "Installer not allowed to commit non-staged APEX install");
+    }
 }

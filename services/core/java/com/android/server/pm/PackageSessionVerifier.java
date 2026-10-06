@@ -493,7 +493,7 @@ final class PackageSessionVerifier {
             return;
         }
         final String packageName = session.getPackageName();
-        final String installerPackageName = session.getInstallSource().mInstallerPackageName;
+        final String installerPackageName = session.getInstallSource().mInitiatingPackageName;
         if (!isApexUpdateAllowed(packageName, installerPackageName)) {
             throw new PackageManagerException(
                     PackageManager.INSTALL_FAILED_VERIFICATION_FAILURE,
