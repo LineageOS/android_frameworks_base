@@ -170,7 +170,7 @@
     <string name="layout_menu_talkback_action_snap_right_text" msgid="7819760135716721943">"Ajustar ventana a la izquierda"</string>
     <string name="layout_menu_talkback_action_maximize_restore_text" msgid="132471919764977708">"Maximizar tamaño de ventana de aplicación"</string>
     <string name="layout_menu_talkback_action_restore_text" msgid="1791365751744400881">"Restaurar tamaño de ventana"</string>
-    <string name="layout_menu_talkback_action_immersive_enter_text" msgid="1753945477839147586">"Acceder al modo inmersivo"</string>
+    <string name="layout_menu_talkback_action_immersive_enter_text" msgid="1753945477839147586">"Acceder al modo Inmersivo"</string>
     <string name="layout_menu_talkback_action_immersive_restore_text" msgid="6913341567930893074">"Restaurar tamaño de ventana"</string>
     <string name="app_header_talkback_action_maximize_button_text" msgid="8776156791095878638">"Maximizar tamaño de la ventana de la aplicación"</string>
     <string name="app_header_talkback_action_restore_button_text" msgid="2153022340772980863">"Restaurar tamaño de la ventana"</string>
