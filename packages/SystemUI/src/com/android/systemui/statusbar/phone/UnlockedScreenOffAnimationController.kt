@@ -16,10 +16,12 @@ import com.android.app.tracing.namedRunnable
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.jank.InteractionJankMonitor.CUJ_KEYGUARD_AOD_ENTER_ANIMATION
 import com.android.systemui.DejankUtils
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.power.domain.interactor.ControlScreenOffInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -68,6 +70,7 @@ constructor(
     private val displayStateInteractorLazy: Lazy<DisplayStateInteractor>,
     @Main private val handler: Handler,
     private val sceneInteractor: Lazy<SceneInteractor>,
+    private val controlScreenOffInteractor: Lazy<ControlScreenOffInteractor>,
 ) : WakefulnessLifecycle.Observer, ScreenOffAnimation {
     private lateinit var centralSurfaces: CentralSurfaces
     /**
@@ -97,9 +100,18 @@ constructor(
             interpolator = Interpolators.LINEAR
             addListener(
                 object : AnimatorListenerAdapter() {
+                    override fun onAnimationCancel(animation: Animator) {
+                        if (Flags.gateUnlockedScreenOffOnControl()) {
+                            lightRevealAnimationPlaying = false
+                            interactionJankMonitor.cancel(CUJ_KEYGUARD_AOD_ENTER_ANIMATION)
+                        }
+                    }
+
                     override fun onAnimationEnd(animation: Animator) {
                         lightRevealAnimationPlaying = false
-                        interactionJankMonitor.end(CUJ_KEYGUARD_AOD_ENTER_ANIMATION)
+                        if (!SceneContainerFlag.isEnabled) {
+                            interactionJankMonitor.end(CUJ_KEYGUARD_AOD_ENTER_ANIMATION)
+                        }
                     }
 
                     override fun onAnimationStart(animation: Animator) {
@@ -108,10 +120,12 @@ constructor(
                         } else {
                             lightRevealScrim?.revealEffect = revealEffect ?: LiftReveal
                         }
-                        interactionJankMonitor.begin(
-                            notifShadeWindowControllerLazy.get().windowRootView,
-                            CUJ_KEYGUARD_AOD_ENTER_ANIMATION,
-                        )
+                        if (!SceneContainerFlag.isEnabled) {
+                            interactionJankMonitor.begin(
+                                notifShadeWindowControllerLazy.get().windowRootView,
+                                CUJ_KEYGUARD_AOD_ENTER_ANIMATION,
+                            )
+                        }
                     }
                 }
             )
@@ -273,6 +287,14 @@ constructor(
                     // Status bar might be expanded because we have started
                     // playing the animation already
                     !isAnimationPlaying()
+            ) {
+                return false
+            }
+        }
+
+        if (Flags.gateUnlockedScreenOffOnControl()) {
+            if (
+                SceneContainerFlag.isEnabled && !controlScreenOffInteractor.get().isControlScreenOff
             ) {
                 return false
             }

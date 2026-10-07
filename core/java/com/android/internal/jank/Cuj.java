@@ -76,6 +76,8 @@ public class Cuj {
     public static final int CUJ_SPLASHSCREEN_AVD = 38;
     public static final int CUJ_SPLASHSCREEN_EXIT_ANIM = 39;
     // Previously CUJ_SCREEN_OFF
+    /** @deprecated Use {@link #CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD} instead. */
+    @Deprecated
     public static final int CUJ_KEYGUARD_AOD_ENTER_ANIMATION = 40;
     // Previously CUJ_SCREEN_OFF_SHOW_AOD
     public static final int CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD = 41;
