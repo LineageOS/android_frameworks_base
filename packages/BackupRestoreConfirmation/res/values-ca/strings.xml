@@ -34,5 +34,5 @@
     <string name="toast_backup_ended" msgid="3818080769548726424">"Ha finalitzat la còpia de seguretat"</string>
     <string name="toast_restore_started" msgid="7881679218971277385">"S\'està iniciant la restauració..."</string>
     <string name="toast_restore_ended" msgid="1764041639199696132">"La restauració ha finalitzat"</string>
-    <string name="toast_timeout" msgid="5276598587087626877">"S\'ha esgotat el temps de connexió de l\'operació."</string>
+    <string name="toast_timeout" msgid="5276598587087626877">"Temps d\'espera de l\'operació esgotat"</string>
 </resources>
