@@ -42,7 +42,7 @@
     <item msgid="6221288736127914861">"Włączony"</item>
   </string-array>
   <string-array name="tile_states_cell">
-    <item msgid="1235899788959500719">"Niedostępny"</item>
+    <item msgid="1235899788959500719">"Niedostępne"</item>
     <item msgid="2074416252859094119">"Wyłączony"</item>
     <item msgid="287997784730044767">"Włączony"</item>
   </string-array>
