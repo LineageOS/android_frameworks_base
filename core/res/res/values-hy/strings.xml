@@ -1835,7 +1835,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Միանալ սարքին"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Էկրանը հեռարձակել սարքին"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Որոնվում են սարքեր..."</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Հեռարձակման ժամանակ կցուցադրվի էկրանը և սարքի աուդիոն՝ բացառությամբ զգայուն ծանուցումների։ Զգույշ եղեք անձնական տեղեկություններ ցուցադրելիս։"</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Հեռարձակման ժամանակ ձեր էկրանի բովանդակությունն ու սարքի ձայնը կցուցադրվեն՝ բացառությամբ զգայուն բովանդակությամբ ծանուցումների։ Զգույշ եղեք անձնական տեղեկություններ ցուցադրելիս։"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Կարգավորումներ"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Անջատել"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Սկանավորում..."</string>

@@ -1769,7 +1769,7 @@
     <string name="description_target_unlock_tablet" msgid="7431571180065859551">"Trượt để mở khóa."</string>
     <string name="action_bar_home_description" msgid="1501655419158631974">"Điều hướng về trang chủ"</string>
     <string name="action_bar_up_description" msgid="6611579697195026932">"Điều hướng lên trên"</string>
-    <string name="action_menu_overflow_description" msgid="4579536843510088170">"Tùy chọn khác"</string>
+    <string name="action_menu_overflow_description" msgid="4579536843510088170">"Tuỳ chọn khác"</string>
     <string name="action_bar_home_description_format" msgid="5087107531331621803">"%1$s, %2$s"</string>
     <string name="action_bar_home_subtitle_description_format" msgid="4346835454749569826">"%1$s, %2$s, %3$s"</string>
     <string name="storage_internal" msgid="8490227947584914460">"Bộ nhớ trong dùng chung"</string>
@@ -1857,7 +1857,7 @@
     <string name="kg_sim_pin_instructions" msgid="6479401489471690359">"Nhập PIN của SIM"</string>
     <string name="kg_pin_instructions" msgid="7355933174673539021">"Nhập PIN"</string>
     <string name="kg_password_instructions" msgid="7179782578809398050">"Nhập mật khẩu"</string>
-    <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM hiện bị vô hiệu hóa. Nhập mã PUK để tiếp tục. Liên hệ với nhà cung cấp dịch vụ để biết chi tiết."</string>
+    <string name="kg_puk_enter_puk_hint" msgid="6696187482616360994">"SIM hiện đã bị vô hiệu hoá. Nhập mã PUK để tiếp tục. Liên hệ với nhà mạng để biết chi tiết."</string>
     <string name="kg_puk_enter_pin_hint" msgid="8190982314659429770">"Nhập mã PIN mong muốn"</string>
     <string name="kg_enter_confirm_pin_hint" msgid="6372557107414074580">"Xác nhận mã PIN mong muốn"</string>
     <string name="kg_sim_unlock_progress_dialog_message" msgid="5743634657721110967">"Đang mở khoá SIM…"</string>
@@ -2163,7 +2163,7 @@
     <string name="usb_midi_peripheral_name" msgid="490523464968655741">"Cổng ngoại vi USB Android"</string>
     <string name="usb_midi_peripheral_manufacturer_name" msgid="7557148557088787741">"Android"</string>
     <string name="usb_midi_peripheral_product_name" msgid="2836276258480904434">"Cổng ngoại vi USB"</string>
-    <string name="floating_toolbar_open_overflow_description" msgid="2260297653578167367">"Tùy chọn khác"</string>
+    <string name="floating_toolbar_open_overflow_description" msgid="2260297653578167367">"Tuỳ chọn khác"</string>
     <string name="floating_toolbar_close_overflow_description" msgid="3949818077708138098">"Đóng tràn"</string>
     <string name="maximize_button_text" msgid="4258922519914732645">"Tối đa hóa"</string>
     <string name="close_button_text" msgid="10603510034455258">"Đóng"</string>

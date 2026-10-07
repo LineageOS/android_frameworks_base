@@ -2784,7 +2784,7 @@
     <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> ಗಾಗಿ <xliff:g id="TIME_LIMIT">%1$s</xliff:g> ಮಿತಿಯನ್ನು ಸೆಟ್‌ ಮಾಡಲಾಗಿದೆ"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ಆ್ಯಪ್‌ ಶೀಘ್ರದಲ್ಲೇ ವಿರಾಮಗೊಳ್ಳಲಿದೆ"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> ನಿಮಿಷ ಉಳಿದಿದೆ"</string>
-    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"ಇತರರಿಗೆ ಬಿತ್ತರಿಸಿ"</string>
+    <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"ಇತರ ಸಾಧನಗಳಿಗೆ ಬಿತ್ತರಿಸಿ"</string>
     <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB ಟೆಥರಿಂಗ್ ಸಾಧನವು ಕಾರ್ಯನಿರ್ವಹಿಸುವುದಿಲ್ಲ"</string>
     <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"ಕನೆಕ್ಟ್ ಆಗಿರುವ ಸಾಧನವು ಬೆಂಬಲಿಸದ USB ಟೆಥರಿಂಗ್ ಸ್ಟ್ಯಾಂಡರ್ಡ್ ಅನ್ನು ಬಳಸುತ್ತದೆ. ಬದಲಿಗೆ ವೈ-ಫೈ ಬಳಸುವುದನ್ನು ಪರಿಗಣಿಸಿ."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ಡ್ರ್ಯಾಗ್ ಮಾಡಬಹುದಾದ ಡಿವೈಡರ್"</string>

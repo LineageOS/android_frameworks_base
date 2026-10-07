@@ -400,7 +400,7 @@
     <string name="permgroupdesc_sensors" msgid="2610631290633747752">"Possono accedere ai dati dei sensori relativi ai tuoi parametri vitali"</string>
     <string name="permgrouplab_notifications" msgid="5472972361980668884">"Notifiche"</string>
     <string name="permgroupdesc_notifications" msgid="4608679556801506580">"Visualizzazione di notifiche"</string>
-    <string name="permgrouplab_xr_eye_sensitive" msgid="1709596126334620353">"Dati eye tracking"</string>
+    <string name="permgrouplab_xr_eye_sensitive" msgid="1709596126334620353">"Dati tracciamento oculare"</string>
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"tracciare con precisione il movimento degli occhi"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Dati movimento e area"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"tracciare occhi, viso, corpo e scansionare l\'area"</string>
@@ -2805,7 +2805,7 @@
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stato dello store modificato"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Questo store non è più registrato con Android. &lt;a href=%1$s&gt;Scopri di più&lt;/a&gt;"</string>
     <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Questo store non è più registrato con Android."</string>
-    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Aspetti da considerare"</string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Ricorda"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Questa app ha l\'autorizzazione per installare e gestire le app sul tuo dispositivo. Puoi aggiornare la preferenza nelle "<annotation id="settings_link">"impostazioni"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Chiudi"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Questa app è ora uno store registrato"</string>
