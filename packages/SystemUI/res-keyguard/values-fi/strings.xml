@@ -66,7 +66,7 @@
     <string name="kg_bio_try_again_or_password" msgid="1473132729225398039">"Yritä uudelleen tai lisää salasana"</string>
     <string name="kg_bio_try_again_or_pattern" msgid="4867893307468801501">"Yritä uudelleen tai piirrä kuvio"</string>
     <string name="kg_bio_too_many_attempts_pin" msgid="5850845723433047605">"PIN-koodia kysytään usean yrityksen jälkeen"</string>
-    <string name="kg_bio_too_many_attempts_password" msgid="5551690347827728042">"Salasanaa kysytään usean yrityksen jälkeen"</string>
+    <string name="kg_bio_too_many_attempts_password" msgid="5551690347827728042">"Salasanaa kysytään liian monen yrityksen jälkeen"</string>
     <string name="kg_bio_too_many_attempts_pattern" msgid="736884689355181602">"Kuviota kysytään usean yrityksen jälkeen"</string>
     <string name="kg_unlock_with_pin_or_fp" msgid="5635161174698729890">"Avaa PIN-koodilla tai sormenjäljellä"</string>
     <string name="kg_unlock_with_password_or_fp" msgid="2251295907826814237">"Avaa salasanalla tai sormenjäljellä"</string>
