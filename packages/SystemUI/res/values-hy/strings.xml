@@ -1991,7 +1991,7 @@
     <string name="av_camera_face_retouch" msgid="45890971969486224">"Դիմանկարի ռետուշ"</string>
     <string name="av_camera_framing" msgid="2948988841290208034">"Կադրավորում"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"Պրոֆեսիոնալ խոսափող"</string>
-    <string name="av_noise_cancellation" msgid="4893760405892140510">"Աղմուկի նվազեցում"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Աղմուկի չեղարկում"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Ստուդիական որակի խոսափող"</string>
     <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Ուղղորդված աուդիոյի մեկուսացում"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Պրոֆեսիոնալ պատկեր"</string>

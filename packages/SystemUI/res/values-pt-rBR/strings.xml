@@ -544,7 +544,7 @@
     <string name="quick_settings_networks_unavailable" msgid="1167847013337940082">"Redes indisponíveis"</string>
     <string name="quick_settings_wifi_detail_empty_text" msgid="483130889414601732">"Nenhuma rede Wi-Fi disponível"</string>
     <string name="quick_settings_wifi_secondary_label_transient" msgid="7501659015509357887">"Ativando…"</string>
-    <string name="quick_settings_cast_title" msgid="3033553249449938182">"Transmissão de tela"</string>
+    <string name="quick_settings_cast_title" msgid="3033553249449938182">"Transmissão"</string>
     <string name="quick_settings_casting" msgid="1435880708719268055">"Transmitindo"</string>
     <string name="quick_settings_cast_device_default_name" msgid="6988469571141331700">"Dispositivo sem nome"</string>
     <string name="quick_settings_cast_detail_empty_text" msgid="2846282280014617785">"Não há dispositivos disponíveis"</string>
@@ -1043,10 +1043,10 @@
     <string name="notification_guts_bundle_title" msgid="5252530007273079591">"Silenciar e agrupar"</string>
     <string name="notification_guts_single_bundle_notif_title" msgid="5397951402211886396">"Usar o organizador de notificações"</string>
     <string name="notification_guts_bundle_summary" msgid="3971530802237393600">"Para <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"Promoções, novos recursos e muito mais"</string>
-    <string name="notification_guts_news_summary" msgid="638697931043407835">"Principais notícias, editoriais e muito mais"</string>
-    <string name="notification_guts_social_summary" msgid="3749147631983977040">"Marcações \"gostei\", posts e muito mais"</string>
-    <string name="notification_guts_recs_summary" msgid="8391881843238947007">"Newsletters, mídia recomendada e muito mais"</string>
+    <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"Promoções, novos recursos e mais"</string>
+    <string name="notification_guts_news_summary" msgid="638697931043407835">"Principais notícias, editoriais e mais"</string>
+    <string name="notification_guts_social_summary" msgid="3749147631983977040">"Marcações \"gostei\", posts e mais"</string>
+    <string name="notification_guts_recs_summary" msgid="8391881843238947007">"Newsletters, mídia recomendada e mais"</string>
     <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"Ativar nas Configurações"</string>
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Agora, você pode receber resumos das suas conversas mais longas"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Agora o dispositivo e os apps podem fazer resumos rápidos de conversas mais longas para você"</string>

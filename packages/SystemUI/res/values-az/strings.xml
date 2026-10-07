@@ -205,7 +205,7 @@
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Cihazın səsini yazın"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Mikrofon səsi yazın"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Qeydəalmada audio ayarları dəyişmir"</string>
-    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Selfi-kameranı göstərin"</string>
+    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Selfi kamerasını göstərin"</string>
     <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Kameranın arxa fonu göstərilsin"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Toxunuşları göstərin"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Qeydə almaq üçün tətbiq seçin"</string>
@@ -365,7 +365,7 @@
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Digər yolla doğrulayın"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Kimlik yoxlanılmasını idarə edin"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"Kimlik yoxlanılması haqqında ətraflı məlumat əldə edin"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Kimlik yoxlanılması aktivdir və sizi yalnız barmaq izi və ya üzünüz vasitəsilə doğrulaya bilər. %1$s"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Kimlik Yoxlaması aktivdir və sizi yalnız barmaq izi və ya üzünüz vasitəsilə doğrulaya bilər. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Risk qiymətləndirilir…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Əlçatan deyil"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"PIN istifadə edin"</string>

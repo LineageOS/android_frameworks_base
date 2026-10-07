@@ -227,8 +227,8 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"ביטול ההשתקה"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"‫<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> מתוך <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"אפשר לגרור את הסלפי במסך, להגדיל/להקטין אותו בשתי אצבעות וללחוץ עליו לעוד אפשרויות"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"להתאמה צריך לגרור ולפתוח או לסגור אצבעות"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"צריך לגרור את תמונת הסלפי כדי לשנות את המיקום שלה. כדי לשנות את הגודל שלה אפשר לפתוח או לסגור אצבעות."</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"כדי לשנות את הגודל והמיקום צריך לגרור ולפתוח או לסגור את האצבעות"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"כדי לשנות את המיקום או את הגודל של תמונת הסלפי אפשר לגרור אותה ולפתוח או לסגור את האצבעות."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"צריך ללחוץ כדי לשנות את הצורה"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"כדי לשנות את צורת הרקע צריך ללחוץ על תמונת הסלפי."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"‏צילום המסך חסום על ידי האדמין ממחלקת IT"</string>

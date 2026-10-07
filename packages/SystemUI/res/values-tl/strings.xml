@@ -315,7 +315,7 @@
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Kasalukuyang notification para sa session ng pangongolekta ng isyu"</string>
     <string name="issuerecord_channel_name" msgid="7830269103125537238">"Pag-record ng Isyu"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Isyu sa pag-record"</string>
-    <string name="issuerecord_share_label" msgid="3992657993619876199">"Ibahagi"</string>
+    <string name="issuerecord_share_label" msgid="3992657993619876199">"I-share"</string>
     <string name="issuerecord_stop_label" msgid="4593361841524698365">"Ihinto"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Na-save ang recording ng isyu"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"I-tap para tingnan"</string>
@@ -593,7 +593,7 @@
     <string name="quick_settings_night_secondary_label_until_sunrise" msgid="4063448287758262485">"Hanggang sunrise"</string>
     <string name="quick_settings_night_secondary_label_on_at" msgid="3584738542293528235">"Mao-on nang <xliff:g id="TIME">%s</xliff:g>"</string>
     <string name="quick_settings_secondary_label_until" msgid="1883981263191927372">"Hanggang <xliff:g id="TIME">%s</xliff:g>"</string>
-    <string name="quick_settings_ui_mode_night_label" msgid="1398928270610780470">"Madilim na tema"</string>
+    <string name="quick_settings_ui_mode_night_label" msgid="1398928270610780470">"Dark theme"</string>
     <string name="quick_settings_dark_mode_secondary_label_battery_saver" msgid="4990712734503013251">"Pantipid ng Baterya"</string>
     <string name="quick_settings_dark_mode_secondary_label_on_at_sunset" msgid="6017379738102015710">"Mao-on sa sunset"</string>
     <string name="quick_settings_dark_mode_secondary_label_until_sunrise" msgid="4404885070316716472">"Hanggang sunrise"</string>
@@ -1465,7 +1465,7 @@
     <string name="magnification_exit_edit_mode_click_label" msgid="1664818325144887117">"Lumabas sa edit mode"</string>
     <string name="magnification_drag_corner_to_resize" msgid="1249766311052418130">"I-drag ang sulok para i-resize"</string>
     <string name="accessibility_allow_diagonal_scrolling" msgid="3258050349191496398">"Payagan ang diagonal na pag-scroll"</string>
-    <string name="accessibility_magnify_typing" msgid="4450037184548427852">"Sundan ang pagta-type"</string>
+    <string name="accessibility_magnify_typing" msgid="4450037184548427852">"Sundan ang pag-type"</string>
     <string name="accessibility_magnify_keyboard" msgid="3083531635742744841">"I-magnify ang keyboard"</string>
     <string name="accessibility_resize" msgid="5733759136600611551">"I-resize"</string>
     <string name="accessibility_change_magnification_type" msgid="666000085077432421">"Palitan ang uri ng pag-magnify"</string>

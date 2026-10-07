@@ -227,8 +227,8 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Wyłącz wyciszenie"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> z <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Aby dostosować selfie, ściągnij palce do siebie, przeciągnij obraz i kliknij"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Przeciągnij i ściągnij, aby dostosować"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Przeciągnij, aby zmienić położenie selfie, lub ściągnij, aby zmienić jego rozmiar."</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Przeciągnij i ściągnij lub rozciągnij, aby dostosować"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Przeciągnij selfie, aby zmienić jego położenie, i ściągnij lub rozciągnij je, aby zmienić jego rozmiar."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Dotknij, aby zmienić kształt"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Dotknij selfie, aby zmienić kształt tła."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Zrzut ekranu został zablokowany przez administratora IT"</string>
@@ -1044,7 +1044,7 @@
     <string name="notification_guts_single_bundle_notif_title" msgid="5397951402211886396">"Używaj narzędzia do porządkowania powiadomień"</string>
     <string name="notification_guts_bundle_summary" msgid="3971530802237393600">"<xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"Wyprzedaże, nowe funkcje i inne"</string>
-    <string name="notification_guts_news_summary" msgid="638697931043407835">"Najpopularniejsze artykuły, materiały redakcyjne i inne"</string>
+    <string name="notification_guts_news_summary" msgid="638697931043407835">"Najpopularniejsze artykuły, artykuły wstępne i inne treści"</string>
     <string name="notification_guts_social_summary" msgid="3749147631983977040">"Polubienia, posty i inne"</string>
     <string name="notification_guts_recs_summary" msgid="8391881843238947007">"Newslettery, polecane media i inne"</string>
     <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"Włącz w Ustawieniach"</string>

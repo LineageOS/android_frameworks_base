@@ -203,7 +203,7 @@
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Kayıt uygulaması"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Tek uygulama (Seçmek için bir uygulama açın)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Cihaz sesini kaydet"</string>
-    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Mikrofon kaydı"</string>
+    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Mikrofonu kaydet"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Kayıttayken ses ayarı değiştirilemez"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Selfie kamerasını göster"</string>
     <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Kamera arka planını göster"</string>
@@ -227,7 +227,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Sesi aç"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Ayarlamak için selfie üzerinde sıkıştırma/açma, sürükleme ve dokunma işlemi yapın"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Ayarlamak için sürükleyip iki parmağınızı yakınlaştırın ya da uzaklaştırın"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Ayarlamak için sürükleyin ve iki parmağınızı yakınlaştırın ya da uzaklaştırın"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Selfie\'nizin konumunu değiştirmek için sürükleyin, boyutunu değiştirmek için ise iki parmağınızı yakınlaştırın ya da uzaklaştırın."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Şekli değiştirmek için dokunun"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Arka plan şeklini değiştirmek için selfie\'nize dokunun."</string>
@@ -815,7 +815,7 @@
     <string name="media_projection_entry_app_permission_dialog_single_app_not_supported" msgid="4860247304058870233">"Uygulama tarafından desteklenmiyor"</string>
     <string name="media_projection_entry_share_app_selector_title" msgid="1419515119767501822">"Paylaşılacak uygulamayı seçin"</string>
     <string name="media_projection_entry_cast_permission_dialog_title" msgid="752756942658159416">"Ekranınız yayınlansın mı?"</string>
-    <string name="media_projection_entry_cast_permission_dialog_option_text_single_app" msgid="6073353940838561981">"1 uygulamayı yayınla"</string>
+    <string name="media_projection_entry_cast_permission_dialog_option_text_single_app" msgid="6073353940838561981">"Bir uygulamayı yayınla"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen" msgid="8389508187954155307">"Tüm ekranı yayınla"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen_for_display" msgid="5524817761472941086">"<xliff:g id="DISPLAY_NAME">%s</xliff:g> sitesini yayınla"</string>
     <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"Tüm ekranınızı yayınladığınızda ekranınızdaki her şey görünür. Bu nedenle şifre, ödeme ayrıntıları, mesaj, fotoğraf, ses ve video gibi öğeler konusunda dikkatli olun."</string>

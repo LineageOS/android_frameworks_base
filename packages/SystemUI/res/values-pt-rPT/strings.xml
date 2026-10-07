@@ -365,7 +365,7 @@
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Validar de outra forma"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Faça a gestão da Verificação de identidade"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"Saiba mais sobre a Verificação de identidade"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"A Verificação de identidade está ativada e só é possível validar a sua identidade através da impressão digital ou do rosto. %1$s"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"A Verificação de identidade está ativada e só é possível validar a sua identidade através da impressão digital ou da cara. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"A avaliar o risco…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Indisponível"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Usar PIN"</string>
@@ -405,10 +405,10 @@
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Toque no sensor de impressões digitais para fazer pagamentos"</string>
     <string name="fingerprint_dialog_touch_sensor_login" msgid="7200264694221217370">"Toque no sensor de impressões digitais para iniciar sessão"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"Prima o ícone de desbloqueio para continuar"</string>
-    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Rosto não reconhecido. Use a impressão digital."</string>
+    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Cara não reconhecida. Use a impressão digital."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
     <skip />
-    <string name="keyguard_face_failed" msgid="2346762871330729634">"Rosto não reconhecido"</string>
+    <string name="keyguard_face_failed" msgid="2346762871330729634">"Cara não reconhecida"</string>
     <string name="keyguard_suggest_fingerprint" msgid="8742015961962702960">"Usar impressão digital"</string>
     <string name="accessibility_bluetooth_connected" msgid="4745196874551115205">"Bluetooth ligado."</string>
     <string name="accessibility_bluetooth_device_icon" msgid="9163840051642587982">"Ícone de dispositivo Bluetooth"</string>
@@ -1039,7 +1039,7 @@
     <string name="enable_bluetooth_title" msgid="866883307336662596">"Ativar o Bluetooth?"</string>
     <string name="enable_bluetooth_message" msgid="6740938333772779717">"Para ligar o teclado ao tablet, tem de ativar primeiro o Bluetooth."</string>
     <string name="enable_bluetooth_confirmation_ok" msgid="2866408183324184876">"Ativar"</string>
-    <string name="rotation_lock_camera_rotation_on" msgid="789434807790534274">"Ativada – Com base no rosto"</string>
+    <string name="rotation_lock_camera_rotation_on" msgid="789434807790534274">"Ativada – Com base na cara"</string>
     <string name="notification_guts_bundle_title" msgid="5252530007273079591">"Silenciar e agrupar"</string>
     <string name="notification_guts_single_bundle_notif_title" msgid="5397951402211886396">"Use o organizador de notificações"</string>
     <string name="notification_guts_bundle_summary" msgid="3971530802237393600">"Para a app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>

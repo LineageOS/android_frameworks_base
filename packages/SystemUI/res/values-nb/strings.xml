@@ -1045,7 +1045,7 @@
     <string name="notification_guts_bundle_summary" msgid="3971530802237393600">"For <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"Salg, nye funksjoner med mer"</string>
     <string name="notification_guts_news_summary" msgid="638697931043407835">"Hovedoppslag, redaksjonelle artikler med mer"</string>
-    <string name="notification_guts_social_summary" msgid="3749147631983977040">"Liker-klikk, innlegg med mer"</string>
+    <string name="notification_guts_social_summary" msgid="3749147631983977040">"Likerklikk, innlegg med mer"</string>
     <string name="notification_guts_recs_summary" msgid="8391881843238947007">"Nyhetsbrev, anbefalt innhold med mer"</string>
     <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"Slå på i innstillingene"</string>
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Nå kan du få raske oppsummeringer av lengre samtaler"</string>

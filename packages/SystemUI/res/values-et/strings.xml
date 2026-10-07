@@ -227,7 +227,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Tühista vaigistus"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Selfi kohandamiseks liigutage sõrmi selfi peal kokku/lahku, lohistage ja puudutage seda."</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Kohandamiseks lohistage ja liigutage sõrmi kokku/lahku"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Kohandamiseks lohistage ja liigutage sõrmi kokku-lahku"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Lohistage selfi ümberpaigutamiseks ja liigutage sõrmi kokku-lahku, et muuta selle suurust."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Puudutage kuju muutmiseks"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Puudutage oma selfit, et muuta selle taustakuju."</string>
@@ -368,7 +368,7 @@
     <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"Identiteedikontroll on sisse lülitatud ja sellega saab teie isikut kinnitada vaid teie sõrmejälje või näo põhjal. %1$s"</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Riski hindamine…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Pole saadaval"</string>
-    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Kasuta PIN-koodi"</string>
+    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"Kasutage PIN-koodi"</string>
     <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Kasuta mustrit"</string>
     <string name="biometric_dialog_use_password" msgid="3445033859393474779">"Kasuta parooli"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"Sisestage PIN-kood"</string>
