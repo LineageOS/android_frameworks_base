@@ -142,10 +142,11 @@ constructor(
         return when {
             // If we're asleep on AOD, show Lockscreen scene even if keyguard is disabled.
             !isAwake && isAodAvailable -> Scenes.Lockscreen
+            // A locked SIM keeps the device locked even if keyguard is disabled.
+            !isUnlocked -> Scenes.Lockscreen
             !isKeyguardEnabled -> Scenes.Gone
             canSwipeToEnter == true -> Scenes.Lockscreen
             !isDeviceEntered -> Scenes.Lockscreen
-            !isUnlocked -> Scenes.Lockscreen
             // If we have SWIPE security, isUnlocked will never be false. Locking the device
             // actually means showing the lockscreen. If we are unable to show the lockscreen
             // immediately and we end up adding it to the backstack, we need to resolve the

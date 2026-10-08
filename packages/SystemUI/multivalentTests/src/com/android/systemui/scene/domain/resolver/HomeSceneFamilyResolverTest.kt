@@ -132,6 +132,15 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
+    fun resolvesToLockscreen_whenKeyguardDisabled_butSimLocked() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+
+        assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
+    }
+
+    @Test
     fun resolvesToLockscreen_whenCanSwipeToEnter() = kosmos.runTest {
         val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
         setupSwipeDeviceEntryMethod()

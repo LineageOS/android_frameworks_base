@@ -1988,7 +1988,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final boolean imeBound = userData.mBindingController.getCurIme() != null;
             if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
                 mHandler.post(() -> {
-                    showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
+                    // TODO(b/570391185): Call setImeVisibilityOnFocusedWindowClient instead to
+                    //  synchronize state between the client, WM, IMMS, and IMS.
+                    synchronized (ImfLock.class) {
+                        if (focusedWindow == userData.mImeBindingState.mFocusedWindow
+                                && isShowRequestedForCurrentWindow(userId)) {
+                            showCurrentInputInternal(
+                                    focusedWindow, statsToken, /* forceShow= */ imeBound);
+                        } else {
+                            ImeTracker.forLogging().onCancelled(
+                                    statsToken, ImeTracker.PHASE_SERVER_SHOULD_HIDE);
+                        }
+                    }
                 });
             } else {
                 showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
