@@ -1043,10 +1043,10 @@
     <string name="notification_guts_bundle_title" msgid="5252530007273079591">"بی‌صدا و بسته‌ای"</string>
     <string name="notification_guts_single_bundle_notif_title" msgid="5397951402211886396">"استفاده از «سازمان‌دهنده اعلان‌ها»"</string>
     <string name="notification_guts_bundle_summary" msgid="3971530802237393600">"برای <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"حراج‌ها، ویژگی‌های جدید، و…"</string>
+    <string name="notification_guts_promotions_summary" msgid="1565750619813325885">"حراج‌ها، ویژگی‌های جدید، و غیره"</string>
     <string name="notification_guts_news_summary" msgid="638697931043407835">"برترین داستان‌ها، سرمقاله‌ها، و…"</string>
-    <string name="notification_guts_social_summary" msgid="3749147631983977040">"پسندیدن‌ها، پست‌ها، و…"</string>
-    <string name="notification_guts_recs_summary" msgid="8391881843238947007">"خبرنامه‌ها، رسانه‌های توصیه‌شده، و…"</string>
+    <string name="notification_guts_social_summary" msgid="3749147631983977040">"پسندیدن‌ها، پست‌ها، و غیره"</string>
+    <string name="notification_guts_recs_summary" msgid="8391881843238947007">"خبرنامه‌ها، رسانه‌های توصیه‌شده، و غیره"</string>
     <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"روشن کردن در «تنظیمات»"</string>
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"اکنون می‌توان مکالمه‌های طولانی‌تر را خلاصه کرد تا خلاصه‌ای سریع به شما ارائه شود"</string>
     <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"اکنون دستگاه و برنامه‌هایتان می‌توانند مکالمه‌های طولانی‌تر را خلاصه کنند تا خلاصه‌ای سریع به شما ارائه شود"</string>

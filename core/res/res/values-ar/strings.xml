@@ -1837,7 +1837,7 @@
     <string name="wireless_display_route_description" msgid="8297563323032966831">"عرض شاشة لاسلكي"</string>
     <string name="media_route_button_content_description" msgid="2299223698196869956">"البث"</string>
     <string name="media_route_chooser_title" msgid="6646594924991269208">"الاتصال بجهاز"</string>
-    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"بث الشاشة على الجهاز"</string>
+    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"بث محتوى الشاشة على الجهاز"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"جارٍ البحث عن أجهزة…"</string>
     <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"أثناء البث، ستتم مشاركة شاشتك وصوت جهازك، باستثناء الإشعارات الحسّاسة. يُرجى عدم عرض معلومات شخصية."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"الإعدادات"</string>
@@ -2819,7 +2819,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"الاطّلاع على بنود المتجر وسياساته وخدمات الدعم"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"حسنًا"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"الأمان والخصوصية"</string>
-    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"الإعداد \"المساعدة الاستباقية\" مفعَّل"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"\"المساعدة الاستباقية\" مفعَّلة"</string>
     <string name="pcc_egress_reminder_text" msgid="4155170086972454448">"ستظهر لك اقتراحات مخصّصة استنادًا إلى المعلومات التي يمكن أن تستخدمها ميزة \"المساعدة الاستباقية\"، مثل المحتوى المعروض على شاشتك والإشعارات وموقعك الجغرافي"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"عدم الإظهار مرة أخرى"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"خدمة معتمَدة تعمل على أجهزة متعددة"</string>

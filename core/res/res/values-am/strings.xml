@@ -127,7 +127,7 @@
     <string name="notification_channel_wfc" msgid="9048240466765169038">"የWi-Fi ጥሪ"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"የሲም ሁኔታ"</string>
     <string name="notification_channel_sim_desc" msgid="6372496391263317063">"ይህ ሰርጥ ለሲም ሁኔታ ለውጥ ማሳወቂያዎች ጥቅም ላይ ይውላል።"</string>
-    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"ደህንነት እና ግላዊነት"</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"ደኅንነት እና ግላዊነት"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"ከፍተኛ ቅድሚያ ተሰጪ የሲም ኹናቴ"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"ቢጤ መልዕክት መጻጻፊያ ስልክ ሁነታ FULL ጠይቋል"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"ቢጤ መልዕክት መጻጻፊያ ስልክ ሁነታ HCO ጠይቋል"</string>

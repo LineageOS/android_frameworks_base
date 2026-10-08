@@ -227,7 +227,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"დადუმების მოხსნა"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g>-დან <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"შეასრულეთ თითებით მასშტაბირება, ჩავლებით გადაიტანეთ და შეეხეთ სელფის კორექტირებისთვის"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ჩავლებით გადაიტანეთ და მოახდინეთ თითებით მასშტაბირება კორექტირებისთვის"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ჩავლებით გადაიტანეთ და მოსარგებად თითებით გააკეთეთ მასშტაბირება"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"ჩაავლეთ გადასაადგილებლად და თითებით მასშტაბირებით შეცვალეთ თქვენი სელფის ზომა."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"ფორმის შესაცვლელად შეეხეთ"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"შეეხეთ თქვენს სელფის, რათა შეცვალოთ მისი ფონის ფორმა."</string>
@@ -818,7 +818,7 @@
     <string name="media_projection_entry_cast_permission_dialog_option_text_single_app" msgid="6073353940838561981">"ერთი აპის ტრანსლირება"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen" msgid="8389508187954155307">"მთლიანი ეკრანის ტრანსლირება"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen_for_display" msgid="5524817761472941086">"<xliff:g id="DISPLAY_NAME">%s</xliff:g>-ის ტრანსლირება"</string>
-    <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"თქვენი მთლიანი ეკრანის ტრანსლირების დროს, რაც თქვენს ეკრანზეა ყველაფერი ჩანს. ამიტომ იყავით ფრთხილად ისეთ ინფორმაციასთან, როგორიცაა პაროლები, გადახდის დეტალები, შეტყობინებები, ფოტოები, აუდიო და ვიდეო."</string>
+    <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"თქვენი მთლიანი ეკრანის ტრანსლირების დროს, რაც თქვენს ეკრანზეა, ყველაფერი ჩანს. ამიტომ ფრთხილად იყავით ისეთ ინფორმაციასთან, როგორიცაა პაროლები, გადახდის დეტალები, შეტყობინებები, ფოტოები, აუდიო და ვიდეო ჩანაწერები."</string>
     <string name="media_projection_entry_cast_permission_dialog_warning_single_app" msgid="7487834861348460736">"აპის ტრანსლირების დროს ყველაფერი ჩანს, რაც იკვრება ან გამოსახულია აპში. ამიტომ იყავით ფრთხილად ისეთ ინფორმაციასთან, როგორიცაა პაროლები, გადახდის დეტალები, შეტყობინებები, ფოტოები, აუდიო და ვიდეო."</string>
     <string name="media_projection_entry_cast_permission_dialog_continue_entire_screen" msgid="3261124185304676483">"ეკრანის ტრანსლირება"</string>
     <string name="media_projection_entry_cast_app_selector_title" msgid="6323062146661922387">"ტრანსლირებისთვის აპის არჩევა"</string>

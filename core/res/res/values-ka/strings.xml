@@ -1833,7 +1833,7 @@
     <string name="wireless_display_route_description" msgid="8297563323032966831">"უსადენო ეკრანი"</string>
     <string name="media_route_button_content_description" msgid="2299223698196869956">"მსახიობები"</string>
     <string name="media_route_chooser_title" msgid="6646594924991269208">"მოწყობილობასთან დაკავშირება"</string>
-    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ეკრანის მოწყობილობაზე გადაცემა"</string>
+    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ეკრანის მოწყობილობაზე ტრანსლირება"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"მოწყობილობების ძიება…"</string>
     <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ტრანსლირებისას თქვენი ეკრანი და მოწყობილობის აუდიო გაზიარდება, სენსიტიური შეტყობინებების გარდა. ყურადღება მიაქციეთ პერსონალური ინფორმაციის ჩვენებას."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"პარამეტრები"</string>

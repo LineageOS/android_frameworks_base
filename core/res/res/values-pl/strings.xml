@@ -2319,7 +2319,7 @@
     <string name="adb_debugging_notification_channel_tv" msgid="4764046459631031496">"Debugowanie USB"</string>
     <string name="time_picker_hour_label" msgid="4208590187662336864">"godz."</string>
     <string name="time_picker_minute_label" msgid="8307452311269824553">"min"</string>
-    <string name="time_picker_header_text" msgid="9073802285051516688">"Ustawianie godziny"</string>
+    <string name="time_picker_header_text" msgid="9073802285051516688">"Ustaw godzinę"</string>
     <string name="time_picker_input_error" msgid="8386271930742451034">"Wpisz prawidłowy czas"</string>
     <string name="time_picker_prompt_label" msgid="303588544656363889">"Podaj czas"</string>
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Aby wprowadzić czas, włącz tryb wprowadzania tekstu."</string>

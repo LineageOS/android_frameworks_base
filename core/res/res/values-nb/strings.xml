@@ -1537,7 +1537,7 @@
     <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Klokkene er stilt <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tilbake. Nå er du i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), som er <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> foran tidssonen for hjemmet ditt."</string>
     <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Klokkene er stilt <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tilbake. Nå er du i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), som er <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> bak tidssonen for hjemmet ditt."</string>
     <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Klokkene er stilt <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tilbake. Nå er du i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), som er samme tidssone som tidssonen for hjemmet ditt."</string>
-    <string name="time_picker_dialog_title" msgid="9053376764985220821">"Angi tidspunkt"</string>
+    <string name="time_picker_dialog_title" msgid="9053376764985220821">"Angi tid"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Angi dato"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Lagre"</string>
     <string name="date_time_done" msgid="8363155889402873463">"Ferdig"</string>
@@ -1833,7 +1833,7 @@
     <string name="wireless_display_route_description" msgid="8297563323032966831">"Trådløs skjerm"</string>
     <string name="media_route_button_content_description" msgid="2299223698196869956">"Cast"</string>
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Koble til enheten"</string>
-    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Cast skjermen til enhet"</string>
+    <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Cast skjerm til enhet"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Søker etter enheter …"</string>
     <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Når du caster, deles skjermen og lyden fra enheten din, bortsett fra sensitive varsler. Vær forsiktig med å vise personopplysninger."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Innstillinger"</string>
@@ -2317,9 +2317,9 @@
     <string name="adb_debugging_notification_channel_tv" msgid="4764046459631031496">"USB-feilsøking"</string>
     <string name="time_picker_hour_label" msgid="4208590187662336864">"time"</string>
     <string name="time_picker_minute_label" msgid="8307452311269824553">"minutt"</string>
-    <string name="time_picker_header_text" msgid="9073802285051516688">"Angi tidspunkt"</string>
+    <string name="time_picker_header_text" msgid="9073802285051516688">"Angi tid"</string>
     <string name="time_picker_input_error" msgid="8386271930742451034">"Angi et gyldig klokkeslett"</string>
-    <string name="time_picker_prompt_label" msgid="303588544656363889">"Angi tidspunkt"</string>
+    <string name="time_picker_prompt_label" msgid="303588544656363889">"Angi tid"</string>
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Bytt til tekstinndatamodus for tidsinndata."</string>
     <string name="time_picker_radial_mode_description" msgid="1222342577115016953">"Bytt til klokkemodus for tidsinndata."</string>
     <string name="autofill_picker_accessibility_title" msgid="4425806874792196599">"Alternativer for autofyll"</string>

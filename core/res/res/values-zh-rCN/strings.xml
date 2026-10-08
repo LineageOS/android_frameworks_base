@@ -1835,7 +1835,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"连接到设备"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"投屏到设备上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜索设备…"</string>
-    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投屏时，系统会共享您的屏幕内容和设备音频，同时排除敏感通知。请注意不要显示个人信息。"</string>
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"投屏时，系统会共享您的屏幕内容和设备音频，但会排除敏感通知。请注意不要展示个人信息。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"设置"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"断开连接"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"正在扫描..."</string>

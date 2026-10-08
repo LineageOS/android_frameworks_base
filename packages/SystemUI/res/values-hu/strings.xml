@@ -365,7 +365,7 @@
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Igazolás más módon"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Személyazonosság-ellenőrzés kezelése"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"További információ a Személyazonosság-ellenőrzésről"</string>
-    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"A Személyazonosság-ellenőrzés be van kapcsolva, ezért csak ujjlenyomatával vagy arcával tudja igazolni a személyazonosságát. %1$s"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"A Személyazonosság-ellenőrzés be van kapcsolva, ezért csak ujjlenyomatával vagy arcával tudja igazolni a személyazonosságát. %1$s."</string>
     <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Kockázat felmérése…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Nem áll rendelkezésre"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"PIN-kód használata"</string>

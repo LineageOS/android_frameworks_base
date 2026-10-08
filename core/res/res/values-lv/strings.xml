@@ -2316,8 +2316,8 @@
     <string name="app_category_accessibility" msgid="6643521607848547683">"Pieejamība"</string>
     <string name="device_storage_monitor_notification_channel" msgid="5164244565844470758">"Ierīces krātuve"</string>
     <string name="adb_debugging_notification_channel_tv" msgid="4764046459631031496">"USB atkļūdošana"</string>
-    <string name="time_picker_hour_label" msgid="4208590187662336864">"stunda"</string>
-    <string name="time_picker_minute_label" msgid="8307452311269824553">"minūte"</string>
+    <string name="time_picker_hour_label" msgid="4208590187662336864">"stundas"</string>
+    <string name="time_picker_minute_label" msgid="8307452311269824553">"minūtes"</string>
     <string name="time_picker_header_text" msgid="9073802285051516688">"Laika iestatīšana"</string>
     <string name="time_picker_input_error" msgid="8386271930742451034">"Ievadiet derīgu laiku."</string>
     <string name="time_picker_prompt_label" msgid="303588544656363889">"Ierakstiet laiku"</string>

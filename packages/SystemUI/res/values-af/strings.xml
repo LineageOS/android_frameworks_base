@@ -228,7 +228,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> van <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Knyp, sleep en tik op selfie om te verstel"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Sleep en knyp om te verstel"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Sleep om te herposisioneer en knyp om die grootte van jou selfie te verander."</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Sleep om jou selfie se posisie te verander, en knyp om die grootte te verander."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Tik om vorm te verander"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Tik op jou selfie om die agtergrondvorm daarvan te verander."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Skermskoot word deur jou IT-admin geblokkeer"</string>
@@ -818,7 +818,7 @@
     <string name="media_projection_entry_cast_permission_dialog_option_text_single_app" msgid="6073353940838561981">"Saai een app uit"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen" msgid="8389508187954155307">"Saai hele skerm uit"</string>
     <string name="media_projection_entry_cast_permission_dialog_option_text_entire_screen_for_display" msgid="5524817761472941086">"Saai <xliff:g id="DISPLAY_NAME">%s</xliff:g> uit"</string>
-    <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"Wanneer jy jou hele skerm uitsaai, is enigiets op jou skerm sigbaar. Wees dus versigtig met dinge soos wagwoorde, betalingbesonderhede, boodskappe, foto’s, en oudio en video."</string>
+    <string name="media_projection_entry_cast_permission_dialog_warning_entire_screen" msgid="4040447861037324017">"Wanneer jy jou hele skerm uitsaai, is enigiets op jou skerm sigbaar. Wees dus versigtig met dinge soos wagwoorde, betalingsbesonderhede, boodskappe, foto’s, en oudio en video."</string>
     <string name="media_projection_entry_cast_permission_dialog_warning_single_app" msgid="7487834861348460736">"Wanneer jy ’n app uitsaai, is enigiets wat in die app wys of speel, sigbaar. Wees dus versigtig met dinge soos wagwoorde, betalingbesonderhede, boodskappe, foto’s, en oudio en video."</string>
     <string name="media_projection_entry_cast_permission_dialog_continue_entire_screen" msgid="3261124185304676483">"Saai skerm uit"</string>
     <string name="media_projection_entry_cast_app_selector_title" msgid="6323062146661922387">"Kies app om uit te saai"</string>

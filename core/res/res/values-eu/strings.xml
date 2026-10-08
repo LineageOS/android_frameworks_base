@@ -2233,7 +2233,7 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Segurtasuna bermatzeko, zeuk soilik atzi dezakezu aplikazioa Hatz-marka bidez desblokeatzea, Aurpegi bidez desblokeatzea edo PINa erabilita"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Segurtasuna bermatzeko, zeuk soilik atzi dezakezu aplikazioa Hatz-marka bidez desblokeatzea, Aurpegi bidez desblokeatzea edo eredua erabilita"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Segurtasuna bermatzeko, zeuk soilik atzi dezakezu aplikazioa Hatz-marka bidez desblokeatzea, Aurpegi bidez desblokeatzea edo pasahitza erabilita"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Aplikazioen blokeoarekin"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Aplikazioaren blokeoarekin"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Jakinarazpenen edukia ezkutatuta egongo da"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgetak eta lasterbideak kendu egingo dira"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s atzitzeko baimena eman diezun AA bidezko agenteek eta zerbitzuek bertako datuak atzitzen jarraituko dute"</string>

@@ -227,7 +227,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"取消静音"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>（共 <xliff:g id="DURATION">%2$s</xliff:g>）"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"双指张合、拖动并点按自拍画面，即可进行调整"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"拖动并双指张合即可调整"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"拖动并双指张合进行调整"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"拖动即可调整自拍画面位置，双指张合可调整画面大小。"</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"点按即可更改形状"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"点按自拍画面即可更改其背景形状。"</string>
@@ -1985,11 +1985,11 @@
     <string name="av_camera_label" msgid="7719772172590702343">"相机"</string>
     <string name="av_camera_blur_drill_in_title" msgid="3392789469292685354">"背景模糊处理"</string>
     <string name="av_camera_blur_off" msgid="3170334995799202022">"关闭"</string>
-    <string name="av_camera_blur_light" msgid="5105255788203563538">"轻度虚化处理"</string>
+    <string name="av_camera_blur_light" msgid="5105255788203563538">"轻度模糊处理"</string>
     <string name="av_camera_blur_full" msgid="6493497965254048479">"重度模糊处理"</string>
     <string name="av_camera_improve_lighting" msgid="1540549414296669133">"改善光线"</string>
     <string name="av_camera_face_retouch" msgid="45890971969486224">"人像美化"</string>
-    <string name="av_camera_framing" msgid="2948988841290208034">"相机取景"</string>
+    <string name="av_camera_framing" msgid="2948988841290208034">"摄像头取景"</string>
     <string name="av_studio_mic" msgid="1815195630183143501">"录音室麦克风"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"降噪"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"录音室级麦克风"</string>

@@ -361,7 +361,7 @@
     <string name="biometric_dialog_authenticated" msgid="7337147327545272484">"Geverifieerd"</string>
     <string name="biometric_dialog_cancel_authentication" msgid="981316588773442637">"Verificatie annuleren"</string>
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"Meer opties"</string>
-    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"Op een andere manier verifiëren"</string>
+    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"Op een andere manier laten verifiëren"</string>
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Op een andere manier verifiëren"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Identiteitscontrole beheren"</string>
     <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"Meer informatie over Identiteitscontrole"</string>

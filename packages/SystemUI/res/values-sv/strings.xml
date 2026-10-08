@@ -228,7 +228,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> av <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Nyp, dra och tryck på selfien för att justera"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Dra och nyp för att justera"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Dra för att flytta och nyp för att ändra storlek på selfien."</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Dra för att flytta selfien och nyp för att ändra storlek på den."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Tryck för att ändra form"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Tryck på din selfie för att ändra form på bakgrunden."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Skärmbild/skärminspelning blockeras av IT-administratören"</string>

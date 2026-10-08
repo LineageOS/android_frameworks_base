@@ -92,10 +92,10 @@
     <string name="find_hub_active" product="default" msgid="8884083861904230143">"Pode localizar este telemóvel com o Localizador mesmo quando está desligado"</string>
     <string name="find_hub_active" product="tablet" msgid="7422713080929515642">"Pode localizar este tablet com o Localizador mesmo quando está desligado"</string>
     <string name="find_hub_active" product="desktop" msgid="5324909071852240549">"Pode localizar este dispositivo com o Localizador mesmo quando está desligado"</string>
-    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Mostre um relógio, fotos ou o tempo quando o telemóvel estiver a carregar"</string>
-    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Mostre um relógio, fotos ou o tempo quando o tablet estiver a carregar"</string>
-    <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Mostre um relógio, fotos ou o tempo quando o dispositivo estiver a carregar"</string>
-    <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Mostre um relógio, fotos ou o tempo quando o dispositivo estiver a carregar"</string>
+    <string name="dream_setup_description" product="default" msgid="5167691612621831552">"Veja um relógio, fotos ou o tempo quando o telemóvel estiver a carregar"</string>
+    <string name="dream_setup_description" product="tablet" msgid="6296793330727926553">"Veja um relógio, fotos ou o tempo quando o tablet estiver a carregar"</string>
+    <string name="dream_setup_description" product="device" msgid="3098487756905462324">"Veja um relógio, fotos ou o tempo quando o dispositivo estiver a carregar"</string>
+    <string name="dream_setup_description" product="desktop" msgid="3098487756905462324">"Veja um relógio, fotos ou o tempo quando o dispositivo estiver a carregar"</string>
     <string name="accessibility_retry_face_auth" product="default" msgid="92100916134164459">"Usar Desbloqueio facial de novo"</string>
     <string name="accessibility_retry_face_auth" product="desktop" msgid="5630058255754932537">"Experimentar desbloquear com a cara novamente"</string>
     <string name="face_re_enroll_notification_title" product="default" msgid="1533872824718008968">"Configure o Desbloqueio facial novamente"</string>

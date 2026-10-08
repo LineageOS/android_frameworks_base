@@ -228,7 +228,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> nga <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Kap me dy gishta, zvarrit dhe trokit te selfi për ta rregulluar"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Zvarrit dhe kap me dy gishta për ta rregulluar"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Zvarrite për ta ripozicionuar dhe kap me dy gishta për të ndryshuar madhësinë e selfit."</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Zvarrite për ta ripozicionuar dhe kape me dy gishta për të ndryshuar madhësinë e selfit."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Trokit për të ndryshuar formën"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Trokit te selfi për t\'i ndryshuar formën e sfondit."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Regjistrimi i ekranit është bllokuar nga administratori yt i teknologjisë së informacionit"</string>

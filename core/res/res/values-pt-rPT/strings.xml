@@ -403,7 +403,7 @@
     <string name="permgrouplab_xr_eye_sensitive" msgid="1709596126334620353">"Dados de acompanhamento dos olhos"</string>
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"acompanhar com precisão o movimento dos olhos"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Dados de movimentos e área"</string>
-    <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"acompanhar os olhos, o rosto e o corpo e analisar a área"</string>
+    <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"acompanhar os olhos, a cara e o corpo e analisar a área"</string>
     <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"Dados de área e movimentos precisos"</string>
     <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"acompanhar a cabeça e analisar a área com precisão"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"Obter conteúdo da janela"</string>
@@ -749,7 +749,7 @@
     <string name="biometric_error_hw_unavailable" msgid="2494077380540615216">"Hardware biométrico indisponível."</string>
     <string name="biometric_error_user_canceled" msgid="6732303949695293730">"Autenticação cancelada"</string>
     <string name="biometric_not_recognized" msgid="5106687642694635888">"Não reconhecido."</string>
-    <string name="biometric_face_not_recognized" msgid="5535599455744525200">"Rosto não reconhecido"</string>
+    <string name="biometric_face_not_recognized" msgid="5535599455744525200">"Cara não reconhecida"</string>
     <string name="biometric_error_canceled" msgid="8266582404844179778">"Autenticação cancelada"</string>
     <string name="biometric_error_device_not_secured" msgid="3129845065043995924">"Nenhum PIN, padrão ou palavra-passe definidos."</string>
     <string name="biometric_error_generic" msgid="6784371929985434439">"Erro ao autenticar."</string>
@@ -770,7 +770,7 @@
   </string-array>
     <string name="fingerprint_error_not_match" msgid="4599441812893438961">"Impressão digital não reconhecida"</string>
     <string name="fingerprint_udfps_error_not_match" msgid="8236930793223158856">"Impressão digital não reconhecida"</string>
-    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5590293588784953188">"Rosto não reconhecido. Use a impressão digital."</string>
+    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5590293588784953188">"Cara não reconhecida. Use a impressão digital."</string>
     <string name="fingerprint_authenticated" msgid="2024862866860283100">"A impressão digital foi autenticada."</string>
     <string name="face_authenticated_no_confirmation_required" msgid="8867889115112348167">"Rosto autenticado."</string>
     <string name="face_authenticated_confirmation_required" msgid="6872632732508013755">"Rosto autenticado. Prima Confirmar."</string>
@@ -799,24 +799,24 @@
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"Desbloqueio do dispositivo"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"Experimente outra forma de desbloquear"</string>
     <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"Use o Desbloqueio facial quando a sua impressão digital não for reconhecida, por exemplo, quando os seus dedos estiverem molhados"</string>
-    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Desbloqueie com o rosto quando a sua impressão digital não for reconhecida, por exemplo, quando os seus dedos estiverem molhados"</string>
-    <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Use o Desbloqueio por impressão digital quando o seu rosto não for reconhecido, por exemplo, quando não houver luz suficiente"</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Desbloqueie com a cara quando a sua impressão digital não for reconhecida, por exemplo, quando os seus dedos estiverem molhados"</string>
+    <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Use o Desbloqueio por impressão digital quando a sua cara não for reconhecido, por exemplo, quando não houver luz suficiente"</string>
     <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"Desbloqueio facial"</string>
-    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Desbloqueie com o rosto"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Desbloqueie com a cara"</string>
     <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"Problema com o Desbloqueio facial"</string>
-    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Problema ao desbloquear com o rosto"</string>
-    <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Toque para eliminar o seu modelo de rosto e, em seguida, adicione o seu rosto novamente"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Problema ao desbloquear com a cara"</string>
+    <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Toque para eliminar o seu modelo de cara e, em seguida, adicione a sua cara novamente"</string>
     <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"Para utilizar o Desbloqueio facial, ative o "<b>"Acesso à câmara"</b>" em Definições &gt; Privacidade"</string>
-    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Para desbloquear com o rosto, ative o "<b>"Acesso à câmara"</b>" em Definições &gt; Privacidade"</string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Para desbloquear com a cara, ative o "<b>"Acesso à câmara"</b>" em Definições &gt; Privacidade"</string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"Desbloqueio por impressão digital"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"Não é possível utilizar o sensor de impressões digitais"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"Visite um fornecedor de serviços de reparação."</string>
-    <string name="face_acquired_insufficient" msgid="6889245852748492218">"Impossível criar modelo de rosto. Tente novamente."</string>
+    <string name="face_acquired_insufficient" msgid="6889245852748492218">"Impossível criar modelo de cara. Tente novamente."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"Demasiado clara. Experimente uma luz mais suave."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"Sem luz suficiente"</string>
     <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"Afaste ainda mais o telemóvel"</string>
     <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"Afaste o dispositivo"</string>
-    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Aproxime o telemóvel do rosto"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Aproxime o telemóvel da cara"</string>
     <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Aproxime o dispositivo"</string>
     <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Mova o telemóvel mais para cima"</string>
     <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Mova a cara mais para baixo"</string>
@@ -827,12 +827,12 @@
     <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Mova o telemóvel para a sua direita"</string>
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mova o dispositivo para a sua direita"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Olhe mais diretamente para a câmara"</string>
-    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Rosto não detetado. Segure o telemóvel ao nível dos olhos"</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Cara não detetada. Segure o telemóvel ao nível dos olhos"</string>
     <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Cara não detetada. Verifique o interruptor de privacidade da câmara."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Demasiado movimento. Mantenha o telemóvel firme."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Demasiado movimento. Mantenha o dispositivo imóvel."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Volte a inscrever o rosto."</string>
-    <string name="face_acquired_too_different" msgid="4505278456634706967">"Rosto não reconhecido. Tente novamente."</string>
+    <string name="face_acquired_too_different" msgid="4505278456634706967">"Cara não reconhecida. Tente novamente."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"Altere ligeiramente a posição da sua cabeça"</string>
     <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"Olhe mais diretamente para o telemóvel"</string>
     <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"Olhe mais diretamente para o dispositivo"</string>
@@ -846,31 +846,31 @@
     <skip />
     <!-- no translation found for face_acquired_mouth_covering_detected (8219428572168642593) -->
     <skip />
-    <string name="face_acquired_recalibrate_alt" msgid="5702674220280332115">"Não é possível criar o seu modelo de rosto. Tente novamente."</string>
-    <string name="face_acquired_dark_glasses_detected_alt" msgid="4052123776406041972">"Óculos escuros detetados. O seu rosto tem de estar completamente visível."</string>
-    <string name="face_acquired_mouth_covering_detected_alt" msgid="1122294982850589766">"Cobertura facial detetada. O seu rosto tem de estar totalmente visível."</string>
+    <string name="face_acquired_recalibrate_alt" msgid="5702674220280332115">"Impossível criar modelo de cara. Tente novamente."</string>
+    <string name="face_acquired_dark_glasses_detected_alt" msgid="4052123776406041972">"Óculos escuros detetados. a sua cara tem de estar completamente visível."</string>
+    <string name="face_acquired_mouth_covering_detected_alt" msgid="1122294982850589766">"Cobertura facial detetada. a sua cara tem de estar totalmente visível."</string>
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"Não pode validar o rosto. Hardware não disponível."</string>
     <string name="face_error_timeout" product="default" msgid="2598544068593889762">"Experimente o Desbloqueio facial novamente"</string>
-    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Experimente desbloquear com o rosto novamente"</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Experimente desbloquear com a cara novamente"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"Não pode guardar novos dados de rostos. Elimine um antigo."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"Operação de rosto cancelada."</string>
     <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"Desbloqueio facial cancelado pelo utilizador"</string>
-    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Desbloqueio o rosto cancelado pelo utilizador"</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Desbloqueio a cara cancelado pelo utilizador"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"Demasiadas tentativas. Tente mais tarde."</string>
     <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"Demasiadas tentativas. Desbloqueio facial indisponível."</string>
-    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"Demasiadas tentativas. Desbloqueio com o rosto indisponível."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"Demasiadas tentativas. Desbloqueio com a cara indisponível."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"Demasiadas tentativas. Em alternativa, introduza o bloqueio de ecrã."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"Não é possível validar o rosto. Tente novamente."</string>
     <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"Não configurou o Desbloqueio facial"</string>
-    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"O desbloqueio com o rosto ainda não está configurado"</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"O desbloqueio com a cara ainda não está configurado"</string>
     <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"O Desbloqueio facial não é suportado neste dispositivo"</string>
-    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Desbloqueio com o rosto não compatível neste dispositivo"</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Desbloqueio com a cara não compatível neste dispositivo"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"Sensor temporariamente desativado."</string>
     <string name="face_name_template" msgid="3877037340223318119">"Rosto <xliff:g id="FACEID">%d</xliff:g>"</string>
     <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"Usar o Desbloqueio facial"</string>
-    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Desbloquear com o rosto"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Desbloquear com a cara"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"Usar o bloqueio através do rosto ou de ecrã"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"Utilize o rosto para continuar"</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"Utilize o rosto ou o bloqueio de ecrã para continuar"</string>
@@ -1132,7 +1132,7 @@
     <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Prima qualquer tecla para desbloquear"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Desbloqueio de todas as funcionalidades e dados"</string>
     <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Excedido o n.º máximo de tentativas de Desbloqueio facial"</string>
-    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Atingiu o número máximo de tentativas de desbloqueio com o rosto"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Atingiu o número máximo de tentativas de desbloqueio com a cara"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"Sem SIM"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"Nenhum SIM no tablet."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"Nenhum SIM no seu dispositivo Android TV."</string>
@@ -1204,7 +1204,7 @@
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"Desbloqueio através de deslize."</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"Desbloqueio através de sequência."</string>
     <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"Desbloqueio facial."</string>
-    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Desbloqueie com o rosto."</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Desbloqueie com a cara."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"Desbloqueio através de PIN."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"Desbloqueio do SIM através de PIN."</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"Desbloqueio do PUK do SIM."</string>
@@ -2318,7 +2318,7 @@
     <string name="adb_debugging_notification_channel_tv" msgid="4764046459631031496">"Depuração USB"</string>
     <string name="time_picker_hour_label" msgid="4208590187662336864">"hora"</string>
     <string name="time_picker_minute_label" msgid="8307452311269824553">"minuto"</string>
-    <string name="time_picker_header_text" msgid="9073802285051516688">"Definir hora"</string>
+    <string name="time_picker_header_text" msgid="9073802285051516688">"Defina a hora"</string>
     <string name="time_picker_input_error" msgid="8386271930742451034">"Introduza uma hora válida"</string>
     <string name="time_picker_prompt_label" msgid="303588544656363889">"Introduza a hora"</string>
     <string name="time_picker_text_input_mode_description" msgid="4761160667516611576">"Mude para o modo de introdução de texto para a introdução da hora."</string>
@@ -2739,9 +2739,9 @@
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"Já não é possível reconhecer <xliff:g id="FINGERPRINT">%s</xliff:g>. Configure o Desbloqueio por impressão digital novamente."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"Já não é possível reconhecer <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> e <xliff:g id="FINGERPRINT_1">%2$s</xliff:g>. Configure o Desbloqueio por impressão digital novamente."</string>
     <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"Configure o Desbloqueio facial novamente"</string>
-    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Configure o desbloqueio com o rosto novamente"</string>
-    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Já não é possível reconhecer o seu modelo de rosto. Configure o Desbloqueio facial novamente."</string>
-    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Já não é possível reconhecer o seu modelo de cara. Configure o desbloqueio com o rosto novamente."</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Configure o desbloqueio com a cara novamente"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Já não é possível reconhecer o seu modelo de cara. Configure o Desbloqueio facial novamente."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Já não é possível reconhecer o seu modelo de cara. Configure o desbloqueio com a cara novamente."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Configurar"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Agora não"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarme de <xliff:g id="USER_NAME">%s</xliff:g>"</string>
