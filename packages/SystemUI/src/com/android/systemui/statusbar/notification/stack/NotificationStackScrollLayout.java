@@ -531,6 +531,7 @@ public class NotificationStackScrollLayout
     private final Rect mBackgroundAnimationRect = new Rect();
     private final ArrayList<BiConsumer<Float, Float>> mExpandedHeightListeners = new ArrayList<>();
     private int mHeadsUpInset;
+    private boolean mFullWidthNotificationsInLandscape = false;
 
     /**
      * The position of the scroll boundary relative to this view. This is where the notifications
@@ -1054,6 +1055,8 @@ public class NotificationStackScrollLayout
                     mSectionOverlayBottomFadeGradient, mSectionOverlayTopFadeGradient,
                     PorterDuff.Mode.MULTIPLY);
         }
+        mFullWidthNotificationsInLandscape = res.getBoolean(
+                R.bool.config_fullWidthNotificationsInLandscape);
     }
 
     void updateSidePadding(int viewWidth) {
@@ -1084,7 +1087,8 @@ public class NotificationStackScrollLayout
             }
 
             if (orientation == Configuration.ORIENTATION_PORTRAIT
-                    || mShouldUseSplitNotificationShade) {
+                    || mShouldUseSplitNotificationShade
+                    || mFullWidthNotificationsInLandscape) {
                 return;
             }
 
