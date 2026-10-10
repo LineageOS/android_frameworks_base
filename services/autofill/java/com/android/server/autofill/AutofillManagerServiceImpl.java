@@ -31,6 +31,7 @@ import static com.android.server.autofill.AutofillManagerService.sSupportMultiUs
 import static com.android.server.autofill.Helper.sDebug;
 import static com.android.server.autofill.Helper.sVerbose;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManagerInternal;
@@ -340,10 +341,41 @@ final class AutofillManagerServiceImpl
                     PackageManager.GET_META_DATA | PackageManager.MATCH_INSTANT,
                     mUserId);
         boolean serviceHasAutofillIntentFilter = false;
+        boolean hasPermission = false;
         for (ResolveInfo resolveInfo : resolveInfos) {
             final ServiceInfo serviceInfo = resolveInfo.serviceInfo;
             if (serviceInfo.getComponentName().equals(serviceComponent)) {
                 serviceHasAutofillIntentFilter = true;
+                // Also verify the BIND_AUTOFILL_SERVICE permission in addition
+                // to the intent filter check on the ServiceInfo resolved via
+                // queryIntentServicesAsUser(), even though
+                // AutofillServiceInfo(Context, ComponentName, int) below also
+                // checks the permission. AutofillServiceInfo looks up
+                // ServiceInfo by ComponentName via
+                // PackageManager.getServiceInfo(), so if an app declares
+                // multiple <service> tags with the same ComponentName (e.g. S1
+                // with the AutofillService intent filter and no permission,
+                // and S2 with no intent filter and with the permission),
+                // queryIntentServicesAsUser() resolves S1 via the
+                // intent-filter index while getServiceInfo() resolves S2 via
+                // the component map (where S2 overwrote S1); checking both
+                // ensures that both S1 and S2 require the permission. The
+                // intent-filter check cannot simply be moved into
+                // AutofillServiceInfo because getServiceInfo() does not expose
+                // intent filters, and querying by intent filter there would
+                // still return S1 rather than S2. Breaking on the first match
+                // in resolveInfos is sufficient because
+                // ServiceIntentResolver.allowFilterResult() deduplicates
+                // results by ComponentName, so resolveInfos contains at most
+                // one entry per ComponentName. If PackageManager disallows
+                // duplicate service component names in the future, this
+                // hasPermission check can be removed while keeping the
+                // serviceHasAutofillIntentFilter check (which
+                // AutofillServiceInfo does not perform).
+                if (Manifest.permission.BIND_AUTOFILL_SERVICE.equals(serviceInfo.permission)
+                        || Manifest.permission.BIND_AUTOFILL.equals(serviceInfo.permission)) {
+                    hasPermission = true;
+                }
                 break;
             }
         }
@@ -353,6 +385,17 @@ final class AutofillManagerServiceImpl
                             + "not have intent filter " + AutofillService.SERVICE_INTERFACE);
             throw new SecurityException("Service does not declare intent filter "
                             + AutofillService.SERVICE_INTERFACE);
+        }
+        if (!hasPermission) {
+            Slog.w(
+                    TAG,
+                    "AutofillService from '"
+                            + serviceComponent.getPackageName()
+                            + "' does not require permission "
+                            + Manifest.permission.BIND_AUTOFILL_SERVICE);
+            throw new SecurityException(
+                    "Service does not require permission "
+                            + Manifest.permission.BIND_AUTOFILL_SERVICE);
         }
         mInfo = new AutofillServiceInfo(getContext(), serviceComponent, mUserId);
         return mInfo.getServiceInfo();
