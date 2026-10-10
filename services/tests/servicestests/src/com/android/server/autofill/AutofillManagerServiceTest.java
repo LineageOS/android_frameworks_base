@@ -20,13 +20,24 @@ import static com.android.server.autofill.AutofillManagerService.getAllowedCompa
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.test.FakePermissionEnforcer;
+import android.service.autofill.AutofillService;
 import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 
@@ -254,5 +265,129 @@ public class AutofillManagerServiceTest {
                 /* sessionId= */ 1,
                 Collections.emptyList(),
                 /* userId= */ 0);
+    }
+
+    /**
+     * Verifies that {@link AutofillManagerServiceImpl#newServiceInfoLocked} throws {@link
+     * SecurityException} when the service does not declare the {@link
+     * AutofillService#SERVICE_INTERFACE} intent filter.
+     */
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testNewServiceInfoLocked_missingIntentFilter_throwsSecurityException() {
+        PackageManager mockPm = mock(PackageManager.class);
+        Context testContext =
+                new ContextWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext()) {
+                    @Override
+                    public PackageManager getPackageManager() {
+                        return mockPm;
+                    }
+                };
+
+        AutofillManagerService service = new AutofillManagerService(testContext);
+        // Pass disabled=true to avoid binding the background augmented autofill service.
+        AutofillManagerServiceImpl serviceImpl = service.newServiceLocked(0, true);
+
+        ComponentName comp =
+                new ComponentName("com.example.autofill", "com.example.autofill.MyAutofillService");
+        when(mockPm.queryIntentServicesAsUser(any(Intent.class), anyInt(), eq(0)))
+                .thenReturn(Collections.emptyList());
+
+        SecurityException ex =
+                assertThrows(SecurityException.class, () -> serviceImpl.newServiceInfoLocked(comp));
+        assertThat(ex.getMessage())
+                .contains(
+                        "Service does not declare intent filter "
+                                + AutofillService.SERVICE_INTERFACE);
+    }
+
+    /**
+     * Verifies that {@link AutofillManagerServiceImpl#newServiceInfoLocked} throws {@link
+     * SecurityException} when the resolved {@link ServiceInfo} does not require {@link
+     * Manifest.permission#BIND_AUTOFILL_SERVICE} or {@link Manifest.permission#BIND_AUTOFILL}.
+     */
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testNewServiceInfoLocked_missingPermission_throwsSecurityException() {
+        PackageManager mockPm = mock(PackageManager.class);
+        Context testContext =
+                new ContextWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext()) {
+                    @Override
+                    public PackageManager getPackageManager() {
+                        return mockPm;
+                    }
+                };
+
+        AutofillManagerService service = new AutofillManagerService(testContext);
+        // Pass disabled=true to avoid binding the background augmented autofill service.
+        AutofillManagerServiceImpl serviceImpl = service.newServiceLocked(0, true);
+
+        ComponentName comp =
+                new ComponentName("com.example.autofill", "com.example.autofill.MyAutofillService");
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = comp.getPackageName();
+        resolveInfo.serviceInfo.name = comp.getClassName();
+        resolveInfo.serviceInfo.permission = "android.permission.BIND_AUTOFILL_SERVICE_NONO";
+        when(mockPm.queryIntentServicesAsUser(any(Intent.class), anyInt(), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+
+        SecurityException ex =
+                assertThrows(SecurityException.class, () -> serviceImpl.newServiceInfoLocked(comp));
+        assertThat(ex.getMessage())
+                .contains(
+                        "Service does not require permission "
+                                + Manifest.permission.BIND_AUTOFILL_SERVICE);
+
+        resolveInfo.serviceInfo.permission = null;
+        ex = assertThrows(SecurityException.class, () -> serviceImpl.newServiceInfoLocked(comp));
+        assertThat(ex.getMessage())
+                .contains(
+                        "Service does not require permission "
+                                + Manifest.permission.BIND_AUTOFILL_SERVICE);
+    }
+
+    /**
+     * Verifies that {@link AutofillManagerServiceImpl#newServiceInfoLocked} passes permission
+     * validation when the resolved {@link ServiceInfo} requires {@link
+     * Manifest.permission#BIND_AUTOFILL_SERVICE} or {@link Manifest.permission#BIND_AUTOFILL}.
+     */
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testNewServiceInfoLocked_validPermission_passesPermissionCheck() {
+        PackageManager mockPm = mock(PackageManager.class);
+        Context testContext =
+                new ContextWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext()) {
+                    @Override
+                    public PackageManager getPackageManager() {
+                        return mockPm;
+                    }
+                };
+
+        AutofillManagerService service = new AutofillManagerService(testContext);
+        // Pass disabled=true to avoid binding the background augmented autofill service.
+        AutofillManagerServiceImpl serviceImpl = service.newServiceLocked(0, true);
+
+        ComponentName comp =
+                new ComponentName("com.example.autofill", "com.example.autofill.MyAutofillService");
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = comp.getPackageName();
+        resolveInfo.serviceInfo.name = comp.getClassName();
+        resolveInfo.serviceInfo.permission = Manifest.permission.BIND_AUTOFILL_SERVICE;
+        when(mockPm.queryIntentServicesAsUser(any(Intent.class), anyInt(), eq(0)))
+                .thenReturn(Collections.singletonList(resolveInfo));
+
+        assertThrows(
+                PackageManager.NameNotFoundException.class,
+                () -> serviceImpl.newServiceInfoLocked(comp));
+
+        resolveInfo.serviceInfo.permission = Manifest.permission.BIND_AUTOFILL;
+        assertThrows(
+                PackageManager.NameNotFoundException.class,
+                () -> serviceImpl.newServiceInfoLocked(comp));
     }
 }
