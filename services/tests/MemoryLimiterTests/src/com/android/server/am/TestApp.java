@@ -203,6 +203,11 @@ public class TestApp extends LimiterTarget {
 
     // Send a request to the application to exit.
     void exit() {
+        mState = ActivityManager.PROCESS_STATE_NONEXISTENT;
+        if (mGroup != null) {
+            mGroup.remove(this);
+        }
+        sApps.remove(mPid);
         final Intent intent = new Intent(); // SendActivity.this, SendActivity.class);
         intent.setAction(mProcessName + ".EXIT");
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
