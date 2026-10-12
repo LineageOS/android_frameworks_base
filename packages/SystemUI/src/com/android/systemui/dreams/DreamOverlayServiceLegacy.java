@@ -938,6 +938,7 @@ public class DreamOverlayServiceLegacy extends android.service.dreams.DreamOverl
             safeParams.token = layoutParams.token;
             safeParams.packageName = layoutParams.packageName;
             safeParams.type = WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
+            safeParams.screenBrightness = layoutParams.screenBrightness;
         }
 
         return safeParams;
