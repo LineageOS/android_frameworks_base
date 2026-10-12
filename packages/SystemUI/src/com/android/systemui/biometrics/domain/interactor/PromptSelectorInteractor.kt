@@ -402,8 +402,9 @@ constructor(
                 if (isLandscape) {
                     val paneType =
                         when {
-                            (!isDesktop && isLargeScreen) ||
-                                (isDesktop && (isEmbedded || !isDesktopHeightConstrained)) ->
+                            ((!isDesktop && isLargeScreen) ||
+                                (isDesktop && (isEmbedded || !isDesktopHeightConstrained))) &&
+                                !modalities.hasUdfps ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_LARGE_SCREEN_LANDSCAPE
                             showBpWithoutIconForCredential ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_NO_SENSOR_LANDSCAPE
