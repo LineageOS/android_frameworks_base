@@ -290,7 +290,7 @@ constructor(
                 }
             isDesktop -> PromptPosition.Center
             isExtraLargeScreen && !modalities.hasUdfps -> PromptPosition.Center
-            isLargeScreen ||
+            (isLargeScreen && !modalities.hasUdfps) ||
                 promptKind.isOnePaneNoSensorLandscapeBiometric() ||
                 promptKind.isOnePaneLargeScreenLandscapeBiometric() -> PromptPosition.Bottom
             rotation == DisplayRotation.ROTATION_90 -> PromptPosition.Right
