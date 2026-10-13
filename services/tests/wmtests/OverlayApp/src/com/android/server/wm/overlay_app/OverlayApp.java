@@ -19,6 +19,7 @@ package com.android.server.wm.overlay_app;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.RemoteCallback;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
@@ -30,6 +31,8 @@ import android.widget.LinearLayout;
  */
 public class OverlayApp extends Activity {
     private static final String KEY_DISABLE_INPUT_SINK = "disableInputSink";
+    private static final String KEY_TOKEN_RECEIVER = "tokenReceiver";
+    private static final String KEY_ACTIVITY_TOKEN = "activityToken";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +49,14 @@ public class OverlayApp extends Activity {
 
         if (getIntent().getBooleanExtra(KEY_DISABLE_INPUT_SINK, false)) {
             setActivityRecordInputSinkEnabled(false);
+        }
+
+        RemoteCallback tokenReceiver = getIntent().getParcelableExtra(
+                KEY_TOKEN_RECEIVER, RemoteCallback.class);
+        if (tokenReceiver != null) {
+            Bundle result = new Bundle();
+            result.putBinder(KEY_ACTIVITY_TOKEN, getActivityToken());
+            tokenReceiver.sendResult(result);
         }
     }
 }
