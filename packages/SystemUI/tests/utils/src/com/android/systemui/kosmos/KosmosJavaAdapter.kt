@@ -79,6 +79,7 @@ import com.android.systemui.model.sysuiStateInteractor
 import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.ui.view.mockWindowRootViewProvider
@@ -386,6 +387,12 @@ class KosmosJavaAdapter() {
     ) {
         kosmos.animatedNotificationBackgroundProvider =
             Optional.of(animatedNotificationBackgroundProvider)
+    }
+
+    fun setDeviceEntered(isEntered: Boolean = true) {
+        deviceUnlockedInteractor
+        kosmos.runCurrent()
+        kosmos.setDeviceEntered(isEntered)
     }
 
     val javaAdapter by lazy { kosmos.javaAdapter }

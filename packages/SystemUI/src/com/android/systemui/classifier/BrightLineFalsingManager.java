@@ -36,7 +36,6 @@ import com.android.systemui.classifier.HistoryTracker.BeliefListener;
 import com.android.systemui.dagger.qualifiers.TestHarness;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
-import com.android.systemui.statusbar.policy.KeyguardStateController;
 
 import java.io.PrintWriter;
 import java.util.ArrayDeque;
@@ -70,7 +69,6 @@ public class BrightLineFalsingManager implements FalsingManager {
     private final SingleTapClassifier mSingleTapClassifier;
     private final DoubleTapClassifier mDoubleTapClassifier;
     private final HistoryTracker mHistoryTracker;
-    private final KeyguardStateController mKeyguardStateController;
     private AccessibilityManager mAccessibilityManager;
     private final boolean mTestHarness;
     private final MetricsLogger mMetricsLogger;
@@ -182,7 +180,6 @@ public class BrightLineFalsingManager implements FalsingManager {
             @Named(BRIGHT_LINE_GESTURE_CLASSIFERS) Set<FalsingClassifier> classifiers,
             SingleTapClassifier singleTapClassifier, LongTapClassifier longTapClassifier,
             DoubleTapClassifier doubleTapClassifier, HistoryTracker historyTracker,
-            KeyguardStateController keyguardStateController,
             AccessibilityManager accessibilityManager,
             @TestHarness boolean testHarness) {
         mDataProvider = falsingDataProvider;
@@ -192,7 +189,6 @@ public class BrightLineFalsingManager implements FalsingManager {
         mLongTapClassifier = longTapClassifier;
         mDoubleTapClassifier = doubleTapClassifier;
         mHistoryTracker = historyTracker;
-        mKeyguardStateController = keyguardStateController;
         mAccessibilityManager = accessibilityManager;
         mTestHarness = testHarness;
 
@@ -385,9 +381,9 @@ public class BrightLineFalsingManager implements FalsingManager {
         return result.isFalse();
     }
 
-    private boolean skipFalsing(@Classifier.InteractionType  int interactionType) {
+    private boolean skipFalsing(@Classifier.InteractionType int interactionType) {
         return interactionType == BACK_GESTURE
-                || !mKeyguardStateController.isShowing()
+                || !mDataProvider.isKeyguardShowing()
                 || mTestHarness
                 || mDataProvider.isJustUnlockedWithFace()
                 || mDataProvider.isUnlockedAndDismissing()
@@ -479,6 +475,8 @@ public class BrightLineFalsingManager implements FalsingManager {
             ipw.print("mJustUnlockedWithFace=");
             ipw.println(mDataProvider.isJustUnlockedWithFace() ? 1 : 0);
         }
+        ipw.print("isKeyguardShowing=");
+        ipw.println(mDataProvider.isKeyguardShowing() ? 1 : 0);
         ipw.print("isDocked=");
         ipw.println(mDataProvider.isDocked() ? 1 : 0);
         ipw.print("width=");

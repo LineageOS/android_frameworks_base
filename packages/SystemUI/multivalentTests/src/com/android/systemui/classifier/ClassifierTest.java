@@ -17,6 +17,7 @@
 package com.android.systemui.classifier;
 
 import android.hardware.devicestate.DeviceStateManager.FoldStateListener;
+import android.testing.LeakCheck;
 import android.util.DisplayMetrics;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -26,7 +27,9 @@ import androidx.test.uiautomator.Configurator;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor;
 import com.android.systemui.dock.DockManagerFake;
+import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.statusbar.policy.BatteryController;
+import com.android.systemui.utils.leaks.FakeKeyguardStateController;
 
 import org.junit.After;
 import org.mockito.Mock;
@@ -37,6 +40,7 @@ import java.util.List;
 
 public class ClassifierTest extends SysuiTestCase {
 
+    protected final KosmosJavaAdapter mKosmos = new KosmosJavaAdapter(this);
     private FalsingDataProvider mDataProvider;
     private final List<MotionEvent> mMotionEvents = new ArrayList<>();
     private float mOffsetX = 0;
@@ -47,8 +51,11 @@ public class ClassifierTest extends SysuiTestCase {
     private final DockManagerFake mDockManager = new DockManagerFake();
     @Mock
     private DesktopInteractor mDesktopInteractor;
+    protected final FakeKeyguardStateController mKeyguardStateController =
+            new FakeKeyguardStateController(new LeakCheck());
     public void setup() {
         MockitoAnnotations.initMocks(this);
+        mKeyguardStateController.setShowing(true);
         DisplayMetrics displayMetrics = new DisplayMetrics();
         displayMetrics.xdpi = 100;
         displayMetrics.ydpi = 100;
@@ -56,7 +63,8 @@ public class ClassifierTest extends SysuiTestCase {
         displayMetrics.heightPixels = 1000;
         mDataProvider = new FalsingDataProvider(
                 displayMetrics, mBatteryController, mFoldStateListener, mDockManager,
-                mDesktopInteractor, false);
+                mDesktopInteractor, mKeyguardStateController, mKosmos::getDeviceEntryInteractor,
+                false);
     }
 
     @After

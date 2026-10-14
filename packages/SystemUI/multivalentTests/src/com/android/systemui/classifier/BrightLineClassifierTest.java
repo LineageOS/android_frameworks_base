@@ -39,7 +39,6 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.testing.FakeMetricsLogger;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.classifier.FalsingDataProvider.GestureFinalizedListener;
-import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.time.FakeSystemClock;
 
@@ -77,8 +76,6 @@ public class BrightLineClassifierTest extends SysuiTestCase {
     @Mock
     private HistoryTracker mHistoryTracker;
     @Mock
-    private KeyguardStateController mKeyguardStateController;
-    @Mock
     private AccessibilityManager mAccessibilityManager;
 
     private final FakeExecutor mFakeExecutor = new FakeExecutor(new FakeSystemClock());
@@ -102,12 +99,12 @@ public class BrightLineClassifierTest extends SysuiTestCase {
         mClassifiers.add(mClassifierA);
         mClassifiers.add(mClassifierB);
         when(mFalsingDataProvider.getRecentMotionEvents()).thenReturn(mMotionEventList);
-        when(mKeyguardStateController.isShowing()).thenReturn(true);
+        when(mFalsingDataProvider.isKeyguardShowing()).thenReturn(true);
         when(mFalsingDataProvider.isUnfolded()).thenReturn(false);
         when(mFalsingDataProvider.isTouchScreenSource()).thenReturn(true);
         mBrightLineFalsingManager = new BrightLineFalsingManager(mFalsingDataProvider,
                 mMetricsLogger, mClassifiers, mSingleTapClassfier, mLongTapClassifier,
-                mDoubleTapClassifier, mHistoryTracker, mKeyguardStateController,
+                mDoubleTapClassifier, mHistoryTracker,
                 mAccessibilityManager, false);
 
 
@@ -331,7 +328,7 @@ public class BrightLineClassifierTest extends SysuiTestCase {
 
     @Test
     public void testNoFalsingUnlocked() {
-        when(mKeyguardStateController.isShowing()).thenReturn(false);
+        when(mFalsingDataProvider.isKeyguardShowing()).thenReturn(false);
 
         when(mClassifierA.classifyGesture(anyInt(), anyDouble(), anyDouble()))
                 .thenReturn(mFalsedResult);

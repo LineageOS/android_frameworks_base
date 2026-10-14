@@ -29,8 +29,13 @@ import android.view.MotionEvent.PointerProperties;
 import com.android.systemui.Flags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor;
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.dock.DockManager;
+import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.policy.BatteryController;
+import com.android.systemui.statusbar.policy.KeyguardStateController;
+
+import dagger.Lazy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +61,8 @@ public class FalsingDataProvider {
     private final DockManager mDockManager;
 
     private final DesktopInteractor mDesktopInteractor;
+    private final KeyguardStateController mKeyguardStateController;
+    private final Lazy<DeviceEntryInteractor> mDeviceEntryInteractor;
     private boolean mIsFoldableDevice;
     private final float mXdpi;
     private final float mYdpi;
@@ -87,6 +94,8 @@ public class FalsingDataProvider {
             FoldStateListener foldStateListener,
             DockManager dockManager,
             DesktopInteractor desktopInteractor,
+            KeyguardStateController keyguardStateController,
+            Lazy<DeviceEntryInteractor> deviceEntryInteractor,
             @Named(IS_FOLDABLE_DEVICE) boolean isFoldableDevice) {
         mXdpi = displayMetrics.xdpi;
         mYdpi = displayMetrics.ydpi;
@@ -96,6 +105,8 @@ public class FalsingDataProvider {
         mFoldStateListener = foldStateListener;
         mDockManager = dockManager;
         mDesktopInteractor = desktopInteractor;
+        mKeyguardStateController = keyguardStateController;
+        mDeviceEntryInteractor = deviceEntryInteractor;
         mIsFoldableDevice = isFoldableDevice;
 
         FalsingClassifier.logInfo("xdpi, ydpi: " + getXdpi() + ", " + getYdpi());
@@ -489,6 +500,20 @@ public class FalsingDataProvider {
 
     void setShowingCommunalHub(boolean showingCommunalHub) {
         mShowingCommunalHub = showingCommunalHub;
+    }
+
+    /**
+     * Returns {@code true} if the keyguard is showing (whether or not the screen is on, whether or
+     * not an activity is occluding the keyguard, and whether or not the shade is open on top of the
+     * keyguard), or {@code false} if the user has dismissed the keyguard by authenticating or
+     * swiping up.
+     */
+    public boolean isKeyguardShowing() {
+        if (SceneContainerFlag.isEnabled()) {
+            return !mDeviceEntryInteractor.get().isDeviceEntered().getValue();
+        } else {
+            return mKeyguardStateController.isShowing();
+        }
     }
 
     public boolean isJustUnlockedWithFace() {
