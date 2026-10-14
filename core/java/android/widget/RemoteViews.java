@@ -5941,12 +5941,7 @@ public class RemoteViews implements Parcelable, Filter {
             RadioGroup group = (RadioGroup) target;
 
             // Temporarily unset all checked change listeners across the entire subtree while we check the group.
-            forAllCompoundButtons(group, cb -> {
-                Object tag = cb.getTag(R.id.remote_checked_change_listener_tag);
-                if (tag instanceof OnCheckedChangeListener) {
-                    cb.setOnCheckedChangeListener(null);
-                }
-            });
+            forAllCompoundButtons(group, cb -> cb.setOnCheckedChangeListener(null));
             group.check(mCheckedId);
 
             // Restore checked change listeners across the entire subtree.

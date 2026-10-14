@@ -94,7 +94,6 @@ import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
-import org.junit.Ignore;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -757,7 +756,6 @@ public class RemoteViewsTest {
         return createRemoteViewsWithClobberedCheckedListener(R.layout.radiogroup_checkedchild);
     }
 
-    @Ignore("b/529138788")
     @Test
     public void setCompoundButtonChecked_doesNotFireListenerWhenClobbered() throws Exception {
         RemoteViews views = createRemoteViewsWithClobberedCheckedListener();
