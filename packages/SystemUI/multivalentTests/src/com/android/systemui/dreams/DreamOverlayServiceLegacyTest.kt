@@ -1947,6 +1947,19 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         assertThat(sanitized.flags).isEqualTo(0)
     }
 
+    @Test
+    fun testSanitizeLayoutParams_keepsScreenBrightness() {
+        val inputParams =
+            WindowManager.LayoutParams().apply {
+                token = Binder()
+                screenBrightness = 0f
+            }
+
+        val sanitized = mService.sanitizeLayoutParams(inputParams)
+
+        assertThat(sanitized.screenBrightness).isEqualTo(0f)
+    }
+
     companion object {
         private val LOW_LIGHT_COMPONENT = ComponentName("package", "lowlight")
         private val HOME_CONTROL_PANEL_DREAM_COMPONENT =
