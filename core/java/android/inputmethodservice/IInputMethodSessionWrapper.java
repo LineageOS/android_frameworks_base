@@ -22,6 +22,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.graphics.Rect;
 import android.hardware.input.InputManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.Message;
@@ -45,6 +46,7 @@ import com.android.internal.inputmethod.IRemoteInputConnection;
 import com.android.internal.os.HandlerCaller;
 import com.android.internal.os.SomeArgs;
 
+import java.time.Duration;
 import java.util.Objects;
 
 class IInputMethodSessionWrapper extends IInputMethodSession.Stub
@@ -239,10 +241,12 @@ class IInputMethodSessionWrapper extends IInputMethodSession.Stub
     public void finishInput() {
         mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_FINISH_INPUT));
     }
+
     private final class ImeInputEventReceiver extends InputEventReceiver
             implements InputMethodSession.EventCallback {
         // Time after which a KeyEvent is invalid
-        private static final long KEY_EVENT_ALLOW_PERIOD_MS = 100L;
+        private static final long KEY_EVENT_ALLOW_PERIOD_NANOS =
+                Duration.ofMillis(100L * Build.HW_TIMEOUT_MULTIPLIER).toNanos();
         private final SparseArray<InputEvent> mPendingEvents = new SparseArray<InputEvent>();
 
         public ImeInputEventReceiver(InputChannel inputChannel, Looper looper) {
@@ -258,14 +262,22 @@ class IInputMethodSessionWrapper extends IInputMethodSession.Stub
             }
 
             if (event instanceof KeyEvent keyEvent && needsVerification(keyEvent)) {
-                // any KeyEvent with modifiers (e.g. Ctrl/Alt/Fn) must be verified that
-                // they originated from system.
+                // Any KeyEvent with modifiers (e.g. Ctrl, Alt, Fn) must be verified to have
+                // originated from system and be recent.
+
                 InputManager im = mContext.getSystemService(InputManager.class);
                 Objects.requireNonNull(im);
-                final long age = SystemClock.uptimeMillis() - keyEvent.getEventTime();
-                if (age >= KEY_EVENT_ALLOW_PERIOD_MS && im.verifyInputEvent(keyEvent) == null) {
-                    Log.w(TAG, "Unverified or Invalid KeyEvent injected into IME. Dropping "
-                            + keyEvent);
+                final var verifiedKeyEvent = im.verifyInputEvent(keyEvent);
+                if (verifiedKeyEvent == null) {
+                    Log.w(TAG, "Unverified KeyEvent injected into IME: " + keyEvent);
+                    finishInputEvent(event, false /* handled */);
+                    return;
+                }
+
+                final long ageNanos =
+                        SystemClock.uptimeNanos() - verifiedKeyEvent.getEventTimeNanos();
+                if (ageNanos >= KEY_EVENT_ALLOW_PERIOD_NANOS) {
+                    Log.w(TAG, "Stale KeyEvent injected into IME: " + keyEvent);
                     finishInputEvent(event, false /* handled */);
                     return;
                 }
