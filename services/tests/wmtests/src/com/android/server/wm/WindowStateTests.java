@@ -118,6 +118,7 @@ import android.provider.Settings;
 import android.util.ArraySet;
 import android.util.MergedConfiguration;
 import android.view.Display;
+import android.view.DisplayInfo;
 import android.view.Gravity;
 import android.view.IWindow;
 import android.view.InputDevice;
@@ -170,6 +171,9 @@ import java.util.List;
 @Presubmit
 @RunWith(WindowTestRunner.class)
 public class WindowStateTests extends WindowTestsBase {
+
+    /** A non-system app UID used by the {@link AppOpsManager#OP_SYSTEM_ALERT_WINDOW} tests. */
+    private static final int ALERT_WINDOW_UID = 10123;
 
     @Before
     public void setUp() {
@@ -2708,15 +2712,10 @@ public class WindowStateTests extends WindowTestsBase {
 
     @Test
     public void testUpdateAppOpsState_systemAlertWindow_modeDefault_permissionDenied() {
-        doReturn(AppOpsManager.MODE_DEFAULT).when(mWm.mAppOps)
-                .checkOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString());
-        doReturn(PackageManager.PERMISSION_DENIED).when(mWm.mContext)
-                .checkPermission(eq(Manifest.permission.SYSTEM_ALERT_WINDOW), anyInt(), anyInt());
+        denyAlertWindowEntitlements();
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
 
-        final WindowState window = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
-                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
-                .setOwnerId(10123)
-                .build();
+        final WindowState window = createAlertWindow();
 
         assertThat(window.isVisibleByPolicy()).isTrue();
 
@@ -2729,15 +2728,11 @@ public class WindowStateTests extends WindowTestsBase {
 
     @Test
     public void testUpdateAppOpsState_systemAlertWindow_modeDefault_permissionGranted() {
-        doReturn(AppOpsManager.MODE_DEFAULT).when(mWm.mAppOps)
-                .checkOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString());
-        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
-                .checkPermission(eq(Manifest.permission.SYSTEM_ALERT_WINDOW), anyInt(), anyInt());
+        denyAlertWindowEntitlements();
+        grantAlertWindowPermission(Manifest.permission.SYSTEM_ALERT_WINDOW);
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
 
-        final WindowState window = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
-                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
-                .setOwnerId(10123)
-                .build();
+        final WindowState window = createAlertWindow();
 
         assertThat(window.isVisibleByPolicy()).isTrue();
 
@@ -2746,6 +2741,177 @@ public class WindowStateTests extends WindowTestsBase {
         window.updateAppOpsState();
 
         assertThat(window.isVisibleByPolicy()).isTrue();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_systemApplicationOverlay() {
+        denyAlertWindowEntitlements();
+        grantAlertWindowPermission(Manifest.permission.SYSTEM_APPLICATION_OVERLAY);
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
+
+        final WindowState window = createAlertWindow();
+
+        // Regression test for b/557276352. A window admitted through
+        // SYSTEM_APPLICATION_OVERLAY (the launcher taskbar, for instance) is still tagged with
+        // OP_SYSTEM_ALERT_WINDOW, so it must not be hidden when an unrelated package's app op
+        // changes.
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_internalSystemWindow() {
+        // INTERNAL_SYSTEM_WINDOW is deliberately left granted here: that is what admitted the
+        // window, and it is recorded on the session when the session is created.
+        denyAlertWindowPermissions();
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
+
+        final WindowState window = createAlertWindow();
+        assertThat(window.mSession.mCanAddInternalSystemWindow).isTrue();
+
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_virtualDeviceOwner() {
+        denyAlertWindowEntitlements();
+        grantAlertWindowPermission(Manifest.permission.CREATE_VIRTUAL_DEVICE);
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
+
+        final DisplayInfo trustedDisplayInfo = new DisplayInfo();
+        trustedDisplayInfo.copyFrom(mDisplayInfo);
+        trustedDisplayInfo.flags |= Display.FLAG_TRUSTED;
+        final DisplayContent virtualDisplay = createNewDisplay(trustedDisplayInfo);
+        final int displayId = virtualDisplay.getDisplayId();
+        doReturn(true).when(mSupervisor).isDeviceOwnerUid(displayId, ALERT_WINDOW_UID);
+
+        final WindowState window = newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
+                .setDisplay(virtualDisplay)
+                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
+                .setOwnerId(ALERT_WINDOW_UID)
+                .build();
+
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeIgnored_overridesEntitlement() {
+        denyAlertWindowEntitlements();
+        grantAlertWindowPermission(Manifest.permission.SYSTEM_APPLICATION_OVERLAY);
+        setAlertWindowOpMode(AppOpsManager.MODE_IGNORED);
+
+        final WindowState window = createAlertWindow();
+        assertThat(window.isVisibleByPolicy()).isTrue();
+
+        // MODE_IGNORED is an explicit decision to deny, so it wins over every entitlement that
+        // could have admitted the window.
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isFalse();
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_hiddenWindowDoesNotStartOp() {
+        denyAlertWindowEntitlements();
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
+
+        final WindowState window = createAlertWindow();
+        window.updateAppOpsState();
+        assertThat(window.isVisibleByPolicy()).isFalse();
+
+        clearInvocations(mWm.mAppOps);
+
+        // While hidden, every app op change retries the window through the restore branch.
+        // Passing startIfModeDefault=false prevents AppOpsService from starting the op in
+        // MODE_DEFAULT, keeping the window hidden with no started op to finish.
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isFalse();
+        verify(mWm.mAppOps).startOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW),
+                eq(ALERT_WINDOW_UID), anyString(), eq(false), any(), any());
+        verify(mWm.mAppOps, never()).finishOp(anyInt(), anyInt(), anyString(), any());
+    }
+
+    @Test
+    public void testUpdateAppOpsState_systemAlertWindow_modeDefault_restoresEntitledHiddenWindow() {
+        denyAlertWindowEntitlements();
+        grantAlertWindowPermission(Manifest.permission.SYSTEM_APPLICATION_OVERLAY);
+        setAlertWindowOpMode(AppOpsManager.MODE_IGNORED);
+
+        final WindowState window = createAlertWindow();
+        window.updateAppOpsState();
+        assertThat(window.isVisibleByPolicy()).isFalse();
+
+        setAlertWindowOpMode(AppOpsManager.MODE_DEFAULT);
+        clearInvocations(mWm.mAppOps);
+
+        window.updateAppOpsState();
+
+        assertThat(window.isVisibleByPolicy()).isTrue();
+        verify(mWm.mAppOps).startOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW),
+                eq(ALERT_WINDOW_UID), anyString(), eq(true), any(), any());
+    }
+
+    private WindowState createAlertWindow() {
+        return newWindowBuilder("overlay", TYPE_APPLICATION_OVERLAY)
+                .setAppOp(AppOpsManager.OP_SYSTEM_ALERT_WINDOW)
+                .setOwnerId(ALERT_WINDOW_UID)
+                .build();
+    }
+
+    /**
+     * Makes {@link AppOpsManager#OP_SYSTEM_ALERT_WINDOW} report the given mode from both the
+     * check and the start path. Matches {@code AppOpsService#startOperationUnchecked}, which
+     * returns {@link AppOpsManager#MODE_ALLOWED} when starting in {@code MODE_DEFAULT} with
+     * {@code startIfModeDefault = true} and {@code MODE_DEFAULT} when declined with {@code false}.
+     */
+    private void setAlertWindowOpMode(int mode) {
+        doReturn(mode).when(mWm.mAppOps)
+                .checkOpNoThrow(eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString());
+        if (mode == AppOpsManager.MODE_DEFAULT) {
+            doReturn(AppOpsManager.MODE_ALLOWED).when(mWm.mAppOps).startOpNoThrow(
+                    eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString(), eq(true),
+                    any(), any());
+            doReturn(AppOpsManager.MODE_DEFAULT).when(mWm.mAppOps).startOpNoThrow(
+                    eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString(), eq(false),
+                    any(), any());
+        } else {
+            doReturn(mode).when(mWm.mAppOps).startOpNoThrow(
+                    eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString(), anyBoolean(),
+                    any(), any());
+        }
+    }
+
+    /** Revokes every entitlement that admits an alert window without consulting its app op. */
+    private void denyAlertWindowEntitlements() {
+        denyAlertWindowPermissions();
+        // Session#mCanAddInternalSystemWindow is final and is derived from this permission when
+        // the session is created, so this has to be stubbed before the window is built.
+        doReturn(PackageManager.PERMISSION_DENIED).when(mWm.mContext)
+                .checkCallingOrSelfPermission(Manifest.permission.INTERNAL_SYSTEM_WINDOW);
+    }
+
+    private void denyAlertWindowPermissions() {
+        setAlertWindowPermission(Manifest.permission.SYSTEM_APPLICATION_OVERLAY,
+                PackageManager.PERMISSION_DENIED);
+        setAlertWindowPermission(Manifest.permission.SYSTEM_ALERT_WINDOW,
+                PackageManager.PERMISSION_DENIED);
+        setAlertWindowPermission(Manifest.permission.CREATE_VIRTUAL_DEVICE,
+                PackageManager.PERMISSION_DENIED);
+    }
+
+    private void grantAlertWindowPermission(String permission) {
+        setAlertWindowPermission(permission, PackageManager.PERMISSION_GRANTED);
+    }
+
+    private void setAlertWindowPermission(String permission, int result) {
+        doReturn(result).when(mWm.mContext).checkPermission(
+                eq(permission), anyInt(), eq(ALERT_WINDOW_UID));
     }
 }
 
