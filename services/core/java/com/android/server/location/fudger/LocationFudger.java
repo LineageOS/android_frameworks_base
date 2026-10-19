@@ -179,8 +179,13 @@ public class LocationFudger {
 
         // clear any fields that could leak more detailed location information
         coarse.removeBearing();
+        coarse.removeBearingAccuracy();
         coarse.removeSpeed();
+        coarse.removeSpeedAccuracy();
         coarse.removeAltitude();
+        coarse.removeVerticalAccuracy();
+        coarse.removeMslAltitude();
+        coarse.removeMslAltitudeAccuracy();
         coarse.setExtras(null);
 
         double latitude = wrapLatitude(coarse.getLatitude());
