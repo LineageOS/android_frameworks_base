@@ -40,6 +40,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 @RunWith(AndroidJUnit4ClassRunner.class)
 @Presubmit
@@ -362,5 +363,70 @@ public class LocalImageResolverTest {
                 + mContext.getPackageName() + "/" + R.raw.dng_opcode_MapTable_ProcessArea);
         Drawable d = LocalImageResolver.resolveImage(uri, mContext, 480, 480);
         assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_iconWithUri_veryLargeResource_returnsNull() throws IOException {
+        Uri uri = Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.drawable.test16000x16000);
+        Icon icon = Icon.createWithContentUri(uri);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_iconWithUri_invalidMimeType_returnsNull() throws IOException {
+        Uri uri = Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.raw.dng_opcode_MapTable_ProcessArea);
+        Icon icon = Icon.createWithContentUri(uri);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_iconWithResource_veryLargeResource_returnsNull() throws IOException {
+        Icon icon = Icon.createWithResource(mContext, R.drawable.test16000x16000);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_iconWithResource_invalidMimeType_returnsNull() throws IOException {
+        Icon icon = Icon.createWithResource(mContext, R.raw.dng_opcode_MapTable_ProcessArea);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_largeDataIcon_passedSize_resizeToDefinedSize() throws IOException {
+        Icon icon = createDataIcon(R.drawable.big_a);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext, 100, 50);
+
+        assertThat(d).isInstanceOf(BitmapDrawable.class);
+        BitmapDrawable bd = (BitmapDrawable) d;
+        assertThat(bd.getBitmap().getWidth()).isLessThan(101);
+        assertThat(bd.getBitmap().getHeight()).isLessThan(51);
+    }
+
+    @Test
+    public void resolveImage_dataIcon_veryLargeImage_returnsNull() throws IOException {
+        Icon icon = createDataIcon(R.drawable.test16000x16000);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    @Test
+    public void resolveImage_dataIcon_invalidMimeType_returnsNull() throws IOException {
+        // dng mimetype is not supported
+        Icon icon = createDataIcon(R.raw.dng_opcode_MapTable_ProcessArea);
+        Drawable d = LocalImageResolver.resolveImage(icon, mContext);
+        assertThat(d).isNull();
+    }
+
+    private Icon createDataIcon(int resId) throws IOException {
+        try (InputStream is = mContext.getResources().openRawResource(resId)) {
+            final byte[] data = is.readAllBytes();
+            return Icon.createWithData(data, 0, data.length);
+        }
     }
 }

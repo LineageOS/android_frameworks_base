@@ -25,6 +25,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.graphics.drawable.InsetDrawable;
 import android.net.Uri;
+import android.platform.test.annotations.Presubmit;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 
@@ -38,6 +39,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
+@Presubmit
 public class CachingIconViewTest {
 
     private Context mContext;
@@ -255,5 +257,65 @@ public class CachingIconViewTest {
         BitmapDrawable bitmapDrawable = (BitmapDrawable) drawable;
         assertThat(bitmapDrawable.getBitmap().getWidth()).isGreaterThan(maxSize);
         assertThat(bitmapDrawable.getBitmap().getHeight()).isGreaterThan(maxSize);
+    }
+
+    @Test
+    public void veryLargeUriIcon_setImageIcon_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        Uri uri = Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.drawable.test16000x16000);
+        view.setImageIcon(Icon.createWithContentUri(uri));
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
+    }
+
+    @Test
+    public void veryLargeUriIcon_setImageIconAsync_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        Uri uri = Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.drawable.test16000x16000);
+        view.setImageIconAsync(Icon.createWithContentUri(uri)).run();
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
+    }
+
+    @Test
+    public void veryLargeResourceUri_setImageUri_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        view.setImageURI(Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.drawable.test16000x16000));
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
+    }
+
+    @Test
+    public void veryLargeResourceUri_setImageUriAsync_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        view.setImageURIAsync(Uri.parse("android.resource://"
+                + mContext.getPackageName() + "/" + R.drawable.test16000x16000)).run();
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
+    }
+
+    @Test
+    public void veryLargeResource_setImageResource_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        view.setImageResource(R.drawable.test16000x16000);
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
+    }
+
+    @Test
+    public void veryLargeResource_setImageResourceAsync_skipsLoadSuccessfully() {
+        CachingIconView view = (CachingIconView) LayoutInflater.from(mContext).inflate(
+                R.layout.caching_icon_view_test_max_size, null);
+        view.setImageResourceAsync(R.drawable.test16000x16000).run();
+        Drawable drawable = view.getDrawable();
+        assertThat(drawable).isNull();
     }
 }
