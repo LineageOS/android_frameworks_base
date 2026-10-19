@@ -775,6 +775,45 @@ public class LocationProviderManagerTest {
     }
 
     @Test
+    public void testRegisterListener_Coarse_StripsPreciseFields() throws Exception {
+        ILocationListener listener = createMockLocationListener();
+        mManager.registerLocationRequest(
+                new LocationRequest.Builder(0).setWorkSource(WORK_SOURCE).build(),
+                IDENTITY,
+                PERMISSION_COARSE,
+                listener);
+
+        Location loc = createLocation(NAME, mRandom);
+        loc.setAltitude(10);
+        loc.setVerticalAccuracyMeters(1);
+        loc.setSpeed(1);
+        loc.setSpeedAccuracyMetersPerSecond(1);
+        loc.setBearing(1);
+        loc.setBearingAccuracyDegrees(1);
+        loc.setMslAltitudeMeters(10);
+        loc.setMslAltitudeAccuracyMeters(1);
+        Bundle extras = new Bundle();
+        extras.putInt("satellites", 1);
+        loc.setExtras(extras);
+        mProvider.setProviderLocation(loc);
+
+        ArgumentCaptor<List<Location>> captor = ArgumentCaptor.forClass(List.class);
+        verify(listener).onLocationChanged(captor.capture(), nullable(IRemoteCallback.class));
+
+        // Assert that no fields which could leak precise location are delivered to coarse clients.
+        Location actual = captor.getValue().get(0);
+        assertThat(actual.hasAltitude()).isFalse();
+        assertThat(actual.hasVerticalAccuracy()).isFalse();
+        assertThat(actual.hasSpeed()).isFalse();
+        assertThat(actual.hasSpeedAccuracy()).isFalse();
+        assertThat(actual.hasBearing()).isFalse();
+        assertThat(actual.hasBearingAccuracy()).isFalse();
+        assertThat(actual.hasMslAltitude()).isFalse();
+        assertThat(actual.hasMslAltitudeAccuracy()).isFalse();
+        assertThat(actual.getExtras()).isNull();
+    }
+
+    @Test
     public void testProviderRequestListener() throws Exception {
         IProviderRequestListener requestListener = mock(IProviderRequestListener.class);
         mManager.addProviderRequestListener(requestListener);

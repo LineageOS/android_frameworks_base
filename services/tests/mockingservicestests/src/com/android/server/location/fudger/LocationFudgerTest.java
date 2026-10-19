@@ -30,6 +30,7 @@ import static org.mockito.Mockito.verify;
 
 import android.location.Location;
 import android.location.flags.Flags;
+import android.os.Bundle;
 import android.platform.test.annotations.Presubmit;
 import android.util.Log;
 
@@ -80,16 +81,30 @@ public class LocationFudgerTest {
         for (int i = 0; i < 100; i++) {
             Location fine = createLocation("test", mRandom);
             fine.setBearing(1);
+            fine.setBearingAccuracyDegrees(1);
             fine.setSpeed(1);
+            fine.setSpeedAccuracyMetersPerSecond(1);
             fine.setAltitude(1);
+            fine.setVerticalAccuracyMeters(1);
+            fine.setMslAltitudeMeters(1);
+            fine.setMslAltitudeAccuracyMeters(1);
+            Bundle extras = new Bundle();
+            extras.putInt("satellites", 1);
+            fine.setExtras(extras);
 
             Location coarse = mFudger.createCoarse(fine);
 
             assertThat(coarse).isNotNull();
             assertThat(coarse).isNotSameInstanceAs(fine);
             assertThat(coarse.hasBearing()).isFalse();
+            assertThat(coarse.hasBearingAccuracy()).isFalse();
             assertThat(coarse.hasSpeed()).isFalse();
+            assertThat(coarse.hasSpeedAccuracy()).isFalse();
             assertThat(coarse.hasAltitude()).isFalse();
+            assertThat(coarse.hasVerticalAccuracy()).isFalse();
+            assertThat(coarse.hasMslAltitude()).isFalse();
+            assertThat(coarse.hasMslAltitudeAccuracy()).isFalse();
+            assertThat(coarse.getExtras()).isNull();
             assertThat(coarse.getAccuracy()).isEqualTo(ACCURACY_M);
             assertThat(coarse.distanceTo(fine)).isGreaterThan(1F);
             assertThat(coarse).isNearby(fine, MAX_COARSE_FUDGE_DISTANCE_M);
