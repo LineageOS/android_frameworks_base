@@ -21,8 +21,10 @@ import static com.android.internal.widget.ColoredIconHelper.applyGrayTint;
 import android.annotation.DrawableRes;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.PorterDuff;
@@ -38,6 +40,7 @@ import android.widget.RemoteViews;
 
 import com.android.internal.R;
 
+import java.io.FileNotFoundException;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -104,7 +107,7 @@ public class CachingIconView extends ImageView {
             // This calls back to setImageDrawable, make sure we don't clear the cache there.
             Drawable drawable = loadSizeRestrictedIcon(icon);
             if (drawable == null) {
-                super.setImageIcon(icon);
+                super.setImageIcon(null);
             } else {
                 super.setImageDrawable(drawable);
             }
@@ -125,7 +128,7 @@ public class CachingIconView extends ImageView {
         if (drawable != null) {
             return () -> setImageDrawable(drawable);
         }
-        return super.setImageIconAsync(icon);
+        return () -> setImageDrawable(null);
     }
 
     @Override
@@ -134,31 +137,37 @@ public class CachingIconView extends ImageView {
         if (!testAndSetCache(resId)) {
             mInternalSetDrawable = true;
             // This calls back to setImageDrawable, make sure we don't clear the cache there.
-            Drawable drawable = loadSizeRestrictedDrawable(resId);
-            if (drawable == null) {
-                super.setImageResource(resId);
-            } else {
-                super.setImageDrawable(drawable);
-            }
+            // Don't fall back to ImageView#setImageResource, as that would decode the image
+            // without any size restrictions.
+            super.setImageDrawable(loadSizeRestrictedDrawable(resId));
             mInternalSetDrawable = false;
         }
     }
 
     @Nullable
     private Drawable loadSizeRestrictedDrawable(@DrawableRes int resId) {
-        return LocalImageResolver.resolveImage(resId, getContext(), mMaxDrawableWidth,
-                mMaxDrawableHeight);
+        if (resId == Resources.ID_NULL) {
+            // setImageResource(0) is used to clear the view, there's nothing to load.
+            return null;
+        }
+        final Drawable drawable = LocalImageResolver.resolveImage(resId, getContext(),
+                mMaxDrawableWidth, mMaxDrawableHeight);
+        if (drawable != null) {
+            return drawable;
+        }
+        // The resource couldn't be decoded as a size-restricted bitmap. Resolve it the same way
+        // as resource Icons, so that non-bitmap drawables (e.g. XML drawables) can still be
+        // loaded, while oversized bitmaps are rejected.
+        return loadSizeRestrictedIcon(Icon.createWithResource(getContext(), resId));
     }
 
     @Override
     public Runnable setImageResourceAsync(@DrawableRes int resId) {
         resetCache();
-        Drawable drawable = loadSizeRestrictedDrawable(resId);
-        if (drawable != null) {
-            return () -> setImageDrawable(drawable);
-        }
-
-        return super.setImageResourceAsync(resId);
+        // Don't fall back to ImageView#setImageResourceAsync, as that would decode the image
+        // without any size restrictions.
+        final Drawable drawable = loadSizeRestrictedDrawable(resId);
+        return () -> setImageDrawable(drawable);
     }
 
     @Override
@@ -167,7 +176,9 @@ public class CachingIconView extends ImageView {
         resetCache();
         Drawable drawable = loadSizeRestrictedUri(uri);
         if (drawable == null) {
-            super.setImageURI(uri);
+            // Don't fall back to ImageView#setImageURI, as that would decode the image without
+            // any size restrictions.
+            super.setImageURI(null);
         } else {
             mInternalSetDrawable = true;
             super.setImageDrawable(drawable);
@@ -177,8 +188,23 @@ public class CachingIconView extends ImageView {
 
     @Nullable
     private Drawable loadSizeRestrictedUri(@Nullable Uri uri) {
-        return LocalImageResolver.resolveImage(uri, getContext(), mMaxDrawableWidth,
-                mMaxDrawableHeight);
+        final Drawable drawable = LocalImageResolver.resolveImage(uri, getContext(),
+                mMaxDrawableWidth, mMaxDrawableHeight);
+        if (drawable == null && uri != null
+                && ContentResolver.SCHEME_ANDROID_RESOURCE.equals(uri.getScheme())) {
+            // The resource couldn't be decoded as a size-restricted bitmap. Resolve it the same way
+            // as resource Icons, so that non-bitmap drawables (e.g. XML drawables) can still be
+            // loaded, while oversized bitmaps are rejected.
+            try {
+                final ContentResolver.OpenResourceIdResult result =
+                        getContext().getContentResolver().getResourceId(uri);
+                return loadSizeRestrictedIcon(
+                        Icon.createWithResource(uri.getAuthority(), result.id));
+            } catch (FileNotFoundException e) {
+                return null;
+            }
+        }
+        return drawable;
     }
 
     @Override
@@ -186,7 +212,9 @@ public class CachingIconView extends ImageView {
         resetCache();
         Drawable drawable = loadSizeRestrictedUri(uri);
         if (drawable == null) {
-            return super.setImageURIAsync(uri);
+            // Don't fall back to ImageView#setImageURIAsync, as that would decode the image
+            // without any size restrictions.
+            return () -> setImageDrawable(null);
         } else {
             return () -> setImageDrawable(drawable);
         }

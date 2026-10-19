@@ -142,18 +142,14 @@ public class BigPictureNotificationImageView extends ImageView implements
     private Drawable loadImage(Icon icon) {
         if (icon == null) return null;
 
-        Drawable drawable = LocalImageResolver.resolveImage(icon, mContext, mMaximumDrawableWidth,
-                mMaximumDrawableHeight);
-        if (drawable != null) {
-            return drawable;
+        // Don't fall back to Icon#loadDrawable if this fails: LocalImageResolver already falls back
+        // to it where appropriate (e.g. for non-bitmap resources), and doing it here would decode
+        // images that were rejected (e.g. for being too large) without any size restrictions.
+        final Drawable drawable = LocalImageResolver.resolveImage(icon, mContext,
+                mMaximumDrawableWidth, mMaximumDrawableHeight);
+        if (drawable == null) {
+            Log.e(TAG, "Couldn't load drawable for icon: " + icon);
         }
-
-        drawable = icon.loadDrawable(mContext);
-        if (drawable != null) {
-            return drawable;
-        }
-
-        Log.e(TAG, "Couldn't load drawable for icon: " + icon);
-        return null;
+        return drawable;
     }
 }
