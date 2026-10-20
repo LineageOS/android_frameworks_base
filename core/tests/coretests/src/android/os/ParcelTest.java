@@ -20,9 +20,14 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import static libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+
+import android.compat.testing.PlatformCompatChangeRule;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -32,6 +37,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
@@ -42,10 +48,23 @@ public class ParcelTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
+    /** Lets individual tests toggle {@code PARCEL_HARDENING}. Device only. */
+    @Rule
+    public final TestRule mCompatChangeRule = new PlatformCompatChangeRule();
+
     private static final int WORK_SOURCE_1 = 1000;
     private static final int WORK_SOURCE_2 = 1002;
     private static final String INTERFACE_TOKEN_1 = "IBinder interface token";
     private static final String INTERFACE_TOKEN_2 = "Another IBinder interface token";
+
+    /**
+     * Compat change id of {@code Parcel.PARCEL_HARDENING}, which is private to {@link Parcel}. When
+     * enabled, a length mismatch fails closed instead of being ignored.
+     */
+    private static final long PARCEL_HARDENING = 416031865L;
+
+    private static final String KEY_CORRUPTED = "corrupted";
+    private static final String EXPECTED_NEXT_VALUE = "next";
 
     @Test
     public void testIsForRpc() {
@@ -474,6 +493,282 @@ public class ParcelTest {
 
         } finally {
             p.recycle();
+        }
+    }
+
+    /**
+     * Tests for b/553511054.
+     *
+     * <p>A negative length prefix on a length-prefixed value must return {@code null} in {@link
+     * Parcel#readValue(ClassLoader)} (matching {@code readLazyValue}) without handing any
+     * following bytes to a {@link Parcelable.Creator}.
+     */
+    @Test
+    public void testReadValue_negativeLengthPrefix_returnsNullWithoutDeserializing() {
+        for (int negativeLength : new int[] {-1, -2, Integer.MIN_VALUE}) {
+            Parcel p = Parcel.obtain();
+            try {
+                writeValueWithCorruptedLength(p, new CountingParcelable(42), negativeLength);
+                p.setDataPosition(0);
+                CountingParcelable.sCreationCount = 0;
+
+                assertNull(p.readValue(getClass().getClassLoader()));
+                assertEquals("Payload of a negative-length value must not be deserialized",
+                        0, CountingParcelable.sCreationCount);
+            } finally {
+                p.recycle();
+            }
+        }
+    }
+
+    /**
+     * Tests for b/553511054.
+     *
+     * <p>A length prefix that points past the end of the parcel must be rejected <em>before</em>
+     * the payload is deserialized: the length is the only bound the reader has, so parsing
+     * attacker-controlled data first is precisely what this check is meant to avoid. Merely
+     * throwing afterwards (which the length mismatch check already did) is not enough.
+     */
+    @Test
+    public void testReadValue_lengthPrefixBeyondParcel_throwsBeforeDeserializing() {
+        for (int malformedLength : new int[] {0, 5, 1024, Integer.MAX_VALUE}) {
+            assertLengthPrefixRejectedBeforeDeserializing(malformedLength);
+        }
+    }
+
+    /**
+     * Tests for b/553511054.
+     *
+     * <p>The lazy reader used when unparcelling a {@link Bundle} must return {@code null} on a
+     * negative length prefix just like the eager reader above, without deserializing the payload.
+     */
+    @Test
+    public void testUnparcelBundle_negativeLengthPrefix_returnsNullWithoutDeserializing() {
+        for (int negativeLength : new int[] {-1, -2, Integer.MIN_VALUE}) {
+            Bundle bundle = bundleWithCorruptedValueLength(negativeLength);
+            CountingParcelable.sCreationCount = 0;
+
+            assertNull(bundle.get(KEY_CORRUPTED));
+            assertEquals("Payload of a negative-length value must not be deserialized",
+                    0, CountingParcelable.sCreationCount);
+        }
+    }
+
+    /**
+     * Tests for b/553511054. See
+     * {@link #testReadValue_lengthPrefixBeyondParcel_throwsBeforeDeserializing}.
+     */
+    @Test
+    public void testUnparcelBundle_lengthPrefixBeyondParcel_throws() {
+        for (int malformedLength : new int[] {0, 5, 1024, Integer.MAX_VALUE}) {
+            Bundle bundle = bundleWithCorruptedValueLength(malformedLength);
+            CountingParcelable.sCreationCount = 0;
+
+            assertThrows(BadParcelableException.class, () -> bundle.get(KEY_CORRUPTED));
+            assertEquals("Payload of a malformed length-prefixed value must not be deserialized",
+                    0, CountingParcelable.sCreationCount);
+        }
+    }
+
+    /**
+     * Verifies reading and re-serializing {@code null} values and length-prefixed {@code LazyValue}
+     * entries whose payload encodes {@code null}.
+     */
+    @Test
+    public void testReadAndReserializeNullValue_andNullLazyValue() {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeValue(null);
+            p.setDataPosition(0);
+            assertNull(p.readValue(getClass().getClassLoader()));
+        } finally {
+            p.recycle();
+        }
+
+        // Write a Bundle holding a length-prefixed VAL_PARCELABLE whose inner creator name is null
+        // (encoded as -1 inside the 4-byte payload), so readLazyValue wraps it in a LazyValue that
+        // evaluates to null when unwrapped.
+        Parcel bundleParcel = Parcel.obtain();
+        Parcel reserialized = Parcel.obtain();
+        try {
+            bundleParcel.writeInt(-1); // Payload length, backpatched below.
+            bundleParcel.writeInt(BaseBundle.BUNDLE_MAGIC);
+            int payloadStart = bundleParcel.dataPosition();
+            bundleParcel.writeInt(1); // Number of entries.
+            bundleParcel.writeString(KEY_CORRUPTED);
+            bundleParcel.writeInt(4); // VAL_PARCELABLE
+            bundleParcel.writeInt(4); // 4-byte payload
+            bundleParcel.writeString(null); // -1 (null creator name)
+            int end = bundleParcel.dataPosition();
+            bundleParcel.setDataPosition(0);
+            bundleParcel.writeInt(end - payloadStart);
+
+            bundleParcel.setDataPosition(0);
+            Bundle bundle = new Bundle();
+            bundle.readFromParcel(bundleParcel);
+            bundle.setClassLoader(getClass().getClassLoader());
+
+            // Trigger partial unparcelling (creates LazyValue in mMap) and re-serialize while lazy.
+            assertFalse(bundle.isEmpty());
+            bundle.writeToParcel(reserialized, 0);
+            reserialized.setDataPosition(0);
+            Bundle copy = new Bundle();
+            copy.readFromParcel(reserialized);
+            copy.setClassLoader(getClass().getClassLoader());
+
+            assertNull(bundle.getParcelable(KEY_CORRUPTED, CountingParcelable.class));
+            assertNull(copy.getParcelable(KEY_CORRUPTED, CountingParcelable.class));
+        } finally {
+            reserialized.recycle();
+            bundleParcel.recycle();
+        }
+    }
+
+    /**
+     * Tests for b/553511054.
+     *
+     * <p>When the bytes consumed by a value do not match its length prefix and the mismatch is
+     * ignored, the cursor must be reset using the predefined entry length, so that the leftover
+     * bytes of that value cannot be misparsed as the next one.
+     *
+     * <p>Runs on device only: the mismatch is only ignored while PARCEL_HARDENING is disabled,
+     * which requires the compat change override that {@link PlatformCompatChangeRule} installs.
+     */
+    @Test
+    @DisabledOnRavenwood(reason = "PlatformCompatChangeRule needs a device")
+    @DisableCompatChanges({PARCEL_HARDENING})
+    public void testReadValue_lengthMismatch_doesNotCorruptFollowingValue() {
+        Parcel p = Parcel.obtain();
+        Parcel scratch = Parcel.obtain();
+        try {
+            scratch.writeValue(new CountingParcelable(42));
+            scratch.setDataPosition(0);
+            int type = scratch.readInt();
+            int length = scratch.readInt();
+            int payloadStart = scratch.dataPosition();
+
+            // A value claiming 4 bytes more than it actually consumes, the 4 leftover bytes, and a
+            // well-formed value right behind them.
+            p.writeInt(type);
+            p.writeInt(length + 4);
+            p.appendFrom(scratch, payloadStart, length);
+            p.writeInt(0xdeadbeef);
+            p.writeValue(EXPECTED_NEXT_VALUE);
+
+            p.setDataPosition(0);
+            p.readValue(getClass().getClassLoader());
+
+            // Had the cursor been left where the value stopped consuming, the leftover bytes would
+            // be parsed as the next value instead.
+            assertEquals(EXPECTED_NEXT_VALUE, p.readValue(getClass().getClassLoader()));
+        } finally {
+            scratch.recycle();
+            p.recycle();
+        }
+    }
+
+    /**
+     * Asserts that a value carrying {@code corruptedLength} as its length prefix is rejected
+     * without its payload ever being handed to a {@link Parcelable.Creator}.
+     */
+    private void assertLengthPrefixRejectedBeforeDeserializing(int corruptedLength) {
+        Parcel p = Parcel.obtain();
+        try {
+            writeValueWithCorruptedLength(p, new CountingParcelable(42), corruptedLength);
+            p.setDataPosition(0);
+            CountingParcelable.sCreationCount = 0;
+
+            assertThrows(BadParcelableException.class,
+                    () -> p.readValue(getClass().getClassLoader()));
+            assertEquals("Payload of a malformed length-prefixed value must not be deserialized",
+                    0, CountingParcelable.sCreationCount);
+        } finally {
+            p.recycle();
+        }
+    }
+
+    /**
+     * Writes {@code value} into {@code dest} as a length-prefixed value ({@code [type][length]
+     * [payload]}), replacing the length prefix with {@code corruptedLength}.
+     */
+    private static void writeValueWithCorruptedLength(Parcel dest, Object value,
+            int corruptedLength) {
+        Parcel scratch = Parcel.obtain();
+        try {
+            scratch.writeValue(value);
+            scratch.setDataPosition(0);
+            int type = scratch.readInt();
+            int length = scratch.readInt();
+            int payloadStart = scratch.dataPosition();
+
+            dest.writeInt(type);
+            dest.writeInt(corruptedLength);
+            dest.appendFrom(scratch, payloadStart, length);
+        } finally {
+            scratch.recycle();
+        }
+    }
+
+    /**
+     * Returns a still-parcelled {@link Bundle} holding a single entry whose value carries
+     * {@code corruptedLength} as its length prefix.
+     */
+    private Bundle bundleWithCorruptedValueLength(int corruptedLength) {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeInt(-1); // Payload length, backpatched below.
+            p.writeInt(BaseBundle.BUNDLE_MAGIC);
+            int payloadStart = p.dataPosition();
+            p.writeInt(1); // Number of entries.
+            p.writeString(KEY_CORRUPTED);
+            writeValueWithCorruptedLength(p, new CountingParcelable(42), corruptedLength);
+            int end = p.dataPosition();
+            p.setDataPosition(0);
+            p.writeInt(end - payloadStart);
+
+            p.setDataPosition(0);
+            Bundle bundle = new Bundle();
+            bundle.readFromParcel(p);
+            bundle.setClassLoader(getClass().getClassLoader());
+            return bundle;
+        } finally {
+            p.recycle();
+        }
+    }
+
+    /** A {@link Parcelable} that records how often it has been deserialized. */
+    public static class CountingParcelable implements Parcelable {
+
+        static int sCreationCount = 0;
+
+        public static final Parcelable.Creator<CountingParcelable> CREATOR =
+                new Parcelable.Creator<CountingParcelable>() {
+                    @Override
+                    public CountingParcelable createFromParcel(Parcel in) {
+                        sCreationCount++;
+                        return new CountingParcelable(in.readInt());
+                    }
+
+                    @Override
+                    public CountingParcelable[] newArray(int size) {
+                        return new CountingParcelable[size];
+                    }
+                };
+
+        final int value;
+
+        CountingParcelable(int value) {
+            this.value = value;
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(Parcel dest, int flags) {
+            dest.writeInt(value);
         }
     }
 }
