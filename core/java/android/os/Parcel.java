@@ -39,9 +39,9 @@ import android.ravenwood.annotation.RavenwoodReplace;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.EventLog;
 import android.util.ExceptionUtils;
 import android.util.Log;
-import android.util.MathUtils;
 import android.util.Pair;
 import android.util.Size;
 import android.util.SizeF;
@@ -248,6 +248,7 @@ public final class Parcel {
     private static final boolean DEBUG_RECYCLE = false;
     private static final boolean DEBUG_ARRAY_MAP = false;
     private static final String TAG = "Parcel";
+    private static final int SNET_EVENT_LOG_ID = 0x534e4554;
 
     /**  Feature flag for parcel hardening */
     @ChangeId
@@ -4757,19 +4758,30 @@ public final class Parcel {
         final T object;
         if (isLengthPrefixed(type)) {
             int length = readInt();
+            if (length < 0) {
+                return null;
+            }
+            checkPrefixLength(length);
             int start = dataPosition();
             object = readValue(type, loader, clazz, itemTypes);
             int actual = dataPosition() - start;
             if (actual != length) {
                 boolean failOnMismatch = failOnParcelSizeMismatch()
                         && CompatChanges.isChangeEnabled(PARCEL_HARDENING);
-                String msg = "Unparcelling of " + object + " of type " + Parcel.valueTypeToString(
-                        type) + "  consumed " + actual + " bytes, but " + length + " expected."
+                String msg = "Unparcelling of "
+                        + ((object != null) ? object.getClass().getName() : "null")
+                        + " of type " + Parcel.valueTypeToString(type)
+                        + " consumed " + actual + " bytes, but " + length + " expected."
                         + (failOnMismatch ? " [throwing]" : " [ignored]");
-                Slog.wtfStack(TAG, msg);
+                logInvalidLength(msg);
                 if (failOnMismatch) {
                     throw new BadParcelableException(msg);
                 }
+                // The mismatch is ignored, but the cursor must still be moved to where the length
+                // prefix says this value ends. Otherwise the bytes this value failed to consume
+                // would be read as the next value, letting a malformed parcel produce a different
+                // sequence of values here than it does in readLazyValue() below.
+                setDataPosition(start + length);
             }
         } else {
             object = readValue(type, loader, clazz, itemTypes);
@@ -4811,13 +4823,47 @@ public final class Parcel {
             if (objectLength < 0) {
                 return null;
             }
-            int end = MathUtils.addOrThrow(dataPosition(), objectLength);
+            checkPrefixLength(objectLength);
+            int end = dataPosition() + objectLength;
             int valueLength = end - start;
             setDataPosition(end);
             return new LazyValue(this, start, valueLength, type, loaderProvider);
         } else {
             return readValue(type, getClassLoader(loaderProvider), /* clazz */ null);
         }
+    }
+
+    /**
+     * Validates that the positive length prefix of a length-prefixed value is a non-zero multiple
+     * of 4 that does not point past the end of the parcel data.
+     *
+     * <p>Every non-null length-prefixed value writes a positive 4-byte-aligned payload. A prefix
+     * that is zero, unaligned, or exceeds {@link #dataAvail()} means the parcel is truncated or
+     * malformed, and it must be rejected here, before the payload is handed to a deserializer: the
+     * length is the only bound the reader has on the payload, so trusting it while it is known to
+     * be wrong is what lets a malformed parcel be interpreted inconsistently.
+     *
+     * @throws BadParcelableException if the length prefix is zero, not 4-byte aligned, or exceeds
+     *     the remaining parcel data
+     */
+    private void checkPrefixLength(int length) {
+        if (length <= 0 || (length & 3) != 0) {
+            String msg = "Length-prefixed value declares an invalid payload length of " + length
+                    + " bytes; it must be positive and 4-byte aligned.";
+            logInvalidLength(msg);
+            throw new BadParcelableException(msg);
+        }
+        if (length > dataAvail()) {
+            String msg = "Length-prefixed value declares a payload of " + length
+                    + " bytes, but only " + dataAvail() + " bytes are available.";
+            logInvalidLength(msg);
+            throw new BadParcelableException(msg);
+        }
+    }
+
+    private static void logInvalidLength(String msg) {
+        Slog.wtfStack(TAG, msg);
+        EventLog.writeEvent(SNET_EVENT_LOG_ID, "553511054", -1, msg);
     }
 
     @Nullable
