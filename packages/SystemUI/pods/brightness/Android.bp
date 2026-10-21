@@ -47,6 +47,7 @@ java_library {
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "com.android.systemui.brightness_api",
+        "com.android.systemui.shade_api",
         "com.android.systemui.user.data_api",
         "com.android.systemui.util.kotlin_api",
         "com.android.systemui.util.policy_api",
