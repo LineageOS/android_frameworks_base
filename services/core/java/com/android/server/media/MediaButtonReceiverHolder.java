@@ -19,6 +19,7 @@ package com.android.server.media;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -235,8 +236,17 @@ final class MediaButtonReceiverHolder {
                         + mPendingIntent);
             }
             try {
+                BroadcastOptions options = BroadcastOptions.makeBasic();
+                options.setPendingIntentBackgroundActivityStartMode(
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED);
                 mPendingIntent.send(
-                        context, resultCode, mediaButtonIntent, onFinishedListener, handler);
+                        context,
+                        resultCode,
+                        mediaButtonIntent,
+                        onFinishedListener,
+                        handler,
+                        /* requiredPermission= */ null,
+                        options.toBundle());
             } catch (PendingIntent.CanceledException e) {
                 Log.w(TAG, "Error sending key event to media button receiver " + mPendingIntent, e);
                 return false;
