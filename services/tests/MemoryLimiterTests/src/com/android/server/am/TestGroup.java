@@ -70,6 +70,11 @@ class TestGroup extends LimiterTarget {
         mApps.add(app);
     }
 
+    void remove(TestApp app) {
+        mApps.remove(app);
+        onProcStateChange();
+    }
+
     // Conditionally change the process state.  This simply computes the new state over all known
     // processes.  It may not be very efficient but this is test code.
     void onProcStateChange() {
