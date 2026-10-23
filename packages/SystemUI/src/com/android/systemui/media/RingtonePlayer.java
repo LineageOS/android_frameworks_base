@@ -17,6 +17,7 @@
 package com.android.systemui.media;
 
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -259,25 +260,33 @@ public class RingtonePlayer implements CoreStartable {
          */
         private void enforceUriUserId(Uri uri, @Nullable IBinder clientToken)
                 throws SecurityException {
-            final int uriUserId = ContentProvider.getUserIdFromUri(uri, UserHandle.myUserId());
-            // for a non-system call, verify the URI to play belongs to the same user as the caller
+            final int callerUserId = Binder.getCallingUserHandle().getIdentifier();
             final int uid = Binder.getCallingUid();
             final int pid = Binder.getCallingPid();
-            if (UserHandle.isApp(uid) && (UserHandle.myUserId() != uriUserId)) {
+            enforceUriUserIdInternal(uri, clientToken, uid, pid, callerUserId);
+        }
+
+        @com.android.internal.annotations.VisibleForTesting
+        void enforceUriUserIdInternal(Uri uri, @Nullable IBinder clientToken,
+                int uid, int pid, int callerUserId) throws SecurityException {
+            int uriUserId = ContentProvider.getUserIdFromUri(uri, callerUserId);
+            if (uriUserId == UserHandle.USER_CURRENT
+                    || uriUserId == UserHandle.USER_CURRENT_OR_SELF) {
+                uriUserId = ActivityManager.getCurrentUser();
+            }
+
+            // for a non-system call, verify the URI to play belongs to the same user as the caller
+            if (UserHandle.isApp(uid) && (callerUserId != uriUserId)) {
                 final String errorMessage = "Illegal access by uid:" + uid + " pid:" + pid
                         + " to uri=" + uri
-                        + " content associated with user=" + uriUserId
-                        + ", current userID=" + UserHandle.myUserId();
-                if (android.media.audio.Flags.ringtoneUserUriCheck()) {
-                    if (clientToken != null) {
-                        // this client is accessing URIs it shouldn't access, stop it (which also
-                        // removes it from mClients in the outer class)
-                        stop(clientToken);
-                    }
-                    throw new SecurityException(errorMessage);
-                } else {
-                    Log.e(TAG, errorMessage, new Exception());
+                        + " content associated with userID=" + uriUserId
+                        + ", current userID=" + callerUserId;
+                if (clientToken != null) {
+                    // this client is accessing URIs it shouldn't access, stop it (which also
+                    // removes it from mClients in the outer class)
+                    stop(clientToken);
                 }
+                throw new SecurityException(errorMessage);
             }
         }
     };
