@@ -1056,7 +1056,16 @@ public class CompanionDeviceManagerService extends SystemService {
         public boolean isDevicePresent(int associationId) {
             isDevicePresent_enforcePermission();
 
-            mAssociationStore.getAssociationWithCallerChecks(associationId);
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid != SYSTEM_UID) {
+                return false;
+            }
+            AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+            if (association == null) {
+                Slog.w(TAG, "isDevicePresent: Association id=[" + associationId
+                        + "] not found for callerUid=[" + callingUid + "]");
+                return false;
+            }
             return mDevicePresenceProcessor.isDevicePresent(associationId);
         }
 
