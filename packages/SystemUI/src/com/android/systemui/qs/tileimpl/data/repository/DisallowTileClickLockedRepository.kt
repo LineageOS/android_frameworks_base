@@ -23,6 +23,7 @@ import com.android.systemui.qs.flags.QSGlobalLock
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.AirplaneModeTile
 import com.android.systemui.qs.tiles.BluetoothTile
+import com.android.systemui.qs.tiles.InternetTileNewImpl
 import com.android.systemui.qs.tiles.MobileDataTile
 import com.android.systemui.qs.tiles.WifiTile
 import com.android.systemui.util.settings.SecureSettings
@@ -45,6 +46,7 @@ constructor(private val secureSettings: SecureSettings) {
             setOf(
                 TileSpec.create(BluetoothTile.TILE_SPEC),
                 TileSpec.create(WifiTile.TILE_SPEC),
+                TileSpec.create(InternetTileNewImpl.TILE_SPEC),
                 TileSpec.create(MobileDataTile.TILE_SPEC),
                 TileSpec.create(AirplaneModeTile.TILE_SPEC),
             )

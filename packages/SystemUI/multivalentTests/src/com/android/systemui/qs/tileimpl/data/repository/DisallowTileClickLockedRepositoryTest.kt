@@ -25,6 +25,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.BluetoothTile
+import com.android.systemui.qs.tiles.InternetTileNewImpl
 import com.android.systemui.statusbar.policy.PolicyModule
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeSettings
@@ -40,60 +41,69 @@ class DisallowTileClickLockedRepositoryTest : SysuiTestCase() {
     val underTest = kosmos.disallowTileClickLockedRepository
 
     @Test
-    fun settingEnabledOtherUser_notDisallowed() =
-        kosmos.runTest {
-            // Arrange
-            fakeSettings.putBoolForUser(SETTINGS_KEY, true, ANOTHER_USER_ID)
-            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
+    fun settingEnabledOtherUser_notDisallowed() = kosmos.runTest {
+        // Arrange
+        fakeSettings.putBoolForUser(SETTINGS_KEY, true, ANOTHER_USER_ID)
+        val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
 
-            // Act
-            val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
+        // Act
+        val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
 
-            // Assert
-            assertThat(disallowed).isFalse()
-        }
-
-    @Test
-    fun settingEnabled_tileNotInBlockedList_allowed() =
-        kosmos.runTest {
-            // Arrange
-            fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create(PolicyModule.FLASHLIGHT_TILE_SPEC) // not in blockedList
-
-            // Act
-            val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
-
-            // Assert
-            assertThat(disallowed).isFalse()
-        }
+        // Assert
+        assertThat(disallowed).isFalse()
+    }
 
     @Test
-    fun settingDisabled_tileInBlockedList_allowed() =
-        kosmos.runTest {
-            // Arrange
-            fakeSettings.putBoolForUser(SETTINGS_KEY, false, USER_ID)
-            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
+    fun settingEnabled_tileNotInBlockedList_allowed() = kosmos.runTest {
+        // Arrange
+        fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
+        val tileSpec = TileSpec.create(PolicyModule.FLASHLIGHT_TILE_SPEC) // not in blockedList
 
-            // Act
-            val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
+        // Act
+        val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
 
-            // Assert
-            assertThat(disallowed).isFalse()
-        }
+        // Assert
+        assertThat(disallowed).isFalse()
+    }
 
     @Test
-    fun settingEnabled_tileInBlockedList_disallowed() =
-        kosmos.runTest {
-            // Arrange
-            fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
+    fun settingDisabled_tileInBlockedList_allowed() = kosmos.runTest {
+        // Arrange
+        fakeSettings.putBoolForUser(SETTINGS_KEY, false, USER_ID)
+        val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
 
-            // Act
-            val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
+        // Act
+        val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
 
-            // Assert
-            assertThat(disallowed).isTrue()
-        }
+        // Assert
+        assertThat(disallowed).isFalse()
+    }
+
+    @Test
+    fun settingEnabled_tileInBlockedList_disallowed() = kosmos.runTest {
+        // Arrange
+        fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
+        val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
+
+        // Act
+        val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
+
+        // Assert
+        assertThat(disallowed).isTrue()
+    }
+
+    @Test
+    fun settingEnabled_internetTile_disallowed() = kosmos.runTest {
+        // Arrange
+        fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
+        val tileSpec = TileSpec.create(InternetTileNewImpl.TILE_SPEC)
+
+        // Act
+        val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
+
+        // Assert
+        assertThat(disallowed).isTrue()
+    }
 
     private companion object {
         const val USER_ID = 0
