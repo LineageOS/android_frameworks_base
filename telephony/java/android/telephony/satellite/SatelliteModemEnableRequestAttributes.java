@@ -89,7 +89,7 @@ public final class SatelliteModemEnableRequestAttributes implements Parcelable {
         dest.writeBoolean(mIsEnabled);
         dest.writeBoolean(mIsForDemoMode);
         dest.writeBoolean(mIsForEmergencyMode);
-        mSatelliteSubscriptionInfo.writeToParcel(dest, flags);
+        dest.writeParcelable(mSatelliteSubscriptionInfo, flags);
     }
 
     @NonNull
