@@ -21,6 +21,12 @@
     <!-- Whether to enable framework dimming for UDFPS -->
     <bool name="config_udfpsFrameworkDimming">false</bool>
 
+    <!-- Whether to only show the UDFPS framework dim layer while a finger is on the sensor -->
+    <bool name="config_udfpsFrameworkDimmingOnPress">false</bool>
+
+    <!-- Window title of the UDFPS framework dim layer, matched by name in HWC/SurfaceFlinger -->
+    <string name="config_udfpsFrameworkDimLayerName" translatable="false">Dim Layer for UDFPS</string>
+
     <!-- Brightness-to-alpha lookup table (LUT) for UDFPS framework dimming.
          Each entry is in the format <brightness>,<alpha> where:
            - brightness = panel backlight level
