@@ -45,6 +45,8 @@ import com.android.systemui.Flags;
 import com.android.systemui.classifier.FalsingDataProvider.GestureFinalizedListener;
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor;
 import com.android.systemui.dock.DockManagerFake;
+import com.android.systemui.flags.DisableSceneContainer;
+import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.statusbar.policy.BatteryController;
 
 import org.junit.After;
@@ -500,6 +502,28 @@ public class FalsingDataProviderTest extends ClassifierTest {
     }
 
     @Test
+    @EnableSceneContainer
+    public void test_isKeyguardShowing_sceneContainerEnabled() {
+        mKeyguardStateController.setShowing(true);
+        mKosmos.setDeviceEntered(true);
+        assertThat(mDataProvider.isKeyguardShowing()).isFalse();
+
+        mKeyguardStateController.setShowing(false);
+        mKosmos.setDeviceEntered(false);
+        assertThat(mDataProvider.isKeyguardShowing()).isTrue();
+    }
+
+    @Test
+    @DisableSceneContainer
+    public void test_isKeyguardShowing_sceneContainerDisabled() {
+        mKeyguardStateController.setShowing(true);
+        assertThat(mDataProvider.isKeyguardShowing()).isTrue();
+
+        mKeyguardStateController.setShowing(false);
+        assertThat(mDataProvider.isKeyguardShowing()).isFalse();
+    }
+
+    @Test
     public void test_Nonfoldabled_FalseFoldState() {
         FalsingDataProvider falsingDataProvider = createWithFoldCapability(false);
         when(mFoldStateListener.getFolded()).thenReturn(false);
@@ -515,6 +539,7 @@ public class FalsingDataProviderTest extends ClassifierTest {
 
     private FalsingDataProvider createWithFoldCapability(boolean foldable) {
         return new FalsingDataProvider(mDisplayMetrics, mBatteryController, mFoldStateListener,
-                mDockManager, mDesktopInteractor, foldable);
+                mDockManager, mDesktopInteractor, mKeyguardStateController,
+                mKosmos::getDeviceEntryInteractor, foldable);
     }
 }

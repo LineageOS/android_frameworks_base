@@ -38,7 +38,6 @@ import com.android.internal.logging.testing.FakeMetricsLogger;
 import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.plugins.FalsingManager;
-import com.android.systemui.statusbar.policy.KeyguardStateController;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -73,8 +72,6 @@ public class BrightLineFalsingManagerTest extends SysuiTestCase {
     @Mock
     private HistoryTracker mHistoryTracker;
     @Mock
-    private KeyguardStateController mKeyguardStateController;
-    @Mock
     private AccessibilityManager mAccessibilityManager;
     @Captor
     private ArgumentCaptor<FalsingDataProvider.SessionListener> mSessionListenerArgumentCaptor;
@@ -96,12 +93,12 @@ public class BrightLineFalsingManagerTest extends SysuiTestCase {
                 .thenReturn(mFalsedResult);
         mClassifiers.add(mClassifierA);
         when(mFalsingDataProvider.getRecentMotionEvents()).thenReturn(mMotionEventList);
-        when(mKeyguardStateController.isShowing()).thenReturn(true);
+        when(mFalsingDataProvider.isKeyguardShowing()).thenReturn(true);
         when(mFalsingDataProvider.isUnfolded()).thenReturn(false);
         when(mFalsingDataProvider.isTouchScreenSource()).thenReturn(true);
         mBrightLineFalsingManager = new BrightLineFalsingManager(mFalsingDataProvider,
                 mMetricsLogger, mClassifiers, mSingleTapClassifier, mLongTapClassifier,
-                mDoubleTapClassifier, mHistoryTracker, mKeyguardStateController,
+                mDoubleTapClassifier, mHistoryTracker,
                 mAccessibilityManager, false);
     }
 

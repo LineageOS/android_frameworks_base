@@ -1073,7 +1073,13 @@ public class CompanionDeviceManagerService extends SystemService {
         public boolean isDevicePresentByProtocol(int associationId, int protocol) {
             enforceCallerIsSystem();
 
-            mAssociationStore.getAssociationWithCallerChecks(associationId);
+            AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+            if (association == null) {
+                Slog.w(TAG, "isDevicePresentByProtocol: Association id=[" + associationId
+                        + "] not found, protocol=[" + protocol + "]");
+                return false;
+            }
+
             return mDevicePresenceProcessor.isDevicePresent(associationId, protocol);
         }
 

@@ -361,7 +361,7 @@ class FalsingCollectorImpl implements FalsingCollector {
     @Override
     public void onTouchEvent(MotionEvent ev) {
         logDebug("REAL: onTouchEvent(" + MotionEvent.actionToString(ev.getActionMasked()) + ")");
-        if (!isKeyguardShowing()) {
+        if (!mFalsingDataProvider.isKeyguardShowing()) {
             avoidGesture();
             return;
         }
@@ -479,7 +479,7 @@ class FalsingCollectorImpl implements FalsingCollector {
         final boolean isKeyguard = mState == StatusBarState.KEYGUARD;
 
         final boolean isShadeOverOccludedKeyguard = mState == StatusBarState.SHADE
-                && isKeyguardShowing()
+                && mFalsingDataProvider.isKeyguardShowing()
                 && isKeyguardOccluded();
 
         return mScreenOn && !mShowingAod && (isKeyguard || isShadeOverOccludedKeyguard);
@@ -523,20 +523,6 @@ class FalsingCollectorImpl implements FalsingCollector {
         // TODO: some of these classifiers might allow us to abort early, meaning we don't have to
         // make these calls.
         mFalsingManager.onProximityEvent(new ProximityEventImpl(proximityEvent));
-    }
-
-    /**
-     * Returns {@code true} if the keyguard is showing (whether or not the screen is on, whether or
-     * not an activity is occluding the keyguard, and whether or not the shade is open on top of the
-     * keyguard), or {@code false} if the user has dismissed the keyguard by authenticating or
-     * swiping up.
-     */
-    private boolean isKeyguardShowing() {
-        if (SceneContainerFlag.isEnabled()) {
-            return !mDeviceEntryInteractor.get().isDeviceEntered().getValue();
-        } else {
-            return mKeyguardStateController.isShowing();
-        }
     }
 
     /**
