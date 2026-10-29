@@ -93,6 +93,11 @@ public class KeyguardPinViewController
     }
 
     @Override
+    protected String getPinScrambleSetting() {
+        return LineageSettings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT;
+    }
+
+    @Override
     protected void onViewAttached() {
         super.onViewAttached();
 
@@ -108,10 +113,6 @@ public class KeyguardPinViewController
         mPostureController.addCallback(mPostureCallback);
         mPasswordEntry.setUsePinShapes(true);
         updateAutoConfirmationState();
-        mView.updatePinScrambling(
-                LineageSettings.System.getIntForUser(getContext().getContentResolver(),
-                        LineageSettings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT, 0,
-                        mSelectedUserInteractor.getSelectedUserId()) == 1);
     }
 
     protected void onUserInput() {
@@ -135,10 +136,6 @@ public class KeyguardPinViewController
     @Override
     public void startAppearAnimation() {
         super.startAppearAnimation();
-        mView.updatePinScrambling(
-                LineageSettings.System.getIntForUser(getContext().getContentResolver(),
-                        LineageSettings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT, 0,
-                        mSelectedUserInteractor.getSelectedUserId()) == 1);
     }
 
     @Override

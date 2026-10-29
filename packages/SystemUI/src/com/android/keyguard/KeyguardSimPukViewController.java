@@ -47,6 +47,8 @@ import com.android.systemui.res.R;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.wrapper.LockPatternCheckerWrapper;
 
+import lineageos.providers.LineageSettings;
+
 import java.time.Duration;
 import java.util.Optional;
 
@@ -115,6 +117,11 @@ public class KeyguardSimPukViewController
         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
         mTelephonyManager = telephonyManager;
         mSimImageView = mView.findViewById(R.id.keyguard_sim);
+    }
+
+    @Override
+    protected String getPinScrambleSetting() {
+        return LineageSettings.System.SIM_PIN_SCRAMBLE_LAYOUT;
     }
 
     @Override

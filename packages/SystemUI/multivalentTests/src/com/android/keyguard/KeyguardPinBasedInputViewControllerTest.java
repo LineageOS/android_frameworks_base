@@ -51,6 +51,8 @@ import com.android.systemui.res.R;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.wrapper.LockPatternCheckerWrapper;
 
+import lineageos.providers.LineageSettings;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -145,6 +147,11 @@ public class KeyguardPinBasedInputViewControllerTest extends SysuiTestCase {
             @Override
             public void onResume(int reason) {
                 super.onResume(reason);
+            }
+
+            @Override
+            protected String getPinScrambleSetting() {
+                return LineageSettings.System.LOCKSCREEN_PIN_SCRAMBLE_LAYOUT;
             }
         };
         mKeyguardPinViewController.init();
