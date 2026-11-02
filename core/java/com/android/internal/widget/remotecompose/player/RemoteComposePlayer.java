@@ -45,6 +45,7 @@ import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.RemoteComposeBuffer;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
 import com.android.internal.widget.remotecompose.core.RemoteContextActions;
+import com.android.internal.widget.remotecompose.core.operations.Header;
 import com.android.internal.widget.remotecompose.core.operations.NamedVariable;
 import com.android.internal.widget.remotecompose.core.operations.RootContentBehavior;
 import com.android.internal.widget.remotecompose.core.operations.Theme;
@@ -72,6 +73,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -378,6 +380,34 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     }
 
     /**
+     * Returns true if the document declares vertical scrolling.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden. See {@link
+     * CoreDocument#hasVerticalScroll()}.
+     *
+     * @return true if the document contains a vertical scroll container, or its header declares
+     *     vertical scrolling, false otherwise
+     */
+    public boolean isVerticallyScrollable() {
+        return mInner.isVerticallyScrollable();
+    }
+
+    /**
+     * Returns true if the document declares horizontal scrolling.
+     *
+     * <p>Note: this is a structural check that ignores layout and visibility. It returns true even
+     * if the scrollable content currently fits in its container, or is hidden. See {@link
+     * CoreDocument#hasHorizontalScroll()}.
+     *
+     * @return true if the document contains a horizontal scroll container, or its header declares
+     *     horizontal scrolling, false otherwise
+     */
+    public boolean isHorizontallyScrollable() {
+        return mInner.isHorizontallyScrollable();
+    }
+
+    /**
      * Turn on debug information
      *
      * @param debugFlags 1 to set debug on
@@ -515,6 +545,69 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect);
         RemoteComposeTouchHelper.REGISTRAR.onFocusChanged(
                 this, gainFocus, direction, previouslyFocusedRect);
+    }
+
+    private boolean useDisallowInterceptTouch() {
+        if (mInner != null && mInner.getDocument() != null) {
+            return mInner.getDocument().useFeature(Header.FEATURE_DISALLOW_INTERCEPT_TOUCH);
+        }
+        return true;
+    }
+
+    @Override
+    public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+        super.requestDisallowInterceptTouchEvent(disallowIntercept);
+        if (!useDisallowInterceptTouch()) {
+            return;
+        }
+        if (!disallowIntercept) {
+            ViewParent parent = getParent();
+            ViewParent scrollingAncestor = null;
+            while (parent != null) {
+                if (isScrollingAncestor(parent)) {
+                    scrollingAncestor = parent;
+                    break;
+                }
+                parent = parent.getParent();
+            }
+            if (scrollingAncestor != null && scrollingAncestor.getParent() != null) {
+                scrollingAncestor.getParent().requestDisallowInterceptTouchEvent(true);
+            }
+        }
+    }
+
+    private static boolean isScrollingAncestor(@NonNull ViewParent parent) {
+        if (parent instanceof View) {
+            View view = (View) parent;
+            return view.canScrollHorizontally(1)
+                    || view.canScrollHorizontally(-1)
+                    || view.canScrollVertically(1)
+                    || view.canScrollVertically(-1);
+        }
+        return false;
+    }
+
+    @Override
+    public void addFocusables(@NonNull ArrayList<View> views, int direction, int focusableMode) {
+        if (!useDisallowInterceptTouch()) {
+            super.addFocusables(views, direction, focusableMode);
+            return;
+        }
+        final int count = getChildCount();
+        for (int i = 0; i < count; i++) {
+            final View child = getChildAt(i);
+            if (child.getVisibility() == VISIBLE) {
+                child.addFocusables(views, direction, focusableMode);
+            }
+        }
+    }
+
+    @Override
+    public boolean requestFocus(int direction, @Nullable Rect previouslyFocusedRect) {
+        if (!useDisallowInterceptTouch()) {
+            return super.requestFocus(direction, previouslyFocusedRect);
+        }
+        return onRequestFocusInDescendants(direction, previouslyFocusedRect);
     }
 
     /**
@@ -947,18 +1040,22 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
 
     @Override
     public boolean performClick() {
-        ViewParent parent = getParent();
-        if (parent instanceof View) {
-            ((View) parent).performClick();
+        if (useDisallowInterceptTouch()) {
+            ViewParent parent = getParent();
+            if (parent instanceof View) {
+                ((View) parent).performClick();
+            }
         }
         return super.performClick();
     }
 
     @Override
     public boolean performLongClick() {
-        ViewParent parent = getParent();
-        if (parent instanceof View) {
-            ((View) parent).performLongClick();
+        if (useDisallowInterceptTouch()) {
+            ViewParent parent = getParent();
+            if (parent instanceof View) {
+                ((View) parent).performLongClick();
+            }
         }
         return super.performLongClick();
     }
@@ -987,6 +1084,10 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      */
     public void setShaderControl(@NonNull ShaderControl ctl) {
         mShaderControl = ctl;
+        if (mInner != null && mInner.getDocument() != null) {
+            mInner.checkShaders(mShaderControl);
+            mInner.invalidate();
+        }
     }
 
     /** This is a prepared document. */
