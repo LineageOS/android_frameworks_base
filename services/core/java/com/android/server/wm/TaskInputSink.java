@@ -16,10 +16,15 @@
 
 package com.android.server.wm;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.graphics.Rect;
 import android.os.InputConfig;
 import android.view.InputWindowHandle;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Creates a InputWindowHandle that catches all touches that would otherwise pass through a
@@ -33,6 +38,10 @@ class TaskInputSink {
     private InputWindowHandleWrapper mInputWindowHandleWrapper;
     private SurfaceControl mSurfaceControl;
 
+    /** The size of the last crop applied to {@link #mSurfaceControl}, or -1 if none. */
+    private int mLastCropWidth = -1;
+    private int mLastCropHeight = -1;
+
     TaskInputSink(Task task) {
         mTask = task;
         mName = Integer.toHexString(System.identityHashCode(this)) + " TaskInputSink "
@@ -40,13 +49,53 @@ class TaskInputSink {
     }
 
     void applyChangesToSurfaceIfChanged(SurfaceControl.Transaction transaction) {
-        InputWindowHandleWrapper inputWindowHandleWrapper = getInputWindowHandleWrapper();
+        // The sink uses replaceTouchableRegionWithCrop, so without a crop of its own its
+        // touchable region is bounded only by the crop of its ancestors. The Task leash of an
+        // organized Task may be left uncropped by the organizer (Shell), in which case
+        // SurfaceFlinger falls back to a region much larger than the display and the sink
+        // would block touches outside the Task. So the sink must bound itself to the Task.
+        final Rect bounds = mTask.getBounds();
+        if (bounds.isEmpty()) {
+            // SurfaceFlinger treats an empty crop as no crop, so don't update the sink until the
+            // Task has a size it can be bounded by.
+            return;
+        }
+        final int width = bounds.width();
+        final int height = bounds.height();
+        final InputWindowHandleWrapper inputWindowHandleWrapper = getInputWindowHandleWrapper();
         if (mSurfaceControl == null) {
             mSurfaceControl = createSurface(transaction);
+            resetCropCache();
+            // A new surface has no input window yet, so it must be applied even if the input
+            // window itself did not change (e.g. after releaseSurfaceControl()).
+            inputWindowHandleWrapper.forceChange();
         }
+        // Update the crop on every apply rather than only when the input window changed,
+        // because the Task bounds can change without a transition (e.g. a freeform drag-resize)
+        // while the sink stays touchable.
+        updateCrop(transaction, width, height);
         if (inputWindowHandleWrapper.isChanged()) {
             inputWindowHandleWrapper.applyChangesToSurface(transaction, mSurfaceControl);
         }
+    }
+
+    /**
+     * Crops the sink surface to the size of the Task, in Task-local coordinates. An empty crop
+     * is treated as no crop by SurfaceFlinger, so this must only be called with a non-empty
+     * size.
+     */
+    private void updateCrop(@NonNull SurfaceControl.Transaction t, int width, int height) {
+        if (width == mLastCropWidth && height == mLastCropHeight) {
+            return;
+        }
+        t.setWindowCrop(mSurfaceControl, width, height);
+        mLastCropWidth = width;
+        mLastCropHeight = height;
+    }
+
+    private void resetCropCache() {
+        mLastCropWidth = -1;
+        mLastCropHeight = -1;
     }
 
     private SurfaceControl createSurface(SurfaceControl.Transaction t) {
@@ -94,6 +143,28 @@ class TaskInputSink {
             mTask.getPendingTransaction().remove(mSurfaceControl);
             mSurfaceControl = null;
         }
+        resetCropCache();
+    }
+
+    /**
+     * Called when the Task has migrated to a new SurfaceControl. The sink surface was a child of
+     * the old Task surface, which has been removed, so remove the sink surface in the same
+     * transaction instead of reparenting it. The next
+     * {@link #applyChangesToSurfaceIfChanged} re-creates the sink under the new Task surface,
+     * with its input window and crop applied again.
+     */
+    void onSurfaceMigrated(@NonNull SurfaceControl.Transaction t) {
+        if (mSurfaceControl != null) {
+            t.remove(mSurfaceControl);
+            mSurfaceControl = null;
+        }
+        resetCropCache();
+    }
+
+    @VisibleForTesting
+    @Nullable
+    SurfaceControl getSurfaceControl() {
+        return mSurfaceControl;
     }
 
 }

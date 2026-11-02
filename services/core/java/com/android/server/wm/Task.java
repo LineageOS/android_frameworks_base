@@ -2547,6 +2547,12 @@ class Task extends TaskFragment {
         mLastSurfaceSize.x = 0;
         mLastSurfaceSize.y = 0;
         updateSurfaceSize(t);
+        if (mTaskInputSink != null) {
+            // The sink surface is not a WindowContainer child, so it is not migrated with the
+            // children and would be left under the removed surface. Let it be re-created under
+            // the new surface.
+            mTaskInputSink.onSurfaceMigrated(t);
+        }
     }
 
     void updateSurfaceSize(SurfaceControl.Transaction transaction) {
