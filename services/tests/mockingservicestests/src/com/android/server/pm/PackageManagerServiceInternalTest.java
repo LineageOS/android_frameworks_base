@@ -25,6 +25,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.os.ParcelableException;
 import android.platform.test.annotations.Postsubmit;
@@ -34,6 +35,9 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.pkg.PackageUserStateImpl;
+
+import java.lang.reflect.Method;
+import java.util.Arrays;
 
 import org.junit.After;
 import org.junit.Before;
@@ -157,5 +161,14 @@ public class PackageManagerServiceInternalTest {
                                         PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF));
         assertThat(parcelableException.getCause())
                 .isInstanceOf(PackageManager.NameNotFoundException.class);
+    }
+
+    @Test
+    public void testLogAppProcessStartIfNeeded_notExposedOnIPackageManager() {
+        assertThat(
+                        Arrays.stream(IPackageManager.class.getDeclaredMethods())
+                                .map(Method::getName)
+                                .toList())
+                .doesNotContain("logAppProcessStartIfNeeded");
     }
 }

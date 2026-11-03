@@ -830,4 +830,11 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     public final void shutdown() {
         mService.shutdown();
     }
+
+    @Override
+    public void logAppProcessStartIfNeeded(@NonNull String packageName,
+            @NonNull String processName, int uid, @Nullable String seinfo, @Nullable String apkFile,
+            int pid) {
+        mService.logAppProcessStartIfNeeded(packageName, processName, uid, seinfo, apkFile, pid);
+    }
 }
