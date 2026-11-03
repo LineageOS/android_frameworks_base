@@ -1626,4 +1626,11 @@ public abstract class PackageManagerInternal {
     public abstract void destroyAppDataSnapshot(
             String packageName, int userId, int rollbackId, int storageFlags)
             throws Installer.InstallerException;
+
+    /**
+     * Logs process start information (including base APK hash) to the security log.
+     */
+    public abstract void logAppProcessStartIfNeeded(@NonNull String packageName,
+            @NonNull String processName, int uid, @Nullable String seinfo, @Nullable String apkFile,
+            int pid);
 }
