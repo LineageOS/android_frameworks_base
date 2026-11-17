@@ -5,6 +5,7 @@ import android.os.Handler
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.displaylib.DisplaysWithDecorationsRepositoryCompat
+import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dump.DumpManager
@@ -32,6 +33,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyBoolean
 import org.mockito.Mockito.anyLong
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -92,6 +94,7 @@ class TaskbarDelegateTest : SysuiTestCase() {
                 mStatusBarStateController,
                 mImeSwitcherMenuBinder,
                 mHandler,
+                { mock(PerDisplayRepository::class.java) as PerDisplayRepository<SysUiState> },
             )
         mTaskbarDelegate.setDependencies(
             mCommandQueue,
