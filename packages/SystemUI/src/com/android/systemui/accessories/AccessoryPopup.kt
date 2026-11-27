@@ -5,12 +5,16 @@
 
 package com.android.systemui.accessories
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.os.Handler
+import android.os.PowerManager
 import android.view.Display
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -23,6 +27,7 @@ import android.view.animation.PathInterpolator
 import android.widget.ImageView
 import android.widget.TextView
 import com.android.internal.R as InternalR
+import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -30,13 +35,18 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.ConfigurationController
 import javax.inject.Inject
 
-/** Transient pill shown at the top of the screen. All the methods must be called on main. */
+/**
+ * Transient pill shown at the top of the screen. All the methods must be called on main.
+ * A pill with an action requested while the screen is off is shown once it turns on.
+ */
 @SysUISingleton
 class AccessoryPopup
 @Inject
 constructor(
     @Application private val context: Context,
     @Main private val mainHandler: Handler,
+    private val powerManager: PowerManager,
+    broadcastDispatcher: BroadcastDispatcher,
     configurationController: ConfigurationController,
 ) {
     private val windowContext by lazy {
@@ -56,14 +66,28 @@ constructor(
     }
 
     private var pill: ViewGroup? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
     private var shownKey: String? = null
     private var content: AccessoryPopupContent? = null
+    private var pending: Pair<String, AccessoryPopupContent>? = null
     // Requested pill, waiting for the updates that usually follow, e.g. the battery level
     private var scheduled: Pair<String, AccessoryPopupContent>? = null
     // Whether the scheduled pill waits for the configuration change of a hardware keyboard
     private var waitingForKeyboard = false
 
     init {
+        broadcastDispatcher.registerReceiver(
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    pending?.let { (key, pendingContent) ->
+                        pending = null
+                        show(key, pendingContent)
+                    }
+                }
+            },
+            IntentFilter(Intent.ACTION_SCREEN_ON),
+        )
+
         configurationController.addCallback(
             object : ConfigurationController.ConfigurationListener {
                 override fun onConfigChanged(newConfig: Configuration) {
@@ -86,6 +110,11 @@ constructor(
     // A keyboard getting usable changes the configuration of the whole system, which makes the
     // enter animation stutter, so waitForKeyboard delays the pill until that is over.
     fun show(key: String, newContent: AccessoryPopupContent, waitForKeyboard: Boolean = false) {
+        if (!powerManager.isInteractive) {
+            pending = if (newContent.onClick != null) key to newContent else null
+            return
+        }
+
         if (
             waitForKeyboard &&
                 context.resources.configuration.hardKeyboardHidden !=
@@ -110,20 +139,30 @@ constructor(
         if (shownPill != null) {
             crossfade(shownPill)
             animateIn(shownPill)
+            bindInteraction(shownPill, newContent)
         } else {
             val newPill =
                 LayoutInflater.from(windowContext).inflate(R.layout.accessory_popup, null)
                     as ViewGroup
             bindContent(newPill, newContent)
             prepareEnter(newPill)
-            windowManager.addView(newPill, createLayoutParams(newPill))
+            val params = createLayoutParams(newPill, newContent)
+            windowManager.addView(newPill, params)
             pill = newPill
+            layoutParams = params
+            bindInteraction(newPill, newContent)
         }
 
         mainHandler.postDelayed(dismissRunnable, newContent.durationMs)
     }
 
     fun update(key: String, newContent: AccessoryPopupContent) {
+        pending?.let { (pendingKey, _) ->
+            if (pendingKey == key) {
+                pending = if (newContent.onClick != null) key to newContent else null
+            }
+        }
+
         if (scheduled?.first == key) {
             scheduled = key to newContent
             return
@@ -135,9 +174,13 @@ constructor(
         }
         content = newContent
         crossfade(shownPill)
+        bindInteraction(shownPill, newContent)
     }
 
     fun dismiss(key: String) {
+        if (pending?.first == key) {
+            pending = null
+        }
         if (scheduled?.first == key) {
             scheduled = null
             waitingForKeyboard = false
@@ -151,6 +194,7 @@ constructor(
     private fun dismissShown() {
         mainHandler.removeCallbacks(dismissRunnable)
         val shownPill = pill ?: return
+        setTouchable(shownPill, false)
         shownPill
             .animate()
             .alpha(0f)
@@ -169,6 +213,7 @@ constructor(
         }
         if (pill === view) {
             pill = null
+            layoutParams = null
             shownKey = null
             content = null
         }
@@ -231,6 +276,31 @@ constructor(
             listOfNotNull(content.title, content.subtitle, content.levelText).joinToString()
     }
 
+    private fun bindInteraction(view: View, content: AccessoryPopupContent) {
+        val onClick = content.onClick
+        if (onClick != null) {
+            view.setOnClickListener { onClick() }
+        } else {
+            view.setOnClickListener(null)
+            view.isClickable = false
+        }
+        setTouchable(view, onClick != null)
+    }
+
+    private fun setTouchable(view: View, isTouchable: Boolean) {
+        val params = layoutParams ?: return
+        val flags =
+            if (isTouchable) params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            else params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        if (flags != params.flags) {
+            params.flags = flags
+            // The view gets its parent in addView, before it's attached to the window
+            if (view.parent != null) {
+                windowManager.updateViewLayout(view, params)
+            }
+        }
+    }
+
     private fun prepareEnter(view: View) {
         view.alpha = 0f
         view.scaleX = COLLAPSED_SCALE_X
@@ -263,20 +333,27 @@ constructor(
     private fun enterOffset() =
         windowContext.resources.getDimension(R.dimen.accessory_popup_enter_offset)
 
-    private fun createLayoutParams(view: View): WindowManager.LayoutParams {
+    private fun createLayoutParams(
+        view: View,
+        content: AccessoryPopupContent,
+    ): WindowManager.LayoutParams {
         val statusBarHeight =
             windowManager.currentWindowMetrics.windowInsets
                 .getInsets(WindowInsets.Type.statusBars())
                 .top
         val res = windowContext.resources
+        var flags =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        if (content.onClick == null) {
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
 
         return WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 res.getDimensionPixelSize(R.dimen.accessory_popup_height),
                 WINDOW_TYPE,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                flags,
                 PixelFormat.TRANSLUCENT,
             )
             .apply {
