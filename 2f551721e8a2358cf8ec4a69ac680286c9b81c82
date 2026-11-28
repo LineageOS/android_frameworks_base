@@ -16,6 +16,24 @@
       "message": "E AndroidRuntime: FATAL EXCEPTION: SysUiBg\n    E AndroidRuntime: Process: com.android.systemui, PID: 2803\n    E AndroidRuntime: java.lang.RuntimeException: Unable to get AccessoriesInterfaceService. The service either crashed, was not started, or the interface has been called too early in SystemServer init\n    E AndroidRuntime:     at lineageos.accessories.AccessoriesInterface.\u003cinit\u003e(...)\n    E AndroidRuntime:     at com.android.systemui.accessories.AccessoryPopupStartable$start$1.run(...)\n\n\nBlows up if not installed.",
       "revId": "2f551721e8a2358cf8ec4a69ac680286c9b81c82",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c8ae089c_8a1eb15e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-28T23:55:07Z",
+      "side": 1,
+      "message": "Fixed in PS4.",
+      "parentUuid": "94c3ce5e_04156515",
+      "revId": "2f551721e8a2358cf8ec4a69ac680286c9b81c82",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
