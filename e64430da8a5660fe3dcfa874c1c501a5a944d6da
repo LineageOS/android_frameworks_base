@@ -33,6 +33,23 @@
       "message": "Working good for Tetris (Nothing CMF Phone 1).",
       "revId": "e64430da8a5660fe3dcfa874c1c501a5a944d6da",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ecc6705b_f50617d6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 24442
+      },
+      "writtenOn": "2026-11-29T06:36:24Z",
+      "side": 1,
+      "message": "Doesn\u0027t actually fix the issue, there\u0027s no dimming with this at all (stays at full brightness during finger down in all brightness levels). Even if I rename the hwcomposer dimlayer to Dim Layer for UDFPS.",
+      "revId": "e64430da8a5660fe3dcfa874c1c501a5a944d6da",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
