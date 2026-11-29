@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a2397d5b_c206679c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 23878
+      },
+      "writtenOn": "2026-11-29T19:51:37Z",
+      "side": 1,
+      "message": "Tested on nairo with no fingerprint HAL at boot:\n\n- before: ~1,600 retries/s; hwservicemanager ran out of memory and\n  aborted, system_server crash-looped until the phone rebooted to the\n  bootloader\n- after: boots normally, retries back off to once every 60 s,\n  system_server and hwservicemanager idle at 0% CPU\n\nNormal boot with a working sensor is unaffected.",
+      "revId": "d9a8d7e669af22e5b9823487e8932a1ec24bd6e5",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
