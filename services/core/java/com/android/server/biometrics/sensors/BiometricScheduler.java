@@ -145,6 +145,12 @@ public class BiometricScheduler<T, U> {
     @NonNull private Supplier<Integer> mCurrentUserRetriever;
     @Nullable private UserSwitchProvider<T, U> mUserSwitchProvider;
 
+    // Retry delays after a StartUserClient fails, e.g. because the HAL is missing.
+    private static final long START_USER_RETRY_MIN_MS = 100;
+    private static final long START_USER_RETRY_MAX_MS = 60_000;
+    private long mStartUserRetryDelayMs;
+    private final Runnable mStartUserRetry = this::checkCurrentUserAndStartNextOperation;
+
     private class UserSwitchClientCallback implements ClientMonitorCallback {
         @NonNull private final BaseClientMonitor mOwner;
 
@@ -173,6 +179,19 @@ public class BiometricScheduler<T, U> {
                     // do not unset the current operation that may be newer
                     Slog.w(TAG, "operation is already null or different (reset?): "
                             + mCurrentOperation);
+                }
+                if (clientMonitor instanceof StartUserClient<?, ?>) {
+                    mHandler.removeCallbacks(mStartUserRetry);
+                    if (success) {
+                        mStartUserRetryDelayMs = 0;
+                    } else {
+                        mStartUserRetryDelayMs = Math.min(START_USER_RETRY_MAX_MS,
+                                Math.max(START_USER_RETRY_MIN_MS, mStartUserRetryDelayMs * 2));
+                        Slog.w(TAG, "StartUserClient failed, retrying in "
+                                + mStartUserRetryDelayMs + "ms");
+                        mHandler.postDelayed(mStartUserRetry, mStartUserRetryDelayMs);
+                        return;
+                    }
                 }
                 checkCurrentUserAndStartNextOperation();
             });
