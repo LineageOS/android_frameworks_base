@@ -50,6 +50,24 @@
       "message": "Doesn\u0027t actually fix the issue, there\u0027s no dimming with this at all (stays at full brightness during finger down in all brightness levels). Even if I rename the hwcomposer dimlayer to Dim Layer for UDFPS.",
       "revId": "e64430da8a5660fe3dcfa874c1c501a5a944d6da",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d282195e_e61b25ba",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38407
+      },
+      "writtenOn": "2026-11-29T06:40:01Z",
+      "side": 1,
+      "message": "I had these changes,\nhttps://github.com/CMF-Phone-1/android_device_nothing_Tetris/commit/f890b3099098c4301fd187fce8a29496ea14d700\nhttps://github.com/CMF-Phone-1/android_device_nothing_Tetris/commit/1bb34d08bcc7cfd24f4fd149635b2b3321638fe9",
+      "parentUuid": "ecc6705b_f50617d6",
+      "revId": "e64430da8a5660fe3dcfa874c1c501a5a944d6da",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
