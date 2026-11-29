@@ -132,6 +132,8 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import lineageos.providers.LineageSettings;
+
 /**
  * A GNSS implementation of LocationProvider used by LocationManager.
  *
@@ -521,6 +523,16 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
 
         mContext.getContentResolver().registerContentObserver(
                 Settings.Global.getUriFor(Settings.Global.ASSISTED_GPS_ENABLED),
+                false,
+                new ContentObserver(mHandler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        toggleXtraDaemon();
+                    }
+                }, UserHandle.USER_ALL);
+
+        mContext.getContentResolver().registerContentObserver(
+                LineageSettings.Global.getUriFor(LineageSettings.Global.XTRA_ENABLED),
                 false,
                 new ContentObserver(mHandler) {
                     @Override
@@ -1705,6 +1717,7 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
             pw.println("native internal state: ");
             pw.println("  " + mGnssNative.getInternalState());
             pw.println("isAssistedGpsEnabled=" + isAssistedGpsEnabled());
+            pw.println("isXtraEnabled=" + isXtraEnabled());
         }
     }
 
@@ -1910,9 +1923,21 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
                         Settings.Global.ASSISTED_GPS_ENABLED, 0) != 0) || isEmergency;
     }
 
+    private boolean isXtraEnabled() {
+        final Boolean isEmergency = mNIHandler.getInEmergency();
+        if (isEmergency) {
+            Log.i(TAG, "Forcing XTRA due to emergency");
+        }
+        // Assisted GPS includes XTRA, otherwise the separate XTRA setting applies
+        final ContentResolver cr = mContext.getContentResolver();
+        return isEmergency
+                || Settings.Global.getInt(cr, Settings.Global.ASSISTED_GPS_ENABLED, 0) != 0
+                || LineageSettings.Global.getInt(cr, LineageSettings.Global.XTRA_ENABLED, 0) != 0;
+    }
+
     private void toggleXtraDaemon() {
-        Log.i(TAG, "Toggling xtra-daemon via property");
-        SystemProperties.set("persist.sys.xtra-daemon.enabled",
-                Boolean.toString(isAssistedGpsEnabled()));
+        final boolean enabled = isXtraEnabled();
+        Log.i(TAG, "Toggling xtra-daemon via property: " + enabled);
+        SystemProperties.set("persist.sys.xtra-daemon.enabled", Boolean.toString(enabled));
     }
 }
