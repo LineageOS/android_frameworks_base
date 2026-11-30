@@ -16,6 +16,24 @@
       "message": "What is the purpose of this? The original topic already provides a notification when pen is attached to device. With this change there are now two, overlapping things shown.",
       "revId": "a5bed3f0dea922acbf367565baa18a76d400d411",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a9a9949f_b10d8da0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 4
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-30T09:21:56Z",
+      "side": 1,
+      "message": "It was indeed overlapping, but lineage-sdk notifier was dropped in favour of this one. Can you please re-check the whole topic?",
+      "parentUuid": "6847a3ed_a74a3d5e",
+      "revId": "a5bed3f0dea922acbf367565baa18a76d400d411",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
