@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "80ce1e8a_ac434a04",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 11409
+      },
+      "writtenOn": "2026-12-01T19:06:42Z",
+      "side": 1,
+      "message": "Makes GNSS better usable on affected devices if Google apps are installed.",
+      "revId": "78987ed1053838daf3f3561a7b541abd43809028",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
