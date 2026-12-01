@@ -32,6 +32,7 @@
     <string name="global_action_current_user">目前</string>
     <string name="global_action_users">使用者</string>
     <string name="clock">時鐘</string>
+    <string name="accessibility_adaptive_brightness">自動調整亮度</string>
     <string name="status_bar_icons_title">狀態列圖示</string>
     <string name="quick_settings_ambient_display_label">環境顯示</string>
     <string name="quick_settings_aod_label">AOD</string>
@@ -51,6 +52,8 @@
     <string name="accessibility_quick_settings_profiles_off">設定檔已關閉。</string>
     <string name="accessibility_quick_settings_profiles">設定檔：<xliff:g id="profile" example="Default">%s</xliff:g>。</string>
     <string name="quick_settings_usb_tether_label">USB 網絡共享</string>
+    <string name="quick_settings_vpn_label">VPN</string>
+    <string name="quick_settings_vpn_connect_dialog_title">連接至\u2026</string>
     <string name="vpn_credentials_hint">請輸入您的身份驗證資訊以連接至 <xliff:g id="name">%s</xliff:g></string>
     <string name="vpn_credentials_username">使用者名稱</string>
     <string name="vpn_credentials_password">密碼</string>
@@ -58,6 +61,12 @@
     <string name="status_bar_firewall">防火牆</string>
     <string name="screenshot_delete_label">刪除</string>
     <string name="screenshot_delete_description">刪除螢幕截圖</string>
+    <string name="screenrecord_lowquality_label">降低畫質</string>
     <string name="screenrecord_lowquality_summary">減少檔案大小</string>
+    <string name="screenrecord_longer_timeout_switch_label">增加檔案大小上限</string>
+    <string name="screenrecord_longer_timeout_switch_summary">限制錄影大小為 15 GB</string>
+    <string name="screenrecord_skip_time_label">跳過倒數</string>
+    <string name="screenrecord_skip_time_summary">關閉3秒倒數</string>
     <string name="screenrecord_hevc_switch_label">HEVC 編碼</string>
+    <string name="screenrecord_hevc_switch_summary">使用效率更高的 HEVC 編碼</string>
 </resources>
