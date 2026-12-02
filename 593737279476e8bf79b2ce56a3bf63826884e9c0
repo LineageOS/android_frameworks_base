@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8613bc71_c109a2d1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-02T13:41:36Z",
+      "side": 1,
+      "message": "This is picked from android17, along with the next commit, because the android16 version of the next commit doesn\u0027t apply cleanly on android16-qpr2",
+      "revId": "593737279476e8bf79b2ce56a3bf63826884e9c0",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
