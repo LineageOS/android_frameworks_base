@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6aa72ad8_01662911",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 11883
+      },
+      "writtenOn": "2026-12-02T12:54:58Z",
+      "side": 1,
+      "message": "Please revert and pick 6afb7e725f7dc27f38c79dc9124651d42616eb26 of qpr2",
+      "revId": "62d3d763ba464897d96fcbf941eea6f2b4f16941",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
