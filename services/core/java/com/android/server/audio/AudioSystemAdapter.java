@@ -767,8 +767,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
     public List<AudioProductStrategy> getAudioProductStrategies(boolean filterInternal) {
         if (filterInternal) {
             synchronized (sAudioProductStrategiesLock) {
-                if (sAudioProductStrategiesWithoutInternal == null
-                        || sAudioProductStrategiesWithoutInternal.isEmpty()) {
+                if (sAudioProductStrategiesWithoutInternal == null) {
                     sAudioProductStrategiesWithoutInternal = AudioProductStrategy
                             .filterNonInternalStrategies(getAllProductStrategies());
                 }
