@@ -1260,4 +1260,9 @@ interface IWindowManager
      * Returns whether the display with {@code displayId} ignores orientation request.
      */
     boolean getIgnoreOrientationRequest(int displayId);
+
+    /**
+     * Re-evaluates the display rotation, e.g. after the forced orientation changed.
+     */
+    void updateRotation(boolean alwaysSendConfiguration, boolean forceRelayout);
 }

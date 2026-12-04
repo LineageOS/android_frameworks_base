@@ -183,6 +183,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -4952,6 +4953,9 @@ public class WindowManagerService extends IWindowManager.Stub
      * @return The orientation to use in place of requestedOrientation.
      */
     int mapOrientationRequest(int requestedOrientation) {
+        if (Settings.Secure.getInt(mContext.getContentResolver(), "force_landscape_mode", 0) == 1) {
+            return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        }
         if (!mIsIgnoreOrientationRequestDisabled) {
             return requestedOrientation;
         }
