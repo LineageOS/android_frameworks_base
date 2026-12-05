@@ -2098,7 +2098,7 @@
     <!-- Message shown during fingerprint acquisition when a fingeprint area has already been captured during enrollment [CHAR LIMIT=100] -->
     <string name="fingerprint_acquired_immobile">Change the position of your finger slightly each time</string>
     <!-- Array containing custom messages shown during fingerprint acquisision from vendor.  Vendor is expected to add and translate these strings -->
-    <string-array name="fingerprint_acquired_vendor">
+    <string-array name="fingerprint_acquired_vendor" translatable="false">
     </string-array>
     <!-- Message shown when fingerprint fails to match -->
     <string name="fingerprint_error_not_match">Fingerprint not recognized</string>
