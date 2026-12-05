@@ -16,6 +16,24 @@
       "message": "You sure its not your device overlays being messed up?",
       "revId": "1b89b643ed8cb204628387a6d6f0cc939b7a9349",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f81b37ba_68bd8085",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38829
+      },
+      "writtenOn": "2026-12-05T07:54:02Z",
+      "side": 1,
+      "message": "I don\u0027t think so, for two reasons.\n\n1. The x1s overlays only set the usual values here: the cutout path (a top-center rectangle, 24dp x 35dp, so 96 px wide), status_bar_padding_*, rounded_corner_content_padding and the corner radius. Nothing in them touches the shade header.\n\n2. The same values give the right result once the header has a width: (1440 - 64 - 64 - 96) / 2 \u003d 608, which puts center_left at 672 and center_right at 768, exactly the cutout\u0027s edges. dumpsys shows that after a font scale change and back, which runs updateConstraintsForInsets() again with the same insets and the same resources.\n\nAfter a boot, dumpsys showed both guides at x \u003d -1245 instead (6 of 6 boots without this change). The first insets reach the header before its first layout, so the offset is computed with width 0: (0 - 64 - 64 - 96) / 2 \u003d -112. That is negative for any center cutout, whatever the overlay says, and ConstraintSet ignores a negative guideline value. insetListener then skips every later call with equal insets, so nothing recomputes it. With this change the guides are at 672 and 768 right after boot (2 of 2 boots).\n\nWhat I have not checked: another device, and whether it survives the first unlock. My test phone stays locked after a boot, and any later insets change would recompute the guides, which may be why this is easy to miss. To check on another device with a center cutout: reboot, don\u0027t unlock, then\n\n  adb shell dumpsys activity service com.android.systemui | grep -E \u0027app:id/center_(left|right)\u0027",
+      "parentUuid": "db481efb_60243df6",
+      "revId": "1b89b643ed8cb204628387a6d6f0cc939b7a9349",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
