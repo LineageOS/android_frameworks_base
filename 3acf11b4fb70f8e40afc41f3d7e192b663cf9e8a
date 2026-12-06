@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6e0825bd_6cbba2d2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 6
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3917
+      },
+      "writtenOn": "2026-12-06T09:44:37Z",
+      "side": 1,
+      "message": "PS6 adds a wait to collect both updates (docked, then charge level) and only then draw.",
+      "revId": "3acf11b4fb70f8e40afc41f3d7e192b663cf9e8a",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
