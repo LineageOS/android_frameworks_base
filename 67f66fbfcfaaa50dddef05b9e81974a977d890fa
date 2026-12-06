@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ddd04d4e_f9ecb401",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 3917
+      },
+      "writtenOn": "2026-12-06T09:37:36Z",
+      "side": 1,
+      "message": "Ok - better now - but the pill is quickly redrawn when docked (on nabu) which looks ugly.",
+      "revId": "67f66fbfcfaaa50dddef05b9e81974a977d890fa",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
