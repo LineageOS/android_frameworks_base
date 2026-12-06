@@ -16,7 +16,6 @@
 
 package com.android.systemui.brightness.ui.viewmodel
 
-import android.graphics.drawable.Icon
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.display.BrightnessUtils
@@ -239,7 +238,7 @@ class BrightnessSliderViewModelTest : SysuiTestCase() {
                 // GIVEN: a mock ImageLoader that simulates a long-running operation
                 val hangingImageLoader: ImageLoader = mock {
                     onBlocking {
-                        loadDrawable(any<Icon>(), any(), any(), any(), any())
+                        loadDrawable(any<ImageLoader.Source>(), any(), any(), any())
                     } doSuspendableAnswer
                         {
                             delay(10_000)
