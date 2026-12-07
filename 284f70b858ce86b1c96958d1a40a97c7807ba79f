@@ -16,6 +16,24 @@
       "message": "This sounds like your devices\u0027 audio configuration is not correct",
       "revId": "284f70b858ce86b1c96958d1a40a97c7807ba79f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "75218c9f_e9ae763f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-07T06:38:47Z",
+      "side": 1,
+      "message": "May be but this problem is consistent since my initial builds on 23.0, and present on both oss ans stock audio stacks, with audio configs being properly kanged before the submission.\nIf this isn\u0027t causing issues on other devices can this be added? I not sure how this even could be made in device-dependant way",
+      "parentUuid": "d4af078a_1df90d05",
+      "revId": "284f70b858ce86b1c96958d1a40a97c7807ba79f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
