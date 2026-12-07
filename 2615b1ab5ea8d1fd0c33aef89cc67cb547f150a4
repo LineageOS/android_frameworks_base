@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "385e39ae_96bd830e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34203
+      },
+      "writtenOn": "2026-12-07T14:00:35Z",
+      "side": 1,
+      "message": "There is also an issue open for benz which seems to be related to this. https://github.com/LineageOS/issues/issues/935",
+      "revId": "2615b1ab5ea8d1fd0c33aef89cc67cb547f150a4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
