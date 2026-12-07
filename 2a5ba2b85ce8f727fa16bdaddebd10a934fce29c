@@ -16,6 +16,24 @@
       "message": "These strings are translatable and already present on shipping devices (Pixels)",
       "revId": "2a5ba2b85ce8f727fa16bdaddebd10a934fce29c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "06eb981e_a6e4fdc6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-07T06:35:54Z",
+      "side": 1,
+      "message": "Can you please pinpoint to me how pixels on lineage do this?\nOverall idea is to allow to pass not only ready and translated strings, but also string resources to it (see Needed-for change).\nSo depending on what pixels exacly ship here, maybe this could be resolved or you prefer that linked change supplied resource to every lang manually?",
+      "parentUuid": "3cc3ab43_75938ce8",
+      "revId": "2a5ba2b85ce8f727fa16bdaddebd10a934fce29c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
