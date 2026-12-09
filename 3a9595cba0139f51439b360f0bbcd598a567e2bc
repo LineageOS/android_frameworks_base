@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8bc88713_c953c02c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 16185
+      },
+      "writtenOn": "2026-12-09T05:41:15Z",
+      "side": 1,
+      "message": "thor has decors ofc, but this makes sense on devices that don\u0027t",
+      "revId": "3a9595cba0139f51439b360f0bbcd598a567e2bc",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
