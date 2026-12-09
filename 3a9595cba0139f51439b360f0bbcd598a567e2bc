@@ -16,6 +16,23 @@
       "message": "thor has decors ofc, but this makes sense on devices that don\u0027t",
       "revId": "3a9595cba0139f51439b360f0bbcd598a567e2bc",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e8272a34_6fb90711",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 10067
+      },
+      "writtenOn": "2026-12-09T08:02:43Z",
+      "side": 1,
+      "message": "nah, no need for extra code for nobody.",
+      "revId": "3a9595cba0139f51439b360f0bbcd598a567e2bc",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
