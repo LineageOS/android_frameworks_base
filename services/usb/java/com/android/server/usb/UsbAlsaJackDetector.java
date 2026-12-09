@@ -24,9 +24,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class UsbAlsaJackDetector implements Runnable {
     private static final String TAG = "UsbAlsaJackDetector";
 
-    private static native boolean nativeHasJackDetect(int card);
+    private static native boolean nativeHasJackDetect(int card, boolean outputOnly);
     private native boolean nativeJackDetect(int card);
-    private native boolean nativeOutputJackConnected(int card);
+    private native boolean nativeOutputJackConnected(int card, boolean requireJack);
     private native boolean nativeInputJackConnected(int card);
 
     private AtomicBoolean mStopJackDetect = new AtomicBoolean(false);
@@ -44,7 +44,7 @@ public final class UsbAlsaJackDetector implements Runnable {
      * @returns UsbAlsaJackDetector if jack detect is supported, or null.
      */
     public static UsbAlsaJackDetector startJackDetect(UsbAlsaDevice device) {
-        if (!nativeHasJackDetect(device.getCardNum())) {
+        if (!nativeHasJackDetect(device.getCardNum(), false /* outputOnly */)) {
             return null;
         }
         UsbAlsaJackDetector jackDetector = new UsbAlsaJackDetector(device);
@@ -55,12 +55,18 @@ public final class UsbAlsaJackDetector implements Runnable {
         return jackDetector;
     }
 
+    /** @return true if the given ALSA card reports output jack state. */
+    static boolean hasOutputJackDetect(int card) {
+        return nativeHasJackDetect(card, true /* outputOnly */);
+    }
+
     public boolean isInputJackConnected() {
         return nativeInputJackConnected(mAlsaDevice.getCardNum());
     }
 
-    public boolean isOutputJackConnected() {
-        return nativeOutputJackConnected(mAlsaDevice.getCardNum());
+    /** @param requireJack whether to report false when the jack state can't be read. */
+    public boolean isOutputJackConnected(boolean requireJack) {
+        return nativeOutputJackConnected(mAlsaDevice.getCardNum(), requireJack);
     }
 
     /**

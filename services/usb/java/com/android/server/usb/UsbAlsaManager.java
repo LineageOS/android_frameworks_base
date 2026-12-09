@@ -341,9 +341,13 @@ public final class UsbAlsaManager {
         boolean hasInput = parser.hasInput()
                 && !isDeviceDenylisted(usbDevice.getVendorId(), usbDevice.getProductId(),
                         USB_DENYLIST_INPUT);
-        boolean hasOutput = parser.hasOutput()
-                && !isDeviceDenylisted(usbDevice.getVendorId(), usbDevice.getProductId(),
-                        USB_DENYLIST_OUTPUT);
+        // A denylisted controller is only used for output while headphones are
+        // plugged into it, which needs its card to report the jack.
+        boolean outputDenylisted = isDeviceDenylisted(usbDevice.getVendorId(),
+                usbDevice.getProductId(), USB_DENYLIST_OUTPUT);
+        boolean outputRequiresJack = parser.hasOutput() && outputDenylisted
+                && UsbAlsaJackDetector.hasOutputJackDetect(cardRec.getCardNum());
+        boolean hasOutput = parser.hasOutput() && (!outputDenylisted || outputRequiresJack);
         if (DEBUG) {
             Slog.d(TAG, "hasInput: " + hasInput + " hasOutput:" + hasOutput);
         }
@@ -363,13 +367,17 @@ public final class UsbAlsaManager {
                                       isInputHeadset, isOutputHeadset, isDock);
             alsaDevice.setDeviceNameAndDescription(
                     cardRec.getCardName(), cardRec.getCardDescription());
+            alsaDevice.setOutputRequiresJack(outputRequiresJack);
 
             // Deselect the current active audio connection to allow the new
             // device to kick in, unless multiple connections is supported.
             if (!IS_MULTI_DEV_MULTI_CONN_MODE) {
                 if (IS_MULTI_DEV_SINGLE_CONN_MODE) {
                     deselectCurrentDevice(alsaDevice.getInputDeviceType());
-                    deselectCurrentDevice(alsaDevice.getOutputDeviceType());
+                    // Keep the current output while headphones may not be plugged in.
+                    if (!outputRequiresJack) {
+                        deselectCurrentDevice(alsaDevice.getOutputDeviceType());
+                    }
                 } else {
                     // At single mode, the first device is the selected device.
                     if (!mAlsaDevices.isEmpty()) {

@@ -33,32 +33,39 @@
 
 #define DRIVER_NAME "/dev/usb_accessory"
 
-#define USB_IN_JACK_SUFFIX "Input Jack"
-#define USB_OUT_JACK_SUFFIX "Output Jack"
+// USB Audio Class connector controls, and the standard ALSA jack names used
+// by kernel jack-detection quirks.
+static const char* const USB_IN_JACK_SUFFIXES[] = {"Input Jack", "Mic Jack", nullptr};
+static const char* const USB_OUT_JACK_SUFFIXES[] = {"Output Jack", "Headphone Jack", nullptr};
 
 namespace android
 {
 
-static struct mixer_ctl* find_mixer_with_suffix(struct mixer* card_mixer, const char* suffix) {
+static struct mixer_ctl* find_mixer_with_suffix(struct mixer* card_mixer,
+                                               const char* const suffixes[]) {
     int id = 0;
     struct mixer_ctl* ctl;
     while ((ctl = mixer_get_ctl(card_mixer, id++)) != NULL) {
         const char* name = mixer_ctl_get_name(ctl);
-        if (android::base::EndsWith(name, suffix)) {
-          return ctl;
+        for (const char* const* suffix = suffixes; *suffix != nullptr; suffix++) {
+            if (android::base::EndsWith(name, *suffix)) {
+                return ctl;
+            }
         }
     }
     return NULL;
 }
 
-static jboolean is_jack_connected(jint card, const char* suffix) {
+// Returns |unknown| when the jack state can't be read.
+static jboolean is_jack_connected(jint card, const char* const suffixes[], jboolean unknown) {
   struct mixer* card_mixer = mixer_open(card);
   if (card_mixer == NULL) {
-    return true;
+    return unknown;
   }
-  struct mixer_ctl* ctl = find_mixer_with_suffix(card_mixer, suffix);
+  struct mixer_ctl* ctl = find_mixer_with_suffix(card_mixer, suffixes);
   if (!ctl) {
-    return true;
+    mixer_close(card_mixer);
+    return unknown;
   }
   mixer_ctl_update(ctl);
   int val = mixer_ctl_get_value(ctl, 0);
@@ -70,7 +77,8 @@ static jboolean is_jack_connected(jint card, const char* suffix) {
 
 static jboolean android_server_UsbAlsaJackDetector_hasJackDetect(JNIEnv* /* env */,
                                                                  jobject /* thiz */,
-                                                                 jint card)
+                                                                 jint card,
+                                                                 jboolean outputOnly)
 {
     struct mixer* card_mixer = mixer_open(card);
     if (card_mixer == NULL) {
@@ -78,8 +86,9 @@ static jboolean android_server_UsbAlsaJackDetector_hasJackDetect(JNIEnv* /* env 
     }
 
     jboolean has_jack = false;
-    if ((find_mixer_with_suffix(card_mixer, USB_IN_JACK_SUFFIX) != NULL) ||
-            (find_mixer_with_suffix(card_mixer, USB_OUT_JACK_SUFFIX) != NULL)) {
+    if ((find_mixer_with_suffix(card_mixer, USB_OUT_JACK_SUFFIXES) != NULL) ||
+            (!outputOnly &&
+             find_mixer_with_suffix(card_mixer, USB_IN_JACK_SUFFIXES) != NULL)) {
         has_jack = true;
     }
     mixer_close(card_mixer);
@@ -90,14 +99,15 @@ static jboolean android_server_UsbAlsaJackDetector_inputJackConnected(JNIEnv* /*
                                                                       jobject /* thiz */,
                                                                       jint card)
 {
-    return is_jack_connected(card, USB_IN_JACK_SUFFIX);
+    return is_jack_connected(card, USB_IN_JACK_SUFFIXES, true);
 }
 
 static jboolean android_server_UsbAlsaJackDetector_outputJackConnected(JNIEnv* /* env */,
                                                                        jobject /* thiz */,
-                                                                       jint card)
+                                                                       jint card,
+                                                                       jboolean requireJack)
 {
-    return is_jack_connected(card, USB_OUT_JACK_SUFFIX);
+    return is_jack_connected(card, USB_OUT_JACK_SUFFIXES, !requireJack);
 }
 
 static void android_server_UsbAlsaJackDetector_jackDetect(JNIEnv* env,
@@ -134,10 +144,10 @@ static void android_server_UsbAlsaJackDetector_jackDetect(JNIEnv* env,
 }
 
 static const JNINativeMethod method_table[] = {
-    { "nativeHasJackDetect", "(I)Z", (void*)android_server_UsbAlsaJackDetector_hasJackDetect },
+    { "nativeHasJackDetect", "(IZ)Z", (void*)android_server_UsbAlsaJackDetector_hasJackDetect },
     { "nativeInputJackConnected",     "(I)Z",
             (void*)android_server_UsbAlsaJackDetector_inputJackConnected },
-    { "nativeOutputJackConnected",    "(I)Z",
+    { "nativeOutputJackConnected",    "(IZ)Z",
             (void*)android_server_UsbAlsaJackDetector_outputJackConnected },
     { "nativeJackDetect", "(I)Z", (void*)android_server_UsbAlsaJackDetector_jackDetect },
 };

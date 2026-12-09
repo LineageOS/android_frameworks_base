@@ -50,6 +50,8 @@ public final class UsbAlsaDevice {
 
     private final boolean[] mIsHeadset = new boolean[NUM_DIRECTIONS];
     private final boolean mIsDock;
+    // Output is only connected while its jack reports a plug.
+    private boolean mOutputRequiresJack;
     private final int[] mDeviceType = new int[NUM_DIRECTIONS];
     private boolean[] mIsSelected = new boolean[NUM_DIRECTIONS];
     private int[] mState = new int[NUM_DIRECTIONS];
@@ -160,9 +162,15 @@ public final class UsbAlsaDevice {
      */
     private synchronized boolean isOutputJackConnected() {
         if (mJackDetector == null) {
-            return true;  // if jack detect isn't supported, say it's connected.
+            // if jack detect isn't supported, say it's connected.
+            return !mOutputRequiresJack;
         }
-        return mJackDetector.isOutputJackConnected();
+        return mJackDetector.isOutputJackConnected(mOutputRequiresJack);
+    }
+
+    /** Only report output as connected while its jack reports a plug. */
+    synchronized void setOutputRequiresJack(boolean requiresJack) {
+        mOutputRequiresJack = requiresJack;
     }
 
     /** Begins a jack-detection thread. */
