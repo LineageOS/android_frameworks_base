@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5e98655b_d302627b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38933
+      },
+      "writtenOn": "2026-12-10T17:37:25Z",
+      "side": 1,
+      "message": "closing this as google included this in upstream",
+      "revId": "943d37faa7518caea2bd3f6d2344cc4e21ab2c53",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
