@@ -81,4 +81,7 @@
     <bool name="config_fullWidthNotificationsInLandscape">false</bool>
 
     <bool name="config_monochromeDisplay">false</bool>
+
+    <!-- Whether to periodically shift the status bar content to reduce burn-in -->
+    <bool name="config_statusBarBurnInProtection">false</bool>
 </resources>

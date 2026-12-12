@@ -87,6 +87,7 @@ import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
+import com.android.systemui.lineage.BurnInProtection
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.view.WindowRootView
@@ -341,6 +342,15 @@ fun StatusBarRoot(
                     eventAnimationInteractor::animateStatusBarContentForChipExit,
                     listener = null,
                 )
+                if (context.resources.getBoolean(R.bool.config_statusBarBurnInProtection)) {
+                    phoneStatusBarView.addOnAttachStateChangeListener(
+                        BurnInProtection(
+                            phoneStatusBarView.requireViewById(R.id.status_bar_contents),
+                            phoneStatusBarView.requireViewById(R.id.clock_center),
+                            phoneStatusBarView.requireViewById(R.id.notification_lights_out),
+                        )
+                    )
+                }
                 onViewCreated(phoneStatusBarView)
                 phoneStatusBarView
             },
