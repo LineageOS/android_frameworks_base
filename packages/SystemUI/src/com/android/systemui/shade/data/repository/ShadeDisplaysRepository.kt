@@ -110,9 +110,10 @@ constructor(
             policy.flatMapLatest { it.displayId },
             displayRepository.displayIds,
             mirroringEnabled,
-        ) { policyDisplayId, availableIds, isMirroring ->
+            displayRepository.displayIdsWithSystemDecorations,
+        ) { policyDisplayId, availableIds, isMirroring, idsWithDecorations ->
             when {
-                isMirroring -> Display.DEFAULT_DISPLAY
+                isMirroring && policyDisplayId !in idsWithDecorations -> Display.DEFAULT_DISPLAY
                 policyDisplayId !in availableIds -> Display.DEFAULT_DISPLAY
                 else -> policyDisplayId
             }
