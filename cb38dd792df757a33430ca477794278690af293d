@@ -16,6 +16,23 @@
       "message": "Fixes QQS popping up on lockscreen with face enrolled on `face_unlock_dismisses_keyguard\u003d1` prop being active, verified on a ASUS ROG Phone 3, running face impl similar to how OnePlus does",
       "revId": "cb38dd792df757a33430ca477794278690af293d",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0076fcda_dec6bbe8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34519
+      },
+      "writtenOn": "2026-12-13T07:52:55Z",
+      "side": 1,
+      "message": "To reproduce: boot device first time with this face impl and have a USB connected, notification produces this regression",
+      "revId": "cb38dd792df757a33430ca477794278690af293d",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
