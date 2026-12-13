@@ -661,6 +661,15 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @DisableSceneContainer
+    public void testAppearFractionBypass_isZeroWithoutPulseHeightOrIntrinsicPadding() {
+        mStackScroller.setIntrinsicPadding(0);
+        mStackScroller.setPulseHeight(0f);
+
+        assertThat(mStackScroller.calculateAppearFractionBypass()).isEqualTo(0f);
+    }
+
+    @Test
+    @DisableSceneContainer
     public void testSetExpandedHeight_withSplitShade_doesntInterpolateStackHeight() {
         mTestableResources
                 .addOverride(R.bool.config_use_split_notification_shade, /* value= */ true);

@@ -6461,6 +6461,9 @@ public class NotificationStackScrollLayout
 
     private float calculateAppearFractionBypassInternal() {
         float pulseHeight = getPulseHeight();
+        if (pulseHeight <= 0f) {
+            return 0f;
+        }
         // The total distance required to fully reveal the header
         float totalDistance = getIntrinsicPadding();
         return MathUtils.smoothStep(0, totalDistance, pulseHeight);
