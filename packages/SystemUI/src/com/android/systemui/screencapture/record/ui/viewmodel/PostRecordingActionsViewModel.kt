@@ -83,7 +83,7 @@ constructor(
             postRecordingActionsInteractor.viewIntent.onEach { viewIntent = it }.launchIn(this)
             postRecordingActionsInteractor.editIntent.onEach { editIntent = it }.launchIn(this)
         }
-        isEditAvailable = isIntentAvailable(Intent.ACTION_EDIT, videoUri, MIME_TYPE)
+        isEditAvailable = isIntentAvailable(Intent.ACTION_EDIT, videoUri, "video/mp4")
     }
 
     private fun isIntentAvailable(action: String, uri: Uri, mimeType: String): Boolean {
