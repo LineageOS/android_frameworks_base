@@ -143,7 +143,6 @@ public class Clock extends TextView implements
                 public void onChange(boolean selfChange) {
                     mAmPmStyle = readClockAmPm(context);
                     // Force refresh of dependent variables.
-                    mContentDescriptionFormatString = "";
                     mDateTimePatternGenerator = null;
                     context.getMainExecutor().execute(() -> {
                         updateClock(true);
