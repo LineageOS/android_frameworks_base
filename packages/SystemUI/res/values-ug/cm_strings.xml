@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">3 سېكۇنتلۇق كۈتۈشنى چىقىرىۋېتىدۇ</string>
     <string name="screenrecord_hevc_switch_label">HEVC كودلاش</string>
     <string name="screenrecord_hevc_switch_summary">ئۈنۈمى تېخىمۇ يۇقىرى بولغان HEVC كودلىغۇچنى ئىشلىتىدۇ</string>
+    <string name="accessory_popup_connected">باغلاندى</string>
+    <string name="accessory_popup_charging">توكلاۋاتىدۇ</string>
+    <string name="accessory_popup_fully_charged">تولۇق توكلاندى</string>
+    <string name="accessory_popup_battery_low">توكداننىڭ توكى ئاز</string>
+    <string name="accessory_popup_connecting">باغلىنىۋاتىدۇ\u2026</string>
+    <string name="accessory_popup_pairing_failed">باغلىنالمىدى \u00b7 قايتا سىناشتا چېكىلىدۇ</string>
+    <string name="accessory_popup_bluetooth_disabled">چېكىلسە كۆكچىشنى ئاچىدۇ</string>
 </resources>

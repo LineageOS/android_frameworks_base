@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">ردکردن ۳ ثانیه انتظار</string>
     <string name="screenrecord_hevc_switch_label">رمزگذاری HEVC</string>
     <string name="screenrecord_hevc_switch_summary">از رمزگذار HEVC کارآمدتر استفاده کنید</string>
+    <string name="accessory_popup_connected">متصل</string>
+    <string name="accessory_popup_charging">درحال شارژ</string>
+    <string name="accessory_popup_fully_charged">کاملاً شارژ</string>
+    <string name="accessory_popup_battery_low">کم‌بودن باتری</string>
+    <string name="accessory_popup_connecting">اتصال\u2026</string>
+    <string name="accessory_popup_pairing_failed">اتصال برقرار نشد \u00b7 برای تلاش مجدد ضربه بزنید</string>
+    <string name="accessory_popup_bluetooth_disabled">برای روشن کردن بلوتوث، ضربه بزنید</string>
 </resources>
