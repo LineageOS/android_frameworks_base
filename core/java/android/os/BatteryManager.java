@@ -184,15 +184,15 @@ public class BatteryManager {
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Int value representing the estimated battery full charge capacity in microampere-hours.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MAXIMUM_CAPACITY = "android.os.extra.MAXIMUM_CAPACITY";
 
     /**
      * Extra for {@link android.content.Intent#ACTION_BATTERY_CHANGED}:
      * Int value representing the battery full charge design capacity in microampere-hours.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_DESIGN_CAPACITY = "android.os.extra.DESIGN_CAPACITY";
 
     /**
