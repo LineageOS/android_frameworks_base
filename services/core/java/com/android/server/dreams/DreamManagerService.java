@@ -2059,7 +2059,7 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void stopDreamWithoutWaking(boolean immediate, String reason) {
+        public void stopDreamWithoutWaking(boolean immediate, @DreamStopReason int reason) {
             synchronized (mLock) {
                 // Stop dozing first, so that cleaning up the dream doesn't wake the device up.
                 if (mCurrentDream != null && mCurrentDream.isDozing) {

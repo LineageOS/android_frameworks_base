@@ -54,7 +54,7 @@ public abstract class DreamManagerInternal {
      * to perform a proper exit transition.
      * @param reason The reason to stop dreaming, which is logged to help debugging.
      */
-    public abstract void stopDreamWithoutWaking(boolean immediate, String reason);
+    public abstract void stopDreamWithoutWaking(boolean immediate, @DreamManager.DreamStopReason int reason);
 
     /**
      * Called by the power manager to determine whether a dream is running.
