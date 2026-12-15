@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">Loại bỏ 3 giây đếm ngược</string>
     <string name="screenrecord_hevc_switch_label">Mã hóa HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Sử dụng bộ mã hóa HEVC hiệu quả hơn</string>
+    <string name="accessory_popup_connected">Đã kết nối</string>
+    <string name="accessory_popup_charging">Đang sạc</string>
+    <string name="accessory_popup_fully_charged">Đã sạc đầy</string>
+    <string name="accessory_popup_battery_low">Pin yếu</string>
+    <string name="accessory_popup_connecting">Đang kết nối\u2026</string>
+    <string name="accessory_popup_pairing_failed">Không thể kết nối \u00b7 Nhấn để thử lại</string>
+    <string name="accessory_popup_bluetooth_disabled">Nhấn để bật Bluetooth</string>
 </resources>
