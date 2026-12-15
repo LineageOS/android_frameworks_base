@@ -48,6 +48,7 @@ java_library {
         "androidx.annotation_annotation",
         "androidx.annotation_annotation-experimental",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
+        "com.android.systemui.brightness_api",
         "com.android.systemui.dump_api",
         "com.android.systemui.user.domain_api",
         "com.android.systemui.util.concurrency_api",
