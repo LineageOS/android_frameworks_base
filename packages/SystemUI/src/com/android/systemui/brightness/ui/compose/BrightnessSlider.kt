@@ -46,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
@@ -358,6 +359,7 @@ fun BrightnessSliderContainer(
                 enabled = enabled && !isRestricted,
                 gammaValue = gamma,
                 valueRange = viewModel.minBrightness.value..viewModel.maxBrightness.value,
+                autoMode = viewModel.autoMode,
                 iconResProvider = BrightnessSliderViewModel::getIconForPercentage,
                 imageLoader = viewModel::loadImage,
                 restriction = restriction,
@@ -372,6 +374,7 @@ fun BrightnessSliderContainer(
                     dragging = false
                     coroutineScope.launch { viewModel.onDrag(Drag.Stopped(GammaBrightness(it))) }
                 },
+                onIconClick = { viewModel.onIconClick() },
                 modifier =
                     Modifier.then(if (viewModel.showMirror) Modifier.drawInOverlay() else Modifier)
                         .thenIf(drawSliderBackground) {
