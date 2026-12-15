@@ -963,7 +963,7 @@ fun SystemStatusIconsContainer(
             viewModel = batteryViewModel,
             isDarkProvider = { isDark },
             modifier = Modifier.wrapContentSize(),
-            showPercent = viewModel.isBatteryPercentSettingEnabled,
+            showPercent = batteryViewModel.isBatteryPercentSettingEnabled,
         )
     }
 }
