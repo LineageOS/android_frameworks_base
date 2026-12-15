@@ -124,10 +124,7 @@ private fun BatteryAndPercentChip(
     showPercentNextToIcon: Boolean,
 ) {
     val isFull = BatteryInteractor.isBatteryFull(level)
-    val height =
-        with(LocalDensity.current) {
-            BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
-        }
+    val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
