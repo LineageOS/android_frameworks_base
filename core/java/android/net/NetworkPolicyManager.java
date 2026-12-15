@@ -120,10 +120,10 @@ public class NetworkPolicyManager {
     @Hide
     public static final int POLICY_REJECT_ALL = 0x40000;
 
-    /** @hide */
+    @Hide
     public static final int POLICY_LOCKDOWN_VPN = POLICY_REJECT_WIFI | POLICY_REJECT_CELLULAR;
 
-    /** @hide */
+    @Hide
     public static final int POLICY_LOCKDOWN_VPN_MASK = POLICY_REJECT_WIFI | POLICY_REJECT_CELLULAR
             | POLICY_REJECT_VPN;
 
