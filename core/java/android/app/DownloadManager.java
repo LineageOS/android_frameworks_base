@@ -300,9 +300,8 @@ public class DownloadManager {
 
     /**
      * Value of {@link #COLUMN_REASON} when the download is paused manually.
-     *
-     * @hide
      */
+    @Hide
     public final static int PAUSED_MANUAL = 5;
 
     /**
@@ -1307,8 +1306,8 @@ public class DownloadManager {
      *
      * @param id the ID of the download to be paused
      * @return the number of downloads actually updated
-     * @hide
      */
+    @Hide
     public int pauseDownload(long id) {
         ContentValues values = new ContentValues();
         values.put(Downloads.Impl.COLUMN_STATUS, Downloads.Impl.STATUS_PAUSED_MANUAL);
@@ -1321,8 +1320,8 @@ public class DownloadManager {
      *
      * @param id the ID of the download to be resumed
      * @return the number of downloads actually updated
-     * @hide
      */
+    @Hide
     public int resumeDownload(long id) {
         ContentValues values = new ContentValues();
         values.put(Downloads.Impl.COLUMN_STATUS, Downloads.Impl.STATUS_RUNNING);
