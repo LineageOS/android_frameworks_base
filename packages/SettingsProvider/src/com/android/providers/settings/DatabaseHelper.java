@@ -1921,7 +1921,7 @@ final class DatabaseHelper extends SQLiteOpenHelper {
                 // Convert lock pattern
                 try {
                     LockPatternUtils lpu = new LockPatternUtils(mContext);
-                    byte size = lpu.getLockPatternSize(mUserHandle);
+                    byte size = lpu.getLockPatternSize(mUserId);
                     List<LockPatternView.Cell> cellPattern =
                             LockPatternUtils.byteArrayToPattern(lockPattern.getBytes(), size);
                     lpu.setLockCredential(
