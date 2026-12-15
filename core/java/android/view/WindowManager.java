@@ -846,8 +846,8 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Invoke screenshot flow allowing the user to select a region.
-     * @hide
      */
+    @Hide
     int TAKE_SCREENSHOT_SELECTED_REGION = 2;
 
     /**
