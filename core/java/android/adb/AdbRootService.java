@@ -17,14 +17,13 @@
 package android.adb;
 
 import android.adbroot.IAdbRootService;
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Slog;
 
-/**
- * @hide
- */
+@Hide
 public class AdbRootService {
     private static final String TAG = "AdbRootService";
 
@@ -59,9 +58,7 @@ public class AdbRootService {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isSupported() {
         try {
             final IAdbRootService svc = getService();
@@ -74,9 +71,7 @@ public class AdbRootService {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setEnabled(boolean enable) {
         try {
             final IAdbRootService svc = getService();
@@ -88,9 +83,7 @@ public class AdbRootService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getEnabled() {
         try {
             final IAdbRootService svc = getService();
