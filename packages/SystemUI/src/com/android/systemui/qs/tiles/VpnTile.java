@@ -72,6 +72,7 @@ public class VpnTile extends QSTileImpl<BooleanState> {
     private final SecurityController mController;
     private final KeyguardStateController mKeyguard;
     private final PanelInteractor mPanelInteractor;
+    private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
     private final Callback mCallback = new Callback();
 
     @Inject
@@ -87,12 +88,14 @@ public class VpnTile extends QSTileImpl<BooleanState> {
             QSLogger qsLogger,
             SecurityController securityController,
             KeyguardStateController keyguardStateController,
-            PanelInteractor panelInteractor) {
+            PanelInteractor panelInteractor,
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
         mController = securityController;
         mKeyguard = keyguardStateController;
         mPanelInteractor = panelInteractor;
+        mDismissReceiverFactory = dismissReceiverFactory;
     }
 
     @Override
@@ -252,7 +255,7 @@ public class VpnTile extends QSTileImpl<BooleanState> {
     private void prepareAndShowDialog(Dialog dialog) {
         dialog.getWindow().setType(LayoutParams.TYPE_KEYGUARD_DIALOG);
         SystemUIDialog.setShowForAllUsers(dialog, true);
-        SystemUIDialog.registerDismissListener(dialog);
+        SystemUIDialog.registerDismissListener(dialog, mDismissReceiverFactory);
         SystemUIDialog.setWindowOnTop(dialog, mKeyguard.isShowing());
         mUiHandler.post(() -> dialog.show());
     }
