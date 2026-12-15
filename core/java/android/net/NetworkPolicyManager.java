@@ -1200,7 +1200,7 @@ public class NetworkPolicyManager {
     @SuppressLint("UnflaggedApi")
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public interface AllowedTransportsCallback {
-        /** @hide */
+        @Hide
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         default void onUidsAllowedTransportsChanged(@NonNull int[] uids,
                 @NonNull long[] allowedTransports) {}
