@@ -992,22 +992,22 @@ public final class PowerManager {
     /**
      * The value to pass as the 'reason' argument to reboot() to
      * reboot into bootloader mode
-     * @hide
      */
+    @Hide
     public static final String REBOOT_BOOTLOADER = "bootloader";
 
     /**
      * The value to pass as the 'reason' argument to reboot() to
      * reboot into download mode
-     * @hide
      */
+    @Hide
     public static final String REBOOT_DOWNLOAD = "download";
 
     /**
      * The value to pass as the 'reason' argument to reboot() to
      * reboot into fastboot mode
-     * @hide
      */
+    @Hide
     public static final String REBOOT_FASTBOOT = "fastboot";
 
     /**
@@ -2274,8 +2274,8 @@ public final class PowerManager {
      *
      * @param reason code to pass to the kernel (e.g., "recovery", "bootloader", "download") to
      *               request special boot modes, or null.
-     * @hide
      */
+    @Hide
     public void rebootCustom(String reason) {
         try {
             mService.rebootCustom(false, reason, true);
