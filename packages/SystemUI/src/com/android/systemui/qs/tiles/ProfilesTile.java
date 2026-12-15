@@ -22,7 +22,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.ContentObserver;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.quicksettings.Tile;
@@ -91,6 +90,7 @@ public class ProfilesTile extends QSTileImpl<State> {
     private final KeyguardDismissUtil mKeyguardDismissUtil;
     private final KeyguardStateController mKeyguardStateController;
     private final ProfileManager mProfileManager;
+    private final SystemUIDialog.Factory mSystemUIDialogFactory;
     private final ProfileAdapter mAdapter;
     private final ProfilesObserver mObserver;
     private final Callback mCallback = new Callback();
@@ -108,7 +108,8 @@ public class ProfilesTile extends QSTileImpl<State> {
             QSLogger qsLogger,
             DialogTransitionAnimator dialogTransitionAnimator,
             KeyguardDismissUtil keyguardDismissUtil,
-            KeyguardStateController keyguardStateController
+            KeyguardStateController keyguardStateController,
+            SystemUIDialog.Factory systemUIDialogFactory
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
@@ -116,6 +117,7 @@ public class ProfilesTile extends QSTileImpl<State> {
         mDialogTransitionAnimator = dialogTransitionAnimator;
         mKeyguardDismissUtil = keyguardDismissUtil;
         mKeyguardStateController = keyguardStateController;
+        mSystemUIDialogFactory = systemUIDialogFactory;
         mProfileManager = ProfileManager.getInstance(mContext);
         mAdapter = new ProfileAdapter();
         mObserver = new ProfilesObserver(mHandler);
@@ -139,7 +141,7 @@ public class ProfilesTile extends QSTileImpl<State> {
     @Override
     protected void handleClick(@Nullable Expandable expandable) {
         mUiHandler.post(() -> mKeyguardDismissUtil.executeWhenUnlocked(() -> {
-            ProfilesDialog dialog = new ProfilesDialog(mContext);
+            SystemUIDialog dialog = createProfilesDialog();
             if (expandable != null && !mKeyguardStateController.isShowing()) {
                 DialogTransitionAnimator.Controller controller = expandable.dialogTransitionController(
                         new DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
@@ -285,37 +287,30 @@ public class ProfilesTile extends QSTileImpl<State> {
         }
     }
 
-    private class ProfilesDialog extends SystemUIDialog {
-        public ProfilesDialog(Context context) {
-            super(context);
-            mAdapter.reload();
-        }
+    private SystemUIDialog createProfilesDialog() {
+        mAdapter.reload();
+        SystemUIDialog dialog = mSystemUIDialogFactory.create(mContext);
 
-        @Override
-        public void onCreate(Bundle savedInstanceState) {
-            super.onCreate(savedInstanceState);
+        Window window = dialog.getWindow();
+        window.addPrivateFlags(WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS);
+        window.setGravity(Gravity.CENTER);
 
-            Window window = getWindow();
+        dialog.setTitle(R.string.quick_settings_profiles_label);
+        dialog.setContentView(R.layout.profiles_dialog);
 
-            window.addPrivateFlags(WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS);
+        Switch profilesToggle = dialog.findViewById(R.id.toggle);
+        profilesToggle.setChecked(profilesEnabled());
+        profilesToggle.setOnCheckedChangeListener(
+                (buttonView, isChecked) -> setProfilesEnabled(isChecked));
 
-            window.setGravity(Gravity.CENTER);
-            setTitle(R.string.quick_settings_profiles_label);
+        RecyclerView recyclerView = dialog.findViewById(R.id.list_layout);
+        recyclerView.setLayoutManager(new LinearLayoutManager(mContext));
+        recyclerView.setAdapter(mAdapter);
 
-            setContentView(R.layout.profiles_dialog);
+        Button doneButton = dialog.findViewById(R.id.done_button);
+        doneButton.setOnClickListener(v -> dialog.dismiss());
 
-            Switch profilesToggle = findViewById(R.id.toggle);
-            profilesToggle.setChecked(profilesEnabled());
-            profilesToggle.setOnCheckedChangeListener(
-                    (buttonView, isChecked) -> setProfilesEnabled(isChecked));
-
-            RecyclerView recyclerView = findViewById(R.id.list_layout);
-            recyclerView.setLayoutManager(new LinearLayoutManager(mContext));
-            recyclerView.setAdapter(mAdapter);
-
-            Button doneButton = findViewById(R.id.done_button);
-            doneButton.setOnClickListener(v -> dismiss());
-        }
+        return dialog;
     }
 
     private class ProfilesObserver extends ContentObserver {
