@@ -19456,9 +19456,8 @@ public final class Settings {
 
         /**
          * A list of uids that are allowed to use restricted networks.
-         *
-         * @hide
          */
+        @Hide
         public static final String UIDS_ALLOWED_ON_RESTRICTED_NETWORKS =
                 "uids_allowed_on_restricted_networks";
 
