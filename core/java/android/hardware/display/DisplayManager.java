@@ -2164,9 +2164,8 @@ public final class DisplayManager {
      *
      * @param displayId display that restriction will be applied to
      * @param maxRefreshRate max allowed refresh rate, 0 removes the restriction
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.RESTRICT_DISPLAY_MODES")
     public void requestMaxRefreshRate(int displayId, float maxRefreshRate) {
         if (Float.isNaN(maxRefreshRate) || maxRefreshRate < 0) {
