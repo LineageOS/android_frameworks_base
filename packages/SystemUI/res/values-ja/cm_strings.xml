@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">3秒間の待機を削除します</string>
     <string name="screenrecord_hevc_switch_label">HEVC エンコーディング</string>
     <string name="screenrecord_hevc_switch_summary">より効率的な HEVC エンコーダを使用します</string>
+    <string name="accessory_popup_connected">接続済み</string>
+    <string name="accessory_popup_charging">充電中</string>
+    <string name="accessory_popup_fully_charged">充電完了</string>
+    <string name="accessory_popup_battery_low">残量低下</string>
+    <string name="accessory_popup_connecting">接続中\u2026</string>
+    <string name="accessory_popup_pairing_failed">接続できませんでした \u00b7 タップで再試行</string>
+    <string name="accessory_popup_bluetooth_disabled">タップして Bluetooth をオンにする</string>
 </resources>
