@@ -686,6 +686,7 @@ android_library {
         "view_capture",
         "wifi_aconfig_flags_lib",
         "wm_shell_protolog-groups",
+        "org.lineageos.platform.internal",
         "vendor.lineage.powershare-V1-java",
     ],
     enable_ksp: true,
