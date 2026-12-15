@@ -67,6 +67,7 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenEl
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
 import com.android.systemui.plugins.keyguard.ui.composable.elements.MovableLockscreenElement
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
 import com.android.systemui.settings.DisplayTracker
 import com.android.systemui.shade.ShadeDisplayAware
@@ -90,6 +91,7 @@ constructor(
     private val dumpManager: DumpManager,
     private val displayTracker: DisplayTracker,
     private val keyguardInteractor: KeyguardInteractor,
+    private val powerInteractor: PowerInteractor,
     private val aodBurnInViewModel: AodBurnInViewModel,
 ) : LockscreenElementProvider {
     override val elements: List<MovableLockscreenElement> by lazy {
@@ -292,6 +294,8 @@ constructor(
                         configurationController,
                         dumpManager,
                         displayTracker,
+                        keyguardInteractor,
+                        powerInteractor,
                     )
                 controller.setupUri(null)
                 controller.init()
