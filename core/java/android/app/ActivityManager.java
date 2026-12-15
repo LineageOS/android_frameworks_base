@@ -2041,7 +2041,7 @@ public class ActivityManager {
                 (Build.IS_DEBUGGABLE && DEVELOPMENT_FORCE_LOW_RAM);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isMultiWindowForcedOn() {
         return RoSystemProperties.CONFIG_FORCE_MULTI_WINDOW;
