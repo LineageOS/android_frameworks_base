@@ -3202,6 +3202,9 @@ public class NotificationManagerService extends SystemService {
                         synchronized (mNotificationLock) {
                             updateInterruptionFilterLocked();
                         }
+                        if (mAttentionHelper != null) {
+                            mAttentionHelper.setZenMode(mZenModeHelper.getZenMode());
+                        }
                         mRankingHandler.requestSort();
                     });
                 }
@@ -3343,6 +3346,9 @@ public class NotificationManagerService extends SystemService {
         mAttentionHelper = new NotificationAttentionHelper(getContext(), mNotificationLock,
                 packageManagerClient, usageStats, mNotificationManagerPrivate,
                 VibrationStatsWriter.getInstance(getContext()));
+        if (!refactorModesCode()) {
+            mAttentionHelper.setZenMode(mZenModeHelper.getZenMode());
+        }
 
         // register for various Intents.
         // If this is called within a test, make sure to unregister the intent receivers by
@@ -9641,6 +9647,10 @@ public class NotificationManagerService extends SystemService {
         public void onInterruptionFilterChanged(int interruptionFilter) {
             if (!refactorModesCode()) {
                 throw new IllegalStateException("refactor_modes_code is not enabled");
+            }
+            int zenMode = zenModeFromInterruptionFilter(interruptionFilter, -1);
+            if (zenMode != -1 && mAttentionHelper != null) {
+                mAttentionHelper.setZenMode(zenMode);
             }
             scheduleInterruptionFilterChanged(interruptionFilter);
         }

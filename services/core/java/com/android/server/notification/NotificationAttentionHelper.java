@@ -391,16 +391,7 @@ public final class NotificationAttentionHelper {
         mLineageNotificationLights = new LineageNotificationLights(mContext,
                  new LineageNotificationLights.LedUpdater() {
             public void update() {
-                updateLightsLocked();
-            }
-        });
-
-        mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
-            @Override
-            public void onZenModeChanged() {
-                Binder.withCleanCallingIdentity(() -> {
-                    mLineageNotificationLights.setZenMode(mZenModeHelper.getZenMode());
-                });
+                updateLightsLocked(LIGHT_REASON_OK);
             }
         });
 
@@ -1448,6 +1439,12 @@ public final class NotificationAttentionHelper {
         return nr != null && mLineageNotificationLights.isForcedOn(nr.getSbn().getNotification());
     }
 
+    void setZenMode(int zenMode) {
+        if (mLineageNotificationLights != null) {
+            mLineageNotificationLights.setZenMode(zenMode);
+        }
+    }
+
     @LightReason
     int canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
@@ -1464,7 +1461,7 @@ public final class NotificationAttentionHelper {
         // Used by LineageParts light picker
         // eg to allow selecting battery light color when notification led is turned off.
         if (isLedForcedOn(record)) {
-            return true;
+            return LIGHT_REASON_OK;
         }
 
         if (!favoritesIncomingCallLights() && !messagingLights()) {
