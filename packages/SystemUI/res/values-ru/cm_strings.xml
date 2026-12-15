@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">Убрать 3-х секундное ожидание</string>
     <string name="screenrecord_hevc_switch_label">Кодирование HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Использовать более эффективный кодер HEVC</string>
+    <string name="accessory_popup_connected">Подключено</string>
+    <string name="accessory_popup_charging">Заряжается</string>
+    <string name="accessory_popup_fully_charged">Полностью заряжена</string>
+    <string name="accessory_popup_battery_low">Батарея разряжена</string>
+    <string name="accessory_popup_connecting">Подключение\u2026</string>
+    <string name="accessory_popup_pairing_failed">Не удалось выполнить подключение к \u00b7 Нажмите, чтобы повторить попытку</string>
+    <string name="accessory_popup_bluetooth_disabled">Нажмите, чтобы включить Bluetooth</string>
 </resources>
