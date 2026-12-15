@@ -284,9 +284,7 @@ public class Camera {
      */
     private static final int CAMERA_FACE_DETECTION_SW = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean shouldExposeAuxCamera() {
         /**
          * Force to expose only two cameras
