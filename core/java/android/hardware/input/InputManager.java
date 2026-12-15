@@ -405,9 +405,8 @@ public final class InputManager {
      *
      * TODO (b/277717573): Soft remove this API in version V.
      * TODO (b/277039664): Migrate app usage off this API.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static InputManager getInstance() {
