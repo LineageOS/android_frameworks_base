@@ -41,7 +41,7 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
 
     /** @hide */
     private static int getPanelFrameSize() {
-        final int DefaultSize = 150 * 1024 * 1024; // 150 MB;
+        final int DefaultSize = 300 * 1024 * 1024; // 300 MB;
         return Math.max(SystemProperties.getInt("ro.hwui.max_texture_allocation_size", DefaultSize),
                 DefaultSize);
     }
@@ -265,7 +265,7 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
         int bitmapSize = bitmap.getByteCount();
         if (bitmap.getConfig() != Bitmap.Config.HARDWARE && bitmapSize > MAX_BITMAP_SIZE) {
             throw new RuntimeException(
-                    "Canvas: trying to draw too large(" + bitmapSize + "bytes) bitmap.");
+                    "Canvas: trying to draw too large(" + bitmapSize + " bytes) bitmap.");
         }
     }
 
