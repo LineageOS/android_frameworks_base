@@ -33,6 +33,24 @@
       "message": "You guys are editing 300mb images?",
       "revId": "2c9f5313f9af93cbf271145d78860476fe6f067c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9a8a5268_791133c1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 30091
+      },
+      "writtenOn": "2026-12-16T21:20:35Z",
+      "side": 1,
+      "message": "Original JPEG of 20 Mb is expanded ten times to 200 Mb when editing, so yes it could be huge",
+      "parentUuid": "ddd98d4c_434d5a47",
+      "revId": "2c9f5313f9af93cbf271145d78860476fe6f067c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
