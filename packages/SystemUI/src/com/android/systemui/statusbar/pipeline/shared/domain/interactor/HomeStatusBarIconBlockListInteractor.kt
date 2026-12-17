@@ -22,6 +22,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -83,4 +84,16 @@ constructor(@Main res: Resources, secureSettingsRepository: SecureSettingsReposi
         }
 
     val iconBlockList: Flow<List<String>> = blockedIconSlots.map { it.toList() }
+
+    private val defaultUserHiddenIconSlots =
+        res.getStringArray(R.array.config_statusBarIconsToExclude).toSet()
+
+    /** Slots the user hid through [StatusBarIconController.ICON_HIDE_LIST]. */
+    val userHiddenIconSlots: Flow<Set<String>> =
+        secureSettingsRepository
+            .stringSetting(StatusBarIconController.ICON_HIDE_LIST)
+            .map { hideList ->
+                hideList?.split(",")?.filter(String::isNotEmpty)?.toSet()
+                    ?: defaultUserHiddenIconSlots
+            }
 }

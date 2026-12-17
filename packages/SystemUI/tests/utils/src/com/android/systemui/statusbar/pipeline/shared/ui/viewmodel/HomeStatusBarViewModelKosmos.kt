@@ -41,23 +41,27 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsVie
 import com.android.systemui.statusbar.chips.uievents.statusBarChipsUiEventLogger
 import com.android.systemui.statusbar.domain.interactor.scrollToTopInteractor
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
+import com.android.systemui.statusbar.layout.fakeStatusBarContentInsetsProvider
 import com.android.systemui.statusbar.layout.ui.viewmodel.appHandlesViewModelFactory
 import com.android.systemui.statusbar.layout.ui.viewmodel.statusBarBoundsViewModelFactory
 import com.android.systemui.statusbar.layout.ui.viewmodel.statusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
 import com.android.systemui.statusbar.notification.icon.domain.interactor.statusBarNotificationIconsInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.darkIconInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.lightsOutInteractor
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelBasedOnSettingFactory
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.statusBarClockPositionInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinderImpl
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.imeIndicatorChipInteractor
 import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionChipsViewModelFactory
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
+import com.android.systemui.sysUICutoutProvider
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLogoutInteractor
 import com.android.systemui.wmshell.shellInterface
@@ -125,6 +129,10 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by Kos
             notificationSettingsInteractor = notificationSettingsInteractor,
             agentIconInteractor = agentIconInteractor,
             agentIconSuppressionViewModel = agentIconSuppressionViewModel,
+            headsUpNotificationInteractor = headsUpNotificationInteractor,
+            clockPositionInteractor = statusBarClockPositionInteractor,
+            statusBarContentInsetsProvider = fakeStatusBarContentInsetsProvider,
+            sysUICutoutProvider = sysUICutoutProvider,
         )
     }
 }

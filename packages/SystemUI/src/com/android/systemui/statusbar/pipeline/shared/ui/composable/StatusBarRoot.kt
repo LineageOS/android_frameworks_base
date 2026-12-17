@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.composable
 import android.content.Context
 import android.graphics.Rect
 import android.view.Display
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -27,6 +28,8 @@ import android.view.WindowInsets
 import android.widget.LinearLayout
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -50,6 +53,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -128,6 +132,7 @@ import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
+import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompose
 import com.android.systemui.statusbar.notification.icon.ui.compose.NotificationIconContainer
@@ -145,6 +150,7 @@ import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithPercent
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ClockPosition
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
@@ -494,6 +500,14 @@ fun StatusBarRoot(
                     }
                 }
 
+                if (ClockModernization.isEnabled) {
+                    addCenterAndEndClockComposables(
+                        phoneStatusBarView,
+                        clockViewModelFactory,
+                        statusBarViewModel,
+                    )
+                }
+
                 bindRegionSamplingViewModel(
                     context.displayId,
                     phoneStatusBarView,
@@ -672,29 +686,25 @@ private fun addStartSideComposable(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (showClock) {
-                            val clockViewModel =
-                                rememberViewModel("HomeStatusBar.Clock") {
-                                    clockViewModelFactory.create(AmPmStyle.Gone)
-                                }
-
                             // TODO: b/509988259 - Investigate functional desktop mode test failures
                             // when isClockVisible is a hydrated state instead of a Flow.
                             val isClockVisible by
                                 statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
                                     initialValue = VisibilityModel(View.VISIBLE, false)
                                 )
+                            val clockPosition by
+                                statusBarViewModel.clockPosition.collectAsStateWithLifecycle(
+                                    initialValue = ClockPosition.Start
+                                )
 
                             clockView.visibility = View.GONE
 
-                            ModelDrivenVisibility(isClockVisible) {
-                                WithAdaptiveTint(
-                                    isDarkProvider = { bounds ->
-                                        statusBarViewModel.areaDark.isDarkTheme(bounds)
-                                    }
-                                ) { tint ->
-                                    Clock(
-                                        clockViewModel = checkNotNull(clockViewModel),
-                                        textColor = tint,
+                            if (clockPosition == ClockPosition.Start) {
+                                ClockVisibility(isClockVisible) {
+                                    StatusBarClock(
+                                        clockViewModelFactory = clockViewModelFactory,
+                                        statusBarViewModel = statusBarViewModel,
+                                        traceName = "HomeStatusBar.Clock",
                                         modifier =
                                             Modifier.padding(
                                                     start = statusBarViewModel.clockPaddingStart,
@@ -716,6 +726,13 @@ private fun addStartSideComposable(
                                                 },
                                     )
                                 }
+                            }
+
+                            if (
+                                clockPosition != ClockPosition.Start ||
+                                    isClockVisible.visibility != View.VISIBLE
+                            ) {
+                                CollapseClockBoundsToStartEdge(statusBarBoundsViewModel)
                             }
                         }
                         chips()
@@ -755,6 +772,120 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
+}
+
+private fun addCenterAndEndClockComposables(
+    phoneStatusBarView: PhoneStatusBarView,
+    clockViewModelFactory: ClockViewModel.Factory,
+    statusBarViewModel: HomeStatusBarViewModel,
+) {
+    val centeredArea = phoneStatusBarView.requireViewById<ViewGroup>(R.id.centered_area)
+    centeredArea.addView(
+        createPositionedClockView(
+            phoneStatusBarView.context,
+            ClockPosition.Center,
+            clockViewModelFactory,
+            statusBarViewModel,
+        ),
+        centeredArea.indexOfChild(centeredArea.requireViewById<View>(R.id.clock_center)),
+    )
+    phoneStatusBarView
+        .requireViewById<ViewGroup>(R.id.status_bar_end_side_content)
+        .addView(
+            createPositionedClockView(
+                phoneStatusBarView.context,
+                ClockPosition.End,
+                clockViewModelFactory,
+                statusBarViewModel,
+            )
+        )
+}
+
+private fun createPositionedClockView(
+    context: Context,
+    position: ClockPosition,
+    clockViewModelFactory: ClockViewModel.Factory,
+    statusBarViewModel: HomeStatusBarViewModel,
+): ComposeView =
+    ComposeView(context).apply {
+        layoutParams =
+            LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
+                .apply { gravity = Gravity.CENTER_VERTICAL }
+
+        setContent {
+            val clockPosition by
+                statusBarViewModel.clockPosition.collectAsStateWithLifecycle(
+                    initialValue = ClockPosition.Start
+                )
+            if (clockPosition == position) {
+                val isClockVisible by
+                    statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
+                        initialValue = VisibilityModel(View.GONE, false)
+                    )
+                val paddingModifier =
+                    if (position == ClockPosition.End) {
+                        Modifier.padding(
+                            start = dimensionResource(R.dimen.status_bar_clock_starting_padding),
+                            end = dimensionResource(R.dimen.status_bar_clock_end_padding),
+                        )
+                    } else {
+                        Modifier
+                    }
+                ClockVisibility(isClockVisible) {
+                    StatusBarClock(
+                        clockViewModelFactory = clockViewModelFactory,
+                        statusBarViewModel = statusBarViewModel,
+                        traceName = "HomeStatusBar.Clock.$position",
+                        modifier = paddingModifier.wrapContentSize(),
+                    )
+                }
+            }
+        }
+    }
+
+@Composable
+private fun StatusBarClock(
+    clockViewModelFactory: ClockViewModel.Factory,
+    statusBarViewModel: HomeStatusBarViewModel,
+    traceName: String,
+    modifier: Modifier = Modifier,
+) {
+    val clockViewModel =
+        rememberViewModel(traceName) { clockViewModelFactory.create(AmPmStyle.Gone) }
+    WithAdaptiveTint(
+        isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) }
+    ) { tint ->
+        Clock(clockViewModel = clockViewModel, textColor = tint, modifier = modifier)
+    }
+}
+
+// Unlike ModelDrivenVisibility, a hidden clock must not keep its space in the layout.
+@Composable
+private fun ClockVisibility(visibilityModel: VisibilityModel, content: @Composable () -> Unit) {
+    val shouldAnimate = visibilityModel.shouldAnimateChange
+    AnimatedVisibility(
+        visible = visibilityModel.visibility == View.VISIBLE,
+        enter = if (shouldAnimate) fadeIn() else EnterTransition.None,
+        exit = if (shouldAnimate) fadeOut() else ExitTransition.None,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun CollapseClockBoundsToStartEdge(statusBarBoundsViewModel: StatusBarBoundsViewModel) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val containerBounds = statusBarBoundsViewModel.startSideContainerBounds
+    // Chips are sized against the clock bounds, so they must not reserve room for a hidden clock.
+    LaunchedEffect(containerBounds, isRtl) {
+        val startEdge = if (isRtl) containerBounds.right else containerBounds.left
+        statusBarBoundsViewModel.updateComposeClockBounds(
+            Rect(startEdge, containerBounds.top, startEdge, containerBounds.bottom)
+        )
+    }
 }
 
 @Composable

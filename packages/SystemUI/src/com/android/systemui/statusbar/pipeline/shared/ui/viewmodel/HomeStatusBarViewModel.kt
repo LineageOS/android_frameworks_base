@@ -31,6 +31,7 @@ import com.android.app.tracing.FlowTracing.traceEach
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.systemui.Flags
 import com.android.systemui.LauncherProxyService
+import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
@@ -74,6 +75,8 @@ import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
 import com.android.systemui.statusbar.domain.interactor.ScrollToTopInteractor
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.Idle
+import com.android.systemui.statusbar.layout.StatusBarContentInsetsChangedListener
+import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
@@ -88,6 +91,8 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.StatusBarClockPositionInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ClockPosition
 import com.android.systemui.statusbar.pipeline.shared.domain.model.StatusBarDisableFlagsVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.ChipsVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SystemInfoCombinedVisibilityModel
@@ -102,12 +107,14 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.util.kotlin.pairwise
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.wm.shell.sysui.ShellInterface
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -241,6 +248,9 @@ interface HomeStatusBarViewModel : Activatable {
 
     val isClockVisible: Flow<VisibilityModel>
 
+    /** Where the clock is shown, moved to the start side over a centered cutout. */
+    val clockPosition: Flow<ClockPosition>
+
     /**
      * The amount of start padding that should be applied to the clock. Backed by snapshot state.
      */
@@ -372,6 +382,9 @@ constructor(
     private val agentIconInteractor: AgentIconInteractor,
     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
+    clockPositionInteractor: StatusBarClockPositionInteractor,
+    @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider,
+    @DisplayAware private val sysUICutoutProvider: SysUICutoutProvider,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -671,21 +684,56 @@ constructor(
     override val isAgentIconSupported: Boolean
         get() = agentIconInteractor.isFeatureSupported
 
+    private val hasCenteredCutout: Flow<Boolean> =
+        conflatedCallbackFlow {
+                val listener =
+                    object : StatusBarContentInsetsChangedListener {
+                        override fun onStatusBarContentInsetsChanged() {
+                            trySend(currentRotationHasCenteredCutout())
+                        }
+                    }
+                statusBarContentInsetsProvider.addCallback(listener)
+                trySend(currentRotationHasCenteredCutout())
+                awaitClose { statusBarContentInsetsProvider.removeCallback(listener) }
+            }
+            .distinctUntilChanged()
+
+    override val clockPosition: Flow<ClockPosition> =
+        combine(clockPositionInteractor.clockPosition, hasCenteredCutout) {
+                position,
+                hasCenteredCutout ->
+                if (position == ClockPosition.Center && hasCenteredCutout) {
+                    ClockPosition.Start
+                } else {
+                    position
+                }
+            }
+            .distinctUntilChanged()
+
     override val hideStartSideContentForHeadsUp: Flow<Boolean> =
         headsUpNotificationInteractor.statusBarHeadsUpState.map {
             it is TopPinnedState.Pinned
         }
+
+    private val isClockForceHidden: Flow<Boolean> =
+        homeStatusBarIconBlockListInteractor.userHiddenIconSlots.map { CLOCK_SLOT in it }
 
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, isSuppressedByAgentIcon, visibilityViaDisableFlags ->
+                isClockForceHidden,
+            ) {
+                shouldStatusBarBeVisible,
+                isSuppressedByAgentIcon,
+                visibilityViaDisableFlags,
+                isForceHidden ->
                 val showClock =
                     shouldStatusBarBeVisible &&
                         !isSuppressedByAgentIcon &&
-                        visibilityViaDisableFlags.isClockAllowed
+                        visibilityViaDisableFlags.isClockAllowed &&
+                        !isForceHidden
                 // Always use View.GONE here, so that we do not get stray spaces
                 VisibilityInputs(
                     visibility = showClock.toVisibleOrGone(),
@@ -821,6 +869,14 @@ constructor(
         enqueueOnActivatedScope { userLogoutInteractor.logOutToSystemUser() }
     }
 
+    private fun currentRotationHasCenteredCutout(): Boolean {
+        val topCutout =
+            sysUICutoutProvider.cutoutInfoForCurrentDisplayAndRotation()?.cutout?.boundingRectTop
+        return topCutout != null &&
+            !topCutout.isEmpty &&
+            !statusBarContentInsetsProvider.currentRotationHasCornerCutout()
+    }
+
     @View.Visibility
     private fun Boolean.toVisibleOrGone(): Int {
         return if (this) View.VISIBLE else View.GONE
@@ -862,6 +918,8 @@ constructor(
         private const val COL_PREFIX_CLOCK = "clock"
         private const val COL_PREFIX_NOTIF_CONTAINER = "notifContainer"
         private const val COL_PREFIX_SYSTEM_INFO = "systemInfo"
+
+        private const val CLOCK_SLOT = "clock"
 
         private const val TAG = "HomeStatusBarViewModel"
 

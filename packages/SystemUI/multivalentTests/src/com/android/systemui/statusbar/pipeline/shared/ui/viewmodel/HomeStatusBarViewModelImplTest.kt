@@ -91,6 +91,7 @@ import com.android.systemui.shade.domain.interactor.notificationElement
 import com.android.systemui.shade.domain.interactor.qsElement
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.shared.notifications.data.repository.notificationSettingsRepository
+import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.NORMAL_PACKAGE
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.setUpPackageManagerForMediaProjection
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
@@ -113,23 +114,28 @@ import com.android.systemui.statusbar.notification.stack.data.repository.headsUp
 import com.android.systemui.statusbar.phone.SysuiDarkIconDispatcher
 import com.android.systemui.statusbar.phone.data.repository.fakeDarkIconRepository
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
+import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.shared.StatusBarShowIconsInSecureCamera
 import com.android.systemui.statusbar.pipeline.shared.domain.HomeStatusBarHelper.launchSecureCamera
 import com.android.systemui.statusbar.pipeline.shared.domain.HomeStatusBarHelper.setStatusBarWindowState
 import com.android.systemui.statusbar.pipeline.shared.domain.HomeStatusBarHelper.transitionKeyguardToGone
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.StatusBarClockPositionInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.setHomeStatusBarIconBlockList
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.setHomeStatusBarInteractorShowOperatorName
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ClockPosition
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.imeIndicatorChipInteractor
 import com.android.systemui.statusbar.window.shared.model.StatusBarWindowState
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.util.settings.repository.fakeLineageSystemSettingsRepository
 import com.android.systemui.wmshell.shellInterface
 import com.android.wm.shell.scrolltotop.fakeScrollToTop
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import lineageos.providers.LineageSettings
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -687,14 +693,14 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     @Test
-    fun isClockVisible_notAllowedByDisableFlags_invisible() = kosmos.runTest {
+    fun isClockVisible_notAllowedByDisableFlags_gone() = kosmos.runTest {
         val latest by collectLastValue(underTest.isClockVisible)
         transitionKeyguardToGone()
 
         fakeDisableFlagsRepository.disableFlags.value =
             DisableFlagsModel(DISABLE_CLOCK, DISABLE2_NONE)
 
-        assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
     }
 
     @Test
@@ -950,7 +956,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
                 testScope = testScope,
             )
         }
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -972,7 +978,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             )
         }
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1042,7 +1048,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         kosmos.shadeTestUtil.setShadeExpansion(0.5f)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1060,7 +1066,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             kosmos.shadeTestUtil.setShadeExpansion(1f)
         }
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1075,32 +1081,32 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         transitionKeyguardToGone()
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.9f, qsExpansion = 0.1f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.6f, qsExpansion = 0.4f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.2f, qsExpansion = 0.8f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1115,27 +1121,27 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         transitionKeyguardToGone()
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0f, qsExpansion = 1f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.3f, qsExpansion = 0.7f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.5f, qsExpansion = 0.5f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 0.7f, qsExpansion = 0.3f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         kosmos.shadeTestUtil.setShadeAndQsExpansion(shadeExpansion = 1f, qsExpansion = 0f)
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1150,7 +1156,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1164,7 +1170,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         launchSecureCamera()
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1180,13 +1186,13 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         launchSecureCamera()
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
         setStatusBarWindowState(StatusBarWindowState.Hidden)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1203,7 +1209,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         launchSecureCamera()
         setStatusBarWindowState(StatusBarWindowState.Hidden)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
@@ -1219,7 +1225,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         setStatusBarWindowState(StatusBarWindowState.Hidden)
 
         // THEN we hide the icons again
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1296,7 +1302,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             testScope = testScope,
         )
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1316,7 +1322,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1356,7 +1362,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             testScope = testScope,
         )
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1370,7 +1376,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
 
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
 
@@ -1397,7 +1403,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             testScope = testScope,
         )
         // home status bar should remain hidden
-        assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
         assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
     }
@@ -1880,7 +1886,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             runCurrent()
 
             // THEN shouldAnimateChange must be forced to false
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+            assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
             assertThat(clockVisible!!.shouldAnimateChange).isFalse()
             assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
             assertThat(notifIconsVisible!!.shouldAnimateChange).isFalse()
@@ -1916,7 +1922,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             runCurrent()
 
             // THEN shouldAnimateChange must remain true
-            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+            assertThat(clockVisible!!.visibility).isEqualTo(View.GONE)
             assertThat(clockVisible!!.shouldAnimateChange).isTrue()
             assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
             assertThat(notifIconsVisible!!.shouldAnimateChange).isTrue()
@@ -2044,7 +2050,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun isClockVisible_whisperActive_isInvisibleWithAnimation() = kosmos.runTest {
+    fun isClockVisible_whisperActive_isGoneWithAnimation() = kosmos.runTest {
         val latest by collectLastValue(underTest.isClockVisible)
         transitionKeyguardToGone()
 
@@ -2056,13 +2062,46 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
         fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
 
-        assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
         assertThat(latest!!.shouldAnimateChange).isTrue()
 
         fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
 
         assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
         assertThat(latest!!.shouldAnimateChange).isTrue()
+    }
+
+    @Test
+    fun clockPosition_followsSetting() = kosmos.runTest {
+        val latest by collectLastValue(underTest.clockPosition)
+
+        assertThat(latest).isEqualTo(ClockPosition.Start)
+
+        fakeLineageSystemSettingsRepository.setInt(
+            LineageSettings.System.STATUS_BAR_CLOCK,
+            StatusBarClockPositionInteractor.POSITION_CENTER,
+        )
+        assertThat(latest).isEqualTo(ClockPosition.Center)
+
+        fakeLineageSystemSettingsRepository.setInt(
+            LineageSettings.System.STATUS_BAR_CLOCK,
+            StatusBarClockPositionInteractor.POSITION_RIGHT,
+        )
+        assertThat(latest).isEqualTo(ClockPosition.End)
+    }
+
+    @Test
+    fun isClockVisible_clockInIconHideList_gone() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+
+        fakeSecureSettingsRepository.setString(StatusBarIconController.ICON_HIDE_LIST, "clock")
+
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
     }
 
     companion object {
