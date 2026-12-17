@@ -35,6 +35,8 @@ import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
+import com.android.systemui.clock.domain.interactor.ClockInteractor
+import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.DisplayAware
@@ -251,6 +253,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** Where the clock is shown, moved to the start side over a centered cutout. */
     val clockPosition: Flow<ClockPosition>
 
+    /** The AM/PM style of the clock chosen by the user. Backed by snapshot state. */
+    val clockAmPmStyle: AmPmStyle
+
     /**
      * The amount of start padding that should be applied to the clock. Backed by snapshot state.
      */
@@ -385,6 +390,7 @@ constructor(
     clockPositionInteractor: StatusBarClockPositionInteractor,
     @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider,
     @DisplayAware private val sysUICutoutProvider: SysUICutoutProvider,
+    clockInteractor: ClockInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -749,6 +755,17 @@ constructor(
                 initialValue = VisibilityModel(true.toVisibleOrGone(), false),
             )
             .flowOn(bgDispatcher)
+
+    override val clockAmPmStyle: AmPmStyle by
+        clockInteractor.statusBarAmPmStyle
+            .map { style ->
+                when (style) {
+                    ClockInteractor.AM_PM_STYLE_NORMAL -> AmPmStyle.Shown
+                    ClockInteractor.AM_PM_STYLE_SMALL -> AmPmStyle.Small
+                    else -> AmPmStyle.Gone
+                }
+            }
+            .hydratedStateOf(traceName = "clockAmPmStyle", initialValue = AmPmStyle.Gone)
 
     override val clockPaddingStart: Dp
         get() {
