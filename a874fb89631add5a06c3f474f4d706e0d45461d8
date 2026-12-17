@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "79548cd9_6133e712",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-17T18:54:42Z",
+      "side": 1,
+      "message": "This will not be accepted. Only standard AOSP effects are supported, you can make your device work just like all the others that are already shipping.",
+      "revId": "a874fb89631add5a06c3f474f4d706e0d45461d8",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
