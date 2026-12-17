@@ -28,6 +28,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.util.settings.repository.LineageSystemSettingsRepository
 import com.android.systemui.util.time.DateFormatUtil
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import lineageos.providers.LineageSettings
 
 @SysUISingleton
 class ClockInteractor
@@ -53,6 +55,7 @@ constructor(
     private val dateFormatUtil: DateFormatUtil,
     @param:Background private val backgroundScope: CoroutineScope,
     @param:Background private val backgroundDispatcher: CoroutineDispatcher,
+    lineageSystemSettingsRepository: LineageSystemSettingsRepository,
 ) {
     private val longerDateFormatString =
         context.getString(R.string.abbrev_wday_month_day_no_year_alarm)
@@ -63,6 +66,13 @@ constructor(
     val onTimeFormatChange: Flow<Unit> = clockRepository.onTimeFormatChange
     val currentTime: StateFlow<Date> = clockRepository.currentTime
     val showSeconds: StateFlow<Boolean> = clockRepository.showSeconds
+
+    /** [LineageSettings.System.STATUS_BAR_AM_PM] of the current user. */
+    val statusBarAmPmStyle: Flow<Int> =
+        lineageSystemSettingsRepository.intSetting(
+            LineageSettings.System.STATUS_BAR_AM_PM,
+            AM_PM_STYLE_GONE,
+        )
 
     fun launchClockActivity() {
         val nextAlarmIntentValue = clockRepository.nextAlarmIntent.value
@@ -190,6 +200,12 @@ constructor(
             setContext(DisplayContext.CAPITALIZATION_FOR_STANDALONE)
             this.timeZone = icuTimeZone
         }
+    }
+
+    companion object {
+        const val AM_PM_STYLE_NORMAL = 0
+        const val AM_PM_STYLE_SMALL = 1
+        const val AM_PM_STYLE_GONE = 2
     }
 }
 

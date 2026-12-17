@@ -22,6 +22,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.util.settings.repository.lineageSystemSettingsRepository
 import com.android.systemui.util.time.dateFormatUtil
 
 var Kosmos.clockInteractor: ClockInteractor by
@@ -33,5 +34,6 @@ var Kosmos.clockInteractor: ClockInteractor by
             dateFormatUtil = dateFormatUtil,
             backgroundScope = backgroundScope,
             backgroundDispatcher = testDispatcher,
+            lineageSystemSettingsRepository = lineageSystemSettingsRepository,
         )
     }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.map
 /** AM/PM styling for the clock UI */
 enum class AmPmStyle {
     Shown,
+    Small,
     Gone,
 }
 
@@ -60,14 +61,23 @@ constructor(
             .hydratedStateOf(initialValue = toDateTexts(clockInteractor.formattedDateTexts.value))
 
     private fun toClockTexts(formatted: FormattedClockTexts): ClockTexts {
-        val clockText =
-            if (amPmStyle == AmPmStyle.Shown) {
-                formatted.clockTextAmPmShown
-            } else {
-                formatted.clockTextAmPmGone
-            }
-        return ClockTexts(clockText = clockText)
+        return when (amPmStyle) {
+            AmPmStyle.Shown -> ClockTexts(clockText = formatted.clockTextAmPmShown)
+            AmPmStyle.Small ->
+                ClockTexts(
+                    clockText = formatted.clockTextAmPmShown,
+                    smallSuffixLength = formatted.amPmSuffixLength(),
+                )
+            AmPmStyle.Gone -> ClockTexts(clockText = formatted.clockTextAmPmGone)
+        }
     }
+
+    private fun FormattedClockTexts.amPmSuffixLength(): Int =
+        if (clockTextAmPmShown.startsWith(clockTextAmPmGone)) {
+            clockTextAmPmShown.length - clockTextAmPmGone.length
+        } else {
+            0
+        }
 
     private fun toDateTexts(formatted: FormattedDateTexts): DateTexts {
         return DateTexts(
@@ -83,7 +93,7 @@ constructor(
 }
 
 /** Holds texts to be used for the time on the UI. */
-data class ClockTexts(val clockText: String)
+data class ClockTexts(val clockText: String, val smallSuffixLength: Int = 0)
 
 /** Holds texts to be used for the date part on the UI. */
 data class DateTexts(val longerDateText: String, val shorterDateText: String)

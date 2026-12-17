@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.plugins.DarkIconDispatcher
@@ -128,6 +129,8 @@ class FakeHomeStatusBarViewModel(
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
 
     override val clockPosition = MutableStateFlow(ClockPosition.Start)
+
+    override val clockAmPmStyle = AmPmStyle.Gone
 
     override val clockPaddingStart = 0.dp
 

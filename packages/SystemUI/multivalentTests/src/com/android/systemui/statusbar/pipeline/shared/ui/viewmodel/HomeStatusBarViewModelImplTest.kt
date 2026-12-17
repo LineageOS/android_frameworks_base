@@ -43,6 +43,8 @@ import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.fakeAgentIconSuppressionViewModel
+import com.android.systemui.clock.domain.interactor.ClockInteractor
+import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
@@ -2102,6 +2104,23 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         fakeSecureSettingsRepository.setString(StatusBarIconController.ICON_HIDE_LIST, "clock")
 
         assertThat(latest!!.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun clockAmPmStyle_followsSetting() = kosmos.runTest {
+        assertThat(underTest.clockAmPmStyle).isEqualTo(AmPmStyle.Gone)
+
+        fakeLineageSystemSettingsRepository.setInt(
+            LineageSettings.System.STATUS_BAR_AM_PM,
+            ClockInteractor.AM_PM_STYLE_SMALL,
+        )
+        assertThat(underTest.clockAmPmStyle).isEqualTo(AmPmStyle.Small)
+
+        fakeLineageSystemSettingsRepository.setInt(
+            LineageSettings.System.STATUS_BAR_AM_PM,
+            ClockInteractor.AM_PM_STYLE_NORMAL,
+        )
+        assertThat(underTest.clockAmPmStyle).isEqualTo(AmPmStyle.Shown)
     }
 
     companion object {

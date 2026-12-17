@@ -102,7 +102,6 @@ import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
-import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
 import com.android.systemui.common.ui.compose.gestures.detectTapGesturesStrict
@@ -853,8 +852,9 @@ private fun StatusBarClock(
     traceName: String,
     modifier: Modifier = Modifier,
 ) {
+    val amPmStyle = statusBarViewModel.clockAmPmStyle
     val clockViewModel =
-        rememberViewModel(traceName) { clockViewModelFactory.create(AmPmStyle.Gone) }
+        rememberViewModel(traceName, key = amPmStyle) { clockViewModelFactory.create(amPmStyle) }
     WithAdaptiveTint(
         isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) }
     ) { tint ->
