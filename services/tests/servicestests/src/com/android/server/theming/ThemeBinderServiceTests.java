@@ -154,7 +154,7 @@ public class ThemeBinderServiceTests {
         mThemeStateManager = new ThemeStateManager(context, mUpdateExecutor, mEnvironment);
         mThemeStateManager.onServicesReady();
         mThemeStateManager.onUserStart(UserHandle.of(mUserId), true,
-                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT);
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT, false);
         mInternal = new ThemeManagerImpl(context, themeSettingsManager,
                 mThemeStateManager, mOverlayHelper, mEnvironment, themeWallpaperManager,
                 systemPropertiesReader, mUserLifecycle, mEventObserver);
@@ -261,7 +261,7 @@ public class ThemeBinderServiceTests {
     @Test
     public void testThemeChangedCallback_receivesNewValue() {
         mThemeStateManager.onUserStart(UserHandle.of(mUserId), true,
-                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT);
+                ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f, ThemeStyle.VIBRANT, false);
         mUpdateExecutor.fastForwardTime(100L);
 
         final ThemeInfo[] returnedValue = {null};

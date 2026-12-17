@@ -16,6 +16,8 @@
 
 package com.android.server.theming;
 
+import static android.util.TypedValue.TYPE_INT_COLOR_ARGB8;
+
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -43,6 +45,7 @@ import com.android.internal.R;
 import com.android.server.LocalServices;
 import com.android.server.om.OverlayManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.systemui.monet.BlackTheme;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -57,6 +60,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
 public class ThemeOverlayHelperTest {
@@ -118,7 +122,8 @@ public class ThemeOverlayHelperTest {
     public void applyCurrentStateOverlays_foregroundUser_enablesForSelfAndSystemAndProfiles() {
         // Setup: A primary user with an associated profile.
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         statePair.addProfile(PROFILE_USER_ID);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
@@ -141,7 +146,8 @@ public class ThemeOverlayHelperTest {
     public void applyCurrentStateOverlays_backgroundUser_doesNotEnableForSystem() {
         // Setup: A background user (simulated by passing false to the helper)
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
         // Action: Pass false because this is simulating a Background User
@@ -162,7 +168,8 @@ public class ThemeOverlayHelperTest {
     public void applyCurrentStateOverlays_whenUserIsSystem_enablesOnce() {
         // Setup: The user is the system user.
         ThemeStatePair statePair = new ThemeStatePair(SYSTEM_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
         // Is does not matter if we pass true/false here.
@@ -185,7 +192,8 @@ public class ThemeOverlayHelperTest {
     public void applyCurrentStateOverlays_skipRegistration_enablesWithoutRegistering() {
         // Setup: A primary user.
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
         // Setup: Simulate overlays exist so we don't fallback to register
@@ -216,7 +224,8 @@ public class ThemeOverlayHelperTest {
         // Setup a commit failure
         doThrow(new SecurityException("Test Exception")).when(mOverlayManager).commit(any());
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
         // Action & Verification (should not crash)
@@ -230,7 +239,8 @@ public class ThemeOverlayHelperTest {
     public void applyCurrentStateOverlays_missingOverlay_recreatesOverlays() {
         // Setup: A primary user.
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
         ThemeStatePair.OverlaySnapshot snapshot = statePair.commitAndGetOverlayData();
 
         // Setup: Simulate missing overlay by returning null from getOverlayInfo
@@ -282,10 +292,11 @@ public class ThemeOverlayHelperTest {
     @Test
     public void createDynamicOverlay_containsNeutralAndAccentColors() {
         ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
-                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
 
         FabricatedOverlay overlay = mThemeOverlayHelper.createDynamicOverlay(
-                statePair.getLightScheme(), statePair.getDarkScheme(), PRIMARY_USER_ID);
+                statePair.getLightScheme(), statePair.getDarkScheme(), false, PRIMARY_USER_ID);
 
         Map<String, Color> entries = android.app.ThemeManager.extractColorPairs(overlay);
 
@@ -298,6 +309,47 @@ public class ThemeOverlayHelperTest {
         assertThat(entries).containsKey("android:color/system_accent1_100_light");
         assertThat(entries).containsKey("android:color/system_accent1_100_dark");
         assertThat(entries).containsKey("android:color/system_accent2_500_light");
+    }
+
+    @Test
+    public void createDynamicOverlay_blackTheme_addsNightOnlyBlackDarkColors() {
+        ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, true,
+                mEnvironment);
+
+        FabricatedOverlay overlay = mThemeOverlayHelper.createDynamicOverlay(
+                statePair.getLightScheme(), statePair.getDarkScheme(), true, PRIMARY_USER_ID);
+
+        Map<String, Integer> nightColors = getNightColors(overlay);
+        assertThat(nightColors).containsEntry("android:color/system_background_dark",
+                Color.BLACK);
+        assertThat(nightColors).containsEntry("android:color/system_surface_dark", Color.BLACK);
+        assertThat(nightColors).containsEntry("android:color/system_neutral1_900_dark",
+                Color.BLACK);
+        assertThat(nightColors).containsEntry("android:color/system_neutral2_1000_dark",
+                Color.BLACK);
+        assertThat(nightColors).containsKey("android:color/system_surface_container_high_dark");
+        assertThat(nightColors).doesNotContainKey("android:color/system_background_light");
+        assertThat(nightColors).doesNotContainKey("android:color/system_primary_dark");
+        assertThat(nightColors).doesNotContainKey("android:color/system_accent1_900_dark");
+    }
+
+    @Test
+    public void createDynamicOverlay_blackThemeDisabled_addsNoNightColors() {
+        ThemeStatePair statePair = new ThemeStatePair(PRIMARY_USER_ID, true,
+                ThemeSeeds.of(SEED_COLOR_VALID), CONTRAST_DEFAULT, STYLE_VALID, false,
+                mEnvironment);
+
+        FabricatedOverlay overlay = mThemeOverlayHelper.createDynamicOverlay(
+                statePair.getLightScheme(), statePair.getDarkScheme(), false, PRIMARY_USER_ID);
+
+        assertThat(getNightColors(overlay)).isEmpty();
+    }
+
+    private static Map<String, Integer> getNightColors(FabricatedOverlay overlay) {
+        return overlay.getEntries(TYPE_INT_COLOR_ARGB8).stream()
+                .filter(entry -> BlackTheme.NIGHT_CONFIGURATION.equals(entry.configuration))
+                .collect(Collectors.toMap(entry -> entry.resourceName, entry -> entry.data));
     }
 
     /**

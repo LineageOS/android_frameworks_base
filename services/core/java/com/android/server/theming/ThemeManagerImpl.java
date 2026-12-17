@@ -172,8 +172,8 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                 newLightScheme = newDarkScheme;
             }
 
-            return mOverlayHelper.createDynamicOverlay(newLightScheme, newDarkScheme, userId)
-                    .getInternal();
+            return mOverlayHelper.createDynamicOverlay(newLightScheme, newDarkScheme,
+                    /* blackTheme */ false, userId).getInternal();
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
@@ -627,7 +627,8 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         float contrast = uiModeManager != null ? uiModeManager.getContrast(userId) : 0f;
 
         mStateManager.onUserStart(UserHandle.of(userId), isSetup,
-                ThemeSeeds.of(userSettings.seedColors()), contrast, userSettings.themeStyle());
+                ThemeSeeds.of(userSettings.seedColors()), contrast, userSettings.themeStyle(),
+                mThemeSettingsManager.isBlackThemeEnabled(userId, resolver));
     }
 
     /**
@@ -653,6 +654,17 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         mStateManager.onSeedColorChange(userId, ThemeSeeds.of(userSettings.seedColors()), true);
         mStateManager.onStyleChange(userId, userSettings.themeStyle());
         notifySettingsChange(userId, oldSettings, userSettings);
+    }
+
+    /**
+     * Called when the pure black dark theme preference changes.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onBlackThemeChanged(int userId) {
+        ContentResolver resolver = mContext.createContextAsUser(UserHandle.of(userId),
+                Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
+        mStateManager.onBlackThemeChange(userId,
+                mThemeSettingsManager.isBlackThemeEnabled(userId, resolver));
     }
 
     /**

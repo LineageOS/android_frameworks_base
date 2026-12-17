@@ -335,7 +335,7 @@ public class ThemeManagerServiceTests {
 
     private ThemeStatePair startProvisionedUser() {
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
-                ThemeSeeds.of(DEFAULT_SEED_COLOR), DEFAULT_CONTRAST, DEFAULT_STYLE);
+                ThemeSeeds.of(DEFAULT_SEED_COLOR), DEFAULT_CONTRAST, DEFAULT_STYLE, false);
         return mThemeStateManager.getState(DEFAULT_USER_ID);
     }
 

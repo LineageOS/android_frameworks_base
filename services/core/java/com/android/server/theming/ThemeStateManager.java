@@ -193,6 +193,24 @@ public class ThemeStateManager {
     }
 
     /**
+     * Called when the pure black dark theme preference changes.
+     *
+     * @param userId     The ID of the user updating the theme.
+     * @param blackTheme Whether the dark theme should use pure black surfaces.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void onBlackThemeChange(int userId, boolean blackTheme) {
+        ThemeStatePair statePair = getState(userId);
+
+        if (statePair.areUpdatesDeferredOnLock()) {
+            Slog.d(TAG, "User explicitly changed black theme, clearing deferral.");
+            statePair.setDeferUpdatesOnLock(false);
+        }
+        statePair.applyBlackTheme(blackTheme);
+        reevaluateSystemTheme();
+    }
+
+    /**
      * Called when the setup process is completed for a user.
      *
      * @param userId The ID of the user who completed setup.
@@ -247,10 +265,11 @@ public class ThemeStateManager {
      * @param seedColors The initial seed colors for the user's theme.
      * @param contrast   The initial contrast value for the user's theme.
      * @param style      The initial style for the user's theme.
+     * @param blackTheme Whether the user's dark theme initially uses pure black surfaces.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void onUserLoad(int userId, boolean isSetup, ThemeSeeds seedColors, float contrast,
-            @ThemeStyle.Type Integer style) {
+            @ThemeStyle.Type Integer style, boolean blackTheme) {
         synchronized (mLock) {
             Integer parentId = mEnvironment.parentOf(userId);
 
@@ -272,7 +291,7 @@ public class ThemeStateManager {
                 // CASE 3: userId is a new user
                 Slog.d(TAG, "New user " + userId + " loaded.");
                 ThemeStatePair newState = new ThemeStatePair(userId, isSetup, seedColors, contrast,
-                        style, mEnvironment);
+                        style, blackTheme, mEnvironment);
                 int[] profiles = mEnvironment.getProfileIds(userId);
 
                 for (int profileId : profiles) {
@@ -294,12 +313,13 @@ public class ThemeStateManager {
      * @param seedColors The initial seed colors for the user's theme.
      * @param contrast   The initial contrast value for the user's theme.
      * @param style      The initial style for the user's theme.
+     * @param blackTheme Whether the user's dark theme initially uses pure black surfaces.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void onUserStart(UserHandle userHandle, boolean isSetup, ThemeSeeds seedColors,
-            float contrast, @ThemeStyle.Type Integer style) {
+            float contrast, @ThemeStyle.Type Integer style, boolean blackTheme) {
         // Ensure state is loaded. This is idempotent.
-        onUserLoad(userHandle.getIdentifier(), isSetup, seedColors, contrast, style);
+        onUserLoad(userHandle.getIdentifier(), isSetup, seedColors, contrast, style, blackTheme);
         reevaluateSystemTheme();
     }
 
@@ -442,6 +462,7 @@ public class ThemeStateManager {
                         overlaySnapshot.profiles(),
                         overlaySnapshot.darkScheme(),
                         overlaySnapshot.darkScheme(),
+                        overlaySnapshot.blackTheme(),
                         overlaySnapshot.contentChanged()
                 );
             }

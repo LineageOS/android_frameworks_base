@@ -183,7 +183,7 @@ public class ThemeStateManagerTest {
     public void test_startingUserTwice_isIgnored() {
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
                 ThemeSeeds.of(Color.valueOf(0xFFFF0000 /* RED */)), DEFAULT_CONTRAST,
-                DEFAULT_STYLE);
+                DEFAULT_STYLE, false);
 
         ThemeStatePair firstState = mThemeStateManager.getState(DEFAULT_USER_ID);
         assertThat(firstState.getCurrentState().seeds())
@@ -192,7 +192,7 @@ public class ThemeStateManagerTest {
         // Try to start duplicate user with BLUE
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
                 ThemeSeeds.of(Color.valueOf(0xFF0000FF /* BLUE */)), DEFAULT_CONTRAST,
-                DEFAULT_STYLE);
+                DEFAULT_STYLE, false);
 
         // Verify the state was NOT overwritten
         ThemeStatePair stateAfterDup = mThemeStateManager.getState(DEFAULT_USER_ID);
@@ -208,7 +208,7 @@ public class ThemeStateManagerTest {
 
         // initialize user that has parent
         mThemeStateManager.onUserStart(UserHandle.of(PROFILE_ID), true, DEFAULT_SEED_COLORS,
-                DEFAULT_CONTRAST, DEFAULT_STYLE);
+                DEFAULT_CONTRAST, DEFAULT_STYLE, false);
 
         // fails when trying to get non existing state.
         assertThrows(IllegalStateException.class, () -> mThemeStateManager.getState(PROFILE_ID));
@@ -438,7 +438,7 @@ public class ThemeStateManagerTest {
 
         // Add another user
         mThemeStateManager.onUserStart(UserHandle.of(PROFILE_ID), true, DEFAULT_SEED_COLORS,
-                DEFAULT_CONTRAST, DEFAULT_STYLE);
+                DEFAULT_CONTRAST, DEFAULT_STYLE, false);
 
         assertThat(mThemeStateManager.hasState(DEFAULT_USER_ID)).isTrue();
         assertThat(pair.getPendingChildProfiles()).contains(PROFILE_ID);
@@ -622,7 +622,7 @@ public class ThemeStateManagerTest {
     public void testOnBootComplete_colorSchemeApplied_shouldNotForceUpdate() {
         // creates user with seed color same as the default google_blue
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
-                ThemeSeeds.of(Color.valueOf(GOOGLE_BLUE)), DEFAULT_CONTRAST, DEFAULT_STYLE);
+                ThemeSeeds.of(Color.valueOf(GOOGLE_BLUE)), DEFAULT_CONTRAST, DEFAULT_STYLE, false);
         ThemeStatePair pair = mThemeStateManager.getState(DEFAULT_USER_ID);
 
         // Mock color scheme as applied AND enabled
@@ -653,7 +653,7 @@ public class ThemeStateManagerTest {
     public void testOnBootComplete_paletteOutdated_shouldForceUpdate() {
         // creates user with seed color same as the default google_blue
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true,
-                ThemeSeeds.of(Color.valueOf(GOOGLE_BLUE)), DEFAULT_CONTRAST, DEFAULT_STYLE);
+                ThemeSeeds.of(Color.valueOf(GOOGLE_BLUE)), DEFAULT_CONTRAST, DEFAULT_STYLE, false);
         ThemeStatePair pair = mThemeStateManager.getState(DEFAULT_USER_ID);
 
         mThemeStateManager.evaluateAllUsers(true);
@@ -669,13 +669,13 @@ public class ThemeStateManagerTest {
 
     private ThemeStatePair startProvisionedUser() {
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), true, DEFAULT_SEED_COLORS,
-                DEFAULT_CONTRAST, DEFAULT_STYLE);
+                DEFAULT_CONTRAST, DEFAULT_STYLE, false);
         return mThemeStateManager.getState(DEFAULT_USER_ID);
     }
 
     private ThemeStatePair startUnprovisionedUser() {
         mThemeStateManager.onUserStart(UserHandle.of(DEFAULT_USER_ID), false, DEFAULT_SEED_COLORS,
-                DEFAULT_CONTRAST, DEFAULT_STYLE);
+                DEFAULT_CONTRAST, DEFAULT_STYLE, false);
         return mThemeStateManager.getState(DEFAULT_USER_ID);
     }
 }

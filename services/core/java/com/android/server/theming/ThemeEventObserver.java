@@ -41,6 +41,8 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.UiModeManagerInternal;
 
+import lineageos.providers.LineageSettings;
+
 import java.util.Collection;
 import java.util.concurrent.Executor;
 
@@ -51,6 +53,7 @@ import java.util.concurrent.Executor;
  * <ul>
  *     <li>Wallpaper color changes</li>
  *     <li>Theme setting changes (style, color source)</li>
+ *     <li>Pure black dark theme preference changes</li>
  *     <li>User setup completion</li>
  *     <li>Device lock state changes</li>
  * </ul>
@@ -132,6 +135,10 @@ public class ThemeEventObserver {
         resolver.registerContentObserver(
                 Settings.Secure.getUriFor(Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES),
                 false, mThemeSettingsObserver, UserHandle.USER_ALL);
+
+        resolver.registerContentObserver(
+                LineageSettings.Secure.getUriFor(LineageSettings.Secure.BERRY_BLACK_THEME),
+                false, mBlackThemeObserver, UserHandle.USER_ALL);
 
         // Overlay Changes
         final IntentFilter filter = new IntentFilter();
@@ -243,5 +250,22 @@ public class ThemeEventObserver {
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
+    }
+
+    final ContentObserver mBlackThemeObserver = new ContentObserver(
+            BackgroundThread.getHandler()) {
+        @Override
+        public void onChange(boolean selfChange, @NonNull Collection<Uri> uris, int flags,
+                int userId) {
+            handleBlackThemeChanged(userId);
+        }
+    };
+
+    void handleBlackThemeChanged(int userId) {
+        if (mEnvironment.shouldIgnoreEventForUser(userId, "onBlackThemeChanged")) {
+            return;
+        }
+        Slog.d(TAG, "User: " + userId + " updated black theme");
+        mDispatcher.onBlackThemeChanged(userId);
     }
 }
