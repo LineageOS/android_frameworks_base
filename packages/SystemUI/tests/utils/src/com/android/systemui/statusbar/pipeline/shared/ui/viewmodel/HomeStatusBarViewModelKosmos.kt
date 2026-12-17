@@ -55,6 +55,7 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewM
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.statusBarClockAutoHideInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.statusBarClockPositionInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinderImpl
@@ -135,6 +136,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by Kos
             statusBarContentInsetsProvider = fakeStatusBarContentInsetsProvider,
             sysUICutoutProvider = sysUICutoutProvider,
             clockInteractor = clockInteractor,
+            clockAutoHideInteractor = statusBarClockAutoHideInteractor,
         )
     }
 }
