@@ -93,7 +93,7 @@ constructor(
     private val clockInteractor: ClockInteractor,
     clockViewModelFactory: ClockViewModel.Factory,
     val statusBarIconController: StatusBarIconController,
-    val batteryViewModelFactory: BatteryViewModel.AlwaysShowPercent.Factory,
+    val batteryViewModelFactory: BatteryViewModel.BasedOnUserSetting.Factory,
     val systemStatusIconsViewModelFactory: SystemStatusIconsViewModel.Factory,
     val kairosNetwork: KairosNetwork,
     val mobileIconsViewModelKairos: dagger.Lazy<MobileIconsViewModelKairos>,
@@ -256,6 +256,14 @@ constructor(
         shadeInteractor.collapseEitherShade(
             loggingReason = loggingReason,
             transitionKey = SlightlyFasterShadeTransition,
+        )
+    }
+
+    /** Notifies that the battery was clicked. */
+    fun onBatteryClicked() {
+        activityStarter.postStartActivityDismissingKeyguard(
+            Intent(Intent.ACTION_POWER_USAGE_SUMMARY),
+            0,
         )
     }
 
