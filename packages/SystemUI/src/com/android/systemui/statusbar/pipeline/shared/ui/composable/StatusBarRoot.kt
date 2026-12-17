@@ -1042,6 +1042,10 @@ private fun addEndSideComposable(
                     rememberViewModel(traceName = "UnifiedBattery") {
                         statusBarViewModel.unifiedBatteryViewModel.create()
                     }
+                val isBatteryVisible by
+                    statusBarViewModel.isBatteryVisible.collectAsStateWithLifecycle(
+                        initialValue = true
+                    )
 
                 SystemStatusIconsContainer(
                     viewModelFactory = statusBarViewModel.systemStatusIconsViewModelFactory,
@@ -1049,6 +1053,7 @@ private fun addEndSideComposable(
                     systemStatusIconBlockListInteractor =
                         statusBarViewModel.systemStatusIconBlockListInteractor,
                     batteryViewModel = batteryViewModel,
+                    isBatteryVisible = isBatteryVisible,
                     modifier =
                         Modifier.widthIn(max = with(LocalDensity.current) { endSideWidth.toDp() })
                             .sysUiResTagContainer()
@@ -1070,6 +1075,7 @@ fun SystemStatusIconsContainer(
     systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor,
     batteryViewModel: BatteryViewModel,
     modifier: Modifier = Modifier,
+    isBatteryVisible: Boolean = true,
 ) {
     var bounds by remember { mutableStateOf(Rect()) }
     val tint = if (isDark.isDarkTheme(bounds)) Color.White else Color.Black
@@ -1090,12 +1096,14 @@ fun SystemStatusIconsContainer(
             systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
         )
 
-        BatteryWithPercent(
-            viewModel = batteryViewModel,
-            isDarkProvider = { isDark },
-            modifier = Modifier.wrapContentSize(),
-            showPercent = batteryViewModel.isBatteryPercentSettingEnabled,
-        )
+        if (isBatteryVisible) {
+            BatteryWithPercent(
+                viewModel = batteryViewModel,
+                isDarkProvider = { isDark },
+                modifier = Modifier.wrapContentSize(),
+                showPercent = batteryViewModel.isBatteryPercentSettingEnabled,
+            )
+        }
     }
 }
 
