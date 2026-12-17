@@ -33,6 +33,9 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.qs.panels.data.repository.fakeQSBrightnessSliderSettingsRepository
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderPosition
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -175,6 +178,46 @@ class QuickSettingsContainerViewModelTest : SysuiTestCase() {
                 fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
 
                 assertThat(underTest.isBrightnessSliderVisible).isFalse()
+            }
+        }
+
+    @Test
+    fun isBrightnessSliderVisible_settingHidden_isInvisible() =
+        with(kosmos) {
+            testScope.runTest {
+                fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+                fakeQSBrightnessSliderSettingsRepository.visibility.value =
+                    BrightnessSliderVisibility.HIDDEN
+
+                assertThat(underTest.isBrightnessSliderVisible).isFalse()
+            }
+        }
+
+    @Test
+    fun isBrightnessSliderVisible_settingQsAndQqs_isVisible() =
+        with(kosmos) {
+            testScope.runTest {
+                fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+                fakeQSBrightnessSliderSettingsRepository.visibility.value =
+                    BrightnessSliderVisibility.QS_AND_QQS
+
+                assertThat(underTest.isBrightnessSliderVisible).isTrue()
+            }
+        }
+
+    @Test
+    fun isBrightnessSliderAtBottom_followsPositionSetting() =
+        with(kosmos) {
+            testScope.runTest {
+                assertThat(underTest.isBrightnessSliderAtBottom).isFalse()
+
+                fakeQSBrightnessSliderSettingsRepository.position.value =
+                    BrightnessSliderPosition.BOTTOM
+                assertThat(underTest.isBrightnessSliderAtBottom).isTrue()
+
+                fakeQSBrightnessSliderSettingsRepository.position.value =
+                    BrightnessSliderPosition.TOP
+                assertThat(underTest.isBrightnessSliderAtBottom).isFalse()
             }
         }
 

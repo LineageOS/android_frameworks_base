@@ -27,6 +27,9 @@ import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
+import com.android.systemui.qs.panels.data.repository.QSBrightnessSliderSettingsRepository
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderPosition
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditModeViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.MediaInRowInLandscapeViewModel
@@ -57,9 +60,10 @@ constructor(
     val shadeComponentsViewModelFactory: QsShadeComponentsViewModel.Factory,
     val scrimViewModel: NotificationScrimViewModel,
     private val desktopInteractor: DesktopInteractor,
+    brightnessSliderSettingsRepository: QSBrightnessSliderSettingsRepository,
 ) : HydratedActivatable() {
 
-    val isBrightnessSliderVisible by
+    private val isBrightnessSliderSupportedOnDisplay by
         shadeDisplayTypeRepository.displayType
             // The shade could be on an external display: in that case the slider shouldn't be
             // visible.
@@ -67,6 +71,19 @@ constructor(
             .hydratedStateOf(
                 initialValue = shadeDisplayTypeRepository.displayType.value == Display.TYPE_INTERNAL
             )
+
+    private val isBrightnessSliderEnabled by
+        brightnessSliderSettingsRepository.visibility
+            .map { it != BrightnessSliderVisibility.HIDDEN }
+            .hydratedStateOf(initialValue = true)
+
+    val isBrightnessSliderVisible: Boolean
+        get() = isBrightnessSliderSupportedOnDisplay && isBrightnessSliderEnabled
+
+    val isBrightnessSliderAtBottom by
+        brightnessSliderSettingsRepository.position
+            .map { it == BrightnessSliderPosition.BOTTOM }
+            .hydratedStateOf(initialValue = false)
 
     val isEditing: Boolean
         get() = editModeViewModel.isEditing
