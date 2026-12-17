@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.content.res.mainResources
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.ui.viewmodel.agentIconSuppressionViewModel
+import com.android.systemui.clock.domain.interactor.clockInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.display.data.repository.testDisplayId
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
@@ -133,6 +134,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by Kos
             clockPositionInteractor = statusBarClockPositionInteractor,
             statusBarContentInsetsProvider = fakeStatusBarContentInsetsProvider,
             sysUICutoutProvider = sysUICutoutProvider,
+            clockInteractor = clockInteractor,
         )
     }
 }

@@ -147,6 +147,37 @@ class ClockViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun clockText_amPmStyleSmall_marksAmPmSuffixAsSmall() = kosmos.runTest {
+        fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+        whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
+        val viewModel =
+            ClockViewModel(
+                clockInteractor = clockInteractor,
+                backgroundDispatcher = kosmos.testDispatcher,
+                amPmStyle = AmPmStyle.Small,
+            )
+        viewModel.activateIn(testScope)
+
+        assertThat(viewModel.clockTexts)
+            .isEqualTo(ClockTexts(clockText = "11:12\u202FPM", smallSuffixLength = 3))
+    }
+
+    @Test
+    fun clockText_amPmStyleSmall_is24HourFormat_hasNoSmallSuffix() = kosmos.runTest {
+        fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+        whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
+        val viewModel =
+            ClockViewModel(
+                clockInteractor = clockInteractor,
+                backgroundDispatcher = kosmos.testDispatcher,
+                amPmStyle = AmPmStyle.Small,
+            )
+        viewModel.activateIn(testScope)
+
+        assertThat(viewModel.clockTexts).isEqualTo(ClockTexts(clockText = "23:12"))
+    }
+
+    @Test
     fun shorterDateText_updatesWhenTimeTicks() = kosmos.runTest {
         fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
         underTest.activateIn(testScope)
