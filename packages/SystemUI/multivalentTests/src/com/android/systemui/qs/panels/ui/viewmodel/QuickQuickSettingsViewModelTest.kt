@@ -16,10 +16,12 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
+import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testScope
@@ -30,12 +32,17 @@ import com.android.systemui.media.controls.ui.controller.mediaHostStatesManager
 import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.media.remedia.data.repository.setHasMedia
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.qs.panels.data.repository.fakeQSBrightnessSliderSettingsRepository
 import com.android.systemui.qs.panels.domain.interactor.qsPreferencesInteractor
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderPosition
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.res.R
+import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -176,6 +183,53 @@ class QuickQuickSettingsViewModelTest : SysuiTestCase() {
                 assertThat(underTest.tileViewModels.map { it.tile.spec }).isEqualTo(tiles.take(3))
             }
         }
+
+    @Test
+    fun brightnessSlider_qsOnlySetting_isInvisible() =
+        with(kosmos) {
+            testScope.runTest {
+                setInternalDefaultDisplay()
+                fakeQSBrightnessSliderSettingsRepository.visibility.value =
+                    BrightnessSliderVisibility.QS_ONLY
+                runCurrent()
+
+                assertThat(underTest.isBrightnessSliderVisible).isFalse()
+            }
+        }
+
+    @Test
+    fun brightnessSlider_qsAndQqsSetting_isVisible() =
+        with(kosmos) {
+            testScope.runTest {
+                setInternalDefaultDisplay()
+                fakeQSBrightnessSliderSettingsRepository.visibility.value =
+                    BrightnessSliderVisibility.QS_AND_QQS
+                runCurrent()
+
+                assertThat(underTest.isBrightnessSliderVisible).isTrue()
+            }
+        }
+
+    @Test
+    fun brightnessSliderAtBottom_followsPositionSetting() =
+        with(kosmos) {
+            testScope.runTest {
+                fakeQSBrightnessSliderSettingsRepository.position.value =
+                    BrightnessSliderPosition.BOTTOM
+                runCurrent()
+
+                assertThat(underTest.isBrightnessSliderAtBottom).isTrue()
+            }
+        }
+
+    private fun Kosmos.setInternalDefaultDisplay() {
+        runBlocking {
+            displayRepository.removeDisplay(Display.DEFAULT_DISPLAY)
+            displayRepository.addDisplay(Display.DEFAULT_DISPLAY, type = Display.TYPE_INTERNAL)
+            displayRepository.emitDisplayChangeEvent(Display.DEFAULT_DISPLAY)
+        }
+        fakeShadeDisplaysRepository.setPendingDisplayId(Display.DEFAULT_DISPLAY)
+    }
 
     private fun Kosmos.setTiles(tiles: List<TileSpec>) {
         currentTilesInteractor.setTiles(tiles)
