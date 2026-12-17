@@ -112,6 +112,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
     @Mock
     private KeyguardTransitionInteractor mKeyguardTransitionInteractor;
     private ThemeOverlayController mThemeOverlayController;
+    private boolean mIsBlackThemeEnabled;
     @Mock
     private Executor mBgExecutor;
     @Mock
@@ -202,6 +203,11 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
             @VisibleForTesting
             protected boolean isNightMode() {
                 return false;
+            }
+
+            @VisibleForTesting
+            protected boolean isBlackThemeEnabled() {
+                return mIsBlackThemeEnabled;
             }
 
             @VisibleForTesting
@@ -1042,6 +1048,49 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
                 .setResourceValue(any(String.class), eq(TYPE_INT_COLOR_ARGB8), anyInt(), eq(null));
         // All dynamic colors were added twice: light and dark themes
         // All custom dynamic tokens added twice
+        verify(dynamic, times(
+                DynamicColors.getAllDynamicColorsMapped().size() * 2
+                        + DynamicColors.getCustomColorsMapped().size() * 2)
+        ).setResourceValue(any(String.class), eq(TYPE_INT_COLOR_ARGB8), anyInt(), eq(null));
+        verify(neutrals, never()).setResourceValue(any(String.class), anyInt(), anyInt(),
+                eq("night"));
+        verify(dynamic, never()).setResourceValue(any(String.class), anyInt(), anyInt(),
+                eq("night"));
+    }
+
+    @Test
+    public void createDynamicOverlay_blackTheme_addsNightOnlyBlackDarkColors() {
+        mIsBlackThemeEnabled = true;
+        WallpaperColors mainColors = new WallpaperColors(Color.valueOf(Color.RED),
+                Color.valueOf(Color.BLUE), null);
+        mColorsListener.getValue().onColorsChanged(mainColors, WallpaperManager.FLAG_SYSTEM,
+                USER_SYSTEM);
+        ArgumentCaptor<FabricatedOverlay[]> themeOverlays =
+                ArgumentCaptor.forClass(FabricatedOverlay[].class);
+
+        verify(mThemeOverlayApplier)
+                .applyCurrentUserOverlays(any(), themeOverlays.capture(), anyInt(), any(), any());
+
+        FabricatedOverlay[] overlays = themeOverlays.getValue();
+        FabricatedOverlay neutrals = overlays[1];
+        FabricatedOverlay dynamic = overlays[2];
+
+        verify(neutrals).setResourceValue(eq("android:color/system_neutral1_900_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), eq(Color.BLACK), eq("night"));
+        verify(neutrals).setResourceValue(eq("android:color/system_neutral2_1000_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), eq(Color.BLACK), eq("night"));
+        verify(dynamic).setResourceValue(eq("android:color/system_background_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), eq(Color.BLACK), eq("night"));
+        verify(dynamic).setResourceValue(eq("android:color/system_surface_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), eq(Color.BLACK), eq("night"));
+        verify(dynamic).setResourceValue(eq("android:color/system_surface_container_lowest_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), eq(Color.BLACK), eq("night"));
+        verify(dynamic).setResourceValue(eq("android:color/system_surface_container_high_dark"),
+                eq(TYPE_INT_COLOR_ARGB8), anyInt(), eq("night"));
+        verify(dynamic, never()).setResourceValue(eq("android:color/system_surface_light"),
+                anyInt(), anyInt(), eq("night"));
+        verify(dynamic, never()).setResourceValue(eq("android:color/system_primary_dark"),
+                anyInt(), anyInt(), eq("night"));
         verify(dynamic, times(
                 DynamicColors.getAllDynamicColorsMapped().size() * 2
                         + DynamicColors.getCustomColorsMapped().size() * 2)

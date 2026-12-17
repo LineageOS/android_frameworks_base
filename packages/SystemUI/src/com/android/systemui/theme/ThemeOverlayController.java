@@ -80,6 +80,7 @@ import com.android.systemui.flags.SystemPropertiesHelper;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
+import com.android.systemui.monet.BlackTheme;
 import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.monet.DynamicColors;
 import com.android.systemui.settings.UserTracker;
@@ -186,6 +187,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private final UserScopedService<UiModeManager> mUiModeManagerProvider;
     private ColorScheme mDarkColorScheme;
     private ColorScheme mLightColorScheme;
+    // If the overlays being created carry the pure black dark mode values.
+    private boolean mUseBlackTheme;
     protected int mCurrentUser;
 
     // Defers changing themes until Setup Wizard is done.
@@ -573,8 +576,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     @Override
                     public void onChange(boolean selfChange, Collection<Uri> collection, int flags,
                             int userId) {
-                        if (DEBUG) Log.d(TAG, "Overlay changed for user: " + userId);
-                        if (mUserTracker.getUserId() != userId) {
+                        if (DEBUG) Log.d(TAG, "Black theme changed for user: " + userId);
+                        if (mCurrentUser != userId) {
                             return;
                         }
                         if (!mDeviceProvisionedController.isUserSetup(userId)) {
@@ -738,6 +741,12 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     }
 
     @VisibleForTesting
+    protected boolean isBlackThemeEnabled() {
+        return LineageSettings.Secure.getIntForUser(mContext.getContentResolver(),
+                LineageSettings.Secure.BERRY_BLACK_THEME, 0, mCurrentUser) == 1;
+    }
+
+    @VisibleForTesting
     protected FabricatedOverlay newFabricatedOverlay(String name) {
         return new FabricatedOverlay.Builder("com.android.systemui", name, "android").build();
     }
@@ -752,6 +761,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mDarkColorScheme = new ColorScheme(color, true /* isDark */, mThemeStyle, mContrast);
         mLightColorScheme = new ColorScheme(color, false /* isDark */, mThemeStyle, mContrast);
         mColorScheme = isNightMode() ? mDarkColorScheme : mLightColorScheme;
+        mUseBlackTheme = isBlackThemeEnabled();
 
         mAccentOverlay = newFabricatedOverlay("accent");
         assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette());
@@ -775,6 +785,13 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     color.getArgb(mLightColorScheme.getMaterialScheme()), null);
             overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
                     color.getArgb(mDarkColorScheme.getMaterialScheme()), null);
+
+            Integer blackColor = mUseBlackTheme
+                    ? BlackTheme.getNightDarkColor(name, color, mDarkColorScheme) : null;
+            if (blackColor != null) {
+                overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8, blackColor,
+                        BlackTheme.NIGHT_CONFIGURATION);
+            }
         });
     }
 
@@ -873,10 +890,6 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             }
         }
 
-        final boolean useBlackTheme = LineageSettings.Secure.getIntForUser(
-                mContext.getContentResolver(), LineageSettings.Secure.BERRY_BLACK_THEME,
-                0, currentUser) == 1;
-
         // Compatibility with legacy themes, where full packages were defined, instead of just
         // colors.
         if (!categoryToPackage.containsKey(OVERLAY_CATEGORY_SYSTEM_PALETTE)
@@ -922,7 +935,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         }
 
         mThemeManager.applyCurrentUserOverlays(categoryToPackage, fOverlays, currentUser,
-                managedProfiles, onCompleteCallback, useBlackTheme);
+                managedProfiles, onCompleteCallback);
 
     }
 
@@ -1054,6 +1067,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         pw.println("mDynamicOverlay=" + mDynamicOverlay);
         pw.println("mIsMonetEnabled=" + mIsMonetEnabled);
         pw.println("mColorScheme=" + mColorScheme);
+        pw.println("mUseBlackTheme=" + mUseBlackTheme);
         pw.println("mNeedsOverlayCreation=" + mNeedsOverlayCreation);
         pw.println("mAcceptColorEvents=" + mAcceptColorEvents);
         pw.println("mDeferredThemeEvaluation=" + mDeferredThemeEvaluation);
