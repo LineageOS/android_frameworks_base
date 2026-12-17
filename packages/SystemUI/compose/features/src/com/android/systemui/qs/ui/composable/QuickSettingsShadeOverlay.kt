@@ -494,6 +494,9 @@ private fun ContentScope.QuickSettingsLayout(
         QuickSettingsLayoutContent(
             buildNumberViewModelFactory = buildNumberViewModelFactory,
             showMedia = qsContainerViewModel.showMedia,
+            isBrightnessAtBottom =
+                qsContainerViewModel.isBrightnessSliderVisible &&
+                    qsContainerViewModel.isBrightnessSliderAtBottom,
             shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
                 Media(
@@ -505,7 +508,7 @@ private fun ContentScope.QuickSettingsLayout(
                     location = Media.Location.QS,
                 )
             },
-            sliders = {
+            brightness = {
                 if (qsContainerViewModel.isBrightnessSliderVisible) {
                     Box(
                         Modifier.systemGestureExclusionInShade(
@@ -537,7 +540,8 @@ private fun ContentScope.QuickSettingsLayout(
                         }
                     }
                 }
-
+            },
+            sliders = {
                 if (volumeSliderViewModel != null) {
                     val volumeSliderState by
                         volumeSliderViewModel.slider.collectAsStateWithLifecycle()
@@ -623,8 +627,10 @@ private fun ContentScope.QuickSettingsLayout(
 private fun ContentScope.QuickSettingsLayoutContent(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     showMedia: Boolean,
+    isBrightnessAtBottom: Boolean,
     shadeComponentsViewModel: QsShadeComponentsViewModel?,
     media: @Composable ColumnScope.() -> Unit,
+    brightness: @Composable ColumnScope.() -> Unit,
     sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
@@ -640,7 +646,10 @@ private fun ContentScope.QuickSettingsLayoutContent(
             ordering = shadeComponentsViewModel.qsShadeComponents,
             showMedia = showMedia,
             media = media,
-            sliders = sliders,
+            sliders = {
+                brightness()
+                sliders()
+            },
             tiles = tiles,
             modifier = modifier,
         )
@@ -648,7 +657,9 @@ private fun ContentScope.QuickSettingsLayoutContent(
         LegacyQuickSettingsLayoutContent(
             buildNumberViewModel = buildNumberViewModel,
             showMedia = showMedia,
+            isBrightnessAtBottom = isBrightnessAtBottom,
             media = media,
+            brightness = brightness,
             sliders = sliders,
             tiles = tiles,
             modifier = modifier,
@@ -723,7 +734,9 @@ private fun ContentScope.QuickSettingsLayoutWithAdaptiveScrolling(
 private fun ContentScope.LegacyQuickSettingsLayoutContent(
     buildNumberViewModel: BuildNumberViewModel,
     showMedia: Boolean,
+    isBrightnessAtBottom: Boolean,
     media: @Composable ColumnScope.() -> Unit,
+    brightness: @Composable ColumnScope.() -> Unit,
     sliders: @Composable ColumnScope.() -> Unit,
     tiles: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
@@ -738,11 +751,20 @@ private fun ContentScope.LegacyQuickSettingsLayoutContent(
             VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
         }
 
+        if (!isBrightnessAtBottom) {
+            brightness()
+        }
+
         sliders()
 
         VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
 
         tiles()
+
+        if (isBrightnessAtBottom) {
+            VerticalSeparator(QuickSettingsShade.Dimensions.VerticalPadding)
+            brightness()
+        }
 
         if (buildNumberViewModel.buildNumber != null) {
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
