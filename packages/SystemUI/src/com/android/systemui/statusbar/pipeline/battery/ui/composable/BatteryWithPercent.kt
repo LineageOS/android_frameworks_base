@@ -30,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -49,6 +51,8 @@ fun BatteryWithPercent(
     modifier: Modifier = Modifier,
     showPercent: Boolean = true,
     showEstimate: Boolean = false,
+    showProtection: Boolean = false,
+    textColor: Color = Color.Unspecified,
 ) {
     val batteryHeight = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
 
@@ -68,7 +72,9 @@ fun BatteryWithPercent(
     var bounds by remember { mutableStateOf(Rect()) }
 
     val colorProducer = {
-        if (isDarkProvider().isDarkTheme(bounds)) {
+        if (textColor.isSpecified) {
+            textColor
+        } else if (isDarkProvider().isDarkTheme(bounds)) {
             BatteryColors.DarkTheme.Default.fill
         } else {
             BatteryColors.LightTheme.Default.fill
@@ -89,6 +95,7 @@ fun BatteryWithPercent(
                 viewModel = viewModel,
                 isDarkProvider = isDarkProvider,
                 modifier = Modifier.height(batteryHeight).wrapContentWidth(),
+                showProtection = showProtection,
             )
         }
 

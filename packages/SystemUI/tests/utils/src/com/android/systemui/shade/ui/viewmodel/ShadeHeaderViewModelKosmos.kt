@@ -32,7 +32,7 @@ import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.shadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
-import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelAlwaysShowPercentFactory
+import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelBasedOnSettingFactory
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeCarrierTextInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModel
@@ -61,7 +61,7 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by Kosmos.F
                 clockInteractor = clockInteractor,
                 clockViewModelFactory = clockViewModelFactory,
                 statusBarIconController = mock<StatusBarIconController>(),
-                batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
+                batteryViewModelFactory = batteryViewModelBasedOnSettingFactory,
                 kairosNetwork = kairos,
                 mobileIconsViewModelKairos = { mobileIconsViewModelKairos },
                 dualShadeEducationInteractor = dualShadeEducationInteractor,
