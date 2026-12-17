@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
 import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ClockPosition
 import com.android.systemui.statusbar.pipeline.shared.ui.model.ChipsVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SystemInfoCombinedVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
@@ -126,12 +127,16 @@ class FakeHomeStatusBarViewModel(
     override val isClockVisible =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
 
+    override val clockPosition = MutableStateFlow(ClockPosition.Start)
+
     override val clockPaddingStart = 0.dp
 
     override val isNotificationIconContainerVisibleFlow =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
 
     override val isNotificationIconContainerVisible = isNotificationIconContainerVisibleFlow.value
+
+    override val hideStartSideContentForHeadsUp = MutableStateFlow(false)
 
     override val systemInfoCombinedVis =
         MutableStateFlow(
