@@ -61,9 +61,6 @@ sealed class BatteryViewModel(
     val isBatteryPercentSettingEnabled: Boolean by
         interactor.showPercentNextToIcon.hydratedStateOf(initialValue = false)
 
-    val isBatteryPercentInsideIconSettingEnabled: Boolean by
-        interactor.showPercentInsideIcon.hydratedStateOf(initialValue = false)
-
     /** A [List<BatteryGlyph>] representation of the current [level] */
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
         interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
@@ -227,8 +224,8 @@ sealed class BatteryViewModel(
     }
 
     /**
-     * BatteryViewModel that shows percentage when the device is charging, or when the setting is
-     * enabled
+     * BatteryViewModel that shows percentage inside the icon when the setting asks for it, or when
+     * the device is charging and the percentage is not already shown next to the icon
      */
     class ShowPercentWhenChargingOrSetting
     @AssistedInject
@@ -236,10 +233,11 @@ sealed class BatteryViewModel(
         BatteryViewModel(
             interactor = interactor,
             shouldShowPercent =
-                combine(interactor.isCharging, interactor.showPercentNextToIcon) {
+                combine(interactor.isCharging, interactor.showBatteryPercentMode) {
                     charging,
-                    settingEnabled ->
-                    charging || settingEnabled
+                    mode ->
+                    mode == BatteryRepository.SHOW_PERCENT_INSIDE ||
+                        (charging && mode == BatteryRepository.SHOW_PERCENT_HIDDEN)
                 },
             context = context,
         ) {

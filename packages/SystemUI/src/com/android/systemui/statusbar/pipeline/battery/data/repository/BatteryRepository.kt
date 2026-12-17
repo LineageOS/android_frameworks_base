@@ -18,23 +18,22 @@ package com.android.systemui.statusbar.pipeline.battery.data.repository
 
 import android.content.Context
 import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
-import android.os.UserHandle
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
-import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.dagger.BatteryTableLog
 import com.android.systemui.statusbar.policy.BatteryController
+import com.android.systemui.user.data.repository.UserRepository
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -42,9 +41,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -109,15 +110,16 @@ interface BatteryRepository {
  * Currently we just use the [BatteryController] as our source of truth, but we could (should?)
  * migrate away from that eventually.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class BatteryRepositoryImpl
 @Inject
 constructor(
-    @Application context: Context,
+    @Application private val context: Context,
     @Background scope: CoroutineScope,
-    @Background bgDispatcher: CoroutineDispatcher,
+    @Background private val bgDispatcher: CoroutineDispatcher,
     private val controller: BatteryController,
-    settingsRepository: SystemSettingsRepository,
+    private val userRepository: UserRepository,
     @BatteryTableLog tableLog: TableLogBuffer,
 ) : BatteryRepository {
     private val batteryState: StateFlow<BatteryCallbackState> =
@@ -271,43 +273,9 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), batteryState.value.isStateUnknown)
 
     override val batteryIconStyle =
-        callbackFlow {
-                val resolver = context.contentResolver
-                val uri =
-                    LineageSettings.System.getUriFor(
-                        LineageSettings.System.STATUS_BAR_BATTERY_STYLE
-                    )
-
-                fun readMode(): Int {
-                    return LineageSettings.System.getIntForUser(
-                        resolver,
-                        LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
-                        BatteryRepository.ICON_STYLE_DEFAULT,
-                        UserHandle.USER_CURRENT,
-                    )
-                }
-
-                val observer =
-                    object : ContentObserver(Handler(Looper.getMainLooper())) {
-                        override fun onChange(selfChange: Boolean) {
-                            trySend(readMode())
-                        }
-                    }
-
-                resolver.registerContentObserver(
-                    uri,
-                    /* notifyForDescendants = */ false,
-                    observer,
-                    UserHandle.USER_ALL,
-                )
-
-                // Emit current value immediately
-                trySend(readMode())
-
-                awaitClose { resolver.unregisterContentObserver(observer) }
+        lineageSystemSettingFlow(LineageSettings.System.STATUS_BAR_BATTERY_STYLE) { userId ->
+                readBatteryIconStyle(userId)
             }
-            .distinctUntilChanged()
-            .flowOn(bgDispatcher)
             .stateIn(
                 scope = scope,
                 started = SharingStarted.Lazily,
@@ -315,61 +283,21 @@ constructor(
             )
 
     override val showBatteryPercentMode =
-        callbackFlow {
-                val resolver = context.contentResolver
-                val uris =
-                    listOf(
-                        LineageSettings.System.getUriFor(
-                            LineageSettings.System.STATUS_BAR_BATTERY_STYLE
-                        ),
-                        LineageSettings.System.getUriFor(
-                            LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT
-                        ),
-                    )
-
-                fun readMode(): Int {
-                    val iconStyle =
-                        LineageSettings.System.getIntForUser(
-                            resolver,
-                            LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
-                            BatteryRepository.ICON_STYLE_DEFAULT,
-                            UserHandle.USER_CURRENT,
-                        )
-                    return if (iconStyle == BatteryRepository.ICON_STYLE_TEXT) {
-                        BatteryRepository.SHOW_PERCENT_NEXT_TO
-                    } else {
-                        LineageSettings.System.getIntForUser(
-                            resolver,
-                            LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
-                            BatteryRepository.SHOW_PERCENT_HIDDEN,
-                            UserHandle.USER_CURRENT,
-                        )
-                    }
-                }
-
-                val observer =
-                    object : ContentObserver(Handler(Looper.getMainLooper())) {
-                        override fun onChange(selfChange: Boolean) {
-                            trySend(readMode())
-                        }
-                    }
-
-                for (uri in uris) {
-                    resolver.registerContentObserver(
-                        uri,
-                        /* notifyForDescendants = */ false,
-                        observer,
-                        UserHandle.USER_ALL,
+        lineageSystemSettingFlow(
+                LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
+                LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
+            ) { userId ->
+                if (readBatteryIconStyle(userId) == BatteryRepository.ICON_STYLE_TEXT) {
+                    BatteryRepository.SHOW_PERCENT_NEXT_TO
+                } else {
+                    LineageSettings.System.getIntForUser(
+                        context.contentResolver,
+                        LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT,
+                        BatteryRepository.SHOW_PERCENT_HIDDEN,
+                        userId,
                     )
                 }
-
-                // Emit current value immediately
-                trySend(readMode())
-
-                awaitClose { resolver.unregisterContentObserver(observer) }
             }
-            .flowOn(bgDispatcher)
-            .distinctUntilChanged()
             .logDiffsForTable(
                 tableLogBuffer = tableLog,
                 columnName = COL_SHOW_PERCENT_SETTING,
@@ -380,6 +308,46 @@ constructor(
                 started = SharingStarted.Lazily,
                 initialValue = BatteryRepository.SHOW_PERCENT_HIDDEN,
             )
+
+    private fun readBatteryIconStyle(userId: Int): Int =
+        LineageSettings.System.getIntForUser(
+            context.contentResolver,
+            LineageSettings.System.STATUS_BAR_BATTERY_STYLE,
+            BatteryRepository.ICON_STYLE_DEFAULT,
+            userId,
+        )
+
+    private fun lineageSystemSettingFlow(
+        vararg names: String,
+        read: (userId: Int) -> Int,
+    ): Flow<Int> =
+        userRepository.selectedUserInfo
+            .flatMapLatest { userInfo ->
+                lineageSystemSettingChanges(userInfo.id, *names)
+                    .onStart { emit(Unit) }
+                    .map { read(userInfo.id) }
+            }
+            .distinctUntilChanged()
+            .flowOn(bgDispatcher)
+
+    private fun lineageSystemSettingChanges(userId: Int, vararg names: String): Flow<Unit> =
+        conflatedCallbackFlow {
+            val observer =
+                object : ContentObserver(null) {
+                    override fun onChange(selfChange: Boolean) {
+                        trySend(Unit)
+                    }
+                }
+            names.forEach { name ->
+                context.contentResolver.registerContentObserver(
+                    LineageSettings.System.getUriFor(name),
+                    /* notifyForDescendants = */ false,
+                    observer,
+                    userId,
+                )
+            }
+            awaitClose { context.contentResolver.unregisterContentObserver(observer) }
+        }
 
     /** Get and re-fetch the estimate every 2 minutes while active */
     private val estimate: Flow<String?> = flow {

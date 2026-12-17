@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFirstOrNull
 import com.android.systemui.common.ui.compose.load
@@ -110,7 +111,7 @@ fun UnifiedBattery(
         attribution = viewModel.attribution,
         iconStyleProvider = { viewModel.batteryIconStyle },
         levelProvider = { viewModel.level },
-        showLevelProvider = { viewModel.isBatteryPercentInsideIconSettingEnabled },
+        showLevelProvider = { viewModel.glyphList.isNotEmpty() },
         isFullProvider = { viewModel.isFull },
         glyphsProvider = { viewModel.glyphList },
         colorsProvider = colorProvider,
@@ -430,7 +431,10 @@ fun CircleBatteryBody(
                         strokeWidth,
                         pathEffect =
                             if (iconStyle == BatteryRepository.ICON_STYLE_CIRCLE_DOTTED) {
-                                PathEffect.dashPathEffect(floatArrayOf(3f, 2f), 0f)
+                                PathEffect.dashPathEffect(
+                                    floatArrayOf(3.dp.toPx(), 2.dp.toPx()),
+                                    0f,
+                                )
                             } else {
                                 null
                             },
