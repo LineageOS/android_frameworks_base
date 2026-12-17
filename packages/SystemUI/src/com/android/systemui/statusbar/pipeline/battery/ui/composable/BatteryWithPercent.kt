@@ -49,6 +49,7 @@ fun BatteryWithPercent(
     viewModel: BatteryViewModel,
     isDarkProvider: () -> IsAreaDark,
     modifier: Modifier = Modifier,
+    showIcon: Boolean = true,
     showPercent: Boolean = true,
     showEstimate: Boolean = false,
     showProtection: Boolean = false,
@@ -90,7 +91,7 @@ fun BatteryWithPercent(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (viewModel.batteryIconStyle != BatteryRepository.ICON_STYLE_TEXT) {
+        if (showIcon && viewModel.batteryIconStyle != BatteryRepository.ICON_STYLE_TEXT) {
             UnifiedBattery(
                 viewModel = viewModel,
                 isDarkProvider = isDarkProvider,

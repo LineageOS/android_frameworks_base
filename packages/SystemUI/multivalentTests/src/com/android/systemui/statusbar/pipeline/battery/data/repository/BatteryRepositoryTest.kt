@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.pipeline.battery.data.repository
 
 import android.content.testableContext
-import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -29,12 +28,11 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
-import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
-import com.android.systemui.shared.settings.data.repository.systemSettingsRepository
 import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,7 +54,7 @@ class BatteryRepositoryTest : SysuiTestCase() {
             backgroundScope,
             testDispatcher,
             batteryController,
-            systemSettingsRepository,
+            userRepository,
             logcatTableLogBuffer(this, "BatteryTableLog"),
         )
     }
@@ -134,27 +132,6 @@ class BatteryRepositoryTest : SysuiTestCase() {
         assertThat(latest).isFalse()
 
         batteryController.fake._isStateUnknown = true
-
-        assertThat(latest).isTrue()
-    }
-
-    @Test
-    fun showBatteryPercentSetting() = kosmos.runTest {
-        // Set the default to true, so it's detectable in test
-        testableContext.orCreateTestableResources.addOverride(
-            com.android.internal.R.bool.config_defaultBatteryPercentageSetting,
-            true,
-        )
-
-        val latest by collectLastValue(underTest.isShowBatteryPercentSettingEnabled)
-
-        assertThat(latest).isTrue()
-
-        fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 0)
-
-        assertThat(latest).isFalse()
-
-        fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
 
         assertThat(latest).isTrue()
     }
