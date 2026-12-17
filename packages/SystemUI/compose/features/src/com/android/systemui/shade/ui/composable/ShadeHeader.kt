@@ -116,6 +116,7 @@ import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.OngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
@@ -128,7 +129,7 @@ import com.android.systemui.shade.ui.composable.ShadeHeader.Values.ClockScale
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
-import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithEstimate
+import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithPercent
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
 import com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernShadeCarrierGroupMobileView
@@ -324,6 +325,8 @@ fun ContentScope.CollapsedShadeHeader(
                                     Modifier
                                 },
                             textColor = textColor,
+                            onClick =
+                                if (isSplitShade) null else viewModel::onBatteryClicked,
                         )
                     }
                 }
@@ -536,6 +539,7 @@ fun ContentScope.ExpandedShadeHeader(
                         showIcon = true,
                         useExpandedFormat = true,
                         textColor = textColor,
+                        onClick = viewModel::onBatteryClicked,
                     )
                 }
             }
@@ -677,7 +681,12 @@ fun QuickSettingsOverlayHeader(viewModel: ShadeHeaderViewModel, modifier: Modifi
         modifier = modifier.fillMaxWidth(),
     ) {
         ShadeCarrierGroup(viewModel = viewModel)
-        BatteryInfo(viewModel = viewModel, showIcon = false, useExpandedFormat = true)
+        BatteryInfo(
+            viewModel = viewModel,
+            showIcon = false,
+            useExpandedFormat = true,
+            onClick = viewModel::onBatteryClicked,
+        )
     }
 }
 
@@ -904,7 +913,9 @@ private fun BatteryInfo(
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     chipHighlightModel: ChipHighlightModel? = null,
+    onClick: (() -> Unit)? = null,
 ) {
+    val view = LocalView.current
     val isQuickSettingsDarkTheme = isSystemInDarkTheme()
     // `viewModel.isShadeAreaDark` does not account for when the shade is pulled down and scrim is
     // applied behind the battery. Use `isSystemInDarkTheme` for sufficient contrast against the
@@ -917,13 +928,26 @@ private fun BatteryInfo(
             ChipHighlightModel.Strong -> IsAreaDark { !isQuickSettingsDarkTheme }
             ChipHighlightModel.Weak -> IsAreaDark { isQuickSettingsDarkTheme }
         }
-    BatteryWithEstimate(
-        viewModelFactory = viewModel.batteryViewModelFactory,
+    val batteryViewModel =
+        rememberViewModel(traceName = "BatteryWithPercent") {
+            viewModel.batteryViewModelFactory.create()
+        }
+    BatteryWithPercent(
+        viewModel = batteryViewModel,
         isDarkProvider = { isDarkProvider },
         showIcon = showIcon,
+        showPercent = batteryViewModel.isBatteryPercentSettingEnabled,
         showEstimate = useExpandedFormat,
+        showProtection = true,
         textColor = textColor,
-        modifier = modifier.sysuiResTag(ShadeHeader.TestTags.BatteryTestTag),
+        modifier =
+            modifier.sysuiResTag(ShadeHeader.TestTags.BatteryTestTag).thenIf(onClick != null) {
+                Modifier.clickable {
+                    if (onClick != null) {
+                        onClickWithSound(view, "battery", onClick)
+                    }
+                }
+            },
     )
 }
 
