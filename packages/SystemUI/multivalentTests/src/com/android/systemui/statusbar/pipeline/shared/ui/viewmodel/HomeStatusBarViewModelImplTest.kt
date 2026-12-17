@@ -2151,6 +2151,17 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         assertThat(underTest.clockAmPmStyle).isEqualTo(AmPmStyle.Shown)
     }
 
+    @Test
+    fun isBatteryVisible_batteryInIconHideList_false() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isBatteryVisible)
+
+        assertThat(latest).isTrue()
+
+        fakeSecureSettingsRepository.setString(StatusBarIconController.ICON_HIDE_LIST, "battery")
+
+        assertThat(latest).isFalse()
+    }
+
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")

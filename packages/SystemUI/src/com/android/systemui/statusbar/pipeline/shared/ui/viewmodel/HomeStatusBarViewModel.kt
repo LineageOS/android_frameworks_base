@@ -278,6 +278,9 @@ interface HomeStatusBarViewModel : Activatable {
     /** Which icons to block from the home status bar */
     val iconBlockList: Flow<List<String>>
 
+    /** False if the user hid the battery icon. */
+    val isBatteryVisible: Flow<Boolean>
+
     /** Interactor that provides the set of blocked icon slots */
     val systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor
 
@@ -855,6 +858,12 @@ constructor(
     override val iconBlockList: Flow<List<String>> =
         homeStatusBarIconBlockListInteractor.iconBlockList.flowOn(bgDispatcher)
 
+    override val isBatteryVisible: Flow<Boolean> =
+        homeStatusBarIconBlockListInteractor.userHiddenIconSlots
+            .map { BATTERY_SLOT !in it }
+            .distinctUntilChanged()
+            .flowOn(bgDispatcher)
+
     override val contentInsets: Insets
         get() =
             if (StatusBarAgentIcon.isEnabled || StatusBarHeadline.isEnabled) {
@@ -944,6 +953,7 @@ constructor(
         private const val COL_PREFIX_SYSTEM_INFO = "systemInfo"
 
         private const val CLOCK_SLOT = "clock"
+        private const val BATTERY_SLOT = "battery"
 
         private const val TAG = "HomeStatusBarViewModel"
 
