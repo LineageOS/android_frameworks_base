@@ -93,6 +93,7 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.StatusBarClockAutoHideInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.StatusBarClockPositionInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.model.ClockPosition
 import com.android.systemui.statusbar.pipeline.shared.domain.model.StatusBarDisableFlagsVisibilityModel
@@ -391,6 +392,7 @@ constructor(
     @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider,
     @DisplayAware private val sysUICutoutProvider: SysUICutoutProvider,
     clockInteractor: ClockInteractor,
+    clockAutoHideInteractor: StatusBarClockAutoHideInteractor,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -722,7 +724,12 @@ constructor(
         }
 
     private val isClockForceHidden: Flow<Boolean> =
-        homeStatusBarIconBlockListInteractor.userHiddenIconSlots.map { CLOCK_SLOT in it }
+        combine(
+            homeStatusBarIconBlockListInteractor.userHiddenIconSlots.map { CLOCK_SLOT in it },
+            clockAutoHideInteractor.isClockAutoHidden,
+        ) { isDenyListed, isAutoHidden ->
+            isDenyListed || isAutoHidden
+        }
 
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
