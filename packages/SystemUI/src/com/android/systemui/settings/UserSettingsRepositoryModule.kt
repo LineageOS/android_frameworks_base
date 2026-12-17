@@ -23,6 +23,8 @@ import com.android.systemui.shared.settings.data.repository.SystemSettingsReposi
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SystemSettings
+import com.android.systemui.util.settings.repository.LineageSystemSettingsRepository
+import com.android.systemui.util.settings.repository.LineageSystemSettingsRepositoryImpl
 import com.android.systemui.util.settings.repository.UserAwareSecureSettingsRepository
 import com.android.systemui.util.settings.repository.UserAwareSystemSettingsRepository
 import dagger.Lazy
@@ -66,4 +68,10 @@ object UserSettingsRepositoryModule {
             backgroundContext,
         )
     }
+
+    @JvmStatic
+    @Provides
+    fun provideLineageSystemSettingsRepository(
+        impl: LineageSystemSettingsRepositoryImpl
+    ): LineageSystemSettingsRepository = impl
 }
