@@ -81,6 +81,7 @@ android_test {
         "modules-utils-extended-mockito-rule",
         "net-tests-utils",
         "net_flags_lib",
+        "org.lineageos.platform.internal",
         "platform-compat-test-rules",
         "platform-parametric-runner-lib-no-robo",
         "platform-test-annotations",

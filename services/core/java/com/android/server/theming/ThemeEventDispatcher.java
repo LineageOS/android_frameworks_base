@@ -92,6 +92,13 @@ public interface ThemeEventDispatcher {
     void onThemeSettingsChanged(int userId);
 
     /**
+     * Called when a user's pure black dark theme preference changes.
+     *
+     * @param userId The ID of the user whose preference changed.
+     */
+    void onBlackThemeChanged(int userId);
+
+    /**
      * Checks if the theme state for the given user is currently loaded in memory.
      *
      * @param userId The ID of the user to check.

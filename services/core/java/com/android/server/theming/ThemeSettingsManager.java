@@ -44,6 +44,8 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
+import lineageos.providers.LineageSettings;
+
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -208,6 +210,20 @@ public class ThemeSettingsManager {
                     "Error resetting theme settings for user " + userId + ": " + e.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Reads whether the specified user's dark theme uses pure black surfaces.
+     *
+     * @param userId          The ID of the user.
+     * @param contentResolver The content resolver to use.
+     * @return true if the pure black dark theme is enabled.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public boolean isBlackThemeEnabled(@UserIdInt int userId,
+            @NonNull ContentResolver contentResolver) {
+        return LineageSettings.Secure.getIntForUser(contentResolver,
+                LineageSettings.Secure.BERRY_BLACK_THEME, 0, userId) == 1;
     }
 
     /**

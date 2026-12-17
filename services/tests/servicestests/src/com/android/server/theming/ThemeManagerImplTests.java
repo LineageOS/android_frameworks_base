@@ -212,7 +212,8 @@ public class ThemeManagerImplTests {
 
     private void startUser(int userId, boolean isSetup, ThemeSeeds seedColors, float contrast,
             int style) {
-        mStateManager.onUserStart(UserHandle.of(userId), isSetup, seedColors, contrast, style);
+        mStateManager.onUserStart(UserHandle.of(userId), isSetup, seedColors, contrast, style,
+                false);
         mUpdateExecutor.fastForwardTime(100L);
     }
 
@@ -437,7 +438,7 @@ public class ThemeManagerImplTests {
                 mock(FabricatedOverlay.class);
         when(mockFabricatedOverlay.getInternal()).thenReturn(mockOverlay);
         doReturn(mockFabricatedOverlay).when(mOverlayHelper).createDynamicOverlay(any(), any(),
-                anyInt());
+                anyBoolean(), anyInt());
 
         FabricatedOverlayInternal overlay = mUnderTest.generateDynamicColorOverlay(mUserId,
                 options);
@@ -457,7 +458,7 @@ public class ThemeManagerImplTests {
                 mock(FabricatedOverlay.class);
         when(mockFabricatedOverlay.getInternal()).thenReturn(mockOverlay);
         doReturn(mockFabricatedOverlay).when(mOverlayHelper).createDynamicOverlay(any(), any(),
-                anyInt());
+                anyBoolean(), anyInt());
 
         FabricatedOverlayInternal overlay = mUnderTest.generateDynamicColorOverlay(mUserId,
                 options);
@@ -480,7 +481,7 @@ public class ThemeManagerImplTests {
                 mock(FabricatedOverlay.class);
         when(mockFabricatedOverlay.getInternal()).thenReturn(mockOverlay);
         doReturn(mockFabricatedOverlay).when(mOverlayHelper).createDynamicOverlay(any(), any(),
-                anyInt());
+                anyBoolean(), anyInt());
 
         FabricatedOverlayInternal overlay = mUnderTest.generateDynamicColorOverlay(mUserId,
                 options);
@@ -709,6 +710,30 @@ public class ThemeManagerImplTests {
         // Verify
         assertThat(mStateManager.getState(userId).getCurrentState().seeds()).isEqualTo(
                 ThemeSeeds.of(Color.valueOf(Color.GREEN)));
+    }
+
+    @Test
+    public void onUserStart_blackThemeEnabled_loadsBlackTheme() {
+        int userId = 103;
+        mFakeSettingsMap.put(userId, ThemeSettings.builder()
+                .vibrant()
+                .buildPreset(Color.valueOf(Color.GREEN)));
+        when(mThemeSettingsManager.isBlackThemeEnabled(eq(userId), any())).thenReturn(true);
+
+        mUnderTest.onUserStart(userId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        assertThat(mStateManager.getState(userId).getCurrentState().blackTheme()).isTrue();
+    }
+
+    @Test
+    public void onBlackThemeChanged_appliesBlackTheme() {
+        when(mThemeSettingsManager.isBlackThemeEnabled(eq(mUserId), any())).thenReturn(true);
+
+        mUnderTest.onBlackThemeChanged(mUserId);
+        mUpdateExecutor.fastForwardTime(100L);
+
+        assertThat(mStateManager.getState(mUserId).getCurrentState().blackTheme()).isTrue();
     }
 
     @Test
@@ -994,7 +1019,7 @@ public class ThemeManagerImplTests {
         int userId = 106;
         // Ensure the state manager has a state for this user to avoid IllegalStateException
         mStateManager.onUserLoad(userId, true, ThemeSeeds.of(Color.valueOf(Color.BLUE)), 0.5f,
-                ThemeStyle.VIBRANT);
+                ThemeStyle.VIBRANT, false);
         when(mThemeSettingsManager.resetSettings(eq(userId), any())).thenReturn(true);
 
         mUnderTest.resetThemeSettings(userId);

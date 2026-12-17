@@ -52,7 +52,7 @@ public class ThemeStateTests {
     @Before
     public void setUp() {
         mState = new ThemeState(USER_ID, false, SEED_COLORS_VALID, CONTRAST_DEFAULT,
-                STYLE_VALID, Collections.emptySet(), 0);
+                STYLE_VALID, false, Collections.emptySet(), 0);
     }
 
     @Test

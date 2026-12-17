@@ -44,6 +44,7 @@ import java.util.Set;
  * @param seeds    The seed colors used for theme generation.
  * @param contrast      The user-selected contrast level.
  * @param style         The theme style, e.g., TONAL_SPOT, VIBRANT.
+ * @param blackTheme    {@code true} if the dark theme uses pure black surfaces.
  * @param childProfiles A set of user IDs for associated profiles.
  * @param timeStamp     A timestamp also used to force updates.
  */
@@ -55,13 +56,15 @@ public record ThemeState(
         ThemeSeeds seeds,
         float contrast,
         int style,
+        boolean blackTheme,
         Set<Integer> childProfiles,
         long timeStamp
 ) {
     ThemeState(int userId, boolean isSetup, ThemeSeeds seeds, float contrast,
-            @ThemeStyle.Type Integer style, Set<Integer> childProfiles, long timeStamp) {
+            @ThemeStyle.Type Integer style, boolean blackTheme, Set<Integer> childProfiles,
+            long timeStamp) {
         this(userId, isSetup, seeds == null ? ThemeSeeds.of() : seeds,
-                contrast, style == null ? 0 : style,
+                contrast, style == null ? 0 : style, blackTheme,
                 Collections.unmodifiableSet(new HashSet<>(childProfiles)),
                 timeStamp); // Delegates to canonical
     }
@@ -77,6 +80,7 @@ public record ThemeState(
                 newSeedColors,
                 contrast,
                 style,
+                blackTheme,
                 childProfiles,
                 timeStamp
         );
@@ -93,6 +97,7 @@ public record ThemeState(
                 seeds,
                 contrast,
                 newStyle,
+                blackTheme,
                 childProfiles,
                 timeStamp
         );
@@ -109,6 +114,24 @@ public record ThemeState(
                 seeds,
                 newContrast,
                 style,
+                blackTheme,
+                childProfiles,
+                timeStamp
+        );
+    }
+
+    ThemeState withBlackTheme(boolean newBlackTheme) {
+        if (blackTheme == newBlackTheme) {
+            return this;
+        }
+
+        return new ThemeState(
+                userId,
+                isSetup,
+                seeds,
+                contrast,
+                style,
+                newBlackTheme,
                 childProfiles,
                 timeStamp
         );
@@ -128,6 +151,7 @@ public record ThemeState(
                 seeds,
                 contrast,
                 style,
+                blackTheme,
                 newChildProfiles,
                 timeStamp
         );
@@ -144,6 +168,7 @@ public record ThemeState(
                 seeds,
                 contrast,
                 style,
+                blackTheme,
                 childProfiles,
                 timeStamp
         );
@@ -163,6 +188,7 @@ public record ThemeState(
                 seeds,
                 contrast,
                 style,
+                blackTheme,
                 Collections.unmodifiableSet(newChildProfiles),
                 timeStamp
         );
@@ -176,6 +202,7 @@ public record ThemeState(
                 seeds,
                 contrast,
                 style,
+                blackTheme,
                 childProfiles,
                 System.currentTimeMillis()
         );
@@ -185,8 +212,8 @@ public record ThemeState(
     public String toString() {
         return "{" + "\"userId\":" + userId + "," + "\"isSetup\":" + isSetup + "," + "\"seeds\":"
                 + seeds + "," + "\"contrast\":" + contrast + "," + "\"style\":\""
-                + ThemeStyle.toString(style) + "\"," + "\"childProfiles\":"
-                + childProfiles + "," + "\"timeStamp\":" + timeStamp + "}";
+                + ThemeStyle.toString(style) + "\"," + "\"blackTheme\":" + blackTheme + ","
+                + "\"childProfiles\":" + childProfiles + "," + "\"timeStamp\":" + timeStamp + "}";
     }
 
     /**
@@ -199,6 +226,7 @@ public record ThemeState(
         pw.println(prefix + "seeds: " + seeds);
         pw.println(prefix + "contrast: " + contrast);
         pw.println(prefix + "style: " + ThemeStyle.toString(style));
+        pw.println(prefix + "blackTheme: " + blackTheme);
         pw.println(prefix + "childProfiles: " + childProfiles);
         pw.println(prefix + "timeStamp: " + timeStamp);
     }
