@@ -151,6 +151,8 @@ class FakeHomeStatusBarViewModel(
 
     override val iconBlockList: MutableStateFlow<List<String>> = MutableStateFlow(listOf())
 
+    override val isBatteryVisible = MutableStateFlow(true)
+
     override val systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor =
         object : SystemStatusIconBlocklistInteractor {
             override val blockedIconSlots: Flow<Set<String>> = iconBlockList.map { it.toSet() }

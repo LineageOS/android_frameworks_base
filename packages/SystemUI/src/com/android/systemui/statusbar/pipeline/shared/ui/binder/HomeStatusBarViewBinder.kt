@@ -84,7 +84,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
             } else {
                 view.requireViewById<View>(R.id.notificationIcons)
             }
-        val batteryView = view.findViewById<View>(R.id.battery_composable_view)
+        val batteryView: View? = view.findViewById(R.id.battery_composable_view)
 
         // GONE because this shouldn't take space in the layout
         primaryChipView.hideInitially(state = View.GONE)
@@ -155,6 +155,10 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                 )
                             }
                     }
+                }
+
+                if (batteryView != null) {
+                    launch { viewModel.isBatteryVisible.collect { batteryView.isVisible = it } }
                 }
 
                 if (legacyNotificationIcons != null) {
