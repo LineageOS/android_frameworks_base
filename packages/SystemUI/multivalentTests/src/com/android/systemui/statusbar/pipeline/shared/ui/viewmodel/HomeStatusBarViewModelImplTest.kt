@@ -16,12 +16,14 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.app.ActivityManager
 import android.app.StatusBarManager.DISABLE2_NONE
 import android.app.StatusBarManager.DISABLE2_SYSTEM_ICONS
 import android.app.StatusBarManager.DISABLE_CLOCK
 import android.app.StatusBarManager.DISABLE_NONE
 import android.app.StatusBarManager.DISABLE_NOTIFICATION_ICONS
 import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
+import android.app.WindowConfiguration
 import android.content.pm.UserInfo
 import android.content.testableContext
 import android.graphics.Rect
@@ -94,6 +96,7 @@ import com.android.systemui.shade.domain.interactor.qsElement
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.shared.notifications.data.repository.notificationSettingsRepository
 import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
+import com.android.systemui.shared.system.activityManagerWrapper
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.NORMAL_PACKAGE
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.setUpPackageManagerForMediaProjection
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
@@ -143,6 +146,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -2102,6 +2106,30 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
         assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
 
         fakeSecureSettingsRepository.setString(StatusBarIconController.ICON_HIDE_LIST, "clock")
+
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun isClockVisible_autoHideEnabled_homeTaskOnTop_gone() = kosmos.runTest {
+        val homeTask =
+            ActivityManager.RunningTaskInfo().apply {
+                configuration.windowConfiguration.setActivityType(
+                    WindowConfiguration.ACTIVITY_TYPE_HOME
+                )
+            }
+        whenever(activityManagerWrapper.runningTask).thenReturn(homeTask)
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+
+        fakeLineageSystemSettingsRepository.setInt(
+            LineageSettings.System.STATUS_BAR_CLOCK_AUTO_HIDE,
+            1,
+        )
 
         assertThat(latest!!.visibility).isEqualTo(View.GONE)
     }
