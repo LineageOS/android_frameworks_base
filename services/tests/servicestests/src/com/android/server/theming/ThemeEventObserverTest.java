@@ -202,4 +202,11 @@ public class ThemeEventObserverTest {
 
         verify(mThemeManagerImpl).onThemeSettingsChanged(USER_ID);
     }
+
+    @Test
+    public void testBlackThemeChanged_callsImpl() {
+        mThemeEventObserver.mBlackThemeObserver.onChange(false, null, 0, USER_ID);
+
+        verify(mThemeManagerImpl).onBlackThemeChanged(USER_ID);
+    }
 }

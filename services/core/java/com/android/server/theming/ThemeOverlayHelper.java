@@ -24,6 +24,7 @@ import android.content.om.FabricatedOverlay;
 import android.content.om.OverlayIdentifier;
 import android.content.om.OverlayInfo;
 import android.content.om.OverlayManagerTransaction;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Trace;
 import android.os.UserHandle;
@@ -33,6 +34,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.om.OverlayManagerInternal;
+import com.android.systemui.monet.BlackTheme;
 import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.monet.DynamicColors;
 
@@ -134,7 +136,11 @@ public class ThemeOverlayHelper {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public boolean isColorSchemeApplied(Context context, int userId, ColorScheme darkScheme,
             ColorScheme lightScheme) {
-        Resources res = context.createContextAsUser(UserHandle.of(userId), 0).getResources();
+        // The night-only pure black values would otherwise mismatch the dark scheme in dark mode.
+        final Configuration dayConfig = new Configuration();
+        dayConfig.uiMode = Configuration.UI_MODE_NIGHT_NO;
+        Resources res = context.createContextAsUser(UserHandle.of(userId), 0)
+                .createConfigurationContext(dayConfig).getResources();
 
         try {
             boolean result = checkColorMatch(res, R.color.system_accent1_500_dark,
@@ -236,7 +242,7 @@ public class ThemeOverlayHelper {
         try {
             final int userId = snapshot.userId();
             final FabricatedOverlay overlay = createDynamicOverlay(snapshot.lightScheme(),
-                    snapshot.darkScheme(), userId);
+                    snapshot.darkScheme(), snapshot.blackTheme(), userId);
 
             Slog.d(TAG, "Registering and Enabling overlay " + OVERLAY_NAME_DYNAMIC + " for user "
                     + userId);
@@ -333,11 +339,12 @@ public class ThemeOverlayHelper {
      *
      * @param lightColorScheme The color scheme for light theme.
      * @param darkColorScheme  The color scheme for dark theme.
+     * @param blackTheme       Whether to add the night-only pure black dark values.
      * @return A fabricated overlay containing dynamic colors.
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public FabricatedOverlay createDynamicOverlay(ColorScheme lightColorScheme,
-            ColorScheme darkColorScheme, int userId) {
+            ColorScheme darkColorScheme, boolean blackTheme, int userId) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: createDynamicOverlay");
         try {
             FabricatedOverlay overlay = new FabricatedOverlay.Builder(ANDROID_PACKAGE,
@@ -345,19 +352,19 @@ public class ThemeOverlayHelper {
 
             // Neutral palette
             assignColorsToOverlay(overlay, DynamicColors.getAllNeutralPalette(),
-                    lightColorScheme, darkColorScheme, "neutral");
+                    lightColorScheme, darkColorScheme, blackTheme, "neutral");
 
             // Accent palette
             assignColorsToOverlay(overlay, DynamicColors.getAllAccentPalette(),
-                    lightColorScheme, darkColorScheme, "accent");
+                    lightColorScheme, darkColorScheme, blackTheme, "accent");
 
             //Themed Colors
             assignColorsToOverlay(overlay, DynamicColors.getAllDynamicColorsMapped(),
-                    lightColorScheme, darkColorScheme, "dynamic");
+                    lightColorScheme, darkColorScheme, blackTheme, "dynamic");
 
             //Custom Colors
             assignColorsToOverlay(overlay, DynamicColors.getCustomColorsMapped(),
-                    lightColorScheme, darkColorScheme, "custom");
+                    lightColorScheme, darkColorScheme, blackTheme, "custom");
 
             return overlay;
         } finally {
@@ -367,8 +374,9 @@ public class ThemeOverlayHelper {
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             Map<String, DynamicColor> colors, ColorScheme lightColorScheme,
-            ColorScheme darkColorScheme, String category) {
+            ColorScheme darkColorScheme, boolean blackTheme, String category) {
         final Map<String, int[]> resolvedColors = new HashMap<>(colors.size());
+        final Map<String, Integer> blackColors = new HashMap<>();
 
         // 1. Calculate all Monet values
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: calculate_" + category);
@@ -376,6 +384,12 @@ public class ThemeOverlayHelper {
             int lightArgb = color.getArgb(lightColorScheme.getMaterialScheme());
             int darkArgb = color.getArgb(darkColorScheme.getMaterialScheme());
             resolvedColors.put(name, new int[]{lightArgb, darkArgb});
+
+            Integer blackArgb = blackTheme
+                    ? BlackTheme.getNightDarkColor(name, color, darkColorScheme) : null;
+            if (blackArgb != null) {
+                blackColors.put(name, blackArgb);
+            }
         });
         Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
 
@@ -386,6 +400,9 @@ public class ThemeOverlayHelper {
             overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8, argbs[0], null);
             overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8, argbs[1], null);
         });
+        blackColors.forEach((name, argb) -> overlay.setResourceValue(
+                "android:color/system_" + name + "_dark", TYPE_INT_COLOR_ARGB8, argb,
+                BlackTheme.NIGHT_CONFIGURATION));
         Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
     }
 

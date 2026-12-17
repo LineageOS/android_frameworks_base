@@ -74,7 +74,7 @@ public class ThemeStatePairTests {
         mEnvironment = new ThemeEnvironment(context, (key, def) -> def);
         mEnvironment.setBootingComplete(mThemeUserLifecycle); // Ensure not booting by default
         mStatePair = new ThemeStatePair(USER_ID, true, SEED_COLORS_VALID,
-                CONTRAST_DEFAULT, STYLE_VALID, mEnvironment);
+                CONTRAST_DEFAULT, STYLE_VALID, false, mEnvironment);
     }
 
     @Test
@@ -104,6 +104,16 @@ public class ThemeStatePairTests {
     public void testShouldUpdateOverlays_styleChanges() {
         mStatePair.applyStyle(ThemeStyle.EXPRESSIVE);
         assertTrue(mStatePair.shouldUpdateOverlays());
+    }
+
+    @Test
+    public void testShouldUpdateOverlays_blackThemeChanges() {
+        mStatePair.applyBlackTheme(true);
+        assertTrue(mStatePair.shouldUpdateOverlays());
+
+        ThemeStatePair.OverlaySnapshot snapshot = mStatePair.commitAndGetOverlayData();
+        assertTrue(snapshot.blackTheme());
+        assertTrue(snapshot.contentChanged());
     }
 
     @Test
@@ -195,7 +205,7 @@ public class ThemeStatePairTests {
     @Test
     public void testShouldUpdate_userNotSetup_shouldNotUpdate() {
         mStatePair = new ThemeStatePair(USER_ID, false, SEED_COLORS_VALID, CONTRAST_DEFAULT,
-                STYLE_VALID, mEnvironment);
+                STYLE_VALID, false, mEnvironment);
         assertFalse(mStatePair.shouldUpdate());
     }
 
@@ -234,7 +244,7 @@ public class ThemeStatePairTests {
 
         mStatePair = new ThemeStatePair(USER_ID, false /* isSetup */, SEED_COLORS_VALID,
                 CONTRAST_DEFAULT,
-                STYLE_VALID, bootingEnv);
+                STYLE_VALID, false, bootingEnv);
         // Apply a change so pending != current, but do NOT use forceUpdate() because
         // that bypasses the setup check.
         mStatePair.applySeedColors(SEED_COLORS_RED);
