@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.findRootCoordinates
@@ -103,6 +104,8 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
+import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -136,6 +139,7 @@ import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.SplitShadeQuickSettings
 import com.android.systemui.qs.ui.composable.QuickSettingsContent
 import com.android.systemui.qs.ui.composable.QuickSettingsShade
+import com.android.systemui.qs.ui.composable.QuickSettingsShade.systemGestureExclusionInShade
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
@@ -444,6 +448,10 @@ private fun ContentScope.SingleShade(
                             isTransitioning && isMediaHunActive
                         }
                     }
+                val qqsViewModel =
+                    rememberViewModel(traceName = "shade_scene_qqs") {
+                        viewModel.quickQuickSettingsViewModel.create()
+                    }
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
@@ -482,10 +490,6 @@ private fun ContentScope.SingleShade(
                                     // long that it makes the pressed elements feel unresponsive.
                                     .noOpScrollable(orientation = Orientation.Vertical)
                             ) {
-                                val qqsViewModel =
-                                    rememberViewModel(traceName = "shade_scene_qqs") {
-                                        viewModel.quickQuickSettingsViewModel.create()
-                                    }
                                 if (viewModel.isQsEnabled) {
                                     val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
                                     val revealModifier =
@@ -666,8 +670,37 @@ private fun ContentScope.SingleShade(
                             Box(modifier = Modifier)
                         }
                     },
+                    brightness =
+                        @Composable {
+                            if (viewModel.isQsEnabled && qqsViewModel.isBrightnessSliderVisible) {
+                                // Shared with the QS slider so that it morphs with the shade.
+                                Element(
+                                    key = QuickSettings.Elements.BrightnessSlider,
+                                    modifier = Modifier,
+                                ) {
+                                    Box(
+                                        Modifier.systemGestureExclusionInShade(
+                                            enabled = {
+                                                layoutState.transitionState is TransitionState.Idle
+                                            }
+                                        )
+                                    ) {
+                                        BrightnessSliderContainer(
+                                            viewModel = qqsViewModel.brightnessSliderViewModel,
+                                            containerColors =
+                                                ContainerColors(
+                                                    Color.Transparent,
+                                                    ContainerColors.defaultContainerColor,
+                                                ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
+                        },
                     ordering = shadeComponentsViewModel?.qsShadeComponents,
                     mediaInRow = mediaInRow,
+                    isBrightnessAtBottom = qqsViewModel.isBrightnessSliderAtBottom,
                 )
             },
             scrollableScrim = { onContentHeightChanged, isScrimAtRest ->
@@ -758,40 +791,47 @@ private fun ContentScope.SingleShade(
 private fun MediaAndQqsLayout(
     tiles: @Composable () -> Unit,
     media: @Composable () -> Unit,
+    brightness: @Composable () -> Unit,
     ordering: QsShadeComponentOrdering?,
     mediaInRow: Boolean,
+    isBrightnessAtBottom: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val modifierAnimated =
         modifier.animateContentSizeNoClip(MaterialTheme.motionScheme.defaultSpatialSpec())
-    if (mediaInRow) {
-        Row(
-            modifier = modifierAnimated,
-            horizontalArrangement =
-                if (Flags.mediaComposeCompressedDefaultTransition()) {
-                    spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
-                } else {
-                    spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
-                },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(modifier = Modifier.weight(1f)) { tiles() }
-            Box(modifier = Modifier.weight(1f)) { media() }
-        }
-    } else {
-        Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
-            // ordering is null if layout mode is off
-            if (ordering != null) {
-                ordering.elements.forEach {
-                    when (it) {
-                        QsShadeComponent.MEDIA -> media()
-                        QsShadeComponent.TILES_GRID -> tiles()
-                        else -> {} // No brightness displayed
-                    }
+    Column(modifier = modifierAnimated, verticalArrangement = spacedBy(16.dp)) {
+        // ordering is null if layout mode is off
+        if (!mediaInRow && ordering != null) {
+            ordering.elements.forEach {
+                when (it) {
+                    QsShadeComponent.MEDIA -> media()
+                    QsShadeComponent.TILES_GRID -> tiles()
+                    QsShadeComponent.BRIGHTNESS -> brightness()
+                }
+            }
+        } else {
+            if (!isBrightnessAtBottom) {
+                brightness()
+            }
+            if (mediaInRow) {
+                Row(
+                    horizontalArrangement =
+                        if (Flags.mediaComposeCompressedDefaultTransition()) {
+                            spacedBy(QuickSettingsShade.Dimensions.HorizontalPadding)
+                        } else {
+                            spacedBy(dimensionResource(R.dimen.qs_tile_margin_vertical))
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { tiles() }
+                    Box(modifier = Modifier.weight(1f)) { media() }
                 }
             } else {
                 tiles()
                 media()
+            }
+            if (isBrightnessAtBottom) {
+                brightness()
             }
         }
     }
