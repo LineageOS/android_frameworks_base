@@ -104,6 +104,24 @@
       "message": "```suggestion\n                    \"Canvas: trying to draw too large(\" + bitmapSize + \"bytes) bitmap.\");\n```",
       "revId": "2c9f5313f9af93cbf271145d78860476fe6f067c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "43f0fe41_47badb99",
+        "filename": "graphics/java/android/graphics/RecordingCanvas.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 268,
+      "author": {
+        "id": 30091
+      },
+      "writtenOn": "2026-12-17T08:51:31Z",
+      "side": 1,
+      "message": "I thought 12345 bytes has better looking than 12345bytes",
+      "parentUuid": "bca30f66_dba9a8f3",
+      "revId": "2c9f5313f9af93cbf271145d78860476fe6f067c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
