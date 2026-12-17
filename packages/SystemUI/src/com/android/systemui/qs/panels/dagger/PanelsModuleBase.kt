@@ -25,6 +25,8 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.qs.panels.data.repository.AppIconRepository
 import com.android.systemui.qs.panels.data.repository.AppIconRepositoryImpl
+import com.android.systemui.qs.panels.data.repository.QSBrightnessSliderSettingsRepository
+import com.android.systemui.qs.panels.data.repository.QSBrightnessSliderSettingsRepositoryImpl
 import com.android.systemui.qs.panels.domain.interactor.EditTilesResetInteractor
 import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractor
 import com.android.systemui.qs.panels.domain.interactor.QsShadeComponentsInteractorImpl
@@ -93,6 +95,11 @@ interface PanelsModuleBase {
     fun bindsAppIconRepositoryFactory(
         impl: AppIconRepositoryImpl.Factory
     ): AppIconRepository.Factory
+
+    @Binds
+    fun bindQSBrightnessSliderSettingsRepository(
+        impl: QSBrightnessSliderSettingsRepositoryImpl
+    ): QSBrightnessSliderSettingsRepository
 
     companion object {
         @Provides

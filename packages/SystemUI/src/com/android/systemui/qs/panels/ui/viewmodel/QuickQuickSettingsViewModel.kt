@@ -16,22 +16,31 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import android.view.Display
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
+import com.android.systemui.display.data.repository.DisplayTypeRepository
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.Companion.LOCATION_QQS
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.media.remedia.ui.viewmodel.MediaCarouselVisibility
+import com.android.systemui.qs.panels.data.repository.QSBrightnessSliderSettingsRepository
 import com.android.systemui.qs.panels.domain.interactor.QuickQuickSettingsRowInteractor
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderPosition
+import com.android.systemui.qs.panels.shared.model.BrightnessSliderVisibility
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.shared.model.splitInRowsSequence
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.shade.ShadeDisplayAware
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class QuickQuickSettingsViewModel
@@ -44,6 +53,9 @@ constructor(
     val squishinessViewModel: TileSquishinessViewModel,
     iconTilesViewModel: IconTilesViewModel,
     val tileHapticsViewModelFactory: TileHapticsViewModel.Factory,
+    brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory,
+    brightnessSliderSettingsRepository: QSBrightnessSliderSettingsRepository,
+    @ShadeDisplayAware shadeDisplayTypeRepository: DisplayTypeRepository,
 ) : HydratedActivatable() {
 
     private val qsColumnsViewModel = qsColumnsViewModelFactory.create(LOCATION_QQS, mediaUiBehavior)
@@ -79,10 +91,29 @@ constructor(
             .let { splitInRowsSequence(it, columns).take(rows).toList().flatten() }
     }
 
+    val brightnessSliderViewModel =
+        brightnessSliderViewModelFactory.create(supportsMirroring = false)
+
+    val isBrightnessSliderVisible by
+        combine(
+                shadeDisplayTypeRepository.displayType,
+                brightnessSliderSettingsRepository.visibility,
+            ) { displayType, visibility ->
+                displayType == Display.TYPE_INTERNAL &&
+                    visibility == BrightnessSliderVisibility.QS_AND_QQS
+            }
+            .hydratedStateOf(initialValue = false)
+
+    val isBrightnessSliderAtBottom by
+        brightnessSliderSettingsRepository.position
+            .map { it == BrightnessSliderPosition.BOTTOM }
+            .hydratedStateOf(initialValue = false)
+
     override suspend fun onActivated() {
         coroutineScope {
             launch { qsColumnsViewModel.activate() }
             launch { mediaInRowViewModel.activate() }
+            launch { brightnessSliderViewModel.activate() }
         }
     }
 
