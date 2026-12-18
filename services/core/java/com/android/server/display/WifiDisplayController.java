@@ -315,6 +315,7 @@ final class WifiDisplayController implements DumpUtils.Dump {
     public void requestStartScan() {
         if (!mScanRequested) {
             mScanRequested = true;
+            updateWfdEnableState();
             updateScanState();
         }
     }
