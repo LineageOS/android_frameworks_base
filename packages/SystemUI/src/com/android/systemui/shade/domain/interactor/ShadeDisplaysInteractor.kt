@@ -221,7 +221,6 @@ constructor(
             // Let's make sure a frame has been drawn with the new configuration before expanding
             // the shade again, otherwise we might end up having a flicker.
             waitForNextFrameDrawn(newDisplayId)
-            nextExpandedElement?.expand(reason = COLLAPSE_EXPAND_REASON)
         }
         if (notificationStackHidden) {
             if (hasActiveNotifications) {
@@ -231,6 +230,9 @@ constructor(
                 waitForNotificationsRebinding()
             }
             notificationStackRebindingHider.setVisible(visible = true, animated = true)
+        }
+        if (needsToCollapseThenExpand) {
+            nextExpandedElement?.expand(reason = COLLAPSE_EXPAND_REASON)
         }
     }
 
