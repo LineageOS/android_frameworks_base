@@ -341,9 +341,17 @@ public final class UsbAlsaManager {
         boolean hasInput = parser.hasInput()
                 && !isDeviceDenylisted(usbDevice.getVendorId(), usbDevice.getProductId(),
                         USB_DENYLIST_INPUT);
+        // A DualSense is on the output denylist for its own speaker, but headphones plugged
+        // into it are reported by the kernel's "Headphone Jack" control. With a single active
+        // connection for multiple devices, plugging them in later would add a second one.
+        boolean headphoneJackOnly = parser.hasOutput()
+                && usbDevice.getVendorId() == USB_VENDORID_SONY
+                && usbDevice.getProductId() == USB_PRODUCTID_PS5CONTROLLER
+                && (IS_MULTI_DEV_MULTI_CONN_MODE || !IS_MULTI_DEV_SINGLE_CONN_MODE);
         boolean hasOutput = parser.hasOutput()
-                && !isDeviceDenylisted(usbDevice.getVendorId(), usbDevice.getProductId(),
-                        USB_DENYLIST_OUTPUT);
+                && (headphoneJackOnly
+                        || !isDeviceDenylisted(usbDevice.getVendorId(), usbDevice.getProductId(),
+                                USB_DENYLIST_OUTPUT));
         if (DEBUG) {
             Slog.d(TAG, "hasInput: " + hasInput + " hasOutput:" + hasOutput);
         }
@@ -360,7 +368,7 @@ public final class UsbAlsaManager {
             UsbAlsaDevice alsaDevice =
                     new UsbAlsaDevice(mAudioService, cardRec.getCardNum(), 0 /*device*/,
                                       deviceAddress, hasOutput, hasInput,
-                                      isInputHeadset, isOutputHeadset, isDock);
+                                      isInputHeadset, isOutputHeadset, isDock, headphoneJackOnly);
             alsaDevice.setDeviceNameAndDescription(
                     cardRec.getCardName(), cardRec.getCardDescription());
 

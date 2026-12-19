@@ -25,9 +25,11 @@ public final class UsbAlsaJackDetector implements Runnable {
     private static final String TAG = "UsbAlsaJackDetector";
 
     private static native boolean nativeHasJackDetect(int card);
+    private static native boolean nativeHasHeadphoneJack(int card);
     private native boolean nativeJackDetect(int card);
     private native boolean nativeOutputJackConnected(int card);
     private native boolean nativeInputJackConnected(int card);
+    private native boolean nativeHeadphoneJackConnected(int card);
 
     private AtomicBoolean mStopJackDetect = new AtomicBoolean(false);
     private UsbAlsaDevice mAlsaDevice;
@@ -44,7 +46,9 @@ public final class UsbAlsaJackDetector implements Runnable {
      * @returns UsbAlsaJackDetector if jack detect is supported, or null.
      */
     public static UsbAlsaJackDetector startJackDetect(UsbAlsaDevice device) {
-        if (!nativeHasJackDetect(device.getCardNum())) {
+        int card = device.getCardNum();
+        if (!nativeHasJackDetect(card)
+                && !(device.isOutputHeadphoneJackOnly() && nativeHasHeadphoneJack(card))) {
             return null;
         }
         UsbAlsaJackDetector jackDetector = new UsbAlsaJackDetector(device);
@@ -60,6 +64,9 @@ public final class UsbAlsaJackDetector implements Runnable {
     }
 
     public boolean isOutputJackConnected() {
+        if (mAlsaDevice.isOutputHeadphoneJackOnly()) {
+            return nativeHeadphoneJackConnected(mAlsaDevice.getCardNum());
+        }
         return nativeOutputJackConnected(mAlsaDevice.getCardNum());
     }
 

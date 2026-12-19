@@ -50,6 +50,8 @@ public final class UsbAlsaDevice {
 
     private final boolean[] mIsHeadset = new boolean[NUM_DIRECTIONS];
     private final boolean mIsDock;
+    // Output is only connected while headphones are plugged into the device.
+    private final boolean mOutputHeadphoneJackOnly;
     private final int[] mDeviceType = new int[NUM_DIRECTIONS];
     private boolean[] mIsSelected = new boolean[NUM_DIRECTIONS];
     private int[] mState = new int[NUM_DIRECTIONS];
@@ -63,7 +65,8 @@ public final class UsbAlsaDevice {
 
     public UsbAlsaDevice(IAudioService audioService, int card, int device, String deviceAddress,
             boolean hasOutput, boolean hasInput,
-            boolean isInputHeadset, boolean isOutputHeadset, boolean isDock) {
+            boolean isInputHeadset, boolean isOutputHeadset, boolean isDock,
+            boolean outputHeadphoneJackOnly) {
         mAudioService = audioService;
         mCardNum = card;
         mDeviceNum = device;
@@ -73,6 +76,7 @@ public final class UsbAlsaDevice {
         mIsHeadset[INPUT] = isInputHeadset;
         mIsHeadset[OUTPUT] = isOutputHeadset;
         mIsDock = isDock;
+        mOutputHeadphoneJackOnly = outputHeadphoneJackOnly;
         initDeviceType();
         mAlsaCardDeviceString = getAlsaCardDeviceString();
     }
@@ -160,9 +164,14 @@ public final class UsbAlsaDevice {
      */
     private synchronized boolean isOutputJackConnected() {
         if (mJackDetector == null) {
-            return true;  // if jack detect isn't supported, say it's connected.
+            // if jack detect isn't supported, say it's connected.
+            return !mOutputHeadphoneJackOnly;
         }
         return mJackDetector.isOutputJackConnected();
+    }
+
+    boolean isOutputHeadphoneJackOnly() {
+        return mOutputHeadphoneJackOnly;
     }
 
     /** Begins a jack-detection thread. */
