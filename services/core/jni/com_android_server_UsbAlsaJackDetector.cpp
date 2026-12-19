@@ -58,6 +58,7 @@ static jboolean is_jack_connected(jint card, const char* suffix) {
   }
   struct mixer_ctl* ctl = find_mixer_with_suffix(card_mixer, suffix);
   if (!ctl) {
+    mixer_close(card_mixer);
     return true;
   }
   mixer_ctl_update(ctl);
