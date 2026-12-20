@@ -1684,6 +1684,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 dc.updateImeInputAndControlTarget(getImeInputTarget());
                 mDisplayContent.setImeInputTarget(null /* target */);
             }
+
+            if (mAttrs.type == TYPE_NOTIFICATION_SHADE) {
+                // The notification shade can be moved between displays, make sure that the
+                // policies of both displays know where it currently lives. Otherwise, e.g.
+                // transient system bars won't be aborted when the shade gains focus.
+                mDisplayContent.getDisplayPolicy().removeWindowLw(this);
+                dc.getDisplayPolicy().addWindowLw(this, mAttrs);
+            }
         }
         updateClientHardwareRendererOutputState(mDisplayContent, dc);
         updateClientRenderingLimitationsState(mDisplayContent, dc);
