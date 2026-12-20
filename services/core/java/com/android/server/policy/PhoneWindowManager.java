@@ -7291,7 +7291,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
 
         if (mContext.getResources().getBoolean(R.bool.config_homeGestureOnlyOnPrimaryHome)
-                && !mWindowManagerInternal.shouldPlacePrimaryHomeOnDisplay(displayId)) {
+                && !mWindowManagerInternal.shouldPlacePrimaryHomeOnDisplay(displayId)
+                && !isBuiltInDisplay(displayId)) {
             Slog.i(TAG, "Not going home because this is not allowed on display=" + displayId);
             // TODO(b/441952247): Clean up using home gesture handling in WM Core
             mInputManagerInternal.handleKeyGestureInKeyGestureController(
@@ -7308,6 +7309,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             mActivityTaskManagerInternal.startHomeOnDisplay(userId, startReason,
                     displayId, true /* allowInstrumenting */, fromHomeKey);
         }
+    }
+
+    private boolean isBuiltInDisplay(int displayId) {
+        final Display display = mDisplayManager.getDisplay(displayId);
+        return display != null && display.getType() == Display.TYPE_INTERNAL;
     }
 
     void startDockOrHome(int displayId, boolean fromHomeKey, boolean awakenFromDreams) {
