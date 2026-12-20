@@ -31,6 +31,8 @@ package com.android.server.display;
 
 import android.content.Context;
 import android.media.RemoteDisplay;
+import android.net.wifi.p2p.WifiP2pDevice;
+import android.net.wifi.p2p.WifiP2pWfdInfo;
 import android.os.Handler;
 import android.util.Slog;
 import dalvik.system.PathClassLoader;
@@ -55,6 +57,13 @@ class ExtendedRemoteDisplayHelper {
     // ExtendedRemoteDisplay.Listen has the same API signature as RemoteDisplay.Listen
     // except for an additional argument to pass the Context.
     private static Method sExtRemoteDisplayListen;
+
+    // Method object for the API ExtendedRemoteDisplay.Listen taking the sink's WFD device info
+    // and name, which tells whether the sink supports WFD R2.
+    private static Method sExtRemoteDisplayListenWithDeviceInfo;
+
+    // Set in the device info passed to ExtendedRemoteDisplay.Listen if the sink supports WFD R2.
+    private static final int DEVICE_INFO_R2_SUPPORTED = 1 << 14;
 
     // Method Object for the API ExtendedRemoteDisplay.Dispose
     // ExtendedRemoteDisplay.Dispose follows the same API signature as RemoteDisplay.Dispose.
@@ -97,6 +106,16 @@ class ExtendedRemoteDisplayHelper {
                 }
             }
 
+            final Class listenWithDeviceInfoArgs[] = { String.class,
+                    RemoteDisplay.Listener.class, Handler.class, Context.class, int.class,
+                    String.class };
+            try {
+                sExtRemoteDisplayListenWithDeviceInfo =
+                        sExtRemoteDisplayClass.getMethod("listen", listenWithDeviceInfoArgs);
+            } catch (Throwable t) {
+                Slog.i(TAG, "ExtendedRemoteDisplay.listen with device info: not available");
+            }
+
             final Class disposeArgs[] = {};
             try {
                 sExtRemoteDisplayDispose =
@@ -122,13 +141,37 @@ class ExtendedRemoteDisplayHelper {
      *  */
     public static Object listen(String iface, RemoteDisplay.Listener listener,
             Handler handler, Context context) {
+        return listen(iface, listener, handler, context, null);
+    }
+
+    /**
+     * Starts listening for displays to be connected on the specified interface.
+     *
+     * @param iface The interface address and port in the form "x.x.x.x:y".
+     * @param listener The listener to invoke when displays are connected or disconnected.
+     * @param handler The handler on which to invoke the listener.
+     * @param context The current service context.
+     * @param device The sink to be connected, used to negotiate WFD R2 if it supports it.
+     *  */
+    public static Object listen(String iface, RemoteDisplay.Listener listener,
+            Handler handler, Context context, WifiP2pDevice device) {
         Object extRemoteDisplay = null;
         if (DEBUG) Slog.i(TAG, "ExtendedRemoteDisplay.listen");
 
         if (sExtRemoteDisplayListen != null && sExtRemoteDisplayDispose != null) {
             try {
-                extRemoteDisplay = sExtRemoteDisplayListen.invoke(null,
-                        iface, listener, handler, context);
+                final WifiP2pWfdInfo wfdInfo = device != null ? device.getWfdInfo() : null;
+                if (sExtRemoteDisplayListenWithDeviceInfo != null && wfdInfo != null) {
+                    int deviceInfo = wfdInfo.getDeviceInfo();
+                    if (wfdInfo.isR2Supported()) {
+                        deviceInfo |= DEVICE_INFO_R2_SUPPORTED;
+                    }
+                    extRemoteDisplay = sExtRemoteDisplayListenWithDeviceInfo.invoke(null,
+                            iface, listener, handler, context, deviceInfo, device.deviceName);
+                } else {
+                    extRemoteDisplay = sExtRemoteDisplayListen.invoke(null,
+                            iface, listener, handler, context);
+                }
             } catch (InvocationTargetException e) {
                 Slog.e(TAG, "ExtendedRemoteDisplay.listen: InvocationTargetException");
                 Throwable cause = e.getCause();

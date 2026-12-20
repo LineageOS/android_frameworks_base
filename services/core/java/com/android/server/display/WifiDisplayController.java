@@ -905,7 +905,7 @@ final class WifiDisplayController implements DumpUtils.Dump {
                Slog.i(TAG, "Listening for RTSP connection on " + iface
                        + " from Wifi display: " + mDesiredDevice.deviceName);
                mExtRemoteDisplay = ExtendedRemoteDisplayHelper.listen(iface,
-                       listener, mHandler, mContext);
+                       listener, mHandler, mContext, mDesiredDevice);
             }
 
             final WifiP2pDevice newDevice = mDesiredDevice;
