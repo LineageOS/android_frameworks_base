@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a1a6cc35_bbd92d75",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37711
+      },
+      "writtenOn": "2026-12-22T13:52:23Z",
+      "side": 1,
+      "message": "Previously, SystemUI deferred the display state change at the end of a pulse only when returning to AOD.\n\nExtend this behavior to wake-and-unlock from a pulse. This avoids an unnecessary OFF-to-ON transition that delayed screen-off fingerprint unlock when AOD was disabled.\n\nTested on a Unofficial device named OPPO Reno (OP46B1)",
+      "revId": "51cc357dccb4338c10bb5ae6cc75f02ff3c08d8f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
