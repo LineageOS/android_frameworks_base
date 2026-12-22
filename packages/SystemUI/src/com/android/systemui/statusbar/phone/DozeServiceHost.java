@@ -406,6 +406,12 @@ public final class DozeServiceHost implements DozeHost {
     }
 
     @Override
+    public boolean isWakeAndUnlockingFromPulse() {
+        return mBiometricUnlockControllerLazy.get().getMode()
+                == BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING;
+    }
+
+    @Override
     public boolean isProvisioned() {
         return mDeviceProvisionedController.isDeviceProvisioned()
                 && mDeviceProvisionedController.isCurrentUserSetup();

@@ -154,7 +154,11 @@ public class DozeScreenState implements DozeMachine.Part {
         }
 
         final boolean messagePending = mHandler.hasCallbacks(mApplyPendingScreenState);
-        final boolean pulseEnding = oldState == DOZE_PULSE_DONE && newState.isAlwaysOn();
+        // Hiding keyguard can end the pulse before BiometricUnlockController calls wakeUp().
+        // Post the OFF request so wakeUp() can update the display policy first.
+        final boolean pulseEnding = oldState == DOZE_PULSE_DONE
+                && (newState.isAlwaysOn()
+                        || (newState == DOZE && mDozeHost.isWakeAndUnlockingFromPulse()));
         final boolean turningOn = (oldState == DOZE_AOD_PAUSED || oldState == DOZE)
                 && newState.isAlwaysOn();
         final boolean turningOff = (oldState.isAlwaysOn() && newState == DOZE)

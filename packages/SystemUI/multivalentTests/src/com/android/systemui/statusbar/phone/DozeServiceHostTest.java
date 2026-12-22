@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.phone;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -155,6 +156,20 @@ public class DozeServiceHostTest extends SysuiTestCase {
         mDozeServiceHost.stopDozing();
         verify(mCallback).onDozingChanged(eq(false));
         verify(mStatusBarStateController).setIsDozing(eq(false));
+    }
+
+    @Test
+    public void isWakeAndUnlockingFromPulse_onlyForPulsingUnlock() {
+        when(mBiometricUnlockController.getMode()).thenReturn(BiometricUnlockController.MODE_NONE);
+        assertFalse(mDozeServiceHost.isWakeAndUnlockingFromPulse());
+
+        when(mBiometricUnlockController.getMode())
+                .thenReturn(BiometricUnlockController.MODE_WAKE_AND_DISMISS);
+        assertFalse(mDozeServiceHost.isWakeAndUnlockingFromPulse());
+
+        when(mBiometricUnlockController.getMode())
+                .thenReturn(BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING);
+        assertTrue(mDozeServiceHost.isWakeAndUnlockingFromPulse());
     }
 
     @Test

@@ -23,6 +23,7 @@ import static com.android.systemui.doze.DozeMachine.State.DOZE_AOD_PAUSED;
 import static com.android.systemui.doze.DozeMachine.State.DOZE_AOD_PAUSING;
 import static com.android.systemui.doze.DozeMachine.State.DOZE_PULSE_DONE;
 import static com.android.systemui.doze.DozeMachine.State.DOZE_PULSING;
+import static com.android.systemui.doze.DozeMachine.State.DOZE_PULSING_WITHOUT_UI;
 import static com.android.systemui.doze.DozeMachine.State.DOZE_REQUEST_PULSE;
 import static com.android.systemui.doze.DozeMachine.State.FINISH;
 import static com.android.systemui.doze.DozeMachine.State.INITIALIZED;
@@ -301,6 +302,48 @@ public class DozeScreenStateTest extends SysuiTestCase {
 
         // THEN the display screen state will change
         assertEquals(Display.STATE_DOZE_SUSPEND, mServiceFake.screenState);
+    }
+
+    private void finishScreenOffFingerprintPulse() {
+        when(mDozeParameters.getDisplayNeedsBlanking()).thenReturn(false);
+        mHandlerFake.setMode(QUEUEING);
+        mScreen.transitionTo(DOZE, DOZE_REQUEST_PULSE);
+        mScreen.transitionTo(DOZE_REQUEST_PULSE, DOZE_PULSING_WITHOUT_UI);
+        mScreen.transitionTo(DOZE_PULSING_WITHOUT_UI, DOZE_PULSE_DONE);
+        assertEquals(Display.STATE_ON, mServiceFake.screenState);
+    }
+
+    @Test
+    public void pulseDone_wakeAndUnlock_defersOffUntilHandlerRuns() {
+        finishScreenOffFingerprintPulse();
+        when(mDozeHost.isWakeAndUnlockingFromPulse()).thenReturn(true);
+
+        mScreen.transitionTo(DOZE_PULSE_DONE, DOZE);
+
+        assertEquals(Display.STATE_ON, mServiceFake.screenState);
+        mHandlerFake.dispatchQueuedMessages();
+        assertEquals(Display.STATE_OFF, mServiceFake.screenState);
+    }
+
+    @Test
+    public void pulseDone_wakeAndUnlock_noOffAfterFinish() {
+        finishScreenOffFingerprintPulse();
+        when(mDozeHost.isWakeAndUnlockingFromPulse()).thenReturn(true);
+
+        mScreen.transitionTo(DOZE_PULSE_DONE, DOZE);
+        mScreen.transitionTo(DOZE, FINISH);
+        mHandlerFake.dispatchQueuedMessages();
+
+        assertEquals(Display.STATE_ON, mServiceFake.screenState);
+    }
+
+    @Test
+    public void pulseDone_withoutUnlock_turnsOffImmediately() {
+        finishScreenOffFingerprintPulse();
+
+        mScreen.transitionTo(DOZE_PULSE_DONE, DOZE);
+
+        assertEquals(Display.STATE_OFF, mServiceFake.screenState);
     }
 
     @Test

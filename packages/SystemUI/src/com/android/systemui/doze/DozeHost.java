@@ -37,6 +37,9 @@ public interface DozeHost {
     boolean isPulsingBlocked();
     boolean isProvisioned();
 
+    /** Whether keyguard is being dismissed while waking from a pulse. */
+    default boolean isWakeAndUnlockingFromPulse() { return false; }
+
     /**
      * Whether there's a pulse that's been requested but hasn't started transitioning to pulsing
      * states yet.
