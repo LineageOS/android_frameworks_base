@@ -79,4 +79,7 @@
 
     <!-- Whether to force notifications to take up the full width of the screen in landscape -->
     <bool name="config_fullWidthNotificationsInLandscape">false</bool>
+
+    <!-- Whether to prefer a logical multi-camera for the flashlight -->
+    <bool name="config_flashlightPreferLogicalCamera">true</bool>
 </resources>

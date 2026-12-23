@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.policy;
 
 import android.annotation.WorkerThread;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -32,7 +33,9 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.systemui.broadcast.BroadcastSender;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
+import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.res.R;
 import com.android.systemui.util.settings.SecureSettings;
 
 import java.io.PrintWriter;
@@ -79,6 +82,7 @@ public class FlashlightControllerImpl implements FlashlightController {
 
     private final AtomicReference<String> mCameraId;
     private final AtomicBoolean mInitted = new AtomicBoolean(false);
+    private final boolean mPreferLogicalCamera;
 
     @Inject
     public FlashlightControllerImpl(
@@ -87,7 +91,8 @@ public class FlashlightControllerImpl implements FlashlightController {
             @Background Executor bgExecutor,
             SecureSettings secureSettings,
             BroadcastSender broadcastSender,
-            PackageManager packageManager
+            PackageManager packageManager,
+            @Main Resources resources
     ) {
         mCameraManager = cameraManager;
         mExecutor = bgExecutor;
@@ -95,6 +100,7 @@ public class FlashlightControllerImpl implements FlashlightController {
         mSecureSettings = secureSettings;
         mDumpManager = dumpManager;
         mBroadcastSender = broadcastSender;
+        mPreferLogicalCamera = resources.getBoolean(R.bool.config_flashlightPreferLogicalCamera);
 
         mHasFlashlight = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
         init();
@@ -192,7 +198,8 @@ public class FlashlightControllerImpl implements FlashlightController {
             Boolean flashAvailable = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
             Integer lensFacing = c.get(CameraCharacteristics.LENS_FACING);
             Set<String> physicalIds = c.getPhysicalCameraIds();
-            if (Boolean.TRUE.equals(flashAvailable)
+            if (mPreferLogicalCamera
+                    && Boolean.TRUE.equals(flashAvailable)
                     && lensFacing != null
                     && lensFacing == CameraCharacteristics.LENS_FACING_BACK
                     && physicalIds != null && !physicalIds.isEmpty()) {

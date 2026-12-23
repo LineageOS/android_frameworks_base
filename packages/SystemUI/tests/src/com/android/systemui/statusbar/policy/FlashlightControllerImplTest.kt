@@ -82,7 +82,8 @@ class FlashlightControllerImplTest : SysuiTestCase() {
                 backgroundExecutor,
                 fakeSettings,
                 broadcastSender,
-                packageManager
+                packageManager,
+                context.resources
         )
     }
 

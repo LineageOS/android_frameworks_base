@@ -17,6 +17,7 @@
 package com.android.systemui.flashlight.data.repository
 
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -25,10 +26,12 @@ import android.provider.Settings
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flashlight.flags.FlashlightStrength
 import com.android.systemui.flashlight.shared.logger.FlashlightLogger
 import com.android.systemui.flashlight.shared.model.FlashlightModel
+import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.asIndenting
@@ -91,6 +94,7 @@ constructor(
     private val packageManager: PackageManager,
     private val logger: FlashlightLogger,
     private val userRepo: UserRepository,
+    @Main private val resources: Resources,
 ) : FlashlightRepository, CoreStartable {
 
     private sealed interface FlashlightInfo {
@@ -221,8 +225,9 @@ constructor(
 
         // Prefer logical multi-camera with flash — the HAL routes torch through these
         // on devices where multiple cameras share a single flash unit.
+        val preferLogical = resources.getBoolean(R.bool.config_flashlightPreferLogicalCamera)
         val selectedId =
-            ids.firstOrNull { isBackFlashCamera(it) && isLogicalCamera(it) }
+            ids.firstOrNull { preferLogical && isBackFlashCamera(it) && isLogicalCamera(it) }
                 ?: ids.firstOrNull { isBackFlashCamera(it) }
 
         if (selectedId != null) {
