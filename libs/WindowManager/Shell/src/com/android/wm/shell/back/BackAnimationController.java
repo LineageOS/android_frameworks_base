@@ -686,10 +686,14 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
         }
         try {
             startLatencyTracking();
-            if (mBackAnimationAdapter != null
-                    && mShellBackAnimationRegistry.hasSupportedAnimatorsChanged()) {
-                mBackAnimationAdapter.updateSupportedAnimators(
-                        mShellBackAnimationRegistry.getSupportedAnimators());
+            if (mBackAnimationAdapter != null) {
+                final ArrayList<Integer> animators =
+                        new ArrayList<>(mShellBackAnimationRegistry.getSupportedAnimators());
+                if (mBackAnimationAdapter.mOriginDisplayId != DEFAULT_DISPLAY) {
+                    // This one is played by the launcher of the default display
+                    animators.remove(Integer.valueOf(BackNavigationInfo.TYPE_RETURN_TO_HOME));
+                }
+                mBackAnimationAdapter.updateSupportedAnimators(animators);
             }
             mBackNavigationInfo = mActivityTaskManager.startBackNavigation(
                     mNavigationObserver, mBackAnimationAdapter);
