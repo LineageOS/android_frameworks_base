@@ -57,6 +57,8 @@ interface DisplayBackGestureHandler {
 
     fun getExcludeRegion(): Region
 
+    fun getDisplaySize(): Point
+
     fun dispose()
 
     fun dump(prefix: String, writer: PrintWriter)
@@ -158,6 +160,8 @@ constructor(
     }
 
     override fun getExcludeRegion() = excludeRegion
+
+    override fun getDisplaySize() = displaySize
 
     override fun dispose() {
         inputEventReceiver.dispose()
