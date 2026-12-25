@@ -32,6 +32,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.theming.ThemeStyle;
 import android.graphics.Bitmap;
 import android.graphics.BlendMode;
@@ -207,6 +208,10 @@ public class MediaControlPanel {
     private boolean mIsArtworkBound = false;
     private int mArtworkBoundId = 0;
     private int mArtworkNextBindRequestId = 0;
+    private Bitmap mLastArtworkBitmap = null;
+    private WallpaperColors mLastArtworkColors = null;
+    private AppIconKey mLastAppIconKey = null;
+    private WallpaperColors mLastAppIconColors = null;
     private boolean mPageArrowsVisible = false;
 
     private final KeyguardStateController mKeyguardStateController;
@@ -899,9 +904,17 @@ public class MediaControlPanel {
                 artwork = new ColorDrawable(Color.TRANSPARENT);
                 isArtworkBound = false;
                 try {
-                    Drawable icon = getAppIcon(data.getPackageName());
-                    mutableColorScheme = new ColorScheme(WallpaperColors.fromDrawable(icon),
-                            darkTheme, ThemeStyle.CONTENT);
+                    ApplicationInfo appInfo = getAppInfo(data.getPackageName());
+                    Configuration config = mContext.getResources().getConfiguration();
+                    AppIconKey iconKey = new AppIconKey(appInfo.uid, appInfo.sourceDir,
+                            config.uiMode, config.assetsSeq);
+                    if (!iconKey.equals(mLastAppIconKey)) {
+                        mLastAppIconColors = WallpaperColors.fromDrawable(
+                                mContext.getPackageManager().getApplicationIcon(appInfo));
+                        mLastAppIconKey = iconKey;
+                    }
+                    mutableColorScheme = new ColorScheme(mLastAppIconColors, darkTheme,
+                            ThemeStyle.CONTENT);
                 } catch (PackageManager.NameNotFoundException e) {
                     Log.w(TAG, "Cannot find icon for package " + data.getPackageName(), e);
                 }
@@ -958,7 +971,8 @@ public class MediaControlPanel {
                     // Resume players use launcher icon
                     appIconView.setColorFilter(getGrayscaleFilter());
                     try {
-                        Drawable icon = getAppIcon(data.getPackageName());
+                        Drawable icon = mContext.getPackageManager().getApplicationIcon(
+                                getAppInfo(data.getPackageName()));
                         appIconView.setImageDrawable(icon);
                     } catch (PackageManager.NameNotFoundException e) {
                         Log.w(TAG, "Cannot find icon for package " + data.getPackageName(), e);
@@ -971,10 +985,12 @@ public class MediaControlPanel {
         });
     }
 
-    private Drawable getAppIcon(String packageName) throws PackageManager.NameNotFoundException {
-        ApplicationInfo appInfo = mContext.getPackageManager()
+    private record AppIconKey(int uid, String sourceDir, int uiMode, int assetsSeq) {}
+
+    private ApplicationInfo getAppInfo(String packageName)
+            throws PackageManager.NameNotFoundException {
+        return mContext.getPackageManager()
                 .getApplicationInfoAsUser(packageName, 0, mMediaData.getUserId());
-        return mContext.getPackageManager().getApplicationIcon(appInfo);
     }
 
     // This method should be called from a background thread. WallpaperColors.fromBitmap takes a
@@ -991,7 +1007,12 @@ public class MediaControlPanel {
                     Log.d(TAG, "Cannot load wallpaper color from a recycled bitmap");
                     return null;
                 }
-                return WallpaperColors.fromBitmap(artworkBitmap);
+                if (mLastArtworkBitmap == null || mLastArtworkBitmap.isRecycled()
+                        || !artworkBitmap.sameAs(mLastArtworkBitmap)) {
+                    mLastArtworkColors = WallpaperColors.fromBitmap(artworkBitmap);
+                }
+                mLastArtworkBitmap = artworkBitmap;
+                return mLastArtworkColors;
             } else {
                 Drawable artworkDrawable = artworkIcon.loadDrawable(mContext);
                 if (artworkDrawable != null) {

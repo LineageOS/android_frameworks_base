@@ -672,6 +672,36 @@ public class MediaControlPanelTest : SysuiTestCase() {
     }
 
     @Test
+    fun getWallpaperColor_samePixels_reusesColors() {
+        val bitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.RED)
+        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
+
+        val colors = player.getWallpaperColor(Icon.createWithBitmap(bitmap))
+        assertThat(player.getWallpaperColor(Icon.createWithBitmap(copy))).isSameInstanceAs(colors)
+    }
+
+    @Test
+    fun bindWithoutArtwork_loadsAppIconOnlyWhenAppChanges() {
+        val state = mediaData.copy(artwork = null, appIcon = getColorIcon(Color.BLUE))
+        applicationInfo.sourceDir = "/data/app/first/base.apk"
+        player.attachPlayer(viewHolder)
+
+        repeat(2) {
+            player.bindPlayer(state, PACKAGE)
+            bgExecutor.runAllReady()
+            mainExecutor.runAllReady()
+        }
+        verify(packageManager).getApplicationIcon(applicationInfo)
+
+        applicationInfo.sourceDir = "/data/app/second/base.apk"
+        player.bindPlayer(state, PACKAGE)
+        bgExecutor.runAllReady()
+        mainExecutor.runAllReady()
+        verify(packageManager, times(2)).getApplicationIcon(applicationInfo)
+    }
+
+    @Test
     fun getWallpaperColor_recycledBitmap_notCrashing() {
         // Setup redArt icon.
         val redBmp = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
