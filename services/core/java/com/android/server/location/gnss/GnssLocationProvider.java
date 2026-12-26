@@ -118,6 +118,8 @@ import com.android.server.location.gnss.NetworkTimeHelper.InjectTimeCallback;
 import com.android.server.location.gnss.hal.GnssNative;
 import com.android.server.location.provider.AbstractLocationProvider;
 
+import lineageos.providers.LineageSettings;
+
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -520,7 +522,7 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
                 }, UserHandle.USER_ALL);
 
         mContext.getContentResolver().registerContentObserver(
-                Settings.Global.getUriFor(Settings.Global.ASSISTED_GPS_ENABLED),
+                LineageSettings.Global.getUriFor(LineageSettings.Global.ASSISTED_GPS_ENABLED),
                 false,
                 new ContentObserver(mHandler) {
                     @Override
@@ -1906,8 +1908,8 @@ public class GnssLocationProvider extends AbstractLocationProvider implements
         if (isEmergency) {
             Log.i(TAG, "Forcing Assisted GPS due to emergency");
         }
-        return (Settings.Global.getInt(mContext.getContentResolver(),
-                        Settings.Global.ASSISTED_GPS_ENABLED, 0) != 0) || isEmergency;
+        return (LineageSettings.Global.getInt(mContext.getContentResolver(),
+                        LineageSettings.Global.ASSISTED_GPS_ENABLED, 0) != 0) || isEmergency;
     }
 
     private void toggleXtraDaemon() {
