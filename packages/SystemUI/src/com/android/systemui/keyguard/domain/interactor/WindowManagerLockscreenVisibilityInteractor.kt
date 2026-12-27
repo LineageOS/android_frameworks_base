@@ -530,9 +530,12 @@ constructor(
      * clock/smartspace/notif icons are visible.
      */
     val aodVisibility: Flow<Boolean> =
-        transitionInteractor
-            .transitionValue(KeyguardState.AOD)
-            .map { it == 1f }
+        combine(
+                transitionInteractor.transitionValue(KeyguardState.AOD),
+                transitionInteractor.transitionValue(KeyguardState.DOZING),
+            ) { aod, dozing ->
+                aod == 1f || dozing == 1f
+            }
             .distinctUntilChanged()
 
     companion object {
