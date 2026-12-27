@@ -84,4 +84,7 @@
 
     <!-- Whether to periodically shift the status bar content to reduce burn-in -->
     <bool name="config_statusBarBurnInProtection">false</bool>
+
+    <!-- Whether to periodically shift the navigation bar content to reduce burn-in -->
+    <bool name="config_navigationBarBurnInProtection">false</bool>
 </resources>

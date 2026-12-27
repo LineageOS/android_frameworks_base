@@ -64,6 +64,7 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.Utils;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.lineage.BurnInProtection;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.navigationbar.ScreenPinningNotify;
 import com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler;
@@ -854,6 +855,9 @@ public class NavigationBarView extends FrameLayout {
         super.onFinishInflate();
         mNavigationInflaterView = findViewById(R.id.navigation_inflater);
         mNavigationInflaterView.setButtonDispatchers(mButtonDispatchers);
+        if (getResources().getBoolean(R.bool.config_navigationBarBurnInProtection)) {
+            addOnAttachStateChangeListener(new BurnInProtection(mNavigationInflaterView));
+        }
 
         updateOrientationViews();
         reloadNavIcons();
