@@ -6007,7 +6007,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         final Intent voiceIntent;
         if (!keyguardOn()) {
-            voiceIntent = new Intent(RecognizerIntent.ACTION_WEB_SEARCH);
+            voiceIntent = new Intent(Intent.ACTION_VOICE_ASSIST);
         } else {
             DeviceIdleManager dim = mContext.getSystemService(DeviceIdleManager.class);
             if (dim != null) {
