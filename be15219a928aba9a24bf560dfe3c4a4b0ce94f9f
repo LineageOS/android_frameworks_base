@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "863e3900_7d26fb07",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34519
+      },
+      "writtenOn": "2026-12-28T04:37:50Z",
+      "side": 1,
+      "message": "Related to the Q25 change of opening up Voice Asssistant from KB",
+      "revId": "be15219a928aba9a24bf560dfe3c4a4b0ce94f9f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
