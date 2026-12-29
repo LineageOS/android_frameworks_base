@@ -79,4 +79,6 @@
 
     <!-- Whether to force notifications to take up the full width of the screen in landscape -->
     <bool name="config_fullWidthNotificationsInLandscape">false</bool>
+
+    <bool name="config_monochromeDisplay">false</bool>
 </resources>
