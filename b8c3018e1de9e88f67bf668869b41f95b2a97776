@@ -94,6 +94,30 @@
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "f6984304_5b88e2ba",
+        "filename": "services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 479,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-29T19:36:31Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "25dc9868_a5d5744b",
+      "range": {
+        "startLine": 479,
+        "startChar": 23,
+        "endLine": 479,
+        "endChar": 41
+      },
+      "revId": "b8c3018e1de9e88f67bf668869b41f95b2a97776",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0ff483f7_d6c3a4eb",
@@ -117,6 +141,30 @@
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2baa9f7b_dd1a2bce",
+        "filename": "services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 483,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-29T19:36:31Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "0ff483f7_d6c3a4eb",
+      "range": {
+        "startLine": 483,
+        "startChar": 65,
+        "endLine": 483,
+        "endChar": 83
+      },
+      "revId": "b8c3018e1de9e88f67bf668869b41f95b2a97776",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "f34246cf_a8377989",
@@ -130,6 +178,30 @@
       "writtenOn": "2026-12-29T19:15:00Z",
       "side": 1,
       "message": "```suggestion\n                eq(WindowManagerPolicy.USER_ROTATION_LOCKED), eq(getNaturalRotation()), any());\n```",
+      "range": {
+        "startLine": 589,
+        "startChar": 65,
+        "endLine": 589,
+        "endChar": 83
+      },
+      "revId": "b8c3018e1de9e88f67bf668869b41f95b2a97776",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a5b708d1_cfaf970c",
+        "filename": "services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 589,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-29T19:36:31Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "f34246cf_a8377989",
       "range": {
         "startLine": 589,
         "startChar": 65,
