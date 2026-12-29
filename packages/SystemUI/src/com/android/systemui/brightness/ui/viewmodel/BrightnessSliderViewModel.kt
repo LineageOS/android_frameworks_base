@@ -65,6 +65,7 @@ constructor(
     private val brightnessWarningToast: BrightnessWarningToast,
     private val imageLoader: ImageLoader,
     private val msdlPlayer: MSDLPlayer,
+    val amberSliderViewModel: AmberBacklightSliderViewModel,
 ) : HydratedActivatable() {
 
     init {
@@ -144,6 +145,10 @@ constructor(
                 MutableStateFlow(false)
             }
             .hydratedStateOf()
+
+    override suspend fun onActivated() {
+        amberSliderViewModel.activate()
+    }
 
     @AssistedFactory
     interface Factory {

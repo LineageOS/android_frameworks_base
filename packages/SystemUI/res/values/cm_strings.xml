@@ -138,4 +138,6 @@
     <string name="accessory_popup_connecting">Connecting\u2026</string>
     <string name="accessory_popup_pairing_failed">Couldn\'t connect \u00b7 Tap to retry</string>
     <string name="accessory_popup_bluetooth_disabled">Tap to turn on Bluetooth</string>
+
+    <string name="accessibility_amber_backlight">Backlight color, white to amber</string>
 </resources>
