@@ -133,6 +133,9 @@ public class SystemSettingsValidators {
         VALIDATORS.put(System.SCREEN_OFF_TIMEOUT, NON_NEGATIVE_INTEGER_VALIDATOR);
         VALIDATORS.put(System.SCREEN_BRIGHTNESS_MODE, BOOLEAN_VALIDATOR);
         VALIDATORS.put(
+                System.SCREEN_BRIGHTNESS_AMBER_RATE,
+                new InclusiveIntegerRangeValidator(0, System.SCREEN_BRIGHTNESS_AMBER_RATE_MAX));
+        VALIDATORS.put(
                 System.SCREEN_BRIGHTNESS_FOR_ALS,
                 new InclusiveIntegerRangeValidator(
                         System.SCREEN_BRIGHTNESS_AUTOMATIC_BRIGHT,
