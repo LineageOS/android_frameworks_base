@@ -36,6 +36,24 @@
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c66c9af7_328116aa",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 21290
+      },
+      "writtenOn": "2026-12-29T19:17:57Z",
+      "side": 1,
+      "message": "```\n  frameworks/base/services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java:479: error: cannot find symbol\n                  false, getNaturalRotation, \"\");\n                         ^\n    symbol:   variable getNaturalRotation\n    location: class DeviceStateAutoRotateSettingControllerTests\n  frameworks/base/services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java:483: error: cannot find symbol\n                  eq(WindowManagerPolicy.USER_ROTATION_LOCKED), eq(getNaturalRotation), any());\n                                                                   ^\n    symbol:   variable getNaturalRotation\n    location: class DeviceStateAutoRotateSettingControllerTests\n  frameworks/base/services/tests/wmtests/src/com/android/server/wm/DeviceStateAutoRotateSettingControllerTests.java:589: error: cannot find symbol\n                  eq(WindowManagerPolicy.USER_ROTATION_LOCKED), eq(getNaturalRotation), any());\n                                                                   ^\n    symbol:   variable getNaturalRotation\n    location: class DeviceStateAutoRotateSettingControllerTests```",
+      "parentUuid": "919853da_63d5ce69",
+      "revId": "b8c3018e1de9e88f67bf668869b41f95b2a97776",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "25dc9868_a5d5744b",
