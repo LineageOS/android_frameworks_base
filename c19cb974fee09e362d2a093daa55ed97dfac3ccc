@@ -16,6 +16,24 @@
       "message": "Just curious, did you run these test cases?",
       "revId": "c19cb974fee09e362d2a093daa55ed97dfac3ccc",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ff52a1bf_ac7605f2",
+        "filename": "packages/SystemUI/multivalentTests/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModelBasedOnSettingTest.kt",
+        "patchSetId": 1
+      },
+      "lineNbr": 252,
+      "author": {
+        "id": 34519
+      },
+      "writtenOn": "2026-12-29T17:41:46Z",
+      "side": 1,
+      "message": "not yet, added in case if its a requirement, happy to remove anyday since these are early patchsets",
+      "parentUuid": "5bd661e9_6c9cd6f9",
+      "revId": "c19cb974fee09e362d2a093daa55ed97dfac3ccc",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
