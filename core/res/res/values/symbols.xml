@@ -6626,4 +6626,5 @@
   <java-symbol type="drawable" name="ic_cross_device_sync_airplane" />
   <!-- Disable the Video Capability over IWLAN when Wi-Fi Calling is turned off  -->
   <java-symbol type="bool" name="config_disable_video_capability_when_wfc_off" />
+  <java-symbol type="bool" name="config_hasAmberBacklight" />
   </resources>

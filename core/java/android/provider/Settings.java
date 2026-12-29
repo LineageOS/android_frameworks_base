@@ -5549,6 +5549,12 @@ public final class Settings {
         @Readable
         public static final String SCREEN_BRIGHTNESS_MODE = "screen_brightness_mode";
 
+        /** @hide */
+        public static final String SCREEN_BRIGHTNESS_AMBER_RATE = "screen_brightness_amber_rate";
+
+        /** @hide */
+        public static final int SCREEN_BRIGHTNESS_AMBER_RATE_MAX = 255;
+
         /**
          * Adjustment to auto-brightness to make it generally more (>0.0 <1.0)
          * or less (<0.0 >-1.0) bright.
@@ -6980,6 +6986,7 @@ public final class Settings {
             PRIVATE_SETTINGS.add(WEAR_ACCESSIBILITY_GESTURE_ENABLED_DURING_OOBE);
             PRIVATE_SETTINGS.add(WEAR_TTS_PREWARM_ENABLED);
             PRIVATE_SETTINGS.add(SCREEN_AUTO_BRIGHTNESS_ADJ);
+            PRIVATE_SETTINGS.add(SCREEN_BRIGHTNESS_AMBER_RATE);
             PRIVATE_SETTINGS.add(VIBRATE_INPUT_DEVICES);
             PRIVATE_SETTINGS.add(VOLUME_MASTER);
             PRIVATE_SETTINGS.add(MASTER_MONO);

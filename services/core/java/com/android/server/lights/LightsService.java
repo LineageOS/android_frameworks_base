@@ -16,9 +16,11 @@
 
 package com.android.server.lights;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.database.ContentObserver;
 import android.graphics.Color;
 import android.hardware.light.HwLight;
 import android.hardware.light.HwLightEffect;
@@ -40,15 +42,18 @@ import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.Trace;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.IntArray;
+import android.util.MathUtils;
 import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessSynchronizer;
+import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.Preconditions;
 import com.android.server.SystemService;
@@ -87,6 +92,7 @@ public class LightsService extends SystemService {
 
     private Handler mH;
     private boolean mSupportsEffects = false;
+    private boolean mHasAmberBacklight = false;
 
     private final class LightsManagerBinderService extends ILightsManager.Stub
           implements IBinder.DeathRecipient {
@@ -674,10 +680,24 @@ public class LightsService extends SystemService {
                     return;
                 }
                 int brightnessInt = BrightnessSynchronizer.brightnessFloatToInt(brightness);
-                int color = brightnessInt & 0x000000ff;
-                color = 0xff000000 | (color << 16) | (color << 8) | color;
-                setLightLocked(color, LIGHT_FLASH_NONE, 0, 0, brightnessMode);
+                setLightLocked(toBacklightColor(brightnessInt & 0x000000ff), LIGHT_FLASH_NONE,
+                        0, 0, brightnessMode);
             }
+        }
+
+        private void setWhiteShare(int whiteShare) {
+            synchronized (this) {
+                mWhiteShare = whiteShare;
+                int brightness = Color.red(mColor);
+                if (brightness != 0) {
+                    setLightLocked(toBacklightColor(brightness), mMode, mOnMS, mOffMS,
+                            mBrightnessMode);
+                }
+            }
+        }
+
+        private int toBacklightColor(int brightness) {
+            return Color.rgb(brightness, brightness, brightness * mWhiteShare / 0xff);
         }
 
         @Override
@@ -895,6 +915,7 @@ public class LightsService extends SystemService {
         private int mOnMS;
         private int mOffMS;
         private int mBrightnessLevel;
+        private int mWhiteShare = 0xff;
         private boolean mFlashing;
         private int mBrightnessMode;
         private int mLastBrightnessMode;
@@ -957,6 +978,47 @@ public class LightsService extends SystemService {
 
     @Override
     public void onBootPhase(int phase) {
+        if (phase != PHASE_SYSTEM_SERVICES_READY) {
+            return;
+        }
+        mHasAmberBacklight = getContext().getResources().getBoolean(
+                com.android.internal.R.bool.config_hasAmberBacklight);
+        if (mHasAmberBacklight) {
+            observeAmberRate();
+        }
+    }
+
+    @Override
+    public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
+        if (mHasAmberBacklight) {
+            updateAmberRate(to.getUserIdentifier());
+        }
+    }
+
+    private void observeAmberRate() {
+        getContext().getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_AMBER_RATE),
+                false, new ContentObserver(BackgroundThread.getHandler()) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        updateAmberRate(ActivityManager.getCurrentUser());
+                    }
+                }, UserHandle.USER_ALL);
+        updateAmberRate(ActivityManager.getCurrentUser());
+    }
+
+    private void updateAmberRate(int userId) {
+        setAmberRate(Settings.System.getIntForUser(getContext().getContentResolver(),
+                Settings.System.SCREEN_BRIGHTNESS_AMBER_RATE, 0, userId));
+    }
+
+    @VisibleForTesting
+    void setAmberRate(int amberRate) {
+        LightImpl backlight = mLightsByType.get(LightType.BACKLIGHT);
+        if (backlight != null) {
+            int maxRate = Settings.System.SCREEN_BRIGHTNESS_AMBER_RATE_MAX;
+            backlight.setWhiteShare(maxRate - MathUtils.constrain(amberRate, 0, maxRate));
+        }
     }
 
     private int getVrDisplayMode() {

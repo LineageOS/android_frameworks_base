@@ -931,6 +931,7 @@ public class SettingsBackupTest {
                         // used for testing only
                         Settings.System.RINGTONE_CACHE, // internal cache
                         Settings.System.SCREEN_BRIGHTNESS, // removed in P
+                        Settings.System.SCREEN_BRIGHTNESS_AMBER_RATE,
                         Settings.System.SETUP_WIZARD_HAS_RUN, // Only used by SuW
                         Settings.System.SHOW_GTALK_SERVICE_STATUS, // candidate for backup?
                         Settings.System.SHOW_TOUCHES,

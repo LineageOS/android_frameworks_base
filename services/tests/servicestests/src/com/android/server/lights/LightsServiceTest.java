@@ -30,6 +30,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -95,6 +96,7 @@ public class LightsServiceTest {
     private static final int HIGH_PRIORITY = Integer.MAX_VALUE;
     private static final int DEFAULT_PRIORITY = 0;
     private static final int MAX_EFFECT_QUEUE_SIZE = 10;
+    private static final int BACKLIGHT_ID = 1;
 
     // Index of the first animated light available.
     private static final int ANIMATED_LIGHT_INDEX = 1;
@@ -220,6 +222,48 @@ public class LightsServiceTest {
 
         // Then only the non-system lights should be available
         assertThat(availableLightIds).containsExactly(9, 10, 100);
+    }
+
+    @Test
+    public void testAmberRate_defaultsToWhiteOnly() {
+        LogicalLight backlight = createServiceWithBacklight()
+                .mLightsByType.get(LightType.BACKLIGHT);
+
+        backlight.setBrightness(1.0f);
+
+        assertThat(captureLastBacklightColor()).isEqualTo(0xffffffff);
+    }
+
+    @Test
+    public void testAmberRate_reappliesCurrentBrightness() {
+        LightsService service = createServiceWithBacklight();
+        LogicalLight backlight = service.mLightsByType.get(LightType.BACKLIGHT);
+        backlight.setBrightness(1.0f);
+
+        service.setAmberRate(55);
+
+        assertThat(captureLastBacklightColor()).isEqualTo(0xffffffc8);
+    }
+
+    @Test
+    public void testAmberRate_doesNotTurnOnBacklightWhileOff() {
+        LightsService service = createServiceWithBacklight();
+
+        service.setAmberRate(255);
+
+        verify(mHal, never()).setLightState(eq(BACKLIGHT_ID), any());
+    }
+
+    private LightsService createServiceWithBacklight() {
+        when(mHal.getLights()).thenReturn(
+                new HwLight[]{fakeHwLight(BACKLIGHT_ID, LightType.BACKLIGHT, 0, 0)});
+        return new LightsService(mContext, () -> mHal, Looper.getMainLooper());
+    }
+
+    private int captureLastBacklightColor() {
+        ArgumentCaptor<HwLightState> state = ArgumentCaptor.forClass(HwLightState.class);
+        verify(mHal, atLeastOnce()).setLightState(eq(BACKLIGHT_ID), state.capture());
+        return state.getValue().color;
     }
 
     @Test
