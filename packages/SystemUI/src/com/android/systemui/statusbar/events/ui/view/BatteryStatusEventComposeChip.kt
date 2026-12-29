@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.res.R
@@ -101,8 +102,17 @@ constructor(
 }
 
 @Composable
+private fun chargingColors(): BatteryColors =
+    if (booleanResource(R.bool.config_monochromeDisplay)) {
+        BatteryColors.DarkTheme.Default
+    } else {
+        BatteryColors.DarkTheme.Charging
+    }
+
+@Composable
 private fun UnifiedBatteryChip(level: Int) {
     val isFull = BatteryInteractor.isBatteryFull(level)
+    val colors = chargingColors()
     val height =
         with(LocalDensity.current) {
             BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
@@ -114,7 +124,7 @@ private fun UnifiedBatteryChip(level: Int) {
         showLevelProvider = { false },
         isFullProvider = { isFull },
         glyphsProvider = { level.glyphRepresentation() },
-        colorsProvider = { BatteryColors.DarkTheme.Charging },
+        colorsProvider = { colors },
         modifier = Modifier.height(height).wrapContentWidth(),
         // TODO(b/394659067): get a content description for this chip
         contentDescription = "",
@@ -129,6 +139,7 @@ private fun BatteryAndPercentChip(
     showPercentNextToIcon: Boolean,
 ) {
     val isFull = BatteryInteractor.isBatteryFull(level)
+    val colors = chargingColors()
     val height =
         with(LocalDensity.current) {
             BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
@@ -152,7 +163,7 @@ private fun BatteryAndPercentChip(
                         level.glyphRepresentation()
                     }
                 },
-                colorsProvider = { BatteryColors.DarkTheme.Charging },
+                colorsProvider = { colors },
                 modifier = Modifier.height(height).wrapContentWidth(),
                 contentDescription = "",
             )

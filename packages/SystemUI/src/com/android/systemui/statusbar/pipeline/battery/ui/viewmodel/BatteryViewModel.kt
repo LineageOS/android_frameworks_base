@@ -99,7 +99,13 @@ sealed class BatteryViewModel(
 
     val attribution: BatteryGlyph? by attributionGlyph.hydratedStateOf(initialValue = null)
 
-    private val _colorProfile: Flow<ColorProfile> =
+    private val defaultColorProfile =
+        ColorProfile(
+            dark = BatteryColors.DarkTheme.Default,
+            light = BatteryColors.LightTheme.Default,
+        )
+
+    private val stateColorProfile: Flow<ColorProfile> =
         combine(interactor.batteryAttributionType, interactor.isCritical) { attr, isCritical ->
             when (attr) {
                 Charging,
@@ -122,23 +128,21 @@ sealed class BatteryViewModel(
                             light = BatteryColors.LightTheme.Error,
                         )
                     } else {
-                        ColorProfile(
-                            dark = BatteryColors.DarkTheme.Default,
-                            light = BatteryColors.LightTheme.Default,
-                        )
+                        defaultColorProfile
                     }
             }
         }
 
+    private val _colorProfile: Flow<ColorProfile> =
+        if (context.resources.getBoolean(R.bool.config_monochromeDisplay)) {
+            flowOf(defaultColorProfile)
+        } else {
+            stateColorProfile
+        }
+
     /** For the current battery state, what is the relevant color profile to use */
     val colorProfile: ColorProfile by
-        _colorProfile.hydratedStateOf(
-            initialValue =
-                ColorProfile(
-                    dark = BatteryColors.DarkTheme.Default,
-                    light = BatteryColors.LightTheme.Default,
-                )
-        )
+        _colorProfile.hydratedStateOf(initialValue = defaultColorProfile)
 
     val contentDescription: ContentDescription by
         combine(interactor.batteryAttributionType, interactor.level) { attr, level ->
