@@ -31,6 +31,8 @@
     <string name="global_action_restart_download">Download</string>
     <!-- Button to restart the device into fastboot mode, within the Restart Options dialog -->
     <string name="global_action_restart_fastboot">Fastbootd</string>
+    <!-- Button to restart the device into Sony flash mode, within the Restart Options dialog -->
+    <string name="global_action_restart_flashmode">Flash Mode</string>
 
     <!-- Restart progress dialog. This is shown if the user chooses to restart the device. -->
     <string name="global_action_restart_progress">Restarting\u2026</string>
@@ -42,6 +44,8 @@
     <string name="global_action_restart_download_progress">Restarting to download mode\u2026</string>
     <!-- Restart to fastboot mode progress dialog. This is shown if the user chooses to restart the device. -->
     <string name="global_action_restart_fastboot_progress">Restarting to fastbootd mode\u2026</string>
+    <!-- Restart to Sony flash mode progress dialog. This is shown if the user chooses to restart the device. -->
+    <string name="global_action_restart_flashmode_progress">Restarting to flash mode\u2026</string>
 
     <!-- Label for current user in power menu options dialog -->
     <string name="global_action_current_user">Current</string>

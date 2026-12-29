@@ -224,6 +224,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
     private static final String RESTART_ACTION_KEY_RESTART_BOOTLOADER = "restart_bootloader";
     private static final String RESTART_ACTION_KEY_RESTART_DOWNLOAD = "restart_download";
     private static final String RESTART_ACTION_KEY_RESTART_FASTBOOT = "restart_fastboot";
+    private static final String RESTART_ACTION_KEY_RESTART_FLASHMODE = "restart_flashmode";
 
     // See NotificationManagerService#scheduleDurationReachedLocked
     private static final long TOAST_FADE_TIME = 333;
@@ -785,6 +786,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         RestartBootloaderAction blAction = new RestartBootloaderAction();
         RestartDownloadAction dlAction = new RestartDownloadAction();
         RestartFastbootAction fbAction = new RestartFastbootAction();
+        RestartFlashmodeAction fmAction = new RestartFlashmodeAction();
         ArraySet<String> addedRestartKeys = new ArraySet<>();
         List<Action> tempActions = new ArrayList<>();
         CurrentUserProvider currentUser = new CurrentUserProvider();
@@ -811,6 +813,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                 addIfShouldShowAction(mRestartItems, dlAction);
             } else if (RESTART_ACTION_KEY_RESTART_FASTBOOT.equals(actionKey)) {
                 addIfShouldShowAction(mRestartItems, fbAction);
+            } else if (RESTART_ACTION_KEY_RESTART_FLASHMODE.equals(actionKey)) {
+                addIfShouldShowAction(mRestartItems, fmAction);
             }
         }
 
@@ -1308,6 +1312,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         RestartDownloadAction() { super(com.android.systemui.res.R.drawable.ic_lock_restart_bootloader,
                 com.android.systemui.res.R.string.global_action_restart_download); }
         @Override String getReason() { return PowerManager.REBOOT_DOWNLOAD; }
+    }
+
+    private final class RestartFlashmodeAction extends RestartReasonAction {
+        RestartFlashmodeAction() { super(com.android.systemui.res.R.drawable.ic_lock_restart_bootloader,
+                com.android.systemui.res.R.string.global_action_restart_flashmode); }
+        @Override String getReason() { return PowerManager.REBOOT_FLASHMODE; }
     }
 
     @VisibleForTesting
