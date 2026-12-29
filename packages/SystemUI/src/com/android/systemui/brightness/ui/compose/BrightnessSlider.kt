@@ -34,6 +34,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -388,7 +389,7 @@ fun BrightnessSlider(
     }
 }
 
-private fun Modifier.sliderBackground(
+internal fun Modifier.sliderBackground(
     backgroundFrameSize: DpSize,
     backgroundRoundedCorner: Dp,
     color: Color,
@@ -459,6 +460,51 @@ fun BrightnessSliderContainer(
     modifier: Modifier = Modifier,
     containerColors: ContainerColors,
     dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
+) {
+    if (!viewModel.amberSliderViewModel.isVisible) {
+        DisplayBrightnessSliderContainer(viewModel, modifier, containerColors, dimensions)
+        return
+    }
+    Column(modifier = modifier) {
+        DisplayBrightnessSliderContainer(viewModel, Modifier, containerColors, dimensions)
+        AmberBacklightSliderContainer(viewModel, containerColors, dimensions)
+    }
+}
+
+@Composable
+private fun AmberBacklightSliderContainer(
+    viewModel: BrightnessSliderViewModel,
+    containerColors: ContainerColors,
+    dimensions: BrightnessSliderDimensions,
+) {
+    val restriction by
+        viewModel.policyRestriction.collectAsStateWithLifecycle(
+            initialValue = PolicyRestriction.NoRestriction
+        )
+    AmberBacklightSlider(
+        viewModel = viewModel.amberSliderViewModel,
+        enabled = restriction !is PolicyRestriction.Restricted,
+        dimensions = dimensions,
+        modifier =
+            Modifier.padding(vertical = { dimensions.verticalPadding.roundToPx() })
+                .borderOnFocus(
+                    color = MaterialTheme.colorScheme.secondary,
+                    cornerSize = CornerSize(SliderTrackRoundedCorner),
+                )
+                .sliderBackground(
+                    DpSize(dimensions.backgroundFrameWidth, dimensions.backgroundFrameHeight),
+                    dimensions.backgroundRoundedCorner,
+                    containerColors.idleColor,
+                ),
+    )
+}
+
+@Composable
+private fun DisplayBrightnessSliderContainer(
+    viewModel: BrightnessSliderViewModel,
+    modifier: Modifier,
+    containerColors: ContainerColors,
+    dimensions: BrightnessSliderDimensions,
 ) {
     val gamma = viewModel.currentBrightness.value
     if (gamma == BrightnessSliderViewModel.initialValue.value) { // Ignore initial negative value.
@@ -592,7 +638,7 @@ data class BrightnessSliderDimensions(
     }
 }
 
-private object InternalDimensions {
+internal object InternalDimensions {
     val SliderTrackRoundedCorner = 12.dp
     val IconPadding = 6.dp
     val ThumbTrackGapSize = 6.dp

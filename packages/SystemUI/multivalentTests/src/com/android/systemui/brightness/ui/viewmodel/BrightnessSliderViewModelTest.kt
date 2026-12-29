@@ -274,6 +274,7 @@ class BrightnessSliderViewModelTest : SysuiTestCase() {
             brightnessWarningToast,
             imageLoader,
             msdlPlayer,
+            amberBacklightSliderViewModel,
         )
     }
 }
