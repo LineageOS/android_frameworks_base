@@ -28,6 +28,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
@@ -245,5 +246,29 @@ class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
             batteryController.fake._isStateUnknown = true
 
             assertThat(underTest.level).isNull()
+        }
+
+    @Test
+    fun colorProfile_charging_usesChargingColors() =
+        kosmos.runTest {
+            batteryController.fake._isPluggedIn = true
+
+            assertThat(underTest.colorProfile.dark).isEqualTo(BatteryColors.DarkTheme.Charging)
+            assertThat(underTest.colorProfile.light).isEqualTo(BatteryColors.LightTheme.Charging)
+        }
+
+    @Test
+    fun colorProfile_charging_monochromeDisplay_usesDefaultColors() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_monochromeDisplay, true)
+            val monochromeViewModel = batteryViewModelBasedOnSettingFactory.create()
+            monochromeViewModel.activateIn(testScope)
+
+            batteryController.fake._isPluggedIn = true
+
+            assertThat(monochromeViewModel.colorProfile.dark)
+                .isEqualTo(BatteryColors.DarkTheme.Default)
+            assertThat(monochromeViewModel.colorProfile.light)
+                .isEqualTo(BatteryColors.LightTheme.Default)
         }
 }
