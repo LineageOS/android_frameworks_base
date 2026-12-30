@@ -179,10 +179,11 @@ public class HidlToAidlSensorAdapter extends Sensor implements IHwBinder.DeathRe
     private synchronized AidlSession getSession() {
         if (mSession != null && mDaemon != null) {
             return mSession;
-        } else {
-            return mSession = new AidlSession(this::getIBiometricsFingerprint,
-                    mCurrentUserId, getAidlResponseHandler());
         }
+        final AidlSession session = new AidlSession(this::getIBiometricsFingerprint,
+                mCurrentUserId, getAidlResponseHandler());
+        mSession = mDaemon != null ? session : null;
+        return session;
     }
 
     private AidlResponseHandler getAidlResponseHandler() {

@@ -167,6 +167,11 @@ public class BiometricScheduler<T, U> {
                     mStopUserClient = null;
                 }
                 if (mCurrentOperation != null && mCurrentOperation.isFor(mOwner)) {
+                    if (clientMonitor instanceof StartUserClient<?, ?> && !success) {
+                        Slog.e(TAG, "[Unable To Start User] " + mCurrentOperation
+                                + ". Aborting pending operations.");
+                        abortPendingOperations();
+                    }
                     mCurrentOperation = null;
                 } else {
                     // can happen if the hal dies and is usually okay
@@ -391,25 +396,11 @@ public class BiometricScheduler<T, U> {
         final int cookie = mCurrentOperation.isReadyToStart(mInternalCallback);
         if (cookie == 0) {
             if (!mCurrentOperation.start(mInternalCallback)) {
-                // Note down current length of queue
-                final int pendingOperationsLength = mPendingOperations.size();
                 final BiometricSchedulerOperation lastOperation = mPendingOperations.peekLast();
                 Slog.e(TAG, "[Unable To Start] " + mCurrentOperation
                         + ". Last pending operation: " + lastOperation);
 
-                // Then for each operation currently in the pending queue at the time of this
-                // failure, do the same as above. Otherwise, it's possible that something like
-                // setActiveUser fails, but then authenticate (for the wrong user) is invoked.
-                for (int i = 0; i < pendingOperationsLength; i++) {
-                    final BiometricSchedulerOperation operation = mPendingOperations.pollFirst();
-                    if (operation != null) {
-                        Slog.w(TAG, "[Aborting Operation] " + operation);
-                        operation.abort();
-                    } else {
-                        Slog.e(TAG, "Null operation, index: " + i
-                                + ", expected length: " + pendingOperationsLength);
-                    }
-                }
+                abortPendingOperations();
 
                 // It's possible that during cleanup a new set of operations came in. We can try to
                 // run these. A single request from the manager layer to the service layer may
@@ -425,6 +416,23 @@ public class BiometricScheduler<T, U> {
                 Slog.e(TAG, "Remote exception when contacting BiometricService", e);
             }
             Slog.d(TAG, "Waiting for cookie before starting: " + mCurrentOperation);
+        }
+    }
+
+    private void abortPendingOperations() {
+        // Abort each operation currently in the pending queue at the time of this failure.
+        // Otherwise, it's possible that something like setActiveUser fails, but then
+        // authenticate (for the wrong user) is invoked or StartUserClient loops indefinitely.
+        final int pendingOperationsLength = mPendingOperations.size();
+        for (int i = 0; i < pendingOperationsLength; i++) {
+            final BiometricSchedulerOperation operation = mPendingOperations.pollFirst();
+            if (operation != null) {
+                Slog.w(TAG, "[Aborting Operation] " + operation);
+                operation.abort();
+            } else {
+                Slog.e(TAG, "Null operation, index: " + i
+                        + ", expected length: " + pendingOperationsLength);
+            }
         }
     }
 
