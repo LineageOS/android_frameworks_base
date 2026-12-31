@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1e7e6f30_9b808a0e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 11409
+      },
+      "writtenOn": "2026-12-31T21:21:31Z",
+      "side": 1,
+      "message": "Seems to work on hawao as expected. Will try on caprip and bangkk the next days.",
+      "revId": "cc67c47faa5971f885316ab55ad8fa703881ca5f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
