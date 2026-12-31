@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bb20d6f1_1e2d84ff",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 16185
+      },
+      "writtenOn": "2026-12-31T19:07:24Z",
+      "side": 1,
+      "message": "stack onto chain, not yet merged anything on fw/b for 24.2",
+      "revId": "1f4c3eb4b03fdb714758bdcf58663ac9b3675e29",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
