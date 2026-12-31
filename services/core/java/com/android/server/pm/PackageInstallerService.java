@@ -1126,10 +1126,18 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                     Binder.restoreCallingIdentity(ident);
                 }
             }
-            if (params.volumeUuid != null && params.appPackageName != null
-                    && mPm.isPackageDeviceAdmin(params.appPackageName, userId)) {
-                throw new IllegalArgumentException(
-                        "Device Admin can only be installed on internal storage.");
+            if (params.volumeUuid != null && params.appPackageName != null) {
+                final boolean isDeviceAdmin;
+                final long ident = Binder.clearCallingIdentity();
+                try {
+                    isDeviceAdmin = mPm.isPackageDeviceAdmin(params.appPackageName, userId);
+                } finally {
+                    Binder.restoreCallingIdentity(ident);
+                }
+                if (isDeviceAdmin) {
+                    throw new IllegalArgumentException(
+                            "Device Admin can only be installed on internal storage.");
+                }
             }
         }
 
