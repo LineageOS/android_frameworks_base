@@ -16,6 +16,24 @@
       "message": "Seems to work on hawao as expected. Will try on caprip and bangkk the next days.",
       "revId": "cc67c47faa5971f885316ab55ad8fa703881ca5f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "366eeadf_a510fec8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-31T22:45:23Z",
+      "side": 1,
+      "message": "I had the same changes as patchset 2 locally and it also works for me",
+      "parentUuid": "1e7e6f30_9b808a0e",
+      "revId": "cc67c47faa5971f885316ab55ad8fa703881ca5f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
