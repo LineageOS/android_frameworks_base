@@ -63,6 +63,7 @@
     <string name="screenshot_delete_label">刪除</string>
     <string name="screenshot_delete_description">刪除螢幕截圖</string>
     <string name="screenrecord_delete_label">刪除</string>
+    <string name="screenrecord_delete_description">已刪除螢幕錄影</string>
     <string name="screenrecord_stopdot_label">顯示停止圓點</string>
     <string name="screenrecord_lowquality_label">降低畫質</string>
     <string name="screenrecord_lowquality_summary">減少檔案大小</string>
