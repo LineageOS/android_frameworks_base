@@ -1767,6 +1767,11 @@ void BootAnimation::handleViewport(nsecs_t timestep, const Display& display) {
     if (mShuttingDown || !display.surfaceControl || mTargetInset == 0) {
         return;
     }
+    if (display.width != display.initWidth || display.height != display.initHeight) {
+        // DisplayManager has applied its viewport, do not override it.
+        mTargetInset = 0;
+        return;
+    }
     if (mTargetInset < 0) {
         // Poll the amount for the top display inset. This will return -1 until persistent properties
         // have been loaded.
@@ -1811,6 +1816,10 @@ void BootAnimation::handleViewport(nsecs_t timestep, const Display& display) {
     }
 
     int delta = timestep * mTargetInset / ms2ns(200);
+    if (delta < 1) {
+        // Small insets round the per-frame step down to zero; keep the crop moving.
+        delta = 1;
+    }
     mCurrentInset += delta;
 }
 

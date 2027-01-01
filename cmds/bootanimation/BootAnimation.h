@@ -240,7 +240,7 @@ private:
     Texture     mAndroid[2];
     int         mMaxWidth = 0;
     int         mMaxHeight = 0;
-    int         mCurrentInset;
+    int         mCurrentInset = 0;
     int         mTargetInset;
     bool        mUseNpotTextures = false;
     EGLDisplay  mEgl;
