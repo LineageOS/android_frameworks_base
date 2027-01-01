@@ -18,8 +18,6 @@
  */
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="global_action_restart_more">Reiniciar\u2026</string>
-    <string name="global_action_restart_system">Sistema</string>
     <string name="global_action_restart_recovery">Recuperación</string>
     <string name="global_action_restart_bootloader">Gestor de arranque</string>
     <string name="global_action_restart_download">Descargar</string>
@@ -77,4 +75,11 @@
     <string name="screenrecord_skip_time_summary">Eliminar la espera de 3 segundos</string>
     <string name="screenrecord_hevc_switch_label">Codificación HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Usar el codificador HEVC más eficiente</string>
+    <string name="accessory_popup_connected">Conectado</string>
+    <string name="accessory_popup_charging">Cargando</string>
+    <string name="accessory_popup_fully_charged">Carga completa</string>
+    <string name="accessory_popup_battery_low">Batería baja</string>
+    <string name="accessory_popup_connecting">Conectando\u2026</string>
+    <string name="accessory_popup_pairing_failed">No se pudo conectar \u00b7 Toca para reintentarlo</string>
+    <string name="accessory_popup_bluetooth_disabled">Toca para activar el Bluetooth</string>
 </resources>

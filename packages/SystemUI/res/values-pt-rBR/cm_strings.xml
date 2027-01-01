@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">Remover a espera de 3 segundos</string>
     <string name="screenrecord_hevc_switch_label">Codificação HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Usar o codificador HEVC, que é mais eficiente</string>
+    <string name="accessory_popup_connected">Conectado</string>
+    <string name="accessory_popup_charging">Carregando</string>
+    <string name="accessory_popup_fully_charged">Carga completa</string>
+    <string name="accessory_popup_battery_low">Bateria fraca</string>
+    <string name="accessory_popup_connecting">Conectando\u2026</string>
+    <string name="accessory_popup_pairing_failed">Não foi possível conectar-se a \u00b7 Toque para tentar novamente</string>
+    <string name="accessory_popup_bluetooth_disabled">Toque para ativar o Bluetooth</string>
 </resources>

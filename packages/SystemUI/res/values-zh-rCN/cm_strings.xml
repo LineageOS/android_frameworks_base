@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">关闭3秒倒计时</string>
     <string name="screenrecord_hevc_switch_label">HEVC编码</string>
     <string name="screenrecord_hevc_switch_summary">使用效率更高的HEVC编码器</string>
+    <string name="accessory_popup_connected">已连接</string>
+    <string name="accessory_popup_charging">正在充电</string>
+    <string name="accessory_popup_fully_charged">已充满</string>
+    <string name="accessory_popup_battery_low">电量低</string>
+    <string name="accessory_popup_connecting">正在连接\u2026</string>
+    <string name="accessory_popup_pairing_failed">无法连接 \u00b7 点击以重试</string>
+    <string name="accessory_popup_bluetooth_disabled">点击开启蓝牙</string>
 </resources>

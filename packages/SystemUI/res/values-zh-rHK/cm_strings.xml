@@ -69,4 +69,7 @@
     <string name="screenrecord_skip_time_summary">關閉3秒倒數</string>
     <string name="screenrecord_hevc_switch_label">HEVC 編碼</string>
     <string name="screenrecord_hevc_switch_summary">使用效率更高的 HEVC 編碼</string>
+    <string name="accessory_popup_connected">已連線</string>
+    <string name="accessory_popup_charging">正在充電</string>
+    <string name="accessory_popup_fully_charged">充電完成</string>
 </resources>

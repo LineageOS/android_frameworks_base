@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">A 3 másodperces késleltetés kikapcsolása</string>
     <string name="screenrecord_hevc_switch_label">HEVC-kódolás</string>
     <string name="screenrecord_hevc_switch_summary">Használja a hatékonyabb HEVC-kódolót</string>
+    <string name="accessory_popup_connected">Csatlakozva</string>
+    <string name="accessory_popup_charging">Töltés</string>
+    <string name="accessory_popup_fully_charged">Teljesen feltöltve</string>
+    <string name="accessory_popup_battery_low">Alacsony töltöttség</string>
+    <string name="accessory_popup_connecting">Csatlakozás\u2026</string>
+    <string name="accessory_popup_pairing_failed">Sikertelen csatlakozás \u00b7 Érintse meg az újrapróbálkozáshoz</string>
+    <string name="accessory_popup_bluetooth_disabled">Érintse meg a Bluetooth bekapcsolásához</string>
 </resources>

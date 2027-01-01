@@ -77,4 +77,11 @@
     <string name="screenrecord_skip_time_summary">3 saniyə gözləməni aradan qaldır</string>
     <string name="screenrecord_hevc_switch_label">HEVC kodlaşdırma</string>
     <string name="screenrecord_hevc_switch_summary">Daha səmərəli HEVC kodlaşdırıcını istifadə et</string>
+    <string name="accessory_popup_connected">Bağlantılıdır</string>
+    <string name="accessory_popup_charging">Dolur</string>
+    <string name="accessory_popup_fully_charged">Tam dolub</string>
+    <string name="accessory_popup_battery_low">Batareya azdır</string>
+    <string name="accessory_popup_connecting">Bağlantı qurulur\u2026</string>
+    <string name="accessory_popup_pairing_failed">\u00b7 bağlantı qurula bilmədi. Yenidən sınamaq üçün toxunun</string>
+    <string name="accessory_popup_bluetooth_disabled">Bluetooth-u açmaq üçün toxunun</string>
 </resources>
